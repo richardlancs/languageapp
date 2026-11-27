@@ -1,0 +1,7 @@
+{
+  "name": "clearspeak-content-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "validate": "node validate.mjs" },
+  "dependencies": { "ajv": "^8.17.1", "yaml": "^2.6.0" }
+}

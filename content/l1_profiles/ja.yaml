@@ -1,0 +1,45 @@
+schema_version: 1
+l1: ja
+name: Japanese
+scope_note: Adult learners whose L1 is Japanese (Tokyo / standard Japanese).
+review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet.
+substitutions:
+  - {target: R, replacements: [L], context: any, likelihood: high, skill: "contrast:L-R", example: "rice -> lice", note: "Japanese has one liquid, a flap [ɾ]. Learners who acquired English as adults find the R/L contrast hard to perceive, and hardest in onset clusters.", evidence: mixed, citation: [GOTO71, OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {target: L, replacements: [R], context: any, likelihood: high, skill: "contrast:L-R", example: "light -> right", evidence: mixed, citation: [GOTO71, OHA04]}
+  - {target: TH, replacements: [S], context: any, likelihood: high, skill: "contrast:TH-S", example: "think -> sink", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {target: DH, replacements: [Z, D], context: any, likelihood: high, skill: "contrast:DH-Z", also_skills: ["contrast:DH-D"], example: "this -> zis", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {target: V, replacements: [B], context: any, likelihood: high, skill: "contrast:V-B", example: "very -> berry", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {target: F, replacements: [HH], context: before_UW, likelihood: medium, skill: "contrast:F-HH", example: "food -> [ɸuːdo]", note: "Japanese /h/ is a bilabial [ɸ] before /u/. A recognizer may label this as HH or F.", evidence: l1_phonology, citation: [OKA91]}
+  - {target: S, replacements: [SH], context: before_IY, likelihood: medium, skill: "contrast:S-SH", example: "see -> she; sit -> shit", note: "Japanese /s/ becomes [ɕ] before /i/.", evidence: l1_phonology, citation: [OKA91]}
+  - {target: T, replacements: [CH], context: before_IY, likelihood: low, skill: "phone:T", example: "team -> [tɕiːmu]", note: "Japanese /t/ becomes [tɕ] before /i/.", evidence: l1_phonology, citation: [OKA91]}
+  - {target: HH, replacements: [F], context: before_UW, likelihood: low, skill: "contrast:F-HH", example: "who -> [ɸuː]", evidence: l1_phonology, citation: [OKA91]}
+  - {target: W, replacements: [UW], context: before_UW, likelihood: low, skill: "phone:W", example: "woman -> [uːman]", note: "Japanese has no /wu/ sequence.", evidence: l1_phonology, citation: TODO}
+  - {target: Z, replacements: [JH], context: word_initial, likelihood: medium, skill: "contrast:Z-JH", example: "zoo -> [dzuː]", evidence: l1_phonology, citation: TODO}
+deletions:
+  - {target: R, context: coda, likelihood: high, skill: "phone:R@coda", example: "car -> [kaː]", note: "Final R becomes vowel length. This is acceptable in UK mode (non-rhotic RP) and flagged only in US mode.", evidence: teacher_reference, citation: [{ref: SS01, locator: "Japanese speakers"}]}
+insertions:
+  - {type: vowel_epenthesis, inserted: [UW, UH], context: cluster, likelihood: high, skill: "phone:S@cluster", also_skills: ["phone:T@cluster"], example: "strike -> sutoraiku", note: "Japanese syllables are (C)V with only a moraic nasal or geminate as coda. Listeners even hear an illusory [u] between consonants (DUP99).", evidence: mixed, citation: [DUP99, OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {type: vowel_paragoge, inserted: [UW, UH], context: word_final, likelihood: high, skill: "phone:K@coda", also_skills: ["phone:P@coda", "phone:B@coda", "phone:G@coda"], example: "book -> bukku", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {type: vowel_paragoge, inserted: [OW], context: word_final, likelihood: high, skill: "phone:T@coda", also_skills: ["phone:D@coda"], example: "bed -> beddo; hat -> hatto", note: "After T and D the inserted vowel is [o].", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {type: vowel_paragoge, inserted: [IY, IH], context: word_final, likelihood: medium, skill: "phone:CH", also_skills: ["phone:JH"], example: "bridge -> burijji", note: "After CH, JH and SH the inserted vowel is [i].", evidence: teacher_reference, citation: [{ref: SS01, locator: "Japanese speakers"}]}
+vowel_mergers:
+  - {pair: [AE, AA], likelihood: high, skill: "contrast:AE-AA", example: "hat / hot", realised_as: "[a]", note: "Japanese has five vowels, so AE, AA and AH all map to /a/.", evidence: mixed, citation: [OHA04, IP97]}
+  - {pair: [AE, AH], likelihood: high, skill: "contrast:AE-AH", example: "cat / cut", realised_as: "[a]", evidence: mixed, citation: [OHA04, IP97]}
+  - {pair: [AA, AH], likelihood: high, skill: "contrast:AA-AH", example: "cot / cut", realised_as: "[a]", evidence: l2_study, citation: [OHA04]}
+  - {pair: [IY, IH], likelihood: medium, skill: "contrast:IY-IH", example: "sheep / ship", note: "Japanese contrasts vowel length, so learners use length rather than quality for the IY-IH contrast.", evidence: mixed, citation: [IP97, OHA04]}
+  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", example: "fool / full", evidence: l2_study, citation: [OHA04]}
+  - {pair: [OW, AO], likelihood: medium, skill: "contrast:OW-AO", example: "coat / caught", realised_as: "[oː]", evidence: teacher_reference, citation: TODO}
+distortions:
+  - {target: ER, description: "No r-colouring. ER is produced as a long [aː].", realised_as: "[aː]", context: any, likelihood: high, skill: "phone:ER", example: "bird -> [baːdo]", note: "In UK mode the non-rhotic [ɜː] is the target, so only the vowel quality is flagged.", evidence: teacher_reference, citation: [{ref: SS01, locator: "Japanese speakers"}]}
+  - {target: R, description: "R is realised as an alveolar flap.", realised_as: "[ɾ]", context: onset, likelihood: high, skill: "phone:R@onset", evidence: mixed, citation: [OKA91, OHA04]}
+  - {target: AH, description: "Unstressed vowels are not reduced to schwa, and the stressed/unstressed contrast is small.", context: unstressed, likelihood: high, skill: "phone:AH@unstressed", evidence: l2_study, citation: [LGH06]}
+prosody:
+  - {habit: mora_timing, description: "Each mora gets roughly equal time, and inserted vowels add extra beats. English sounds staccato and over-long.", likelihood: high, skill: "rhythm:sentence", evidence: mixed, citation: [OHA04, {ref: SS01, locator: "Japanese speakers"}]}
+  - {habit: pitch_accent_transfer, description: "Pitch is used instead of a mix of pitch, length and loudness. Stressed syllables are not lengthened or made louder.", likelihood: high, skill: "stress:lexical", evidence: l2_study, citation: [OHA04]}
+  - {habit: intonation_range, description: "Narrow pitch range; pitch is not lowered far enough at the end of statements.", likelihood: medium, skill: "rhythm:sentence", evidence: teacher_reference, citation: [OHA04]}
+  - {habit: no_vowel_reduction, description: "Function words keep full vowels (to, for, and), so there are no weak forms.", likelihood: high, skill: "rhythm:sentence", also_skills: ["phone:AH@unstressed"], evidence: l2_study, citation: [LGH06]}
