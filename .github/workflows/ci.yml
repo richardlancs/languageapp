@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.d.outputs.rust }}
+      openapi: ${{ steps.d.outputs.openapi }}
+      content: ${{ steps.d.outputs.content }}
+      migrations: ${{ steps.d.outputs.migrations }}
+      spike: ${{ steps.d.outputs.spike }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: d
+        run: |
+          [ -f Cargo.toml ] && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
+          [ -f openapi/openapi.yaml ] && echo "openapi=true" >> "$GITHUB_OUTPUT" || echo "openapi=false" >> "$GITHUB_OUTPUT"
+          [ -d content ] && echo "content=true" >> "$GITHUB_OUTPUT" || echo "content=false" >> "$GITHUB_OUTPUT"
+          [ -d crates/store/migrations ] && echo "migrations=true" >> "$GITHUB_OUTPUT" || echo "migrations=false" >> "$GITHUB_OUTPUT"
+          [ -f spikes/ort-spike/Cargo.toml ] && echo "spike=true" >> "$GITHUB_OUTPUT" || echo "spike=false" >> "$GITHUB_OUTPUT"
+
+  rust:
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  openapi:
+    needs: detect
+    if: needs.detect.outputs.openapi == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Lint (uses openapi/redocly.yaml when present)
+        run: |
+          if [ -f openapi/redocly.yaml ]; then
+            npx --yes @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
+          else
+            npx --yes @redocly/cli@2 lint openapi/openapi.yaml
+          fi
+
+  content:
+    needs: detect
+    if: needs.detect.outputs.content == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse all YAML and JSON under content/
+        run: |
+          pip install --quiet pyyaml
+          python3 - <<'PY'
+          import json, pathlib, sys, yaml
+          bad = 0
+          for p in sorted(pathlib.Path("content").rglob("*")):
+              if not p.is_file():
+                  continue
+              try:
+                  if p.suffix in (".yaml", ".yml"):
+                      list(yaml.safe_load_all(p.read_text(encoding="utf-8")))
+                  elif p.suffix == ".json":
+                      json.loads(p.read_text(encoding="utf-8"))
+                  else:
+                      continue
+              except Exception as e:
+                  bad += 1
+                  print(f"::error file={p}::{e}")
+          sys.exit(1 if bad else 0)
+          PY
+      - uses: actions/setup-node@v7
+        if: hashFiles('content/tools/validate.mjs') != ''
+        with:
+          node-version: 22
+      - name: Cross-reference validator
+        if: hashFiles('content/tools/validate.mjs') != ''
+        working-directory: content/tools
+        run: npm install --no-audit --no-fund && node validate.mjs
+
+  migrations:
+    needs: detect
+    if: needs.detect.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: clearspeak
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d clearspeak" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: ci
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply every migration in order on a clean Postgres 16
+        run: |
+          for f in $(ls crates/store/migrations/*.sql | sort); do
+            echo "applying $f"
+            psql -v ON_ERROR_STOP=1 -h localhost -U ci -d clearspeak -f "$f"
+          done
+          psql -h localhost -U ci -d clearspeak -c "select version();" -c "\dt"
+
+  compose:
+    needs: detect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bring up the local dev stack with throwaway credentials
+        run: |
+          sed -e 's/^POSTGRES_USER=$/POSTGRES_USER=dev/' -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=dev-only/' \
+              -e 's/^POSTGRES_DB=$/POSTGRES_DB=clearspeak/' -e 's/^S3_ACCESS_KEY_ID=$/S3_ACCESS_KEY_ID=devkey/' \
+              -e 's/^S3_SECRET_ACCESS_KEY=$/S3_SECRET_ACCESS_KEY=dev-only-secret/' .env.example > .env
+          docker compose --env-file .env -f infra/docker-compose.yml config --quiet
+          docker compose --env-file .env -f infra/docker-compose.yml up -d --wait --wait-timeout 180
+          docker compose --env-file .env -f infra/docker-compose.yml ps
+      - if: always()
+        run: docker compose --env-file .env -f infra/docker-compose.yml down -v
+
+  spike:
+    needs: detect
+    if: needs.detect.outputs.spike == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/ort-spike
+      - working-directory: spikes/ort-spike
+        run: cargo test
+
+  # Single required status check for branch protection: green when jobs pass or are skipped.
+  ci-ok:
+    if: always()
+    needs: [detect, rust, openapi, content, migrations, compose, spike]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "results: ${{ join(needs.*.result, ' ') }}"
+          if echo "${{ join(needs.*.result, ' ') }}" | grep -Eq 'failure|cancelled'; then exit 1; fi

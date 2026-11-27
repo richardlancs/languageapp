@@ -1,0 +1,14 @@
+line_item,unit,unit_price_usd,quantity_per_month,monthly_usd,price_status,source_or_basis,notes
+GPU inference host (1x entry-level cloud GPU such as NVIDIA L4/T4 class),instance-hour,0.80,730,584.00,ASSUMPTION,"Placeholder for entry-level cloud GPU on-demand pricing; verify at https://cloud.google.com/compute/gpus-pricing and https://aws.amazon.com/ec2/pricing/on-demand/ (not yet checked)",Staging runs one node; prod autoscaled. Biggest line item.
+GPU inference host (staging; business hours only),instance-hour,0.80,220,176.00,ASSUMPTION,Same as above; scheduled to ~10h x 22 days,Scale to zero outside working hours
+CPU app nodes (api-gateway + engine; 2 vCPU/4 GB x2),instance-hour,0.08,1460,116.80,ASSUMPTION,Typical small general-purpose cloud VM; verify with chosen provider (not yet checked),Phase 1 staging
+Managed Postgres (small; 2 vCPU/8 GB + 50 GB),month,120.00,1,120.00,ASSUMPTION,Typical managed Postgres small tier; verify with chosen provider (not yet checked),Single-AZ in staging
+Managed Redis (small; 1 GB),month,40.00,1,40.00,ASSUMPTION,Typical managed Redis small tier (not yet checked),
+NATS JetStream (in-cluster; shares CPU nodes),month,0.00,1,0.00,ASSUMPTION,Self-hosted in cluster; no separate cost assumed,Revisit if managed NATS chosen
+Object storage (audio + reference audio),GB-month,0.023,500,11.50,ASSUMPTION,Approximate S3 standard list price; verify at https://aws.amazon.com/s3/pricing/ (not yet checked); R2 may be cheaper,Lifecycle rules limit audio retention
+Object storage egress via CDN,GB,0.05,200,10.00,ASSUMPTION,Placeholder blended CDN egress rate (not yet checked),
+LLM tokens - input (coach/conversation; Phase 2),1M tokens,3.00,50,150.00,ASSUMPTION,Placeholder mid-tier model rate; verify at https://www.anthropic.com/pricing (not yet checked),Per-learner cost tracked as a product metric
+LLM tokens - output (coach/conversation; Phase 2),1M tokens,15.00,10,150.00,ASSUMPTION,Placeholder mid-tier model rate; verify at https://www.anthropic.com/pricing (not yet checked),
+TTS (reference audio; offline + conversation),1M characters,15.00,5,75.00,ASSUMPTION,Placeholder; provider not chosen,
+Observability (hosted Grafana or self-hosted),month,50.00,1,50.00,ASSUMPTION,Placeholder,
+Local development (docker compose),month,0.00,1,0.00,FACT,Runs on developer machines,
