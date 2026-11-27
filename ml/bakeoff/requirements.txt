@@ -8,3 +8,4 @@ onnx>=1.16
 onnxruntime>=1.19
 jiwer>=3.0
 pyyaml>=6.0
+onnxscript>=0.3

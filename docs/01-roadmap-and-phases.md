@@ -136,4 +136,5 @@ Phase 4  Mobile (future, not planned in detail)
 |---|---|---|
 | 2026-11-27 | Rust for all request-path services; Python only for offline training/eval | Speed, memory safety, single-binary deploys; ML ecosystem gap handled with ONNX |
 | 2026-11-27 | Web first, API designed mobile-ready | Fastest path to validation |
+| 2026-11-27 | P0-ML-1: acoustic model `wav2vec2-lv-60-espeak-cv-ft` (Apache-2.0) served via ONNX Runtime; L2-ARCTIC evaluation-only (CC BY-NC) | Best AUC and native PER, B's F1 edge under the 0.03 bar, ~160 ms per 4 s clip on CPU; see `ml/reports/p0-bakeoff.md` |
 | 2026-11-27 | Self-host speech models; use a hosted LLM for coaching | Speech is high volume and latency-critical; coaching text is low volume and benefits from frontier quality |
