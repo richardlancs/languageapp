@@ -1,0 +1,167 @@
+# Shared bibliography for l1_profiles/*.yaml. Every citation key used in a profile must be defined here.
+#
+# verified_online (checked by web search on 2026-11-27):
+#   bibliographic  = author, title, venue and year (plus volume/pages where given) confirmed in a publisher,
+#                    DOI, library or index record.
+#   partial        = the work is confirmed to exist, but the detail named in `unverified` comes from memory
+#                    or from one secondary source.
+# We did not read any of the full texts. When a profile entry cites a work, the citation says what we
+# expect that work to support. The teacher or content-lead review must check each claim against the
+# source (see content/README.md).
+#
+# Removed in this revision (they were in commit 9080553):
+#   AE92 (Avery & Ehrlich 1992). The book and its chapter "Problems of selected language groups"
+#        (pp. 111-160) exist, but we could not confirm which languages the chapter covers.
+#   LGN00 (Low, Grabe & Nolan 2000). It is about Singapore English, so it does not support claims
+#        about Mandarin or Cantonese.
+#   VANCE08, DUAN07. These were not checked online and are no longer cited.
+
+SS01:
+  ref: "Swan, M. & Smith, B. (eds.) (2001). Learner English: A Teacher's Guide to Interference and Other Problems (2nd ed.). Cambridge University Press (Cambridge Handbooks for Language Teachers)."
+  url: "https://doi.org/10.1017/CBO9780511667121"
+  verified_online: bibliographic
+  note: "The book has chapters titled 'Chinese speakers', 'Japanese speakers', 'Korean speakers', 'Speakers of South Asian languages' and 'Thai speakers'. It has no Vietnamese chapter. Give the chapter in `locator`. We did not confirm the chapter authors, apart from the Korean chapter (SS01_KO)."
+SS01_KO:
+  ref: "Lee, J.-A. (2001). Korean speakers. In M. Swan & B. Smith (eds.), Learner English (2nd ed.), pp. 325-342. Cambridge University Press."
+  url: "https://doi.org/10.1017/CBO9780511667121.023"
+  verified_online: bibliographic
+DET06:
+  ref: "Deterding, D. (2006). The pronunciation of English by speakers from China. English World-Wide, 27(2), 175-198."
+  url: "https://benjamins.com/catalog/eww.27.2.04det"
+  verified_online: bibliographic
+FMS92:
+  ref: "Flege, J. E., Munro, M. J. & Skelton, L. (1992). Production of the word-final English /t/-/d/ contrast by native speakers of English, Mandarin, and Spanish. Journal of the Acoustical Society of America, 92(1), 128-143."
+  url: "https://doi.org/10.1121/1.404278"
+  verified_online: partial
+  unverified: "Issue number and last page. The index record confirms vol. 92, first page 128 and the DOI."
+CRGL01:
+  ref: "Chen, Y., Robb, M. P., Gilbert, H. R. & Lerman, J. W. (2001). A study of sentence stress production in Mandarin speakers of American English. Journal of the Acoustical Society of America, 109(4), 1681-1690."
+  url: "https://pure.psu.edu/en/publications/a-study-of-sentence-stress-production-in-mandarin-speakers-of-ame/"
+  verified_online: bibliographic
+TPD97:
+  ref: "Tajima, K., Port, R. & Dalby, J. (1997). Effects of temporal correction on intelligibility of foreign-accented English. Journal of Phonetics, 25(1), 1-24."
+  url: "https://doi.org/10.1006/jpho.1996.0031"
+  verified_online: bibliographic
+  note: "The speakers were Mandarin speakers (Chinese-accented English)."
+LZ03:
+  ref: "Lee, W.-S. & Zee, E. (2003). Standard Chinese (Beijing). Journal of the International Phonetic Association, 33(1), 109-112."
+  url: "https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association"
+  verified_online: bibliographic
+  note: "Covers L1 phonology only (inventory and syllable structure). It is not evidence about L2 English."
+MOK09:
+  ref: "Mok, P. P. K. (2009). On the syllable-timing of Cantonese and Beijing Mandarin. Chinese Journal of Phonetics, 2, 148-154."
+  url: "https://www.cuhk.edu.hk/lin/people/peggy/UCL_Rhythm_poster.pdf"
+  verified_online: partial
+  unverified: "One reference list gives the year as 2008 and the publisher as the CASS Institute of Linguistics."
+  note: "Covers L1 rhythm only."
+LC00:
+  ref: "Li, D. C. S. & Chan, A. Y. W. (2000). English and Cantonese phonology in contrast: Explaining Cantonese ESL learners' English pronunciation problems. Language, Culture and Curriculum, 13(1), 67-85."
+  url: "https://doi.org/10.1080/07908310008666590"
+  verified_online: bibliographic
+HUNG00:
+  ref: "Hung, T. T. N. (2000). Towards a phonology of Hong Kong English. World Englishes, 19(3), 337-356."
+  url: "https://doi.org/10.1111/1467-971X.00183"
+  verified_online: bibliographic
+WEE16:
+  ref: "Wee, L.-H. (2016). Tone assignment in Hong Kong English. Language, 92(2), e112-e132."
+  url: "https://www.cambridge.org/core/journals/language/article/abs/tone-assignment-in-hong-kong-english/40244689A6D49E9CDB191478D378A8C3"
+  verified_online: bibliographic
+  note: "Its analysis is contested (see the reply in Language 95(3), 2019). Treat it as evidence that HKE pitch patterns are tone-like, not as settled theory."
+ZEE91:
+  ref: "Zee, E. (1991). Chinese (Hong Kong Cantonese). Journal of the International Phonetic Association, 21(1), 46-48."
+  url: "https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association"
+  verified_online: bibliographic
+  note: "Covers L1 phonology only."
+OHA04:
+  ref: "Ohata, K. (2004). Phonological differences between Japanese and English: Several potentially problematic areas of pronunciation for Japanese ESL/EFL learners. Asian EFL Journal, 6(4), article 5, 1-19."
+  url: "https://asian-efl-journal.com/main-editions-new/phonological-differences-between-japanese-and-english-several-potentially-problematic-areas-of-pronunciation-for-japanese-eslefl-learners/index.htm"
+  verified_online: bibliographic
+GOTO71:
+  ref: "Goto, H. (1971). Auditory perception by normal Japanese adults of the sounds 'L' and 'R'. Neuropsychologia, 9(3), 317-323."
+  url: "https://doi.org/10.1016/0028-3932(71)90027-3"
+  verified_online: bibliographic
+DUP99:
+  ref: "Dupoux, E., Kakehi, K., Hirose, Y., Pallier, C. & Mehler, J. (1999). Epenthetic vowels in Japanese: A perceptual illusion? Journal of Experimental Psychology: Human Perception and Performance, 25(6), 1568-1578."
+  url: "https://web-archive.southampton.ac.uk/cogprints.org/747/"
+  verified_online: bibliographic
+  note: "A perception study comparing Japanese and French listeners. It supports the mechanism behind epenthesis, not English production directly."
+OKA91:
+  ref: "Okada, H. (1991). Japanese. Journal of the International Phonetic Association, 21(2), 94-96."
+  url: "https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association"
+  verified_online: partial
+  unverified: "The author name. The JIPA illustration 'Japanese' in 21(2), 94-96 is confirmed."
+  note: "Covers L1 phonology only."
+IP97:
+  ref: "Ingram, J. C. L. & Park, S.-G. (1997). Cross-language vowel perception and production by Japanese and Korean learners of English. Journal of Phonetics, 25(3), 343-370."
+  url: "https://doi.org/10.1006/jpho.1997.0048"
+  verified_online: bibliographic
+  note: "The target was Australian English vowels."
+LGH06:
+  ref: "Lee, B., Guion, S. G. & Harada, T. (2006). Acoustic analysis of the production of unstressed English vowels by early and late Korean and Japanese bilinguals. Studies in Second Language Acquisition, 28(3), 487-513."
+  url: "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0272263106060207"
+  verified_online: partial
+  unverified: "Volume, issue and pages. The title, journal, year and the authors Lee and Guion are confirmed; Harada comes from a related record."
+BGM83:
+  ref: "Borden, G., Gerber, A. & Milsark, G. (1983). Production and perception of the /r/-/l/ contrast in Korean adults learning English. Language Learning, 33(4), 499-526."
+  url: "https://www.doi.org/10.1017/S0142716400001417"
+  verified_online: partial
+  unverified: "The last page. Citing-work lists confirm vol. 33, issue 4 and first page 499. The url points to a citing work that lists it."
+KANG03:
+  ref: "Kang, Y. (2003). Perceptual similarity in loanword adaptation: English postvocalic word-final stops in Korean. Phonology, 20(2), 219-273."
+  url: "https://resolve.cambridge.org/core/journals/phonology/article/abs/perceptual-similarity-in-loanword-adaptation-english-postvocalic-wordfinal-stops-in-korean/F5EF6C6DA8F9D3E0717210343358E8CD"
+  verified_online: bibliographic
+  note: "About loanword adaptation, not live L2 speech. It supports the pattern of vowel insertion after a final stop, and what conditions it."
+LEE93:
+  ref: "Lee, H. B. (1993). Korean. Journal of the International Phonetic Association, 23(1), 28-31."
+  url: "https://phoible.org/sources/kor_lee1993"
+  verified_online: bibliographic
+  note: "Covers L1 phonology only. A published erratum corrects the consonant chart (Korean has no /f/)."
+OSB96:
+  ref: "Osburne, A. G. (1996). Final cluster reduction in English L2 speech: A case study of a Vietnamese speaker. Applied Linguistics, 17(2), 164-181."
+  url: "https://benjamins.com/online/ebop/publications/27075"
+  verified_online: partial
+  unverified: "The first page. The publisher listing says 165; another reference list says 164."
+  note: "A case study of a single speaker."
+DL24:
+  ref: "Disney, S. J. & Le, L. N. C. (2024). Word-final /s/-/z/ omission in Vietnamese English. Languages, 9(10), 327."
+  url: "https://doi.org/10.3390/languages9100327"
+  verified_online: bibliographic
+NIP08:
+  ref: "Nguyen, A.-T. T., Ingram, J. C. L. & Pensalfini, R. J. (2008). Prosodic transfer in Vietnamese acquisition of English contrastive stress patterns. Journal of Phonetics, 36(1), 158-190."
+  url: "https://dblp.dagstuhl.de/rec/journals/jphonetics/NguyenIP08.html"
+  verified_online: bibliographic
+KIR11:
+  ref: "Kirby, J. P. (2011). Vietnamese (Hanoi Vietnamese). Journal of the International Phonetic Association, 41(3), 381-392."
+  url: "https://www.research.ed.ac.uk/en/publications/vietnamese-hanoi-vietnamese/"
+  verified_online: bibliographic
+  note: "Covers L1 phonology (Hanoi dialect) only."
+HF02:
+  ref: "Hwa-Froelich, D., Hodson, B. W. & Edwards, H. T. (2002). Characteristics of Vietnamese phonology. American Journal of Speech-Language Pathology, 11(3), 264-273."
+  url: "https://doi.org/10.1044/1058-0360(2002/031)"
+  verified_online: bibliographic
+  note: "A clinical tutorial on Vietnamese phonology and dialects, with comparisons to English. It covers L1 phonology and is not an L2 production study."
+OHA99:
+  ref: "Ohala, M. (1999). Hindi. In International Phonetic Association, Handbook of the International Phonetic Association, pp. 100-103. Cambridge University Press."
+  url: "https://wals.info/refdb/record/Ohala-1999"
+  verified_online: bibliographic
+  note: "Covers L1 phonology only."
+SAI09:
+  ref: "Sailaja, P. (2009). Indian English. Edinburgh University Press (Dialects of English)."
+  url: "https://www.lel.ed.ac.uk/dialects/india.html"
+  verified_online: bibliographic
+  note: "Describes Indian English as a variety with pan-Indian features. It is not specific to Hindi L1 speakers."
+GAR04:
+  ref: "Gargesh, R. (2004). Indian English: phonology. In E. W. Schneider, K. Burridge, B. Kortmann, R. Mesthrie & C. Upton (eds.), A Handbook of Varieties of English, Vol. 1: Phonology. Mouton de Gruyter."
+  url: "https://www.cambridge.org/core/product/4B11D2C82EF0D7E7A4E3FA1353634B25"
+  verified_online: partial
+  unverified: "The page range and the full editor list."
+SR13:
+  ref: "Sirsa, H. & Redford, M. A. (2013). The effects of native language on Indian English sounds and timing patterns. Journal of Phonetics, 41(6), 393-406."
+  url: "https://doi.org/10.1016/j.wocn.2013.07.004"
+  verified_online: bibliographic
+  note: "Studies Indian English spoken by Hindi and Telugu L1 speakers."
+GROV21:
+  ref: "Grover, V., Shafer, V. L., Campanelli, L., Whalen, D. H. & Levy, E. S. (2021). Perception of American English consonants /v/ and /w/ by Hindi speakers of English. Journal of Second Language Pronunciation, 7(3), 370-407."
+  url: "https://doi.org/10.1075/jslp.20033.gro"
+  verified_online: partial
+  unverified: "The issue number."

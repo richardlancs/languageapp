@@ -1,0 +1,41 @@
+schema_version: 1
+l1: vi
+name: Vietnamese
+scope_note: >-
+  Adult learners whose L1 is Vietnamese. Northern (Hanoi) and southern (Saigon) dialects differ, for example
+  in the s/ʂ and z/j distinctions (HF02). Swan & Smith (2001) has no Vietnamese chapter, so this profile has
+  fewer teacher-reference sources than the others.
+review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet. Entries with evidence l1_phonology are predicted from the
+  Vietnamese sound system and still need an L2 study or teacher confirmation.
+substitutions:
+  - {target: TH, replacements: [T], context: any, likelihood: high, skill: "contrast:TH-T", example: "think -> tink", note: "Learners use the aspirated Vietnamese stop spelled 'th'.", evidence: teacher_reference, citation: TODO}
+  - {target: DH, replacements: [D, Z], context: any, likelihood: high, skill: "contrast:DH-D", also_skills: ["contrast:DH-Z"], example: "this -> dis / zis", evidence: teacher_reference, citation: TODO}
+  - {target: SH, replacements: [S], context: any, likelihood: medium, skill: "contrast:S-SH", example: "she -> see", note: "Northern Vietnamese merges s and ʂ (KIR11).", evidence: l1_phonology, citation: [KIR11, HF02]}
+  - {target: CH, replacements: [SH, T], context: any, likelihood: medium, skill: "contrast:CH-SH", example: "cheap -> sheep", evidence: teacher_reference, citation: TODO}
+  - {target: JH, replacements: [Z, ZH], context: any, likelihood: medium, skill: "contrast:Z-JH", example: "job -> [zɔp]", evidence: teacher_reference, citation: TODO}
+  - {target: P, replacements: [B], context: onset, likelihood: medium, skill: "contrast:P-B", example: "pen -> ben", note: "Native Vietnamese words have no initial /p/; it occurs only finally and in loans.", evidence: l1_phonology, citation: [KIR11, HF02]}
+  - {target: D, replacements: [T], context: coda, likelihood: high, skill: "phone:D@coda", example: "bed -> bet", note: "Vietnamese final consonants are limited to unreleased p, t, k and the nasals; voiced finals do not occur.", evidence: l1_phonology, citation: [KIR11]}
+  - {target: G, replacements: [K], context: coda, likelihood: high, skill: "phone:G@coda", example: "bag -> back", evidence: l1_phonology, citation: [KIR11]}
+deletions:
+  - {target: S, context: coda, likelihood: high, skill: "phone:S@coda", example: "books -> book", note: "Overall omission rate 28.4%. Omission was more frequent when /s/ or /z/ is a suffix (plural, 3rd person) than when it is part of the stem.", evidence: l2_study, citation: [DL24]}
+  - {target: Z, context: coda, likelihood: high, skill: "phone:Z@coda", example: "dogs -> dog", evidence: l2_study, citation: [DL24]}
+  - {target: T, context: cluster, likelihood: high, skill: "phone:T@cluster", example: "last -> las", note: "Vietnamese has no consonant clusters. Reduction was systematic, and final clusters that break the sonority sequencing principle were reduced less often.", evidence: l2_study, citation: [OSB96]}
+  - {target: D, context: cluster, likelihood: high, skill: "phone:D@cluster", example: "hand -> han", evidence: l2_study, citation: [OSB96]}
+  - {target: L, context: coda, likelihood: medium, skill: "phone:L@coda", example: "feel -> fee", note: "Vietnamese has no final /l/ (KIR11).", evidence: l1_phonology, citation: [KIR11]}
+  - {target: V, context: coda, likelihood: medium, skill: "phone:V@coda", example: "five -> fie", evidence: l1_phonology, citation: [KIR11]}
+insertions:
+  - {type: vowel_epenthesis, inserted: [AH], context: onset_cluster, likelihood: low, skill: "phone:S@cluster", example: "school -> suh-kool", evidence: teacher_reference, citation: TODO}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: medium, skill: "contrast:IY-IH", example: "sheep / ship", evidence: teacher_reference, citation: TODO}
+  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", example: "bed / bad", evidence: teacher_reference, citation: TODO}
+distortions:
+  - {target: T, description: "Final stops are unreleased (as in Vietnamese finals), which listeners may hear as deletion.", realised_as: "[t̚]", context: coda, likelihood: high, skill: "phone:T@coda", also_skills: ["phone:K@coda", "phone:P@coda"], evidence: l1_phonology, citation: [KIR11]}
+prosody:
+  - {habit: tone_transfer, description: "Pitch, intensity and duration are carried over from Vietnamese tone habits into English stress. Learners adapt pitch and intensity targets well but adapt timing poorly.", likelihood: high, skill: "stress:lexical", also_skills: ["rhythm:sentence"], evidence: l2_study, citation: [NIP08]}
+  - {habit: contrastive_stress, description: "Compound stress (GREENhouse) and phrasal stress (green HOUSE) are not distinguished in timing.", likelihood: medium, skill: "stress:lexical", evidence: l2_study, citation: [NIP08]}
+  - {habit: syllable_timing, description: "Each syllable gets similar length and weight, because Vietnamese is monosyllabic and tonal.", likelihood: high, skill: "rhythm:sentence", evidence: teacher_reference, citation: TODO}

@@ -1,0 +1,45 @@
+schema_version: 1
+l1: yue
+name: Cantonese
+scope_note: >-
+  Adult learners whose L1 is Cantonese, mainly from Hong Kong. Several sources describe Hong Kong English
+  (HKE) as a variety, so some entries are features of that accent, not learner errors in a narrow sense.
+review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet.
+substitutions:
+  - {target: TH, replacements: [F], context: any, likelihood: high, skill: "contrast:TH-F", example: "three -> free", evidence: mixed, citation: [HUNG00, LC00]}
+  - {target: TH, replacements: [T], context: onset, likelihood: medium, skill: "contrast:TH-T", example: "think -> tink", evidence: variety_description, citation: [HUNG00]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, skill: "contrast:DH-D", example: "then -> den", evidence: mixed, citation: [HUNG00, LC00]}
+  - {target: V, replacements: [F, W], context: any, likelihood: high, skill: "contrast:V-W", also_skills: ["phone:V"], example: "very -> fery / wery", note: "Cantonese has no voiced fricatives (ZEE91).", evidence: mixed, citation: [HUNG00, LC00, ZEE91]}
+  - {target: Z, replacements: [S], context: any, likelihood: high, skill: "contrast:S-Z", example: "zoo -> sue; eyes -> ice", evidence: mixed, citation: [HUNG00, LC00]}
+  - {target: ZH, replacements: [SH], context: any, likelihood: medium, skill: "phone:ZH", example: "measure -> [ˈmɛʃə]", evidence: variety_description, citation: [HUNG00]}
+  - {target: N, replacements: [L], context: onset, likelihood: high, skill: "contrast:N-L", example: "night -> light", note: "Many Hong Kong Cantonese speakers merge n into l in their L1.", evidence: mixed, citation: [HUNG00, LC00]}
+  - {target: L, replacements: [N], context: onset, likelihood: low, skill: "contrast:N-L", example: "light -> night", note: "Hypercorrection of the n/l merger.", evidence: teacher_reference, citation: TODO}
+  - {target: R, replacements: [W, L], context: onset, likelihood: high, skill: "contrast:L-R", also_skills: ["contrast:R-W"], example: "rice -> wice / lice", note: "Cantonese has no /r/ (ZEE91).", evidence: mixed, citation: [LC00, ZEE91]}
+  - {target: SH, replacements: [S], context: any, likelihood: medium, skill: "contrast:S-SH", example: "she -> see", evidence: teacher_reference, citation: TODO}
+deletions:
+  - {target: T, context: coda, likelihood: medium, skill: "phone:T@coda", example: "light -> lie", note: "Cantonese final p, t, k are unreleased (ZEE91), so English final stops are often unreleased or unheard.", evidence: mixed, citation: [LC00, ZEE91]}
+  - {target: D, context: coda, likelihood: medium, skill: "phone:D@coda", example: "road -> row", evidence: mixed, citation: [LC00]}
+  - {target: T, context: cluster, likelihood: high, skill: "phone:T@cluster", example: "fast -> fass", note: "Cantonese has no consonant clusters. The maximum syllable is CVC.", evidence: mixed, citation: [LC00]}
+  - {target: S, context: cluster, likelihood: high, skill: "phone:S@cluster", example: "texts -> tex", evidence: mixed, citation: [LC00]}
+  - {target: L, context: coda, likelihood: high, skill: "phone:L@coda", example: "feel -> [fiːu]", note: "Final dark L vocalised to a [u]/[w]-like sound or dropped.", evidence: variety_description, citation: [HUNG00]}
+insertions:
+  - {type: vowel_epenthesis, inserted: [AH], context: cluster, likelihood: medium, skill: "phone:S@cluster", example: "glass -> guh-lass", note: "Epenthesis is one of the three main repair strategies, along with substitution and deletion.", evidence: mixed, citation: [LC00]}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", example: "seat / sit", realised_as: "[i]", note: "HKE has no tense/lax (long/short) contrast in these pairs.", evidence: variety_description, citation: [HUNG00]}
+  - {pair: [UW, UH], likelihood: high, skill: "contrast:UW-UH", example: "pool / pull", realised_as: "[u]", evidence: variety_description, citation: [HUNG00]}
+  - {pair: [EH, AE], likelihood: high, skill: "contrast:EH-AE", example: "bed / bad", realised_as: "[ɛ]", evidence: variety_description, citation: [HUNG00]}
+  - {pair: [AA, AO], likelihood: medium, skill: "contrast:AA-AO", example: "cot / caught", note: "Listed for RP-target learners (LOT /ɒ/ vs THOUGHT /ɔː/). In US mode AA for AO is accepted anyway (cot-caught merger).", evidence: variety_description, citation: [HUNG00]}
+distortions:
+  - {target: B, description: "Voiced stops are realised as voiceless unaspirated, since Cantonese contrasts stops by aspiration, not voicing.", realised_as: "[p]", context: any, likelihood: medium, skill: "contrast:P-B", evidence: mixed, citation: [HUNG00, ZEE91]}
+  - {target: D, description: "Same as B: voiceless unaspirated realisation.", realised_as: "[t]", context: any, likelihood: medium, skill: "phone:D", evidence: mixed, citation: [HUNG00, ZEE91]}
+  - {target: G, description: "Same as B: voiceless unaspirated realisation.", realised_as: "[k]", context: any, likelihood: medium, skill: "phone:G", evidence: mixed, citation: [HUNG00, ZEE91]}
+  - {target: AH, description: "Unstressed vowels keep their full quality instead of reducing to schwa.", context: unstressed, likelihood: high, skill: "phone:AH@unstressed", evidence: teacher_reference, citation: TODO}
+prosody:
+  - {habit: syllable_timing, description: "Syllables are kept roughly equal in length with little vowel reduction. Cantonese itself is described as syllable-timed (MOK09).", likelihood: high, skill: "rhythm:sentence", evidence: l1_phonology, citation: [MOK09]}
+  - {habit: tone_transfer, description: "English stress is reinterpreted as Cantonese-like level tones: stressed syllables high, unstressed ones mid or low. The pitch pattern is fixed per word instead of following the intonation.", likelihood: high, skill: "rhythm:sentence", also_skills: ["stress:lexical"], evidence: variety_description, citation: [WEE16]}
+  - {habit: stress_misplacement, description: "Stress shifts in some words and compounds, for example to the final syllable.", likelihood: medium, skill: "stress:lexical", evidence: variety_description, citation: TODO}

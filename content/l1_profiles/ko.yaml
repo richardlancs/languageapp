@@ -1,0 +1,42 @@
+schema_version: 1
+l1: ko
+name: Korean
+scope_note: Adult learners whose L1 is Korean (Seoul / standard Korean).
+review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet.
+substitutions:
+  - {target: F, replacements: [P], context: any, likelihood: high, skill: "contrast:F-P", example: "coffee -> copy; fine -> pine", note: "Korean has no /f/ (LEE93, with erratum).", evidence: mixed, citation: [SS01_KO, LEE93]}
+  - {target: V, replacements: [B], context: any, likelihood: high, skill: "contrast:V-B", example: "very -> berry", evidence: teacher_reference, citation: [SS01_KO]}
+  - {target: Z, replacements: [JH], context: any, likelihood: high, skill: "contrast:Z-JH", example: "zoo -> Jew; zero -> [dʒiro]", evidence: teacher_reference, citation: [SS01_KO]}
+  - {target: TH, replacements: [S, T], context: any, likelihood: high, skill: "contrast:TH-S", also_skills: ["contrast:TH-T"], example: "think -> sink / tink", evidence: teacher_reference, citation: [SS01_KO]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, skill: "contrast:DH-D", example: "they -> day", evidence: teacher_reference, citation: [SS01_KO]}
+  - {target: R, replacements: [L], context: any, likelihood: high, skill: "contrast:L-R", example: "right -> light", note: "Korean has one liquid phoneme: a flap [ɾ] in onsets and [l] in codas (LEE93).", evidence: mixed, citation: [BGM83, SS01_KO, LEE93]}
+  - {target: L, replacements: [R], context: onset, likelihood: medium, skill: "contrast:L-R", example: "light -> [ɾait]", evidence: mixed, citation: [BGM83, LEE93]}
+  - {target: S, replacements: [SH], context: before_IY, likelihood: medium, skill: "contrast:S-SH", example: "see -> she; sit -> shit", note: "Korean /s/ is palatalised before /i/.", evidence: mixed, citation: [SS01_KO, LEE93]}
+  - {target: ZH, replacements: [JH], context: any, likelihood: medium, skill: "contrast:ZH-JH", example: "television -> [tʰellebidʒʌn]", evidence: teacher_reference, citation: TODO}
+  - {target: D, replacements: [T], context: coda, likelihood: high, skill: "phone:D@coda", example: "bad -> bat", note: "Korean coda stops are neutralised and unreleased (LEE93).", evidence: l1_phonology, citation: [LEE93]}
+  - {target: B, replacements: [P], context: coda, likelihood: high, skill: "phone:B@coda", example: "cab -> cap", evidence: l1_phonology, citation: [LEE93]}
+  - {target: G, replacements: [K], context: coda, likelihood: high, skill: "phone:G@coda", example: "bag -> back", evidence: l1_phonology, citation: [LEE93]}
+deletions:
+  - {target: S, context: cluster, likelihood: medium, skill: "phone:S@cluster", example: "desks -> desk", evidence: teacher_reference, citation: TODO}
+insertions:
+  - {type: vowel_paragoge, inserted: [IH, UH, AH], context: word_final, likelihood: high, skill: "phone:T@coda", also_skills: ["phone:K@coda", "phone:P@coda", "phone:D@coda", "phone:G@coda", "phone:B@coda"], example: "bus -> [bʌsɨ]; cake -> [kʰeikʰɨ]", note: "The inserted vowel is Korean [ɨ], which is not in the inventory; a recognizer will most likely output IH, UH or AH. Insertion is more likely after released and voiced final stops, and after final fricatives and affricates.", evidence: mixed, citation: [KANG03, SS01_KO]}
+  - {type: vowel_epenthesis, inserted: [IH, UH, AH], context: cluster, likelihood: high, skill: "phone:S@cluster", also_skills: ["phone:T@cluster"], example: "street -> [sɨtʰɨɾitʰɨ]", note: "Korean has no consonant clusters (LEE93).", evidence: mixed, citation: [SS01_KO, LEE93]}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", example: "sheep / ship", note: "Korean has no tense/lax vowel contrast matching English IY/IH.", evidence: mixed, citation: [IP97, SS01_KO]}
+  - {pair: [EH, AE], likelihood: high, skill: "contrast:EH-AE", example: "bed / bad", note: "IP97 studied front-vowel perception and production by Korean learners. That many Seoul speakers merge Korean /e/ and /ɛ/ is background for the teacher to confirm.", evidence: l2_study, citation: [IP97]}
+  - {pair: [UW, UH], likelihood: high, skill: "contrast:UW-UH", example: "pool / pull", evidence: teacher_reference, citation: [SS01_KO]}
+  - {pair: [AA, AH], likelihood: medium, skill: "contrast:AA-AH", example: "cot / cut", evidence: teacher_reference, citation: TODO}
+  - {pair: [OW, AO], likelihood: medium, skill: "contrast:OW-AO", example: "coat / caught", evidence: teacher_reference, citation: TODO}
+distortions:
+  - {target: T, description: "Final stops are unreleased, so listeners may hear them as missing.", realised_as: "[t̚]", context: coda, likelihood: high, skill: "phone:T@coda", also_skills: ["phone:P@coda", "phone:K@coda"], evidence: mixed, citation: [LEE93, KANG03]}
+  - {target: AH, description: "Unstressed vowels have less reduction in duration and intensity than in native speech. Early bilinguals substituted the Korean high central vowel [ɨ].", context: unstressed, likelihood: high, skill: "phone:AH@unstressed", evidence: l2_study, citation: [LGH06]}
+  - {target: R, description: "R in onsets is realised as a flap.", realised_as: "[ɾ]", context: onset, likelihood: high, skill: "phone:R@onset", evidence: l1_phonology, citation: [LEE93]}
+prosody:
+  - {habit: reduced_stress_contrast, description: "Stressed and unstressed syllables differ too little in duration and intensity.", likelihood: high, skill: "stress:lexical", evidence: l2_study, citation: [LGH06]}
+  - {habit: syllable_timing, description: "Syllables are given roughly equal length, and inserted vowels add extra syllables.", likelihood: medium, skill: "rhythm:sentence", evidence: teacher_reference, citation: [SS01_KO]}
+  - {habit: intonation_range, description: "Phrase-final pitch rises carried over from Korean phrasing, and a narrow pitch range.", likelihood: medium, skill: "rhythm:sentence", evidence: teacher_reference, citation: TODO}
