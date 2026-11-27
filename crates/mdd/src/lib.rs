@@ -25,12 +25,18 @@ pub struct PhoneFeatures {
     pub prev: Option<Phoneme>,
     /// Next expected phone in the utterance, if any.
     pub next: Option<Phoneme>,
-    /// Goodness of pronunciation: mean frame log posterior of `expected` minus
-    /// mean frame log posterior of the best phone, over the aligned segment
-    /// (0 is best, more negative is worse). Same definition as the Phase 0 bake-off.
+    /// Goodness of pronunciation, exactly as `ml/bakeoff/gop_eval.py` defines it:
+    /// over the frames that CTC forced alignment assigns to this phone, the mean of
+    /// `log_softmax(logits)[expected_token] - max_over_vocab(log_softmax(logits))`.
+    /// The expected token is the espeak token from `gop_eval.py::token` (AH and ER
+    /// pick their token by stress digit). 0 is best, more negative is worse.
     pub gop: f32,
-    /// Mean log posterior of each of the 39 phones over the aligned segment,
-    /// in `Phoneme::ALL` order (CTC blank excluded, renormalised over phones).
+    /// For each of the 39 phones in `Phoneme::ALL` order: the mean over the same
+    /// frames of the full-vocabulary `log_softmax` value of that phone's token.
+    /// AH uses logsumexp of `ə` and `ʌ`; ER uses logsumexp of `ɚ` and `ɜː`.
+    /// No renormalisation; blank and non-English tokens are simply not listed.
+    /// Input audio is normalised to zero mean, unit variance before the model,
+    /// as the Hugging Face processor does.
     pub mean_log_posteriors: [f32; 39],
     /// Aligned duration in milliseconds (0 if the aligner gave the phone no frames).
     pub duration_ms: u32,
