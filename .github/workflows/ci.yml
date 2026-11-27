@@ -138,8 +138,8 @@ jobs:
       - name: Bring up the local dev stack with throwaway credentials
         run: |
           sed -e 's/^POSTGRES_USER=$/POSTGRES_USER=dev/' -e 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=dev-only/' \
-              -e 's/^POSTGRES_DB=$/POSTGRES_DB=clearspeak/' -e 's/^MINIO_ROOT_USER=$/MINIO_ROOT_USER=devminio/' \
-              -e 's/^MINIO_ROOT_PASSWORD=$/MINIO_ROOT_PASSWORD=dev-only-minio/' .env.example > .env
+              -e 's/^POSTGRES_DB=$/POSTGRES_DB=clearspeak/' -e 's/^S3_ACCESS_KEY_ID=$/S3_ACCESS_KEY_ID=devkey/' \
+              -e 's/^S3_SECRET_ACCESS_KEY=$/S3_SECRET_ACCESS_KEY=dev-only-secret/' .env.example > .env
           docker compose --env-file .env -f infra/docker-compose.yml config --quiet
           docker compose --env-file .env -f infra/docker-compose.yml up -d --wait --wait-timeout 180
           docker compose --env-file .env -f infra/docker-compose.yml ps
