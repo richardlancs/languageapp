@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.d.outputs.rust }}
+      openapi: ${{ steps.d.outputs.openapi }}
+      content: ${{ steps.d.outputs.content }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: d
+        run: |
+          [ -f Cargo.toml ] && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
+          [ -f openapi/openapi.yaml ] && echo "openapi=true" >> "$GITHUB_OUTPUT" || echo "openapi=false" >> "$GITHUB_OUTPUT"
+          [ -d content ] && echo "content=true" >> "$GITHUB_OUTPUT" || echo "content=false" >> "$GITHUB_OUTPUT"
+
+  rust:
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  openapi:
+    needs: detect
+    if: needs.detect.outputs.openapi == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npx --yes @redocly/cli@latest lint openapi/openapi.yaml
+
+  content:
+    needs: detect
+    if: needs.detect.outputs.content == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse all YAML and JSON under content/
+        run: |
+          pip install --quiet pyyaml
+          python3 - <<'PY'
+          import json, pathlib, sys, yaml
+          bad = 0
+          for p in sorted(pathlib.Path("content").rglob("*")):
+              if not p.is_file():
+                  continue
+              try:
+                  if p.suffix in (".yaml", ".yml"):
+                      list(yaml.safe_load_all(p.read_text(encoding="utf-8")))
+                  elif p.suffix == ".json":
+                      json.loads(p.read_text(encoding="utf-8"))
+                  else:
+                      continue
+              except Exception as e:
+                  bad += 1
+                  print(f"::error file={p}::{e}")
+          sys.exit(1 if bad else 0)
+          PY
+
+  # Single required status check for branch protection: green when jobs pass or are skipped.
+  ci-ok:
+    if: always()
+    needs: [detect, rust, openapi, content]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "results: ${{ join(needs.*.result, ' ') }}"
+          if echo "${{ join(needs.*.result, ' ') }}" | grep -Eq 'failure|cancelled'; then exit 1; fi

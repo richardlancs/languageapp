@@ -4,3 +4,12 @@
 !.env.example
 target/
 node_modules/
+
+# Model weights and large artefacts (stored in object storage, never git)
+*.onnx
+*.onnx.data
+*.safetensors
+*.pt
+*.pth
+*.gguf
+models/
