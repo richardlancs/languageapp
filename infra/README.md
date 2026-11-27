@@ -12,10 +12,10 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d
 docker compose -f infra/docker-compose.yml ps    # all services should become "healthy"
 ```
 
-Services (bound to 127.0.0.1 only): Postgres 16, Redis 7, NATS 2.10 with JetStream, MinIO (S3 API on 9000, console on 9001). Data lives in named volumes; `docker compose ... down -v` wipes it.
+Services (bound to 127.0.0.1 only): Postgres 16, Redis 7, NATS 2.10 with JetStream, SeaweedFS S3 gateway on 8333 (replaces MinIO, whose images are no longer published). Data lives in named volumes; `docker compose ... down -v` wipes it.
 
 Example dev values for `.env` (invent your own; never reuse real credentials):
-`DATABASE_URL=postgres://<user>:<pw>@localhost:5432/<db>`, `REDIS_URL=redis://localhost:6379`, `NATS_URL=nats://localhost:4222`, `S3_ENDPOINT=http://localhost:9000`, `S3_FORCE_PATH_STYLE=true`. Create the S3 buckets named in `S3_BUCKET_*` via the MinIO console.
+`DATABASE_URL=postgres://<user>:<pw>@localhost:5432/<db>`, `REDIS_URL=redis://localhost:6379`, `NATS_URL=nats://localhost:4222`, `S3_ENDPOINT=http://localhost:8333`, `S3_FORCE_PATH_STYLE=true`. Create the S3 buckets named in `S3_BUCKET_*` with any S3 client, e.g. `aws --endpoint-url http://localhost:8333 s3 mb s3://<bucket>`.
 
 The scoring service (CPU INT8 model) is added to the compose file once it exists (Phase 1).
 
