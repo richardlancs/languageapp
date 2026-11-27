@@ -29,7 +29,7 @@ change request written into the PR description, and the lead applies it during i
 ## Cross-branch interfaces (frozen at the start of Phase 1)
 
 1. **gRPC**: `proto/scoring.proto`, compiled once in `crates/proto` (`clearspeak_proto::scoring::v1`).
-   The scoring service listens on `SCORING_ADDR` (default `127.0.0.1:50051`).
+   The scoring service listens on `SCORING_GRPC_ADDR` (default `127.0.0.1:50051`).
 2. **Audio** (`clearspeak-audio`):
    `normalise(bytes: &[u8], content_type: &str, limits: &Limits) -> Result<NormalisedAudio, AudioError>`.
    `NormalisedAudio { samples: Vec<f32> /* 16 kHz mono */, duration_ms: u32, quality: AudioQuality }`,
@@ -37,8 +37,8 @@ change request written into the PR description, and the lead applies it during i
    `AudioError::code()` returns the OpenAPI `ErrorCode` string (`audio_too_short`, `audio_too_long`,
    `audio_silent`, `audio_clipped`, `audio_undecodable`, `unsupported_media_type`, `payload_too_large`).
 3. **Blob store** (`clearspeak-blobstore`): async trait `BlobStore { put, get, presign_put, presign_get, delete }`
-   with an S3 implementation (SeaweedFS locally, path-style, `S3_ENDPOINT`, `S3_BUCKET`,
-   `S3_ACCESS_KEY`, `S3_SECRET_KEY`) and an in-memory implementation for tests.
+   with an S3 implementation (SeaweedFS locally, path-style, `S3_ENDPOINT`, `S3_BUCKET_AUDIO`, `S3_BUCKET_REFERENCE`,
+   `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`; names from `.env.example`) and an in-memory implementation for tests.
 4. **Classifier** (`clearspeak-mdd`): `Classifier::load(path) -> Result<Classifier>`,
    `Classifier::classify(&PhoneFeatures, l1: Option<&str>) -> Verdict { error: PhoneError, recognized: Option<Phoneme>, p_error: f32, confidence: f32 }`.
    `PhoneFeatures` holds the expected phone, its neighbours, GOP, duration, the posterior vector
