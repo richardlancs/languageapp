@@ -1,7 +1,7 @@
 //! Attempts: one recording of a learner saying one item.
 
-use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 /// Attempt lifecycle: `created -> uploaded -> scoring -> scored | failed`.
