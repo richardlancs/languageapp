@@ -1,0 +1,90 @@
+// Scoring service contract (api/core -> scoring). Mirrors ScoringResult in
+// docs/02-system-architecture.md. Owners: ML lead + backend lead. Draft for v1 freeze.
+// Phone symbols are the 39 ARPAbet phones in content/phonemes.json, without stress digits.
+syntax = "proto3";
+
+package clearspeak.scoring.v1;
+
+service Scoring {
+  // Score one read-speech attempt. Callers must set a deadline (Phase 1 budget: 1.5 s hard limit).
+  rpc Score(ScoreRequest) returns (ScoringResult);
+}
+
+message ScoreRequest {
+  string attempt_id = 1;              // UUID; idempotency key
+  oneof audio {
+    string audio_key = 2;             // object-storage key of the normalised 16 kHz mono WAV
+    bytes pcm16_mono_16k = 3;         // inline audio for tests and small clips
+  }
+  string target_text = 4;
+  // Human-reviewed expected phones per word, overriding G2P. Empty = use lexicon/G2P.
+  repeated ExpectedWord expected = 5;
+  string l1 = 6;                      // zh, yue, ja, ko, vi, hi ... selects L1 variant expansion and priors
+  Accent target_accent = 7;
+}
+
+enum Accent {
+  ACCENT_UNSPECIFIED = 0;
+  ACCENT_US = 1;
+  ACCENT_UK = 2;
+}
+
+message ExpectedWord {
+  string text = 1;
+  repeated string phones = 2;         // ARPAbet, vowels may carry stress digit
+}
+
+message ScoringResult {
+  string attempt_id = 1;
+  string model_version = 2;
+  AudioQuality audio_quality = 3;
+  repeated WordScore words = 4;
+  optional ProsodyScore prosody = 5;  // Phase 2
+  uint32 overall_0_100 = 6;
+}
+
+message AudioQuality {
+  float snr_db = 1;
+  bool clipped = 2;
+  bool too_short = 3;
+}
+
+message WordScore {
+  string text = 1;
+  uint32 start_ms = 2;
+  uint32 end_ms = 3;
+  uint32 score_0_100 = 4;
+  optional StressScore stress = 5;    // Phase 2
+  repeated PhoneScore phones = 6;
+}
+
+message StressScore {
+  uint32 expected_syllable = 1;
+  uint32 detected_syllable = 2;
+  bool correct = 3;
+}
+
+enum PhoneError {
+  PHONE_ERROR_NONE = 0;
+  PHONE_ERROR_SUBSTITUTION = 1;
+  PHONE_ERROR_DELETION = 2;
+  PHONE_ERROR_INSERTION = 3;
+  PHONE_ERROR_DISTORTION = 4;
+}
+
+message PhoneScore {
+  string expected = 1;                // ARPAbet; empty for an insertion
+  optional string recognized = 2;     // unset = deletion
+  uint32 start_ms = 3;
+  uint32 end_ms = 4;
+  float gop = 5;
+  uint32 score_0_100 = 6;
+  PhoneError error = 7;
+  float confidence = 8;               // below threshold the UI shows no verdict
+}
+
+message ProsodyScore {
+  float rhythm_npvi = 1;
+  uint32 intonation_0_100 = 2;
+  uint32 sentence_stress_0_100 = 3;
+}
