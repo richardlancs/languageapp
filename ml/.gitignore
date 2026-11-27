@@ -1,0 +1,13 @@
+# Model weights, datasets and run outputs never go in git.
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+data/
+models/
+runs/
+__pycache__/
+.venv*/

@@ -1,0 +1,11 @@
+# Bake-off environment (Python 3.11+). Heavy: torch alone is ~2 GB. Install only after approval.
+torch>=2.4
+torchaudio>=2.4
+transformers>=4.45
+soundfile>=0.12
+numpy>=1.26
+onnx>=1.16
+onnxruntime>=1.19
+jiwer>=3.0
+pyyaml>=6.0
+onnxscript>=0.3
