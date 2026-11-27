@@ -58,10 +58,20 @@ fn skill_ids_round_trip() {
         assert_eq!(serde_json::from_value::<SkillId>(json!(s)).unwrap(), id);
     }
     for bad in [
-        "", "phone:", "phone:XX", "phone:L@", "phone:L@Onset", "contrast:L", "contrast:L-L",
-        "stress:", "tone:high",
+        "",
+        "phone:",
+        "phone:XX",
+        "phone:L@",
+        "phone:L@Onset",
+        "contrast:L",
+        "contrast:L-L",
+        "stress:",
+        "tone:high",
     ] {
-        assert!(bad.parse::<SkillId>().is_err(), "{bad:?} should be rejected");
+        assert!(
+            bad.parse::<SkillId>().is_err(),
+            "{bad:?} should be rejected"
+        );
     }
 }
 
