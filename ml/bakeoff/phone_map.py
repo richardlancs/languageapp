@@ -1,0 +1,37 @@
+"""Map espeak-style IPA phone labels (output of the facebook *-espeak-cv-ft models)
+onto the 39 CMU ARPAbet phones in content/phonemes.json. Unmapped labels return None
+and are counted separately so we can see how much the mapping loses."""
+
+ARPABET = {
+    "AA", "AE", "AH", "AO", "AW", "AY", "B", "CH", "D", "DH", "EH", "ER", "EY", "F", "G", "HH",
+    "IH", "IY", "JH", "K", "L", "M", "N", "NG", "OW", "OY", "P", "R", "S", "SH", "T", "TH",
+    "UH", "UW", "V", "W", "Y", "Z", "ZH",
+}
+
+IPA_TO_ARPA = {
+    "ɑ": "AA", "ɑː": "AA", "ɒ": "AA", "a": "AA", "æ": "AE", "ʌ": "AH", "ə": "AH", "ɐ": "AH",
+    "ɔ": "AO", "ɔː": "AO", "aʊ": "AW", "aɪ": "AY", "ɛ": "EH", "e": "EH", "ɝ": "ER", "ɚ": "ER",
+    "ɜː": "ER", "ɜ": "ER", "eɪ": "EY", "ɪ": "IH", "ᵻ": "IH", "i": "IY", "iː": "IY", "oʊ": "OW",
+    "əʊ": "OW", "o": "OW", "ɔɪ": "OY", "ʊ": "UH", "u": "UW", "uː": "UW",
+    "b": "B", "tʃ": "CH", "d": "D", "ð": "DH", "f": "F", "ɡ": "G", "g": "G", "h": "HH",
+    "dʒ": "JH", "k": "K", "l": "L", "ɫ": "L", "m": "M", "n": "N", "ŋ": "NG", "p": "P",
+    "ɹ": "R", "r": "R", "ɾ": "T", "s": "S", "ʃ": "SH", "t": "T", "θ": "TH", "v": "V",
+    "w": "W", "j": "Y", "z": "Z", "ʒ": "ZH",
+}
+
+
+def to_arpabet(label: str):
+    """Return the ARPAbet symbol for one IPA label, or None if it has no mapping."""
+    label = label.strip().replace("ˈ", "").replace("ˌ", "")
+    return IPA_TO_ARPA.get(label) or IPA_TO_ARPA.get(label.rstrip("ː"))
+
+
+def strip_stress(arpa: str) -> str:
+    return arpa.rstrip("012")
+
+
+if __name__ == "__main__":
+    assert set(IPA_TO_ARPA.values()) <= ARPABET
+    missing = ARPABET - set(IPA_TO_ARPA.values())
+    assert not missing, missing
+    print(f"ok: {len(IPA_TO_ARPA)} IPA labels -> {len(ARPABET)} ARPAbet phones")
