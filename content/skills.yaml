@@ -1,6 +1,9 @@
 # Skill IDs tracked by the learning engine. Format: docs/02-system-architecture.md, section 3.
 # functional_load: 1 (low) to 5 (high), provisional, see lexicon.md#functional-load. Owner: content lead.
-version: 1.0.0
+# Contexts used in phone:<PHONE>@<context>: onset, coda, cluster (inside an onset or coda cluster),
+# unstressed. New contexts need a content-lead PR and an update to tools/validate.mjs.
+# contrast:<A>-<B> names an unordered pair; the validator rejects a reversed duplicate (B-A).
+version: 1.1.0
 skills:
   - id: "phone:AA"
     display_name: "The AA sound"
@@ -392,3 +395,53 @@ skills:
     phonemes: []
     functional_load: 4
     prerequisites: ["stress:lexical"]
+  - id: "phone:T@cluster"
+    display_name: "T in consonant clusters (best, next, walked)"
+    phonemes: [T]
+    functional_load: 4
+    prerequisites: ["phone:T"]
+  - id: "phone:D@cluster"
+    display_name: "D in consonant clusters (hand, called)"
+    phonemes: [D]
+    functional_load: 4
+    prerequisites: ["phone:D"]
+  - id: "phone:AH@unstressed"
+    display_name: "Weak vowel schwa in unstressed syllables (about, banana)"
+    phonemes: [AH]
+    functional_load: 4
+    prerequisites: ["phone:AH"]
+  - id: "contrast:R-W"
+    display_name: "R versus W"
+    phonemes: [R, W]
+    functional_load: 3
+    prerequisites: ["phone:R", "phone:W"]
+  - id: "contrast:F-HH"
+    display_name: "F versus HH"
+    phonemes: [F, HH]
+    functional_load: 3
+    prerequisites: ["phone:F", "phone:HH"]
+  - id: "contrast:P-B"
+    display_name: "P versus B"
+    phonemes: [P, B]
+    functional_load: 4
+    prerequisites: ["phone:P", "phone:B"]
+  - id: "contrast:ZH-JH"
+    display_name: "ZH versus JH"
+    phonemes: [ZH, JH]
+    functional_load: 1
+    prerequisites: ["phone:ZH", "phone:JH"]
+  - id: "contrast:AA-AO"
+    display_name: "AA versus AO"
+    phonemes: [AA, AO]
+    functional_load: 2
+    prerequisites: ["phone:AA", "phone:AO"]
+  - id: "contrast:AE-AA"
+    display_name: "AE versus AA"
+    phonemes: [AE, AA]
+    functional_load: 3
+    prerequisites: ["phone:AE", "phone:AA"]
+  - id: "contrast:N-NG"
+    display_name: "N versus NG at the end of a syllable"
+    phonemes: [N, NG]
+    functional_load: 3
+    prerequisites: ["phone:N", "phone:NG"]

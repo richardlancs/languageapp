@@ -1,119 +1,270 @@
 {
   "version": "1.0.0",
+  "inventory_id": "clearspeak-arpabet-39",
+  "phone_count": 39,
+  "symbol_set": "CMU ARPAbet as used by CMUdict, stress digits stripped. Do not add or rename symbols: backend and ML hard-code this set.",
   "status": "frozen-for-phase-1-pending-signoff",
+  "status_note": "Proposed v1 freeze (P0-CON-1). Becomes 'frozen' after ML and backend sign-off.",
   "accent_reference": "General American (IPA); UK RP noted per phone",
+  "ipa_uk_rp_note": "ipa_uk_rp lists the RP realisation(s) mapped onto this US phoneme; uk_rp_note explains splits and mergers (LOT/PALM, BATH, non-rhotic R, centring diphthongs).",
+  "mouth_diagram_convention": "Path relative to content/; assets are produced in Phase 2 (articulation/). The path is a stable key now.",
   "stress_markers": {
     "description": "Vowels carry a lexical stress digit appended to the symbol in transcriptions, as in CMUdict. Consonants never carry one. The phone identity is the symbol without the digit.",
     "0": "no stress",
     "1": "primary stress",
-    "2": "secondary stress"
+    "2": "secondary stress",
+    "special_cases": {
+      "AH0": "schwa /ə/",
+      "ER0": "unstressed r-coloured schwa /ɚ/ (RP /ə/)",
+      "AH1": "stressed STRUT /ʌ/"
+    },
+    "token_rule": "A transcription is space-separated tokens. Vowel tokens match ^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[012]$ and consonant tokens match one of the 24 consonant symbols with no digit. Model outputs, PhoneScore values and skill IDs use the bare symbol."
   },
   "phonemes": [
     {
       "arpabet": "AA",
       "ipa_us": "ɑ",
-      "uk_rp_note": "RP: /ɑː/ in 'father'; LOT words are /ɒ/ in RP",
+      "ipa_uk_rp": [
+        "ɒ",
+        "ɑː"
+      ],
+      "uk_rp_note": "GA merges LOT and PALM as /ɑ/. RP keeps LOT as short rounded /ɒ/ (hot, stop) and PALM/START as long /ɑː/ (father, car). In UK mode accept rounded [ɒ] for LOT words.",
       "type": "vowel",
       "features": {
         "height": "open",
         "backness": "back",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "tense"
       },
       "examples": [
         "father, hot (US)"
       ],
+      "example_transcriptions": [
+        {
+          "word": "father",
+          "phones": "F AA1 DH ER0"
+        },
+        {
+          "word": "hot",
+          "phones": "HH AA1 T"
+        },
+        {
+          "word": "car",
+          "phones": "K AA1 R"
+        }
+      ],
       "articulation": "Open the jaw wide, tongue low and back, lips relaxed.",
-      "mouth_diagram": "articulation/aa.svg"
+      "mouth_diagram": "articulation/aa.svg",
+      "lexical_sets": [
+        "LOT",
+        "PALM",
+        "START"
+      ]
     },
     {
       "arpabet": "AE",
       "ipa_us": "æ",
-      "uk_rp_note": "RP: /æ/ (often more open, near [a])",
+      "ipa_uk_rp": [
+        "æ"
+      ],
+      "uk_rp_note": "RP TRAP /æ/, often more open, near [a]. BATH words (bath, dance, ask) are /æ/ in GA but /ɑː/ (AA) in RP; in UK mode accept AA for BATH-set words.",
       "type": "vowel",
       "features": {
         "height": "near-open",
         "backness": "front",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "lax"
       },
       "examples": [
         "cat"
       ],
+      "example_transcriptions": [
+        {
+          "word": "cat",
+          "phones": "K AE1 T"
+        },
+        {
+          "word": "bad",
+          "phones": "B AE1 D"
+        },
+        {
+          "word": "apple",
+          "phones": "AE1 P AH0 L"
+        }
+      ],
       "articulation": "Jaw open, tongue low and front, spread lips slightly.",
-      "mouth_diagram": "articulation/ae.svg"
+      "mouth_diagram": "articulation/ae.svg",
+      "lexical_sets": [
+        "TRAP",
+        "BATH (GA)"
+      ]
     },
     {
       "arpabet": "AH",
       "ipa_us": "ʌ",
-      "uk_rp_note": "Unstressed AH0 = schwa /ə/; RP /ʌ/ in STRUT",
+      "ipa_us_unstressed": "ə",
+      "ipa_uk_rp": [
+        "ʌ",
+        "ə"
+      ],
+      "uk_rp_note": "AH1 is STRUT /ʌ/ in both accents. AH0 is schwa /ə/. RP also uses /ə/ where GA has ER0, and as the second element of the centring diphthongs.",
       "type": "vowel",
       "features": {
         "height": "open-mid",
         "backness": "central",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "lax"
       },
       "examples": [
         "cup; AH0 in 'about'"
       ],
+      "example_transcriptions": [
+        {
+          "word": "cup",
+          "phones": "K AH1 P"
+        },
+        {
+          "word": "love",
+          "phones": "L AH1 V"
+        },
+        {
+          "word": "about",
+          "phones": "AH0 B AW1 T"
+        }
+      ],
       "articulation": "Relaxed mouth, tongue central, short sound.",
-      "mouth_diagram": "articulation/ah.svg"
+      "mouth_diagram": "articulation/ah.svg",
+      "lexical_sets": [
+        "STRUT",
+        "commA (AH0)"
+      ]
     },
     {
       "arpabet": "AO",
       "ipa_us": "ɔ",
-      "uk_rp_note": "RP: /ɔː/ in THOUGHT; US speakers with cot-caught merger use /ɑ/",
+      "ipa_uk_rp": [
+        "ɔː"
+      ],
+      "uk_rp_note": "RP /ɔː/ (THOUGHT, NORTH, FORCE). Many GA speakers merge AO with AA (cot-caught merger): in US mode accept AA for AO. CLOTH words (off, long) are AO in CMUdict but /ɒ/ in RP.",
       "type": "vowel",
       "features": {
         "height": "open-mid",
         "backness": "back",
         "rounded": true,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "tense"
       },
       "examples": [
         "thought"
       ],
+      "example_transcriptions": [
+        {
+          "word": "thought",
+          "phones": "TH AO1 T"
+        },
+        {
+          "word": "law",
+          "phones": "L AO1"
+        },
+        {
+          "word": "north",
+          "phones": "N AO1 R TH"
+        }
+      ],
       "articulation": "Round lips slightly, tongue low-mid and back.",
-      "mouth_diagram": "articulation/ao.svg"
+      "mouth_diagram": "articulation/ao.svg",
+      "lexical_sets": [
+        "THOUGHT",
+        "NORTH",
+        "FORCE",
+        "CLOTH (GA)"
+      ]
     },
     {
       "arpabet": "AW",
       "ipa_us": "aʊ",
+      "ipa_uk_rp": [
+        "aʊ"
+      ],
       "uk_rp_note": "RP: /aʊ/",
       "type": "vowel",
       "features": {
         "height": "open",
         "backness": "front-to-back",
         "rounded": false,
-        "kind": "diphthong"
+        "kind": "diphthong",
+        "tenseness": "tense"
       },
       "examples": [
         "now"
       ],
+      "example_transcriptions": [
+        {
+          "word": "now",
+          "phones": "N AW1"
+        },
+        {
+          "word": "house",
+          "phones": "HH AW1 S"
+        },
+        {
+          "word": "about",
+          "phones": "AH0 B AW1 T"
+        }
+      ],
       "articulation": "Start open as in 'father', glide to a rounded 'oo'.",
-      "mouth_diagram": "articulation/aw.svg"
+      "mouth_diagram": "articulation/aw.svg",
+      "lexical_sets": [
+        "MOUTH"
+      ]
     },
     {
       "arpabet": "AY",
       "ipa_us": "aɪ",
+      "ipa_uk_rp": [
+        "aɪ"
+      ],
       "uk_rp_note": "RP: /aɪ/",
       "type": "vowel",
       "features": {
         "height": "open",
         "backness": "front",
         "rounded": false,
-        "kind": "diphthong"
+        "kind": "diphthong",
+        "tenseness": "tense"
       },
       "examples": [
         "my"
       ],
+      "example_transcriptions": [
+        {
+          "word": "price",
+          "phones": "P R AY1 S"
+        },
+        {
+          "word": "time",
+          "phones": "T AY1 M"
+        },
+        {
+          "word": "eye",
+          "phones": "AY1"
+        }
+      ],
       "articulation": "Start open, glide up to 'ee'.",
-      "mouth_diagram": "articulation/ay.svg"
+      "mouth_diagram": "articulation/ay.svg",
+      "lexical_sets": [
+        "PRICE"
+      ]
     },
     {
       "arpabet": "B",
       "ipa_us": "b",
+      "ipa_uk_rp": [
+        "b"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -124,12 +275,29 @@
       "examples": [
         "bee"
       ],
+      "example_transcriptions": [
+        {
+          "word": "bat",
+          "phones": "B AE1 T"
+        },
+        {
+          "word": "rubber",
+          "phones": "R AH1 B ER0"
+        },
+        {
+          "word": "cab",
+          "phones": "K AE1 B"
+        }
+      ],
       "articulation": "Close both lips, voice on, release.",
       "mouth_diagram": "articulation/b.svg"
     },
     {
       "arpabet": "CH",
       "ipa_us": "tʃ",
+      "ipa_uk_rp": [
+        "tʃ"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -140,13 +308,30 @@
       "examples": [
         "church"
       ],
+      "example_transcriptions": [
+        {
+          "word": "chair",
+          "phones": "CH EH1 R"
+        },
+        {
+          "word": "teacher",
+          "phones": "T IY1 CH ER0"
+        },
+        {
+          "word": "watch",
+          "phones": "W AA1 CH"
+        }
+      ],
       "articulation": "Tongue behind the ridge, stop then release into SH.",
       "mouth_diagram": "articulation/ch.svg"
     },
     {
       "arpabet": "D",
       "ipa_us": "d",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "d"
+      ],
+      "uk_rp_note": "Same phoneme. GA flaps D between vowels ([ɾ], ladder); RP does not. Accept either in both modes.",
       "type": "consonant",
       "features": {
         "place": "alveolar",
@@ -156,12 +341,29 @@
       "examples": [
         "day"
       ],
+      "example_transcriptions": [
+        {
+          "word": "dog",
+          "phones": "D AO1 G"
+        },
+        {
+          "word": "ladder",
+          "phones": "L AE1 D ER0"
+        },
+        {
+          "word": "bed",
+          "phones": "B EH1 D"
+        }
+      ],
       "articulation": "Tongue tip on the ridge behind the teeth, voice on, release.",
       "mouth_diagram": "articulation/d.svg"
     },
     {
       "arpabet": "DH",
       "ipa_us": "ð",
+      "ipa_uk_rp": [
+        "ð"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -172,63 +374,146 @@
       "examples": [
         "this"
       ],
+      "example_transcriptions": [
+        {
+          "word": "this",
+          "phones": "DH IH1 S"
+        },
+        {
+          "word": "mother",
+          "phones": "M AH1 DH ER0"
+        },
+        {
+          "word": "breathe",
+          "phones": "B R IY1 DH"
+        }
+      ],
       "articulation": "Tongue tip lightly between the teeth, blow with voice.",
       "mouth_diagram": "articulation/dh.svg"
     },
     {
       "arpabet": "EH",
       "ipa_us": "ɛ",
-      "uk_rp_note": "RP: /e/",
+      "ipa_uk_rp": [
+        "e"
+      ],
+      "uk_rp_note": "RP DRESS is usually written /e/ (slightly closer). In RP, EH R not followed by a vowel is the SQUARE vowel /eə/ or [ɛː] (care: GA K EH1 R, RP /keə/). The UK lexicon writes SQUARE as EH1 AH0 (lexicon.md).",
       "type": "vowel",
       "features": {
         "height": "open-mid",
         "backness": "front",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "lax"
       },
       "examples": [
         "bed"
       ],
+      "example_transcriptions": [
+        {
+          "word": "bed",
+          "phones": "B EH1 D"
+        },
+        {
+          "word": "head",
+          "phones": "HH EH1 D"
+        },
+        {
+          "word": "said",
+          "phones": "S EH1 D"
+        }
+      ],
       "articulation": "Tongue mid and front, jaw half open.",
-      "mouth_diagram": "articulation/eh.svg"
+      "mouth_diagram": "articulation/eh.svg",
+      "lexical_sets": [
+        "DRESS"
+      ]
     },
     {
       "arpabet": "ER",
       "ipa_us": "ɝ",
-      "uk_rp_note": "Unstressed ER0 = /ɚ/; RP is non-rhotic: /ɜː/ stressed, /ə/ unstressed",
+      "ipa_us_unstressed": "ɚ",
+      "ipa_uk_rp": [
+        "ɜː",
+        "ə"
+      ],
+      "uk_rp_note": "Unstressed ER0 = /ɚ/; RP is non-rhotic: /ɜː/ stressed, /ə/ unstressed The UK lexicon writes NURSE as ER1 (scored as [ɜː]) and lettER as AH0.",
       "type": "vowel",
       "features": {
         "height": "open-mid",
         "backness": "central",
         "rounded": false,
-        "kind": "rhotic"
+        "kind": "rhotic",
+        "tenseness": "tense"
       },
       "examples": [
         "bird; ER0 in 'butter'"
       ],
+      "example_transcriptions": [
+        {
+          "word": "bird",
+          "phones": "B ER1 D"
+        },
+        {
+          "word": "work",
+          "phones": "W ER1 K"
+        },
+        {
+          "word": "teacher",
+          "phones": "T IY1 CH ER0"
+        }
+      ],
       "articulation": "Curl or bunch the tongue as for R while holding the vowel.",
-      "mouth_diagram": "articulation/er.svg"
+      "mouth_diagram": "articulation/er.svg",
+      "lexical_sets": [
+        "NURSE",
+        "lettER (ER0)"
+      ]
     },
     {
       "arpabet": "EY",
       "ipa_us": "eɪ",
+      "ipa_uk_rp": [
+        "eɪ"
+      ],
       "uk_rp_note": "RP: /eɪ/",
       "type": "vowel",
       "features": {
         "height": "close-mid",
         "backness": "front",
         "rounded": false,
-        "kind": "diphthong"
+        "kind": "diphthong",
+        "tenseness": "tense"
       },
       "examples": [
         "day"
       ],
+      "example_transcriptions": [
+        {
+          "word": "face",
+          "phones": "F EY1 S"
+        },
+        {
+          "word": "day",
+          "phones": "D EY1"
+        },
+        {
+          "word": "great",
+          "phones": "G R EY1 T"
+        }
+      ],
       "articulation": "Start at 'e', glide to 'ee'.",
-      "mouth_diagram": "articulation/ey.svg"
+      "mouth_diagram": "articulation/ey.svg",
+      "lexical_sets": [
+        "FACE"
+      ]
     },
     {
       "arpabet": "F",
       "ipa_us": "f",
+      "ipa_uk_rp": [
+        "f"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -239,12 +524,29 @@
       "examples": [
         "fan"
       ],
+      "example_transcriptions": [
+        {
+          "word": "fan",
+          "phones": "F AE1 N"
+        },
+        {
+          "word": "coffee",
+          "phones": "K AA1 F IY0"
+        },
+        {
+          "word": "leaf",
+          "phones": "L IY1 F"
+        }
+      ],
       "articulation": "Top teeth on bottom lip, blow without voice.",
       "mouth_diagram": "articulation/f.svg"
     },
     {
       "arpabet": "G",
       "ipa_us": "ɡ",
+      "ipa_uk_rp": [
+        "ɡ"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -255,12 +557,29 @@
       "examples": [
         "go"
       ],
+      "example_transcriptions": [
+        {
+          "word": "go",
+          "phones": "G OW1"
+        },
+        {
+          "word": "bigger",
+          "phones": "B IH1 G ER0"
+        },
+        {
+          "word": "bag",
+          "phones": "B AE1 G"
+        }
+      ],
       "articulation": "Back of tongue on soft palate, voice on, release.",
       "mouth_diagram": "articulation/g.svg"
     },
     {
       "arpabet": "HH",
       "ipa_us": "h",
+      "ipa_uk_rp": [
+        "h"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -271,46 +590,106 @@
       "examples": [
         "hat"
       ],
+      "example_transcriptions": [
+        {
+          "word": "hat",
+          "phones": "HH AE1 T"
+        },
+        {
+          "word": "behind",
+          "phones": "B IH0 HH AY1 N D"
+        },
+        {
+          "word": "who",
+          "phones": "HH UW1"
+        }
+      ],
       "articulation": "Open mouth, breathe out gently.",
       "mouth_diagram": "articulation/hh.svg"
     },
     {
       "arpabet": "IH",
       "ipa_us": "ɪ",
-      "uk_rp_note": "RP: /ɪ/",
+      "ipa_uk_rp": [
+        "ɪ"
+      ],
+      "uk_rp_note": "RP /ɪ/. In RP, IH R not followed by a vowel is the NEAR vowel /ɪə/ (here: GA HH IH1 R, RP /hɪə/). The UK lexicon writes NEAR as IH1 AH0 (lexicon.md).",
       "type": "vowel",
       "features": {
         "height": "near-close",
         "backness": "front",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "lax"
       },
       "examples": [
         "sit"
       ],
+      "example_transcriptions": [
+        {
+          "word": "sit",
+          "phones": "S IH1 T"
+        },
+        {
+          "word": "ship",
+          "phones": "SH IH1 P"
+        },
+        {
+          "word": "busy",
+          "phones": "B IH1 Z IY0"
+        }
+      ],
       "articulation": "Tongue high-front but relaxed, shorter than IY.",
-      "mouth_diagram": "articulation/ih.svg"
+      "mouth_diagram": "articulation/ih.svg",
+      "lexical_sets": [
+        "KIT"
+      ]
     },
     {
       "arpabet": "IY",
       "ipa_us": "i",
+      "ipa_uk_rp": [
+        "iː"
+      ],
       "uk_rp_note": "RP: /iː/",
       "type": "vowel",
       "features": {
         "height": "close",
         "backness": "front",
         "rounded": false,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "tense"
       },
       "examples": [
         "see"
       ],
+      "example_transcriptions": [
+        {
+          "word": "seat",
+          "phones": "S IY1 T"
+        },
+        {
+          "word": "sheep",
+          "phones": "SH IY1 P"
+        },
+        {
+          "word": "happy",
+          "phones": "HH AE1 P IY0"
+        }
+      ],
       "articulation": "Tongue high and front, lips spread, tense.",
-      "mouth_diagram": "articulation/iy.svg"
+      "mouth_diagram": "articulation/iy.svg",
+      "lexical_sets": [
+        "FLEECE",
+        "happY (IY0)"
+      ]
     },
     {
       "arpabet": "JH",
       "ipa_us": "dʒ",
+      "ipa_uk_rp": [
+        "dʒ"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -321,13 +700,30 @@
       "examples": [
         "judge"
       ],
+      "example_transcriptions": [
+        {
+          "word": "jump",
+          "phones": "JH AH1 M P"
+        },
+        {
+          "word": "major",
+          "phones": "M EY1 JH ER0"
+        },
+        {
+          "word": "bridge",
+          "phones": "B R IH1 JH"
+        }
+      ],
       "articulation": "As CH but with voice.",
       "mouth_diagram": "articulation/jh.svg"
     },
     {
       "arpabet": "K",
       "ipa_us": "k",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "k"
+      ],
+      "uk_rp_note": "Same phoneme; aspirated at the start of a stressed syllable in both accents.",
       "type": "consonant",
       "features": {
         "place": "velar",
@@ -337,13 +733,31 @@
       "examples": [
         "key"
       ],
+      "example_transcriptions": [
+        {
+          "word": "cat",
+          "phones": "K AE1 T"
+        },
+        {
+          "word": "looking",
+          "phones": "L UH1 K IH0 NG"
+        },
+        {
+          "word": "back",
+          "phones": "B AE1 K"
+        }
+      ],
       "articulation": "Back of tongue on soft palate, release with a puff of air.",
       "mouth_diagram": "articulation/k.svg"
     },
     {
       "arpabet": "L",
       "ipa_us": "l",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "l",
+        "ɫ"
+      ],
+      "uk_rp_note": "Same phoneme. RP has clear [l] before vowels and dark [ɫ] after them; GA L is darker in all positions.",
       "type": "consonant",
       "features": {
         "place": "alveolar",
@@ -353,12 +767,29 @@
       "examples": [
         "leaf"
       ],
+      "example_transcriptions": [
+        {
+          "word": "light",
+          "phones": "L AY1 T"
+        },
+        {
+          "word": "yellow",
+          "phones": "Y EH1 L OW0"
+        },
+        {
+          "word": "feel",
+          "phones": "F IY1 L"
+        }
+      ],
       "articulation": "Tongue tip on the ridge, air flows over the sides.",
       "mouth_diagram": "articulation/l.svg"
     },
     {
       "arpabet": "M",
       "ipa_us": "m",
+      "ipa_uk_rp": [
+        "m"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -369,12 +800,29 @@
       "examples": [
         "man"
       ],
+      "example_transcriptions": [
+        {
+          "word": "man",
+          "phones": "M AE1 N"
+        },
+        {
+          "word": "summer",
+          "phones": "S AH1 M ER0"
+        },
+        {
+          "word": "time",
+          "phones": "T AY1 M"
+        }
+      ],
       "articulation": "Lips closed, hum through the nose.",
       "mouth_diagram": "articulation/m.svg"
     },
     {
       "arpabet": "N",
       "ipa_us": "n",
+      "ipa_uk_rp": [
+        "n"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -385,13 +833,30 @@
       "examples": [
         "no"
       ],
+      "example_transcriptions": [
+        {
+          "word": "night",
+          "phones": "N AY1 T"
+        },
+        {
+          "word": "dinner",
+          "phones": "D IH1 N ER0"
+        },
+        {
+          "word": "sun",
+          "phones": "S AH1 N"
+        }
+      ],
       "articulation": "Tongue tip on the ridge, hum through the nose.",
       "mouth_diagram": "articulation/n.svg"
     },
     {
       "arpabet": "NG",
       "ipa_us": "ŋ",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "ŋ"
+      ],
+      "uk_rp_note": "Same phoneme. Never word-initial.",
       "type": "consonant",
       "features": {
         "place": "velar",
@@ -401,46 +866,105 @@
       "examples": [
         "sing"
       ],
+      "example_transcriptions": [
+        {
+          "word": "sing",
+          "phones": "S IH1 NG"
+        },
+        {
+          "word": "singer",
+          "phones": "S IH1 NG ER0"
+        },
+        {
+          "word": "think",
+          "phones": "TH IH1 NG K"
+        }
+      ],
       "articulation": "Back of tongue on soft palate, hum through the nose; no G after it.",
       "mouth_diagram": "articulation/ng.svg"
     },
     {
       "arpabet": "OW",
       "ipa_us": "oʊ",
-      "uk_rp_note": "RP: /əʊ/",
+      "ipa_uk_rp": [
+        "əʊ"
+      ],
+      "uk_rp_note": "RP GOAT /əʊ/ starts central and unrounded. Same phoneme; in UK mode accept the central onset.",
       "type": "vowel",
       "features": {
         "height": "close-mid",
         "backness": "back",
         "rounded": true,
-        "kind": "diphthong"
+        "kind": "diphthong",
+        "tenseness": "tense"
       },
       "examples": [
         "go"
       ],
+      "example_transcriptions": [
+        {
+          "word": "go",
+          "phones": "G OW1"
+        },
+        {
+          "word": "home",
+          "phones": "HH OW1 M"
+        },
+        {
+          "word": "window",
+          "phones": "W IH1 N D OW0"
+        }
+      ],
       "articulation": "Start at 'o' and glide to rounded 'oo'.",
-      "mouth_diagram": "articulation/ow.svg"
+      "mouth_diagram": "articulation/ow.svg",
+      "lexical_sets": [
+        "GOAT"
+      ]
     },
     {
       "arpabet": "OY",
       "ipa_us": "ɔɪ",
+      "ipa_uk_rp": [
+        "ɔɪ"
+      ],
       "uk_rp_note": "RP: /ɔɪ/",
       "type": "vowel",
       "features": {
         "height": "open-mid",
         "backness": "back-to-front",
         "rounded": true,
-        "kind": "diphthong"
+        "kind": "diphthong",
+        "tenseness": "tense"
       },
       "examples": [
         "boy"
       ],
+      "example_transcriptions": [
+        {
+          "word": "boy",
+          "phones": "B OY1"
+        },
+        {
+          "word": "choice",
+          "phones": "CH OY1 S"
+        },
+        {
+          "word": "noise",
+          "phones": "N OY1 Z"
+        }
+      ],
       "articulation": "Start rounded 'aw', glide to 'ee'.",
-      "mouth_diagram": "articulation/oy.svg"
+      "mouth_diagram": "articulation/oy.svg",
+      "lexical_sets": [
+        "CHOICE"
+      ]
     },
     {
       "arpabet": "P",
       "ipa_us": "p",
+      "ipa_uk_rp": [
+        "p"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -451,13 +975,30 @@
       "examples": [
         "pen"
       ],
+      "example_transcriptions": [
+        {
+          "word": "pen",
+          "phones": "P EH1 N"
+        },
+        {
+          "word": "happy",
+          "phones": "HH AE1 P IY0"
+        },
+        {
+          "word": "cup",
+          "phones": "K AH1 P"
+        }
+      ],
       "articulation": "Close lips, release with a puff of air.",
       "mouth_diagram": "articulation/p.svg"
     },
     {
       "arpabet": "R",
       "ipa_us": "ɹ",
-      "uk_rp_note": "RP is non-rhotic: R is pronounced only before a vowel",
+      "ipa_uk_rp": [
+        "ɹ"
+      ],
+      "uk_rp_note": "RP is non-rhotic: R is pronounced only before a vowel. Before a consonant or pause (car, card) RP has no R; the vowel lengthens or becomes a centring diphthong (NEAR /ɪə/, SQUARE /eə/, CURE /ʊə/). In UK mode the lexicon loader drops such R (see lexicon.md).",
       "type": "consonant",
       "features": {
         "place": "postalveolar",
@@ -467,12 +1008,29 @@
       "examples": [
         "red"
       ],
+      "example_transcriptions": [
+        {
+          "word": "red",
+          "phones": "R EH1 D"
+        },
+        {
+          "word": "very",
+          "phones": "V EH1 R IY0"
+        },
+        {
+          "word": "car",
+          "phones": "K AA1 R"
+        }
+      ],
       "articulation": "Tongue tip curled back or bunched, not touching anything; lips slightly rounded.",
       "mouth_diagram": "articulation/r.svg"
     },
     {
       "arpabet": "S",
       "ipa_us": "s",
+      "ipa_uk_rp": [
+        "s"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -483,12 +1041,29 @@
       "examples": [
         "see"
       ],
+      "example_transcriptions": [
+        {
+          "word": "sun",
+          "phones": "S AH1 N"
+        },
+        {
+          "word": "lesson",
+          "phones": "L EH1 S AH0 N"
+        },
+        {
+          "word": "bus",
+          "phones": "B AH1 S"
+        }
+      ],
       "articulation": "Tongue tip near the ridge, hiss.",
       "mouth_diagram": "articulation/s.svg"
     },
     {
       "arpabet": "SH",
       "ipa_us": "ʃ",
+      "ipa_uk_rp": [
+        "ʃ"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -499,12 +1074,29 @@
       "examples": [
         "she"
       ],
+      "example_transcriptions": [
+        {
+          "word": "ship",
+          "phones": "SH IH1 P"
+        },
+        {
+          "word": "nation",
+          "phones": "N EY1 SH AH0 N"
+        },
+        {
+          "word": "fish",
+          "phones": "F IH1 SH"
+        }
+      ],
       "articulation": "Tongue slightly back from S, lips rounded, hush.",
       "mouth_diagram": "articulation/sh.svg"
     },
     {
       "arpabet": "T",
       "ipa_us": "t",
+      "ipa_uk_rp": [
+        "t"
+      ],
       "uk_rp_note": "US flaps T between vowels (water [ɾ]); RP keeps [t] or uses a glottal stop in casual speech",
       "type": "consonant",
       "features": {
@@ -515,12 +1107,29 @@
       "examples": [
         "tea"
       ],
+      "example_transcriptions": [
+        {
+          "word": "top",
+          "phones": "T AA1 P"
+        },
+        {
+          "word": "water",
+          "phones": "W AO1 T ER0"
+        },
+        {
+          "word": "cat",
+          "phones": "K AE1 T"
+        }
+      ],
       "articulation": "Tongue tip on the ridge, release with a puff of air.",
       "mouth_diagram": "articulation/t.svg"
     },
     {
       "arpabet": "TH",
       "ipa_us": "θ",
+      "ipa_uk_rp": [
+        "θ"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -531,46 +1140,105 @@
       "examples": [
         "think"
       ],
+      "example_transcriptions": [
+        {
+          "word": "think",
+          "phones": "TH IH1 NG K"
+        },
+        {
+          "word": "nothing",
+          "phones": "N AH1 TH IH0 NG"
+        },
+        {
+          "word": "bath",
+          "phones": "B AE1 TH"
+        }
+      ],
       "articulation": "Tongue tip lightly between the teeth, blow without voice.",
       "mouth_diagram": "articulation/th.svg"
     },
     {
       "arpabet": "UH",
       "ipa_us": "ʊ",
-      "uk_rp_note": "RP: /ʊ/",
+      "ipa_uk_rp": [
+        "ʊ"
+      ],
+      "uk_rp_note": "RP /ʊ/. UH R corresponds to CURE /ʊə/ for some RP speakers; most modern RP speakers use /ɔː/ (poor). The UK lexicon writes CURE as UH1 AH0, with AO1 as a variant.",
       "type": "vowel",
       "features": {
         "height": "near-close",
         "backness": "back",
         "rounded": true,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "lax"
       },
       "examples": [
         "book"
       ],
+      "example_transcriptions": [
+        {
+          "word": "book",
+          "phones": "B UH1 K"
+        },
+        {
+          "word": "full",
+          "phones": "F UH1 L"
+        },
+        {
+          "word": "good",
+          "phones": "G UH1 D"
+        }
+      ],
       "articulation": "Lips lightly rounded, tongue high-back but relaxed.",
-      "mouth_diagram": "articulation/uh.svg"
+      "mouth_diagram": "articulation/uh.svg",
+      "lexical_sets": [
+        "FOOT"
+      ]
     },
     {
       "arpabet": "UW",
       "ipa_us": "u",
+      "ipa_uk_rp": [
+        "uː"
+      ],
       "uk_rp_note": "RP: /uː/ (often fronted)",
       "type": "vowel",
       "features": {
         "height": "close",
         "backness": "back",
         "rounded": true,
-        "kind": "monophthong"
+        "kind": "monophthong",
+        "tenseness": "tense"
       },
       "examples": [
         "food"
       ],
+      "example_transcriptions": [
+        {
+          "word": "food",
+          "phones": "F UW1 D"
+        },
+        {
+          "word": "pool",
+          "phones": "P UW1 L"
+        },
+        {
+          "word": "blue",
+          "phones": "B L UW1"
+        }
+      ],
       "articulation": "Lips tightly rounded, tongue high and back, tense.",
-      "mouth_diagram": "articulation/uw.svg"
+      "mouth_diagram": "articulation/uw.svg",
+      "lexical_sets": [
+        "GOOSE"
+      ]
     },
     {
       "arpabet": "V",
       "ipa_us": "v",
+      "ipa_uk_rp": [
+        "v"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -581,12 +1249,29 @@
       "examples": [
         "van"
       ],
+      "example_transcriptions": [
+        {
+          "word": "very",
+          "phones": "V EH1 R IY0"
+        },
+        {
+          "word": "river",
+          "phones": "R IH1 V ER0"
+        },
+        {
+          "word": "love",
+          "phones": "L AH1 V"
+        }
+      ],
       "articulation": "Top teeth on bottom lip, blow with voice; lips do not round.",
       "mouth_diagram": "articulation/v.svg"
     },
     {
       "arpabet": "W",
       "ipa_us": "w",
+      "ipa_uk_rp": [
+        "w"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -597,13 +1282,30 @@
       "examples": [
         "we"
       ],
+      "example_transcriptions": [
+        {
+          "word": "wet",
+          "phones": "W EH1 T"
+        },
+        {
+          "word": "away",
+          "phones": "AH0 W EY1"
+        },
+        {
+          "word": "quick",
+          "phones": "K W IH1 K"
+        }
+      ],
       "articulation": "Round lips tightly, then open into the vowel; teeth do not touch the lip.",
       "mouth_diagram": "articulation/w.svg"
     },
     {
       "arpabet": "Y",
       "ipa_us": "j",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "j"
+      ],
+      "uk_rp_note": "Same phoneme. RP keeps Y after T, D, N in tune, duke, new (yod retention) where GA drops it; the UK lexicon variant carries this.",
       "type": "consonant",
       "features": {
         "place": "palatal",
@@ -613,12 +1315,29 @@
       "examples": [
         "yes"
       ],
+      "example_transcriptions": [
+        {
+          "word": "yes",
+          "phones": "Y EH1 S"
+        },
+        {
+          "word": "beyond",
+          "phones": "B IH0 Y AA1 N D"
+        },
+        {
+          "word": "music",
+          "phones": "M Y UW1 Z IH0 K"
+        }
+      ],
       "articulation": "Tongue high and front as for 'ee', glide into the vowel.",
       "mouth_diagram": "articulation/y.svg"
     },
     {
       "arpabet": "Z",
       "ipa_us": "z",
+      "ipa_uk_rp": [
+        "z"
+      ],
       "uk_rp_note": "same as US",
       "type": "consonant",
       "features": {
@@ -629,13 +1348,30 @@
       "examples": [
         "zoo"
       ],
+      "example_transcriptions": [
+        {
+          "word": "zoo",
+          "phones": "Z UW1"
+        },
+        {
+          "word": "easy",
+          "phones": "IY1 Z IY0"
+        },
+        {
+          "word": "dogs",
+          "phones": "D AO1 G Z"
+        }
+      ],
       "articulation": "As S but with voice.",
       "mouth_diagram": "articulation/z.svg"
     },
     {
       "arpabet": "ZH",
       "ipa_us": "ʒ",
-      "uk_rp_note": "same as US",
+      "ipa_uk_rp": [
+        "ʒ"
+      ],
+      "uk_rp_note": "Same phoneme. Rare word-initially.",
       "type": "consonant",
       "features": {
         "place": "postalveolar",
@@ -644,6 +1380,20 @@
       },
       "examples": [
         "measure"
+      ],
+      "example_transcriptions": [
+        {
+          "word": "measure",
+          "phones": "M EH1 ZH ER0"
+        },
+        {
+          "word": "vision",
+          "phones": "V IH1 ZH AH0 N"
+        },
+        {
+          "word": "beige",
+          "phones": "B EY1 ZH"
+        }
       ],
       "articulation": "As SH but with voice.",
       "mouth_diagram": "articulation/zh.svg"
