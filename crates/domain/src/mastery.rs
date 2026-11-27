@@ -1,7 +1,7 @@
 //! Learner model state per skill (filled in by the engine from Phase 2).
 
-use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::SkillId;
