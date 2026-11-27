@@ -1,6 +1,6 @@
 //! Learner model state per skill (filled in by the engine from Phase 2).
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -26,7 +26,9 @@ pub struct MasteryState {
     /// Number of scored attempts that touched this skill.
     pub attempts: u32,
     /// Time of the most recent such attempt.
-    pub last_practiced_at: Option<DateTime<Utc>>,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub last_practiced_at: Option<OffsetDateTime>,
     /// When the scheduler next wants this skill reviewed.
-    pub due_at: Option<DateTime<Utc>>,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub due_at: Option<OffsetDateTime>,
 }

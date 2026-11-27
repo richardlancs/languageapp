@@ -1,6 +1,6 @@
 //! Attempts: one recording of a learner saying one item.
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -64,9 +64,12 @@ pub struct Attempt {
     /// (for example `audio_too_short`, `scoring_timeout`).
     pub failure_code: Option<String>,
     /// Creation time.
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
     /// Last change.
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
     /// When the audio objects were deleted by retention or by the user.
-    pub audio_deleted_at: Option<DateTime<Utc>>,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub audio_deleted_at: Option<OffsetDateTime>,
 }
