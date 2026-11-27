@@ -1,25 +1,41 @@
+schema_version: 1
 l1: hi
 name: Hindi
+scope_note: >-
+  Learners whose L1 is Hindi. Many already speak Indian English (IE), an established variety, so several
+  entries are IE accent features. The coach should treat them as intelligibility targets, not as errors
+  to remove. Feature details vary by region and by Urdu influence (for example z and f).
 review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet.
 substitutions:
-  - {target: V, replacements: [W], context: any, likelihood: high, note: "Hindi has one labiodental approximant for both", skill: "contrast:V-W", citation: [AE92, SAI09]}
-  - {target: W, replacements: [V], context: any, likelihood: high, skill: "contrast:V-W", citation: [AE92, SAI09]}
-  - {target: TH, replacements: [T], context: any, likelihood: high, note: "Realised as an aspirated dental stop", skill: "contrast:TH-T", citation: [AE92, SAI09]}
-  - {target: DH, replacements: [D], context: any, likelihood: high, note: "Realised as a dental stop", skill: "contrast:DH-D", citation: [AE92, SAI09]}
-  - {target: Z, replacements: [JH], context: any, likelihood: high, skill: "contrast:Z-JH", citation: [AE92, SAI09]}
-  - {target: F, replacements: [P], context: any, likelihood: low, note: "Aspirated p for f in some speakers", skill: "contrast:F-P", citation: [AE92]}
-  - {target: ZH, replacements: [JH, SH], context: any, likelihood: medium, skill: "phone:ZH", citation: [SAI09]}
+  - {target: W, replacements: [V], context: onset, likelihood: high, skill: "contrast:V-W", example: "west -> vest", note: "Hindi has one labiodental approximant [ʋ] (OHA99) where English has both V and W. Hindi speakers find the American English V-W contrast hard to perceive and to produce (GROV21). The scorer may label the [ʋ] as V or W.", evidence: mixed, citation: [GROV21, OHA99, SAI09]}
+  - {target: V, replacements: [W], context: onset, likelihood: high, skill: "contrast:V-W", example: "vine -> wine", evidence: mixed, citation: [GROV21, OHA99]}
+  - {target: TH, replacements: [T], context: any, likelihood: high, skill: "contrast:TH-T", example: "thin -> [t̪ʰɪn]", note: "Realised as the aspirated dental stop [t̪ʰ], which the recognizer may label as T.", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, skill: "contrast:DH-D", example: "then -> [d̪en]", note: "Realised as the dental stop [d̪].", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: Z, replacements: [JH], context: any, likelihood: medium, skill: "contrast:Z-JH", example: "zero -> [dʒiːro]", note: "Less common among speakers with Urdu or English-medium backgrounds.", evidence: variety_description, citation: [SAI09]}
+  - {target: F, replacements: [P], context: any, likelihood: low, skill: "contrast:F-P", example: "fan -> [pʰæn]", note: "Realised as aspirated [pʰ] by some speakers.", evidence: teacher_reference, citation: TODO}
+  - {target: ZH, replacements: [JH, SH], context: any, likelihood: medium, skill: "contrast:ZH-JH", example: "measure -> [ˈmeʒər] / [ˈmedʒər]", evidence: teacher_reference, citation: TODO}
+  - {target: S, replacements: [SH], context: any, likelihood: low, skill: "contrast:S-SH", example: "see -> she", note: "Reported for some regional backgrounds only.", evidence: teacher_reference, citation: TODO}
 deletions: []
 insertions:
-  - {type: vowel_prothesis, inserted: IH0, context: before_initial_S_cluster, likelihood: medium, note: "school -> ischool", skill: "phone:S@cluster", citation: [AE92, SAI09]}
+  - {type: vowel_prothesis, inserted: [IH], context: before_s_cluster, likelihood: medium, skill: "phone:S@cluster", example: "school -> ischool; station -> istation", evidence: variety_description, citation: [SAI09]}
+  - {type: vowel_epenthesis, inserted: [IH, AH], context: onset_cluster, likelihood: low, skill: "phone:S@cluster", example: "slow -> [səˈloː]", evidence: teacher_reference, citation: TODO}
 vowel_mergers:
-  - {pair: [EY, EH], likelihood: medium, note: "Diphthong EY realised as a monophthong", skill: "contrast:EY-EH", citation: [SAI09]}
-  - {pair: [OW, AO], likelihood: medium, note: "Diphthong OW realised as a monophthong", skill: "contrast:OW-AO", citation: [SAI09]}
-  - {pair: [AE, EH], likelihood: medium, skill: "contrast:EH-AE", citation: [SAI09]}
+  - {pair: [AA, AO], likelihood: medium, skill: "contrast:AA-AO", example: "cot / caught", note: "Flag only in UK mode (in US mode AA for AO is accepted).", evidence: variety_description, citation: TODO}
+  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", example: "bed / bad", evidence: teacher_reference, citation: TODO}
 distortions:
-  - {target: T, description: "Alveolar T and D realised as retroflex stops", context: any, likelihood: high, skill: "phone:T", citation: [AE92, SAI09]}
-  - {target: D, description: "Retroflex realisation", context: any, likelihood: high, skill: "phone:D", citation: [AE92, SAI09]}
-  - {target: P, description: "Voiceless stops unaspirated at the start of stressed syllables", context: onset, likelihood: medium, skill: "phone:P", citation: [SAI09]}
+  - {target: T, description: "Alveolar T is realised as retroflex.", realised_as: "[ʈ]", context: any, likelihood: high, skill: "phone:T", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: D, description: "Alveolar D is realised as retroflex.", realised_as: "[ɖ]", context: any, likelihood: high, skill: "phone:D", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: P, description: "Voiceless stops are unaspirated at the start of stressed syllables, so listeners may hear pin as bin.", realised_as: "[p]", context: onset, likelihood: medium, skill: "contrast:P-B", also_skills: ["phone:T", "phone:K"], evidence: variety_description, citation: [SAI09]}
+  - {target: EY, description: "FACE is a monophthong.", realised_as: "[eː]", context: any, likelihood: high, skill: "contrast:EY-EH", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: OW, description: "GOAT is a monophthong.", realised_as: "[oː]", context: any, likelihood: high, skill: "contrast:OW-AO", evidence: variety_description, citation: [SAI09, GAR04]}
+  - {target: R, description: "R is a tap or trill, and it is often pronounced after vowels (rhotic), whatever the target accent.", realised_as: "[ɾ]", context: any, likelihood: medium, skill: "phone:R", note: "Accepted as correct in US mode for post-vocalic R. In UK mode only the tap quality is noted.", evidence: variety_description, citation: [SAI09]}
+  - {target: AH, description: "Unstressed vowels and weak forms are not reduced to schwa.", context: unstressed, likelihood: high, skill: "phone:AH@unstressed", evidence: variety_description, citation: [SAI09]}
 prosody:
-  - {habit: syllable_timing, description: "Syllable-timed rhythm, few weak forms", likelihood: high, skill: "rhythm:sentence", citation: [SAI09, SS01]}
-  - {habit: stress_misplacement, description: "Stress assigned by syllable weight rather than lexically", likelihood: high, skill: "stress:lexical", citation: [SAI09]}
+  - {habit: syllable_timing, description: "IE is usually described as syllable-timed, or close to it.", likelihood: high, skill: "rhythm:sentence", evidence: mixed, citation: [GAR04, SR13]}
+  - {habit: stress_misplacement, description: "Word stress follows syllable weight rules and often differs from GA/RP placement.", likelihood: medium, skill: "stress:lexical", evidence: variety_description, citation: [SAI09]}
+  - {habit: intonation_range, description: "Pitch prominence is placed differently. Given (old) information is often not deaccented.", likelihood: medium, skill: "rhythm:sentence", evidence: variety_description, citation: TODO}

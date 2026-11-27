@@ -1,26 +1,43 @@
+schema_version: 1
 l1: zh
 name: Mandarin Chinese
+scope_note: >-
+  Adult learners whose L1 is Mandarin (Putonghua). Northern and southern speakers differ; entries that hold
+  mainly for southern speakers say so. Cantonese has its own profile (yue).
 review_status: pending_teacher_review
+reviewers: []
+citation_verification: >-
+  Each cited work was confirmed to exist by web search on 2026-11-27 (see _sources.yaml). We did not read
+  the full texts, so a teacher must check that each claim matches the source. Entries marked
+  `citation: TODO` have no source yet.
 substitutions:
-  - {target: TH, replacements: [S, F], context: any, likelihood: high, skill: "contrast:TH-S", citation: [AE92, SS01]}
-  - {target: DH, replacements: [Z, D], context: any, likelihood: high, skill: "contrast:DH-Z", citation: [AE92, SS01]}
-  - {target: V, replacements: [W, F], context: any, likelihood: high, skill: "contrast:V-W", citation: [AE92, SS01]}
-  - {target: N, replacements: [L], context: onset, likelihood: medium, note: "Speakers of southern varieties merge n and l", skill: "contrast:N-L", citation: [SS01]}
-  - {target: R, replacements: [L], context: onset, likelihood: medium, skill: "contrast:L-R", citation: [AE92]}
-  - {target: Z, replacements: [S], context: coda, likelihood: medium, skill: "contrast:S-Z", citation: [AE92]}
-  - {target: N, replacements: [NG], context: coda, likelihood: medium, note: "Confusion between -n and -ng codas", skill: "phone:N@coda", citation: [DUAN07]}
+  - {target: TH, replacements: [S, F], context: any, likelihood: high, skill: "contrast:TH-S", also_skills: ["contrast:TH-F"], example: "think -> sink / fink", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}]}
+  - {target: DH, replacements: [D, Z], context: any, likelihood: high, skill: "contrast:DH-D", also_skills: ["contrast:DH-Z"], example: "this -> dis / zis", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}]}
+  - {target: V, replacements: [W], context: onset, likelihood: high, skill: "contrast:V-W", example: "very -> wery", note: "Mandarin has no /v/ phoneme (LZ03), so learners tend to use [w] or a labiodental approximant.", evidence: mixed, citation: [{ref: SS01, locator: "Chinese speakers"}, LZ03]}
+  - {target: N, replacements: [L], context: onset, likelihood: medium, skill: "contrast:N-L", example: "night -> light", note: "Mainly southern speakers, whose Mandarin merges n and l.", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {target: R, replacements: [L], context: onset, likelihood: low, skill: "contrast:L-R", example: "right -> light", note: "Less common than in Japanese or Korean speakers. Mandarin has a retroflex approximant.", evidence: teacher_reference, citation: TODO}
+  - {target: D, replacements: [T], context: coda, likelihood: high, skill: "phone:D@coda", example: "bad -> bat", note: "Word-final voicing contrast weak or absent. Mandarin codas are only n and ng (LZ03).", evidence: l2_study, citation: [FMS92]}
+  - {target: Z, replacements: [S], context: coda, likelihood: medium, skill: "contrast:S-Z", example: "dogs -> [dɔɡs]", evidence: teacher_reference, citation: TODO}
+  - {target: N, replacements: [NG], context: coda, likelihood: medium, skill: "contrast:N-NG", example: "thin -> thing", note: "Mainly southern speakers who merge -n and -ng in their Mandarin.", evidence: teacher_reference, citation: TODO}
 deletions:
-  - {target: T, context: coda, likelihood: high, skill: "phone:T@coda", citation: [AE92, SS01]}
-  - {target: D, context: coda, likelihood: high, skill: "phone:D@coda", citation: [AE92, SS01]}
-  - {target: S, context: cluster, likelihood: medium, note: "Coda clusters reduced, e.g. desks", skill: "phone:S@cluster", citation: [AE92]}
+  - {target: T, context: coda, likelihood: high, skill: "phone:T@coda", example: "light -> lie", note: "Mandarin allows only n and ng in the coda (LZ03).", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}, LZ03]}
+  - {target: D, context: coda, likelihood: high, skill: "phone:D@coda", example: "road -> row", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}]}
+  - {target: K, context: coda, likelihood: medium, skill: "phone:K@coda", example: "back -> ba", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {target: T, context: cluster, likelihood: high, skill: "phone:T@cluster", example: "next -> nex", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}]}
+  - {target: S, context: cluster, likelihood: medium, skill: "phone:S@cluster", example: "desks -> desk", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {target: L, context: coda, likelihood: medium, skill: "phone:L@coda", example: "feel -> fee-o", note: "Final dark L vocalised or dropped.", evidence: teacher_reference, citation: TODO}
 insertions:
-  - {type: vowel_epenthesis, inserted: AH0, context: after_coda_obstruent, likelihood: medium, note: "Extra vowel after final consonants and inside clusters", citation: [AE92, DUAN07]}
+  - {type: vowel_paragoge, inserted: [AH], context: word_final, likelihood: medium, skill: "phone:D@coda", also_skills: ["phone:T@coda", "phone:K@coda"], example: "bad -> bad-uh", note: "A schwa added after a final consonant. It is an alternative to deleting the consonant.", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {type: vowel_epenthesis, inserted: [AH], context: onset_cluster, likelihood: low, skill: "phone:S@cluster", example: "street -> suh-treet", evidence: teacher_reference, citation: TODO}
 vowel_mergers:
-  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [AE92, SS01]}
-  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", citation: [AE92]}
-  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", citation: [AE92]}
-distortions: []
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", example: "ship / sheep", realised_as: "[i]", evidence: mixed, citation: [DET06, {ref: SS01, locator: "Chinese speakers"}]}
+  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", example: "full / fool", realised_as: "[u]", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", example: "bed / bad", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+distortions:
+  - {target: AH, description: "Unstressed vowels and function words are given full vowels instead of schwa.", realised_as: "full vowel, e.g. [ɑ], [ɛ]", context: unstressed, likelihood: high, skill: "phone:AH@unstressed", example: "to -> [tu] in 'go to work'", evidence: l2_study, citation: [DET06]}
 prosody:
-  - {habit: syllable_timing, description: "Syllables given roughly equal length; weak forms not reduced", likelihood: high, skill: "rhythm:sentence", citation: [SS01, LGN00]}
-  - {habit: tone_transfer, description: "Lexical tone habits carried into English intonation; pitch moves on every syllable", likelihood: medium, skill: "rhythm:sentence", citation: [SS01]}
-  - {habit: stress_misplacement, description: "Word stress placed on the wrong syllable or spread evenly", likelihood: medium, skill: "stress:lexical", citation: [AE92]}
+  - {habit: syllable_timing, description: "Syllables are given roughly equal length and weak syllables are not reduced, so the stress-timed rhythm of English is lost. Mandarin itself is described as syllable-timed (MOK09).", likelihood: high, skill: "rhythm:sentence", evidence: mixed, citation: [DET06, MOK09]}
+  - {habit: reduced_stress_contrast, description: "Sentence stress is signalled with different cues from native speakers: higher F0 and shorter duration on stressed words, and higher F0 and intensity on unstressed words.", likelihood: medium, skill: "rhythm:sentence", evidence: l2_study, citation: [CRGL01]}
+  - {habit: tone_transfer, description: "Pitch moves on many syllables, carried over from lexical tone, which flattens the contrast between stressed and unstressed syllables.", likelihood: medium, skill: "rhythm:sentence", evidence: teacher_reference, citation: [{ref: SS01, locator: "Chinese speakers"}]}
+  - {habit: stress_misplacement, description: "Stress put on the wrong syllable, or on function words and final pronouns.", likelihood: medium, skill: "stress:lexical", evidence: l2_study, citation: [DET06]}
+  - {habit: syllable_timing, description: "Non-native segment durations lower intelligibility. Correcting the timing alone raised intelligibility of Chinese-accented phrases.", likelihood: high, skill: "rhythm:sentence", evidence: l2_study, citation: [TPD97]}
