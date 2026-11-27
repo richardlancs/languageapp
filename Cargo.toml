@@ -1,0 +1,54 @@
+# Clearspeak Cargo workspace. Owner: backend lead (see docs/02-system-architecture.md).
+# Other teams: open a request instead of editing this file.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/domain",
+    "crates/api-gateway",
+    "crates/core",
+    "crates/engine",
+    "crates/scoring",
+    "crates/speech",
+    "crates/inference",
+    "crates/llm",
+    "crates/store",
+    "crates/events",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "UNLICENSED"
+publish = false
+repository = "https://github.com/richardlancs/languageapp"
+
+[workspace.dependencies]
+# Keep this list short. Every new dependency is reviewed by the backend lead.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["serde"] }
+thiserror = "2"
+time = { version = "0.3.47", default-features = false, features = ["std", "serde", "formatting", "parsing"] }
+
+# Internal crates
+clearspeak-domain = { path = "crates/domain" }
+clearspeak-core = { path = "crates/core" }
+clearspeak-engine = { path = "crates/engine" }
+clearspeak-speech = { path = "crates/speech" }
+clearspeak-inference = { path = "crates/inference" }
+clearspeak-llm = { path = "crates/llm" }
+clearspeak-store = { path = "crates/store" }
+clearspeak-events = { path = "crates/events" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
