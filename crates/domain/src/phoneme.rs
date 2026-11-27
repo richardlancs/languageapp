@@ -178,7 +178,7 @@ impl FromStr for PhoneToken {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let (sym, stress) = match s.as_bytes().last() {
-            Some(b @ b'0'..=b'9') => {
+            Some(&b) if b.is_ascii_digit() => {
                 let stress = Stress::try_from(b - b'0')?;
                 (&s[..s.len() - 1], Some(stress))
             }
