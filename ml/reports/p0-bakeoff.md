@@ -101,11 +101,8 @@ The ONNX export works through `ml/export/export_onnx.py`. The INT8 copy quantise
 - **Japanese and Cantonese L1:** no public corpus with phone labels exists, so these need our own consented recordings (P0-QA-1).
 - **Candidate D (small distilled model):** this needs a fine-tune and is deferred to Phase 1, since A meets CPU latency already.
 - **Azure baseline:** this is a paid API and was skipped.
-- **Rust ort spike on the real model:**
-  - The spike compiles in CI, and its CTC Viterbi unit test passes there.
-  - Running it on this Mac needs a Rust toolchain, which I couldn't install here.
-  - The ONNX Runtime numbers above come from the same runtime through Python.
-  - Boundary accuracy against MFA has not been checked.
+- **Rust ort spike on the real model: done on 2026-11-27.** `spikes/ort-spike` loaded `A.onnx` through `ort` 2.0.0-rc.13 on the M5 Max CPU. It ran a 3.36 s speechocean762 clip (000030012, "MARK IS GOING TO SEE ELEPHANT") in **135 ms**, steady state after warm-up; the first run took 176 ms. That is under the 300 ms target without a GPU. CTC Viterbi alignment of all 21 phones took 0.04 ms. The lowest-scoring phones were the R in "mark" and the vowel in "to", both plausible for a Mandarin-L1 speaker.
+- **Alignment boundaries against MFA:** not measured yet. CTC posteriors are peaky, so the spike reports spike positions, roughly 20 to 40 ms per phone, not full phone spans. Phase 1 needs a boundary-expansion step before the 40 ms MFA comparison makes sense.
 
 ## What was downloaded (approved by Richard on 2026-11-27)
 
