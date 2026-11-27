@@ -1,0 +1,44 @@
+# API contract (P0-ARCH-2)
+
+Owner: backend lead. Frontend and engine owners review every change.
+
+| File | What it is |
+|---|---|
+| `openapi.yaml` | OpenAPI 3.1 contract for the v1 HTTP API. Errors are RFC 9457 `application/problem+json` with a stable `code` (schema `ErrorCode`). |
+| `ws-messages.schema.json` | JSON Schema 2020-12 for messages on `GET /v1/ws`. It references shared shapes (`ScoringResult`, `FeedbackTip`, `ErrorCode`, ...) from `openapi.yaml` instead of copying them. Each message type has `examples`. |
+| `redocly.yaml` | Lint rules. |
+
+## Lint
+
+```sh
+npx -y @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
+```
+
+Expected: valid, one warning (`/v1/ws` returns `101`, not `2xx`).
+
+## Mock server
+
+```sh
+npx -y @stoplight/prism-cli@5 mock openapi/openapi.yaml -h 127.0.0.1 -p 4010
+```
+
+- Base URL: `http://127.0.0.1:4010` (also listed under `servers`).
+- Send any `Authorization: Bearer <anything>` header (or a `cs_session` cookie); without one Prism returns the `401` problem.
+- Responses come from the named examples. Choose one with `Prefer: example=<name>`, for example
+  `curl -H 'Authorization: Bearer x' -H 'Prefer: example=scoring' http://127.0.0.1:4010/v1/attempts/0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10`.
+- Force an error status with `Prefer: code=422`.
+- Add `-d` for dynamic (schema-generated) data instead of the fixed examples.
+- Prism cannot mock the WebSocket. Replay the `examples` in `ws-messages.schema.json` from a local stub instead.
+
+## Changing the contract
+
+1. Edit `openapi.yaml` (and `ws-messages.schema.json` if messages change); keep `clearspeak_domain` serde shapes in step.
+2. Lint must pass.
+3. Additive changes bump `info.version` minor; breaking changes need a new major and a migration note.
+
+## Open points for review
+
+- `POST /v1/attempts/{attempt_id}/upload-complete` is not in the backend brief; it is needed so the presigned-upload flow can move `created -> uploaded`.
+- `FeedbackTip` and `ProsodyScore` are provisional (P1-ENG-1 and P2-ML-1 own them).
+- CSRF mechanism (`X-CSRF-Token` double-submit) is a proposal pending P0-SEC-1.
+- `AuthSession.token` is returned in the body for native clients; security may prefer a separate native-login flow.
