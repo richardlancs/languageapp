@@ -1,0 +1,27 @@
+l1: ja
+name: Japanese
+review_status: pending_teacher_review
+substitutions:
+  - {target: L, replacements: [R], context: any, likelihood: high, note: "Single Japanese liquid; L and R confused both ways", skill: "contrast:L-R", citation: [AE92, SS01, VANCE08]}
+  - {target: R, replacements: [L], context: any, likelihood: high, skill: "contrast:L-R", citation: [AE92, SS01, VANCE08]}
+  - {target: TH, replacements: [S], context: any, likelihood: high, skill: "contrast:TH-S", citation: [AE92, SS01]}
+  - {target: DH, replacements: [Z, D], context: any, likelihood: high, skill: "contrast:DH-Z", citation: [AE92, SS01]}
+  - {target: V, replacements: [B], context: any, likelihood: high, skill: "contrast:V-B", citation: [AE92, SS01]}
+  - {target: F, replacements: [HH], context: before_back_vowel, likelihood: medium, note: "Japanese bilabial fricative before u", skill: "phone:F", citation: [VANCE08]}
+  - {target: S, replacements: [SH], context: before_IY, likelihood: medium, note: "see -> she", skill: "contrast:S-SH", citation: [AE92, VANCE08]}
+  - {target: Z, replacements: [JH], context: any, likelihood: medium, skill: "contrast:Z-JH", citation: [VANCE08]}
+  - {target: W, replacements: [UW], context: before_UW, likelihood: low, note: "wood, woman", skill: "phone:W", citation: ["TODO"]}
+deletions: []
+insertions:
+  - {type: vowel_epenthesis, inserted: UW0, context: after_coda_consonant, likelihood: high, note: "OW0 after T and D, e.g. bed -> bedo; UW0 elsewhere", citation: [AE92, SS01, VANCE08]}
+  - {type: vowel_epenthesis, inserted: UW0, context: inside_cluster, likelihood: high, note: "street -> sutoriito", skill: "phone:S@cluster", citation: [AE92, VANCE08]}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [AE92, SS01]}
+  - {pair: [AE, AH], likelihood: high, skill: "contrast:AE-AH", citation: [AE92, SS01]}
+  - {pair: [AA, AH], likelihood: medium, skill: "contrast:AA-AH", citation: [AE92]}
+  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", citation: [AE92]}
+  - {pair: [ER, AA], likelihood: medium, note: "R-coloured vowels realised as a plain long vowel", citation: [SS01]}
+distortions: []
+prosody:
+  - {habit: mora_timing, description: "Each mora given equal length; no vowel reduction to schwa", likelihood: high, skill: "rhythm:sentence", citation: [SS01, VANCE08]}
+  - {habit: pitch_accent_transfer, description: "Stress signalled by pitch alone, without length or loudness", likelihood: medium, skill: "stress:lexical", citation: [VANCE08]}

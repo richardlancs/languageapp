@@ -1,0 +1,26 @@
+l1: zh
+name: Mandarin Chinese
+review_status: pending_teacher_review
+substitutions:
+  - {target: TH, replacements: [S, F], context: any, likelihood: high, skill: "contrast:TH-S", citation: [AE92, SS01]}
+  - {target: DH, replacements: [Z, D], context: any, likelihood: high, skill: "contrast:DH-Z", citation: [AE92, SS01]}
+  - {target: V, replacements: [W, F], context: any, likelihood: high, skill: "contrast:V-W", citation: [AE92, SS01]}
+  - {target: N, replacements: [L], context: onset, likelihood: medium, note: "Speakers of southern varieties merge n and l", skill: "contrast:N-L", citation: [SS01]}
+  - {target: R, replacements: [L], context: onset, likelihood: medium, skill: "contrast:L-R", citation: [AE92]}
+  - {target: Z, replacements: [S], context: coda, likelihood: medium, skill: "contrast:S-Z", citation: [AE92]}
+  - {target: N, replacements: [NG], context: coda, likelihood: medium, note: "Confusion between -n and -ng codas", skill: "phone:N@coda", citation: [DUAN07]}
+deletions:
+  - {target: T, context: coda, likelihood: high, skill: "phone:T@coda", citation: [AE92, SS01]}
+  - {target: D, context: coda, likelihood: high, skill: "phone:D@coda", citation: [AE92, SS01]}
+  - {target: S, context: cluster, likelihood: medium, note: "Coda clusters reduced, e.g. desks", skill: "phone:S@cluster", citation: [AE92]}
+insertions:
+  - {type: vowel_epenthesis, inserted: AH0, context: after_coda_obstruent, likelihood: medium, note: "Extra vowel after final consonants and inside clusters", citation: [AE92, DUAN07]}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [AE92, SS01]}
+  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", citation: [AE92]}
+  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", citation: [AE92]}
+distortions: []
+prosody:
+  - {habit: syllable_timing, description: "Syllables given roughly equal length; weak forms not reduced", likelihood: high, skill: "rhythm:sentence", citation: [SS01, LGN00]}
+  - {habit: tone_transfer, description: "Lexical tone habits carried into English intonation; pitch moves on every syllable", likelihood: medium, skill: "rhythm:sentence", citation: [SS01]}
+  - {habit: stress_misplacement, description: "Word stress placed on the wrong syllable or spread evenly", likelihood: medium, skill: "stress:lexical", citation: [AE92]}

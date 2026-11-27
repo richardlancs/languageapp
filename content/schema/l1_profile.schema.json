@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clearspeak.local/schema/l1_profile.schema.json",
+  "title": "L1 error profile",
+  "type": "object",
+  "required": ["l1", "name", "review_status", "substitutions", "deletions", "insertions", "vowel_mergers", "distortions", "prosody"],
+  "additionalProperties": false,
+  "$defs": {
+    "phone": {"type": "string", "description": "ARPAbet symbol from content/phonemes.json, optionally with stress digit on vowels", "pattern": "^[A-Z]{1,2}[012]?$"},
+    "likelihood": {"enum": ["high", "medium", "low"]},
+    "skill": {"type": "string", "description": "Skill ID from content/skills.yaml"},
+    "citation": {"type": "array", "minItems": 1, "items": {"type": "string", "description": "Key in l1_profiles/_sources.yaml, or TODO"}},
+    "context": {"type": "string", "examples": ["any", "onset", "coda", "cluster", "before_IY", "after_coda_consonant"]}
+  },
+  "properties": {
+    "l1": {"type": "string", "description": "ISO 639 code (zh, yue, ja, ko, vi, hi)"},
+    "name": {"type": "string"},
+    "review_status": {"enum": ["pending_teacher_review", "reviewed", "frozen"]},
+    "substitutions": {"type": "array", "items": {"type": "object", "required": ["target", "replacements", "context", "likelihood", "citation"], "properties": {
+      "target": {"$ref": "#/$defs/phone"}, "replacements": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/phone"}},
+      "context": {"$ref": "#/$defs/context"}, "likelihood": {"$ref": "#/$defs/likelihood"}, "skill": {"$ref": "#/$defs/skill"},
+      "note": {"type": "string"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}},
+    "deletions": {"type": "array", "items": {"type": "object", "required": ["target", "context", "likelihood", "citation"], "properties": {
+      "target": {"$ref": "#/$defs/phone"}, "context": {"$ref": "#/$defs/context"}, "likelihood": {"$ref": "#/$defs/likelihood"},
+      "skill": {"$ref": "#/$defs/skill"}, "note": {"type": "string"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}},
+    "insertions": {"type": "array", "items": {"type": "object", "required": ["type", "inserted", "context", "likelihood", "citation"], "properties": {
+      "type": {"enum": ["vowel_epenthesis", "vowel_prothesis", "consonant_insertion"]}, "inserted": {"$ref": "#/$defs/phone"},
+      "context": {"$ref": "#/$defs/context"}, "likelihood": {"$ref": "#/$defs/likelihood"}, "skill": {"$ref": "#/$defs/skill"},
+      "note": {"type": "string"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}},
+    "vowel_mergers": {"type": "array", "items": {"type": "object", "required": ["pair", "likelihood", "citation"], "properties": {
+      "pair": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/phone"}}, "likelihood": {"$ref": "#/$defs/likelihood"},
+      "skill": {"$ref": "#/$defs/skill"}, "note": {"type": "string"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}},
+    "distortions": {"type": "array", "items": {"type": "object", "required": ["target", "description", "context", "likelihood", "citation"], "properties": {
+      "target": {"$ref": "#/$defs/phone"}, "description": {"type": "string"}, "context": {"$ref": "#/$defs/context"},
+      "likelihood": {"$ref": "#/$defs/likelihood"}, "skill": {"$ref": "#/$defs/skill"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}},
+    "prosody": {"type": "array", "items": {"type": "object", "required": ["habit", "description", "likelihood", "citation"], "properties": {
+      "habit": {"type": "string"}, "description": {"type": "string"}, "likelihood": {"$ref": "#/$defs/likelihood"},
+      "skill": {"$ref": "#/$defs/skill"}, "citation": {"$ref": "#/$defs/citation"}}, "additionalProperties": false}}
+  }
+}

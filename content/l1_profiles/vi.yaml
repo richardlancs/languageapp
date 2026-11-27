@@ -1,0 +1,27 @@
+l1: vi
+name: Vietnamese
+review_status: pending_teacher_review
+substitutions:
+  - {target: TH, replacements: [T, S], context: any, likelihood: high, skill: "contrast:TH-T", citation: [AE92, HF02]}
+  - {target: DH, replacements: [D, Z], context: any, likelihood: high, skill: "contrast:DH-D", citation: [AE92, HF02]}
+  - {target: P, replacements: [B], context: onset, likelihood: medium, note: "Vietnamese lacks onset /p/ in native words", skill: "phone:P", citation: [HF02]}
+  - {target: SH, replacements: [S], context: any, likelihood: medium, skill: "contrast:S-SH", citation: [AE92]}
+  - {target: CH, replacements: [SH], context: any, likelihood: medium, skill: "contrast:CH-SH", citation: [AE92]}
+  - {target: Z, replacements: [S], context: any, likelihood: medium, skill: "contrast:S-Z", citation: [AE92]}
+deletions:
+  - {target: S, context: coda, likelihood: high, note: "Final -s / -z of plurals and verbs omitted", skill: "phone:S@coda", citation: [DL24]}
+  - {target: Z, context: coda, likelihood: high, skill: "phone:Z@coda", citation: [DL24]}
+  - {target: T, context: coda, likelihood: high, note: "Final consonants dropped or only unreleased", skill: "phone:T@coda", citation: [AE92, HF02]}
+  - {target: D, context: coda, likelihood: high, skill: "phone:D@coda", citation: [AE92, HF02]}
+  - {target: S, context: cluster, likelihood: high, note: "Vietnamese has no consonant clusters", skill: "phone:S@cluster", citation: [AE92, HF02]}
+  - {target: L, context: coda, likelihood: medium, skill: "phone:L@coda", citation: [AE92]}
+insertions: []
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [AE92]}
+  - {pair: [EH, AE], likelihood: medium, skill: "contrast:EH-AE", citation: [AE92]}
+  - {pair: [EY, EH], likelihood: medium, note: "Diphthongs shortened to monophthongs", skill: "contrast:EY-EH", citation: [AE92]}
+distortions:
+  - {target: K, description: "Coda stops unreleased", context: coda, likelihood: high, skill: "phone:K@coda", citation: [HF02]}
+prosody:
+  - {habit: syllable_timing, description: "Each syllable full length; no weak forms", likelihood: high, skill: "rhythm:sentence", citation: [AE92]}
+  - {habit: tone_transfer, description: "Lexical tones carried into English, giving choppy intonation", likelihood: high, skill: "rhythm:sentence", citation: [AE92, HF02]}

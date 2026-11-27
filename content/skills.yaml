@@ -1,0 +1,394 @@
+# Skill IDs tracked by the learning engine. Format: docs/02-system-architecture.md, section 3.
+# functional_load: 1 (low) to 5 (high), provisional, see lexicon.md#functional-load. Owner: content lead.
+version: 1.0.0
+skills:
+  - id: "phone:AA"
+    display_name: "The AA sound"
+    phonemes: [AA]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:AE"
+    display_name: "The AE sound"
+    phonemes: [AE]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:AH"
+    display_name: "The AH sound"
+    phonemes: [AH]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:AO"
+    display_name: "The AO sound"
+    phonemes: [AO]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:AW"
+    display_name: "The AW sound"
+    phonemes: [AW]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:AY"
+    display_name: "The AY sound"
+    phonemes: [AY]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:B"
+    display_name: "The B sound"
+    phonemes: [B]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:CH"
+    display_name: "The CH sound"
+    phonemes: [CH]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:D"
+    display_name: "The D sound"
+    phonemes: [D]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:DH"
+    display_name: "The DH sound"
+    phonemes: [DH]
+    functional_load: 2
+    prerequisites: []
+  - id: "phone:EH"
+    display_name: "The EH sound"
+    phonemes: [EH]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:ER"
+    display_name: "The ER sound"
+    phonemes: [ER]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:EY"
+    display_name: "The EY sound"
+    phonemes: [EY]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:F"
+    display_name: "The F sound"
+    phonemes: [F]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:G"
+    display_name: "The G sound"
+    phonemes: [G]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:HH"
+    display_name: "The HH sound"
+    phonemes: [HH]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:IH"
+    display_name: "The IH sound"
+    phonemes: [IH]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:IY"
+    display_name: "The IY sound"
+    phonemes: [IY]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:JH"
+    display_name: "The JH sound"
+    phonemes: [JH]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:K"
+    display_name: "The K sound"
+    phonemes: [K]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:L"
+    display_name: "The L sound"
+    phonemes: [L]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:M"
+    display_name: "The M sound"
+    phonemes: [M]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:N"
+    display_name: "The N sound"
+    phonemes: [N]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:NG"
+    display_name: "The NG sound"
+    phonemes: [NG]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:OW"
+    display_name: "The OW sound"
+    phonemes: [OW]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:OY"
+    display_name: "The OY sound"
+    phonemes: [OY]
+    functional_load: 2
+    prerequisites: []
+  - id: "phone:P"
+    display_name: "The P sound"
+    phonemes: [P]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:R"
+    display_name: "The R sound"
+    phonemes: [R]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:S"
+    display_name: "The S sound"
+    phonemes: [S]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:SH"
+    display_name: "The SH sound"
+    phonemes: [SH]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:T"
+    display_name: "The T sound"
+    phonemes: [T]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:TH"
+    display_name: "The TH sound"
+    phonemes: [TH]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:UH"
+    display_name: "The UH sound"
+    phonemes: [UH]
+    functional_load: 2
+    prerequisites: []
+  - id: "phone:UW"
+    display_name: "The UW sound"
+    phonemes: [UW]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:V"
+    display_name: "The V sound"
+    phonemes: [V]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:W"
+    display_name: "The W sound"
+    phonemes: [W]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:Y"
+    display_name: "The Y sound"
+    phonemes: [Y]
+    functional_load: 3
+    prerequisites: []
+  - id: "phone:Z"
+    display_name: "The Z sound"
+    phonemes: [Z]
+    functional_load: 5
+    prerequisites: []
+  - id: "phone:ZH"
+    display_name: "The ZH sound"
+    phonemes: [ZH]
+    functional_load: 2
+    prerequisites: []
+  - id: "phone:L@onset"
+    display_name: "L at the start of a syllable"
+    phonemes: [L]
+    functional_load: 3
+    prerequisites: ["phone:L"]
+  - id: "phone:L@coda"
+    display_name: "Dark L at the end of a syllable"
+    phonemes: [L]
+    functional_load: 4
+    prerequisites: ["phone:L"]
+  - id: "phone:R@onset"
+    display_name: "R at the start of a syllable"
+    phonemes: [R]
+    functional_load: 3
+    prerequisites: ["phone:R"]
+  - id: "phone:R@coda"
+    display_name: "R after a vowel (US)"
+    phonemes: [R]
+    functional_load: 4
+    prerequisites: ["phone:R"]
+  - id: "phone:T@coda"
+    display_name: "T at the end of a word"
+    phonemes: [T]
+    functional_load: 4
+    prerequisites: ["phone:T"]
+  - id: "phone:D@coda"
+    display_name: "D at the end of a word"
+    phonemes: [D]
+    functional_load: 4
+    prerequisites: ["phone:D"]
+  - id: "phone:K@coda"
+    display_name: "K at the end of a word"
+    phonemes: [K]
+    functional_load: 4
+    prerequisites: ["phone:K"]
+  - id: "phone:P@coda"
+    display_name: "P at the end of a word"
+    phonemes: [P]
+    functional_load: 4
+    prerequisites: ["phone:P"]
+  - id: "phone:G@coda"
+    display_name: "G at the end of a word"
+    phonemes: [G]
+    functional_load: 4
+    prerequisites: ["phone:G"]
+  - id: "phone:B@coda"
+    display_name: "B at the end of a word"
+    phonemes: [B]
+    functional_load: 4
+    prerequisites: ["phone:B"]
+  - id: "phone:S@coda"
+    display_name: "S at the end of a word (plurals)"
+    phonemes: [S]
+    functional_load: 4
+    prerequisites: ["phone:S"]
+  - id: "phone:Z@coda"
+    display_name: "Z at the end of a word (plurals)"
+    phonemes: [Z]
+    functional_load: 4
+    prerequisites: ["phone:Z"]
+  - id: "phone:N@coda"
+    display_name: "N at the end of a word"
+    phonemes: [N]
+    functional_load: 4
+    prerequisites: ["phone:N"]
+  - id: "phone:NG@coda"
+    display_name: "NG at the end of a word"
+    phonemes: [NG]
+    functional_load: 4
+    prerequisites: ["phone:NG"]
+  - id: "phone:V@coda"
+    display_name: "V at the end of a word"
+    phonemes: [V]
+    functional_load: 4
+    prerequisites: ["phone:V"]
+  - id: "phone:S@cluster"
+    display_name: "S in consonant clusters (street, desks)"
+    phonemes: [S]
+    functional_load: 4
+    prerequisites: ["phone:S"]
+  - id: "contrast:L-R"
+    display_name: "L versus R"
+    phonemes: [L, R]
+    functional_load: 5
+    prerequisites: ["phone:L", "phone:R"]
+  - id: "contrast:TH-S"
+    display_name: "TH versus S"
+    phonemes: [TH, S]
+    functional_load: 4
+    prerequisites: ["phone:TH", "phone:S"]
+  - id: "contrast:TH-T"
+    display_name: "TH versus T"
+    phonemes: [TH, T]
+    functional_load: 4
+    prerequisites: ["phone:TH", "phone:T"]
+  - id: "contrast:TH-F"
+    display_name: "TH versus F"
+    phonemes: [TH, F]
+    functional_load: 3
+    prerequisites: ["phone:TH", "phone:F"]
+  - id: "contrast:DH-D"
+    display_name: "DH versus D"
+    phonemes: [DH, D]
+    functional_load: 4
+    prerequisites: ["phone:DH", "phone:D"]
+  - id: "contrast:DH-Z"
+    display_name: "DH versus Z"
+    phonemes: [DH, Z]
+    functional_load: 3
+    prerequisites: ["phone:DH", "phone:Z"]
+  - id: "contrast:V-W"
+    display_name: "V versus W"
+    phonemes: [V, W]
+    functional_load: 4
+    prerequisites: ["phone:V", "phone:W"]
+  - id: "contrast:V-B"
+    display_name: "V versus B"
+    phonemes: [V, B]
+    functional_load: 4
+    prerequisites: ["phone:V", "phone:B"]
+  - id: "contrast:F-P"
+    display_name: "F versus P"
+    phonemes: [F, P]
+    functional_load: 3
+    prerequisites: ["phone:F", "phone:P"]
+  - id: "contrast:IY-IH"
+    display_name: "IY versus IH"
+    phonemes: [IY, IH]
+    functional_load: 5
+    prerequisites: ["phone:IY", "phone:IH"]
+  - id: "contrast:EH-AE"
+    display_name: "EH versus AE"
+    phonemes: [EH, AE]
+    functional_load: 4
+    prerequisites: ["phone:EH", "phone:AE"]
+  - id: "contrast:AE-AH"
+    display_name: "AE versus AH"
+    phonemes: [AE, AH]
+    functional_load: 3
+    prerequisites: ["phone:AE", "phone:AH"]
+  - id: "contrast:UW-UH"
+    display_name: "UW versus UH"
+    phonemes: [UW, UH]
+    functional_load: 3
+    prerequisites: ["phone:UW", "phone:UH"]
+  - id: "contrast:AA-AH"
+    display_name: "AA versus AH"
+    phonemes: [AA, AH]
+    functional_load: 3
+    prerequisites: ["phone:AA", "phone:AH"]
+  - id: "contrast:S-SH"
+    display_name: "S versus SH"
+    phonemes: [S, SH]
+    functional_load: 4
+    prerequisites: ["phone:S", "phone:SH"]
+  - id: "contrast:Z-JH"
+    display_name: "Z versus JH"
+    phonemes: [Z, JH]
+    functional_load: 3
+    prerequisites: ["phone:Z", "phone:JH"]
+  - id: "contrast:N-L"
+    display_name: "N versus L"
+    phonemes: [N, L]
+    functional_load: 4
+    prerequisites: ["phone:N", "phone:L"]
+  - id: "contrast:S-Z"
+    display_name: "S versus Z"
+    phonemes: [S, Z]
+    functional_load: 3
+    prerequisites: ["phone:S", "phone:Z"]
+  - id: "contrast:CH-SH"
+    display_name: "CH versus SH"
+    phonemes: [CH, SH]
+    functional_load: 3
+    prerequisites: ["phone:CH", "phone:SH"]
+  - id: "contrast:EY-EH"
+    display_name: "EY versus EH"
+    phonemes: [EY, EH]
+    functional_load: 3
+    prerequisites: ["phone:EY", "phone:EH"]
+  - id: "contrast:OW-AO"
+    display_name: "OW versus AO"
+    phonemes: [OW, AO]
+    functional_load: 3
+    prerequisites: ["phone:OW", "phone:AO"]
+  - id: "stress:lexical"
+    display_name: "Word stress"
+    phonemes: []
+    functional_load: 5
+    prerequisites: []
+  - id: "rhythm:sentence"
+    display_name: "Sentence rhythm and weak forms"
+    phonemes: []
+    functional_load: 4
+    prerequisites: ["stress:lexical"]

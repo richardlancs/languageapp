@@ -1,0 +1,39 @@
+# Shared bibliography for l1_profiles/*.yaml. Every `citation:` key in a profile must be defined here.
+# verified_online: true = existence and scope confirmed on the web on 2026-11-27;
+# false = well-known reference, but its chapter or page scope still needs a library check by the content lead.
+AE92:
+  ref: "Avery, P. & Ehrlich, S. (1992). Teaching American English Pronunciation. Oxford University Press. Ch. 8, 'Problems of selected language groups', pp. 111-160 (covers Chinese, Hindi and Punjabi, Japanese, Korean, Vietnamese)."
+  url: "https://www.oupcanada.com/catalog/9780194328159.html"
+  verified_online: true
+SS01:
+  ref: "Swan, M. & Smith, B. (eds.) (2001). Learner English: A Teacher's Guide to Interference and Other Problems (2nd ed.). Cambridge University Press. Chapters on Chinese, Japanese, Korean and South Asian speakers."
+  url: null
+  verified_online: false
+HUNG00:
+  ref: "Hung, T. T. N. (2000). Towards a phonology of Hong Kong English. World Englishes, 19(3), 337-356."
+  url: "https://doi.org/10.1111/1467-971X.00183"
+  verified_online: false
+HF02:
+  ref: "Hwa-Froelich, D., Hodson, B. W. & Edwards, H. T. (2002). Characteristics of Vietnamese phonology. American Journal of Speech-Language Pathology, 11(3), 264-273."
+  url: null
+  verified_online: true
+DL24:
+  ref: "Disney, S. & Le (2024). Word-final /s/-/z/ omission in Vietnamese English. Languages, 9(10), 327. MDPI."
+  url: "https://mdpi.com/2226-471X/9/10/327"
+  verified_online: true
+SAI09:
+  ref: "Sailaja, P. (2009). Indian English. Edinburgh University Press (Dialects of English series)."
+  url: null
+  verified_online: false
+VANCE08:
+  ref: "Vance, T. J. (2008). The Sounds of Japanese. Cambridge University Press."
+  url: null
+  verified_online: false
+DUAN07:
+  ref: "Duanmu, S. (2007). The Phonology of Standard Chinese (2nd ed.). Oxford University Press."
+  url: null
+  verified_online: false
+LGN00:
+  ref: "Low, E. L., Grabe, E. & Nolan, F. (2000). Quantitative characterizations of speech rhythm: syllable-timing in Singapore English. Language and Speech, 43(4), 377-401."
+  url: null
+  verified_online: false

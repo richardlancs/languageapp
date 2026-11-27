@@ -1,0 +1,652 @@
+{
+  "version": "1.0.0",
+  "status": "frozen-for-phase-1-pending-signoff",
+  "accent_reference": "General American (IPA); UK RP noted per phone",
+  "stress_markers": {
+    "description": "Vowels carry a lexical stress digit appended to the symbol in transcriptions, as in CMUdict. Consonants never carry one. The phone identity is the symbol without the digit.",
+    "0": "no stress",
+    "1": "primary stress",
+    "2": "secondary stress"
+  },
+  "phonemes": [
+    {
+      "arpabet": "AA",
+      "ipa_us": "ɑ",
+      "uk_rp_note": "RP: /ɑː/ in 'father'; LOT words are /ɒ/ in RP",
+      "type": "vowel",
+      "features": {
+        "height": "open",
+        "backness": "back",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "father, hot (US)"
+      ],
+      "articulation": "Open the jaw wide, tongue low and back, lips relaxed.",
+      "mouth_diagram": "articulation/aa.svg"
+    },
+    {
+      "arpabet": "AE",
+      "ipa_us": "æ",
+      "uk_rp_note": "RP: /æ/ (often more open, near [a])",
+      "type": "vowel",
+      "features": {
+        "height": "near-open",
+        "backness": "front",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "cat"
+      ],
+      "articulation": "Jaw open, tongue low and front, spread lips slightly.",
+      "mouth_diagram": "articulation/ae.svg"
+    },
+    {
+      "arpabet": "AH",
+      "ipa_us": "ʌ",
+      "uk_rp_note": "Unstressed AH0 = schwa /ə/; RP /ʌ/ in STRUT",
+      "type": "vowel",
+      "features": {
+        "height": "open-mid",
+        "backness": "central",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "cup; AH0 in 'about'"
+      ],
+      "articulation": "Relaxed mouth, tongue central, short sound.",
+      "mouth_diagram": "articulation/ah.svg"
+    },
+    {
+      "arpabet": "AO",
+      "ipa_us": "ɔ",
+      "uk_rp_note": "RP: /ɔː/ in THOUGHT; US speakers with cot-caught merger use /ɑ/",
+      "type": "vowel",
+      "features": {
+        "height": "open-mid",
+        "backness": "back",
+        "rounded": true,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "thought"
+      ],
+      "articulation": "Round lips slightly, tongue low-mid and back.",
+      "mouth_diagram": "articulation/ao.svg"
+    },
+    {
+      "arpabet": "AW",
+      "ipa_us": "aʊ",
+      "uk_rp_note": "RP: /aʊ/",
+      "type": "vowel",
+      "features": {
+        "height": "open",
+        "backness": "front-to-back",
+        "rounded": false,
+        "kind": "diphthong"
+      },
+      "examples": [
+        "now"
+      ],
+      "articulation": "Start open as in 'father', glide to a rounded 'oo'.",
+      "mouth_diagram": "articulation/aw.svg"
+    },
+    {
+      "arpabet": "AY",
+      "ipa_us": "aɪ",
+      "uk_rp_note": "RP: /aɪ/",
+      "type": "vowel",
+      "features": {
+        "height": "open",
+        "backness": "front",
+        "rounded": false,
+        "kind": "diphthong"
+      },
+      "examples": [
+        "my"
+      ],
+      "articulation": "Start open, glide up to 'ee'.",
+      "mouth_diagram": "articulation/ay.svg"
+    },
+    {
+      "arpabet": "B",
+      "ipa_us": "b",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "bilabial",
+        "manner": "plosive",
+        "voiced": true
+      },
+      "examples": [
+        "bee"
+      ],
+      "articulation": "Close both lips, voice on, release.",
+      "mouth_diagram": "articulation/b.svg"
+    },
+    {
+      "arpabet": "CH",
+      "ipa_us": "tʃ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "postalveolar",
+        "manner": "affricate",
+        "voiced": false
+      },
+      "examples": [
+        "church"
+      ],
+      "articulation": "Tongue behind the ridge, stop then release into SH.",
+      "mouth_diagram": "articulation/ch.svg"
+    },
+    {
+      "arpabet": "D",
+      "ipa_us": "d",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "plosive",
+        "voiced": true
+      },
+      "examples": [
+        "day"
+      ],
+      "articulation": "Tongue tip on the ridge behind the teeth, voice on, release.",
+      "mouth_diagram": "articulation/d.svg"
+    },
+    {
+      "arpabet": "DH",
+      "ipa_us": "ð",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "dental",
+        "manner": "fricative",
+        "voiced": true
+      },
+      "examples": [
+        "this"
+      ],
+      "articulation": "Tongue tip lightly between the teeth, blow with voice.",
+      "mouth_diagram": "articulation/dh.svg"
+    },
+    {
+      "arpabet": "EH",
+      "ipa_us": "ɛ",
+      "uk_rp_note": "RP: /e/",
+      "type": "vowel",
+      "features": {
+        "height": "open-mid",
+        "backness": "front",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "bed"
+      ],
+      "articulation": "Tongue mid and front, jaw half open.",
+      "mouth_diagram": "articulation/eh.svg"
+    },
+    {
+      "arpabet": "ER",
+      "ipa_us": "ɝ",
+      "uk_rp_note": "Unstressed ER0 = /ɚ/; RP is non-rhotic: /ɜː/ stressed, /ə/ unstressed",
+      "type": "vowel",
+      "features": {
+        "height": "open-mid",
+        "backness": "central",
+        "rounded": false,
+        "kind": "rhotic"
+      },
+      "examples": [
+        "bird; ER0 in 'butter'"
+      ],
+      "articulation": "Curl or bunch the tongue as for R while holding the vowel.",
+      "mouth_diagram": "articulation/er.svg"
+    },
+    {
+      "arpabet": "EY",
+      "ipa_us": "eɪ",
+      "uk_rp_note": "RP: /eɪ/",
+      "type": "vowel",
+      "features": {
+        "height": "close-mid",
+        "backness": "front",
+        "rounded": false,
+        "kind": "diphthong"
+      },
+      "examples": [
+        "day"
+      ],
+      "articulation": "Start at 'e', glide to 'ee'.",
+      "mouth_diagram": "articulation/ey.svg"
+    },
+    {
+      "arpabet": "F",
+      "ipa_us": "f",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "labiodental",
+        "manner": "fricative",
+        "voiced": false
+      },
+      "examples": [
+        "fan"
+      ],
+      "articulation": "Top teeth on bottom lip, blow without voice.",
+      "mouth_diagram": "articulation/f.svg"
+    },
+    {
+      "arpabet": "G",
+      "ipa_us": "ɡ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "velar",
+        "manner": "plosive",
+        "voiced": true
+      },
+      "examples": [
+        "go"
+      ],
+      "articulation": "Back of tongue on soft palate, voice on, release.",
+      "mouth_diagram": "articulation/g.svg"
+    },
+    {
+      "arpabet": "HH",
+      "ipa_us": "h",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "glottal",
+        "manner": "fricative",
+        "voiced": false
+      },
+      "examples": [
+        "hat"
+      ],
+      "articulation": "Open mouth, breathe out gently.",
+      "mouth_diagram": "articulation/hh.svg"
+    },
+    {
+      "arpabet": "IH",
+      "ipa_us": "ɪ",
+      "uk_rp_note": "RP: /ɪ/",
+      "type": "vowel",
+      "features": {
+        "height": "near-close",
+        "backness": "front",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "sit"
+      ],
+      "articulation": "Tongue high-front but relaxed, shorter than IY.",
+      "mouth_diagram": "articulation/ih.svg"
+    },
+    {
+      "arpabet": "IY",
+      "ipa_us": "i",
+      "uk_rp_note": "RP: /iː/",
+      "type": "vowel",
+      "features": {
+        "height": "close",
+        "backness": "front",
+        "rounded": false,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "see"
+      ],
+      "articulation": "Tongue high and front, lips spread, tense.",
+      "mouth_diagram": "articulation/iy.svg"
+    },
+    {
+      "arpabet": "JH",
+      "ipa_us": "dʒ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "postalveolar",
+        "manner": "affricate",
+        "voiced": true
+      },
+      "examples": [
+        "judge"
+      ],
+      "articulation": "As CH but with voice.",
+      "mouth_diagram": "articulation/jh.svg"
+    },
+    {
+      "arpabet": "K",
+      "ipa_us": "k",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "velar",
+        "manner": "plosive",
+        "voiced": false
+      },
+      "examples": [
+        "key"
+      ],
+      "articulation": "Back of tongue on soft palate, release with a puff of air.",
+      "mouth_diagram": "articulation/k.svg"
+    },
+    {
+      "arpabet": "L",
+      "ipa_us": "l",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "lateral approximant",
+        "voiced": true
+      },
+      "examples": [
+        "leaf"
+      ],
+      "articulation": "Tongue tip on the ridge, air flows over the sides.",
+      "mouth_diagram": "articulation/l.svg"
+    },
+    {
+      "arpabet": "M",
+      "ipa_us": "m",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "bilabial",
+        "manner": "nasal",
+        "voiced": true
+      },
+      "examples": [
+        "man"
+      ],
+      "articulation": "Lips closed, hum through the nose.",
+      "mouth_diagram": "articulation/m.svg"
+    },
+    {
+      "arpabet": "N",
+      "ipa_us": "n",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "nasal",
+        "voiced": true
+      },
+      "examples": [
+        "no"
+      ],
+      "articulation": "Tongue tip on the ridge, hum through the nose.",
+      "mouth_diagram": "articulation/n.svg"
+    },
+    {
+      "arpabet": "NG",
+      "ipa_us": "ŋ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "velar",
+        "manner": "nasal",
+        "voiced": true
+      },
+      "examples": [
+        "sing"
+      ],
+      "articulation": "Back of tongue on soft palate, hum through the nose; no G after it.",
+      "mouth_diagram": "articulation/ng.svg"
+    },
+    {
+      "arpabet": "OW",
+      "ipa_us": "oʊ",
+      "uk_rp_note": "RP: /əʊ/",
+      "type": "vowel",
+      "features": {
+        "height": "close-mid",
+        "backness": "back",
+        "rounded": true,
+        "kind": "diphthong"
+      },
+      "examples": [
+        "go"
+      ],
+      "articulation": "Start at 'o' and glide to rounded 'oo'.",
+      "mouth_diagram": "articulation/ow.svg"
+    },
+    {
+      "arpabet": "OY",
+      "ipa_us": "ɔɪ",
+      "uk_rp_note": "RP: /ɔɪ/",
+      "type": "vowel",
+      "features": {
+        "height": "open-mid",
+        "backness": "back-to-front",
+        "rounded": true,
+        "kind": "diphthong"
+      },
+      "examples": [
+        "boy"
+      ],
+      "articulation": "Start rounded 'aw', glide to 'ee'.",
+      "mouth_diagram": "articulation/oy.svg"
+    },
+    {
+      "arpabet": "P",
+      "ipa_us": "p",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "bilabial",
+        "manner": "plosive",
+        "voiced": false
+      },
+      "examples": [
+        "pen"
+      ],
+      "articulation": "Close lips, release with a puff of air.",
+      "mouth_diagram": "articulation/p.svg"
+    },
+    {
+      "arpabet": "R",
+      "ipa_us": "ɹ",
+      "uk_rp_note": "RP is non-rhotic: R is pronounced only before a vowel",
+      "type": "consonant",
+      "features": {
+        "place": "postalveolar",
+        "manner": "approximant",
+        "voiced": true
+      },
+      "examples": [
+        "red"
+      ],
+      "articulation": "Tongue tip curled back or bunched, not touching anything; lips slightly rounded.",
+      "mouth_diagram": "articulation/r.svg"
+    },
+    {
+      "arpabet": "S",
+      "ipa_us": "s",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "fricative",
+        "voiced": false
+      },
+      "examples": [
+        "see"
+      ],
+      "articulation": "Tongue tip near the ridge, hiss.",
+      "mouth_diagram": "articulation/s.svg"
+    },
+    {
+      "arpabet": "SH",
+      "ipa_us": "ʃ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "postalveolar",
+        "manner": "fricative",
+        "voiced": false
+      },
+      "examples": [
+        "she"
+      ],
+      "articulation": "Tongue slightly back from S, lips rounded, hush.",
+      "mouth_diagram": "articulation/sh.svg"
+    },
+    {
+      "arpabet": "T",
+      "ipa_us": "t",
+      "uk_rp_note": "US flaps T between vowels (water [ɾ]); RP keeps [t] or uses a glottal stop in casual speech",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "plosive",
+        "voiced": false
+      },
+      "examples": [
+        "tea"
+      ],
+      "articulation": "Tongue tip on the ridge, release with a puff of air.",
+      "mouth_diagram": "articulation/t.svg"
+    },
+    {
+      "arpabet": "TH",
+      "ipa_us": "θ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "dental",
+        "manner": "fricative",
+        "voiced": false
+      },
+      "examples": [
+        "think"
+      ],
+      "articulation": "Tongue tip lightly between the teeth, blow without voice.",
+      "mouth_diagram": "articulation/th.svg"
+    },
+    {
+      "arpabet": "UH",
+      "ipa_us": "ʊ",
+      "uk_rp_note": "RP: /ʊ/",
+      "type": "vowel",
+      "features": {
+        "height": "near-close",
+        "backness": "back",
+        "rounded": true,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "book"
+      ],
+      "articulation": "Lips lightly rounded, tongue high-back but relaxed.",
+      "mouth_diagram": "articulation/uh.svg"
+    },
+    {
+      "arpabet": "UW",
+      "ipa_us": "u",
+      "uk_rp_note": "RP: /uː/ (often fronted)",
+      "type": "vowel",
+      "features": {
+        "height": "close",
+        "backness": "back",
+        "rounded": true,
+        "kind": "monophthong"
+      },
+      "examples": [
+        "food"
+      ],
+      "articulation": "Lips tightly rounded, tongue high and back, tense.",
+      "mouth_diagram": "articulation/uw.svg"
+    },
+    {
+      "arpabet": "V",
+      "ipa_us": "v",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "labiodental",
+        "manner": "fricative",
+        "voiced": true
+      },
+      "examples": [
+        "van"
+      ],
+      "articulation": "Top teeth on bottom lip, blow with voice; lips do not round.",
+      "mouth_diagram": "articulation/v.svg"
+    },
+    {
+      "arpabet": "W",
+      "ipa_us": "w",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "labial-velar",
+        "manner": "approximant",
+        "voiced": true
+      },
+      "examples": [
+        "we"
+      ],
+      "articulation": "Round lips tightly, then open into the vowel; teeth do not touch the lip.",
+      "mouth_diagram": "articulation/w.svg"
+    },
+    {
+      "arpabet": "Y",
+      "ipa_us": "j",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "palatal",
+        "manner": "approximant",
+        "voiced": true
+      },
+      "examples": [
+        "yes"
+      ],
+      "articulation": "Tongue high and front as for 'ee', glide into the vowel.",
+      "mouth_diagram": "articulation/y.svg"
+    },
+    {
+      "arpabet": "Z",
+      "ipa_us": "z",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "alveolar",
+        "manner": "fricative",
+        "voiced": true
+      },
+      "examples": [
+        "zoo"
+      ],
+      "articulation": "As S but with voice.",
+      "mouth_diagram": "articulation/z.svg"
+    },
+    {
+      "arpabet": "ZH",
+      "ipa_us": "ʒ",
+      "uk_rp_note": "same as US",
+      "type": "consonant",
+      "features": {
+        "place": "postalveolar",
+        "manner": "fricative",
+        "voiced": true
+      },
+      "examples": [
+        "measure"
+      ],
+      "articulation": "As SH but with voice.",
+      "mouth_diagram": "articulation/zh.svg"
+    }
+  ]
+}

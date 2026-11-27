@@ -1,0 +1,25 @@
+l1: hi
+name: Hindi
+review_status: pending_teacher_review
+substitutions:
+  - {target: V, replacements: [W], context: any, likelihood: high, note: "Hindi has one labiodental approximant for both", skill: "contrast:V-W", citation: [AE92, SAI09]}
+  - {target: W, replacements: [V], context: any, likelihood: high, skill: "contrast:V-W", citation: [AE92, SAI09]}
+  - {target: TH, replacements: [T], context: any, likelihood: high, note: "Realised as an aspirated dental stop", skill: "contrast:TH-T", citation: [AE92, SAI09]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, note: "Realised as a dental stop", skill: "contrast:DH-D", citation: [AE92, SAI09]}
+  - {target: Z, replacements: [JH], context: any, likelihood: high, skill: "contrast:Z-JH", citation: [AE92, SAI09]}
+  - {target: F, replacements: [P], context: any, likelihood: low, note: "Aspirated p for f in some speakers", skill: "contrast:F-P", citation: [AE92]}
+  - {target: ZH, replacements: [JH, SH], context: any, likelihood: medium, skill: "phone:ZH", citation: [SAI09]}
+deletions: []
+insertions:
+  - {type: vowel_prothesis, inserted: IH0, context: before_initial_S_cluster, likelihood: medium, note: "school -> ischool", skill: "phone:S@cluster", citation: [AE92, SAI09]}
+vowel_mergers:
+  - {pair: [EY, EH], likelihood: medium, note: "Diphthong EY realised as a monophthong", skill: "contrast:EY-EH", citation: [SAI09]}
+  - {pair: [OW, AO], likelihood: medium, note: "Diphthong OW realised as a monophthong", skill: "contrast:OW-AO", citation: [SAI09]}
+  - {pair: [AE, EH], likelihood: medium, skill: "contrast:EH-AE", citation: [SAI09]}
+distortions:
+  - {target: T, description: "Alveolar T and D realised as retroflex stops", context: any, likelihood: high, skill: "phone:T", citation: [AE92, SAI09]}
+  - {target: D, description: "Retroflex realisation", context: any, likelihood: high, skill: "phone:D", citation: [AE92, SAI09]}
+  - {target: P, description: "Voiceless stops unaspirated at the start of stressed syllables", context: onset, likelihood: medium, skill: "phone:P", citation: [SAI09]}
+prosody:
+  - {habit: syllable_timing, description: "Syllable-timed rhythm, few weak forms", likelihood: high, skill: "rhythm:sentence", citation: [SAI09, SS01]}
+  - {habit: stress_misplacement, description: "Stress assigned by syllable weight rather than lexically", likelihood: high, skill: "stress:lexical", citation: [SAI09]}

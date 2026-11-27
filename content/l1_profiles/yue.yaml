@@ -1,0 +1,27 @@
+l1: yue
+name: Cantonese (Hong Kong)
+review_status: pending_teacher_review
+substitutions:
+  - {target: TH, replacements: [F, T], context: any, likelihood: high, note: "think -> fink", skill: "contrast:TH-F", citation: [HUNG00]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, skill: "contrast:DH-D", citation: [HUNG00]}
+  - {target: V, replacements: [F, W], context: any, likelihood: high, skill: "contrast:V-W", citation: [HUNG00]}
+  - {target: Z, replacements: [S], context: any, likelihood: high, skill: "contrast:S-Z", citation: [HUNG00]}
+  - {target: N, replacements: [L], context: onset, likelihood: high, note: "n/l merger in Hong Kong Cantonese", skill: "contrast:N-L", citation: [HUNG00]}
+  - {target: R, replacements: [W, L], context: onset, likelihood: high, skill: "contrast:L-R", citation: [HUNG00]}
+  - {target: SH, replacements: [S], context: any, likelihood: medium, skill: "contrast:S-SH", citation: [HUNG00]}
+  - {target: ZH, replacements: [SH, S], context: any, likelihood: medium, skill: "phone:ZH", citation: [HUNG00]}
+deletions:
+  - {target: L, context: coda, likelihood: medium, note: "Dark L vocalised or dropped", skill: "phone:L@coda", citation: [HUNG00]}
+  - {target: T, context: coda, likelihood: medium, note: "Final stops unreleased or dropped", skill: "phone:T@coda", citation: [HUNG00, AE92]}
+  - {target: S, context: cluster, likelihood: high, skill: "phone:S@cluster", citation: [HUNG00]}
+insertions: []
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [HUNG00]}
+  - {pair: [UW, UH], likelihood: high, skill: "contrast:UW-UH", citation: [HUNG00]}
+  - {pair: [EH, AE], likelihood: high, skill: "contrast:EH-AE", citation: [HUNG00]}
+  - {pair: [AO, AA], likelihood: medium, citation: [HUNG00]}
+distortions: []
+prosody:
+  - {habit: syllable_timing, description: "Even syllable length, little vowel reduction", likelihood: high, skill: "rhythm:sentence", citation: [HUNG00, LGN00]}
+  - {habit: tone_transfer, description: "Level tones mapped onto stressed syllables", likelihood: medium, skill: "rhythm:sentence", citation: ["TODO"]}
+  - {habit: stress_misplacement, description: "Stress shifted to final syllable in some words", likelihood: medium, skill: "stress:lexical", citation: ["TODO"]}

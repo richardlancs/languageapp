@@ -1,0 +1,26 @@
+l1: ko
+name: Korean
+review_status: pending_teacher_review
+substitutions:
+  - {target: F, replacements: [P], context: any, likelihood: high, note: "coffee -> copy", skill: "contrast:F-P", citation: [AE92, SS01]}
+  - {target: V, replacements: [B], context: any, likelihood: high, skill: "contrast:V-B", citation: [AE92, SS01]}
+  - {target: Z, replacements: [JH], context: any, likelihood: high, note: "zoo -> joo", skill: "contrast:Z-JH", citation: [AE92, SS01]}
+  - {target: TH, replacements: [S, T], context: any, likelihood: high, skill: "contrast:TH-S", citation: [AE92, SS01]}
+  - {target: DH, replacements: [D], context: any, likelihood: high, skill: "contrast:DH-D", citation: [AE92, SS01]}
+  - {target: R, replacements: [L], context: any, likelihood: high, note: "Korean liquid is [l] in coda and a tap in onset", skill: "contrast:L-R", citation: [AE92, SS01]}
+  - {target: L, replacements: [R], context: onset, likelihood: medium, skill: "contrast:L-R", citation: [AE92]}
+  - {target: S, replacements: [SH], context: before_IY, likelihood: medium, skill: "contrast:S-SH", citation: [AE92]}
+deletions: []
+insertions:
+  - {type: vowel_epenthesis, inserted: IH0, context: after_coda_CH_JH_SH, likelihood: high, note: "church -> churchi", citation: [AE92, SS01]}
+  - {type: vowel_epenthesis, inserted: AH0, context: after_coda_consonant, likelihood: medium, note: "Korean central vowel added after final consonants and in clusters", citation: [AE92]}
+vowel_mergers:
+  - {pair: [IY, IH], likelihood: high, skill: "contrast:IY-IH", citation: [AE92, SS01]}
+  - {pair: [EH, AE], likelihood: high, skill: "contrast:EH-AE", citation: [AE92, SS01]}
+  - {pair: [UW, UH], likelihood: medium, skill: "contrast:UW-UH", citation: [AE92]}
+  - {pair: [OW, AO], likelihood: medium, skill: "contrast:OW-AO", citation: [AE92]}
+distortions:
+  - {target: P, description: "Coda stops unreleased, so final P/T/K are hard to hear", context: coda, likelihood: high, skill: "phone:P@coda", citation: [AE92]}
+prosody:
+  - {habit: syllable_timing, description: "Even syllable length, weak forms not reduced", likelihood: high, skill: "rhythm:sentence", citation: [SS01]}
+  - {habit: phrase_final_rise, description: "Phrase-level pitch pattern replaces word stress", likelihood: medium, skill: "stress:lexical", citation: ["TODO"]}
