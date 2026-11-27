@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/richardlancs/languageapp/qa/benchmark/manifest.schema.json",
+  "title": "Clearspeak benchmark manifest entry",
+  "description": "One utterance of a Clearspeak evaluation benchmark (benchmark-v0 and later). A release's manifest.jsonl holds one such object per line. Audio is referenced, never embedded. See qa/benchmark/design.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "benchmark_version",
+    "split",
+    "source",
+    "speaker",
+    "audio",
+    "item",
+    "canonical_phones",
+    "annotation"
+  ],
+  "properties": {
+    "id": {
+      "description": "Stable benchmark utterance ID, never reused across versions.",
+      "type": "string",
+      "pattern": "^cs-v[0-9]+-[0-9]{6}$"
+    },
+    "benchmark_version": {
+      "description": "Release this entry belongs to, e.g. benchmark-v0 or benchmark-v0.1.",
+      "type": "string",
+      "pattern": "^benchmark-v[0-9]+(\\.[0-9]+)?(-provisional)?$"
+    },
+    "split": {
+      "description": "test = frozen, never used for training or tuning; dev = for threshold tuning only.",
+      "enum": ["test", "dev"]
+    },
+    "stratum": {
+      "description": "Sampling stratum from design.md section 3, e.g. 'mandarin/speechocean762'.",
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corpus", "licence", "licence_cleared"],
+      "properties": {
+        "corpus": {
+          "enum": ["speechocean762", "l2-arctic", "cmu-arctic", "ume-erj", "clearspeak-recorded"]
+        },
+        "corpus_version": { "type": "string" },
+        "corpus_utterance_id": {
+          "description": "ID inside the source corpus, e.g. speechocean762 '000010011' or L2-ARCTIC 'lxc_arctic_a0018'. Absent for clearspeak-recorded.",
+          "type": "string"
+        },
+        "corpus_split": {
+          "description": "The corpus's own split, if any (speechocean762: train/test). benchmark test entries must come from the corpus test split where one exists.",
+          "type": "string"
+        },
+        "licence": {
+          "description": "SPDX-style identifier or short name, e.g. CC-BY-4.0, CC-BY-NC-4.0, research-only.",
+          "type": "string"
+        },
+        "licence_cleared": {
+          "description": "True only after the licence sign-off recorded in the release notes (e.g. written permission for CC-BY-NC material).",
+          "type": "boolean"
+        },
+        "url": { "type": "string", "format": "uri" },
+        "consent_record_id": {
+          "description": "For clearspeak-recorded audio: the consent record (P0-SEC-1 consent model).",
+          "type": "string"
+        }
+      }
+    },
+    "speaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anon_id", "l1", "native_control"],
+      "properties": {
+        "anon_id": {
+          "description": "Benchmark-internal speaker ID; used for speaker-disjoint splits and speaker-level bootstrap.",
+          "type": "string",
+          "pattern": "^spk-[0-9a-z]{4,}$"
+        },
+        "corpus_speaker_id": {
+          "description": "Speaker code in the source corpus (e.g. L2-ARCTIC 'LXC'); used to build heldout_speakers.txt.",
+          "type": "string"
+        },
+        "l1": {
+          "description": "Speaker's first language. 'english' for native controls.",
+          "enum": ["mandarin", "cantonese", "japanese", "korean", "vietnamese", "hindi", "english", "other"]
+        },
+        "native_control": { "type": "boolean" },
+        "native_accent": {
+          "description": "For native controls only.",
+          "enum": ["US", "UK", "other"]
+        },
+        "gender": { "enum": ["female", "male", "other", "unknown"] },
+        "age_band": { "enum": ["child", "18-29", "30-49", "50+", "adult-unknown", "unknown"] }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri", "sha256", "sample_rate_hz", "duration_ms"],
+      "properties": {
+        "uri": {
+          "description": "Object-storage location of the original audio (not in git).",
+          "type": "string"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sample_rate_hz": { "type": "integer", "minimum": 8000 },
+        "channels": { "type": "integer", "minimum": 1, "maximum": 2 },
+        "duration_ms": { "type": "integer", "minimum": 1 },
+        "snr_db": { "type": "number" },
+        "clipped": { "type": "boolean" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_type", "target_text"],
+      "properties": {
+        "item_type": { "enum": ["minimal_pair", "word", "sentence", "free_speech"] },
+        "target_text": { "type": "string", "minLength": 1 },
+        "seed_bank_item_id": {
+          "description": "P1-CON-1 seed bank item, when the utterance is a seed-bank item (v1+).",
+          "type": "string"
+        },
+        "accent_reference": {
+          "description": "Informational. In v0 annotators accept US and UK variants (guidelines.md 6.4).",
+          "enum": ["US", "UK", "any"],
+          "default": "any"
+        },
+        "target_skills": {
+          "description": "Skill IDs from content/skills.yaml exercised by the item, e.g. phone:TH, contrast:L-R.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(phone|contrast|stress|rhythm):[A-Za-z@:_-]+$" }
+        },
+        "prompt_in_training_data": {
+          "description": "True if the same prompt text occurs in any training data (design.md 4.3); results are reported separately.",
+          "type": "boolean"
+        }
+      }
+    },
+    "canonical_phones": {
+      "description": "Expected phone sequence the annotators labelled against, per word, without stress digits. Phone positions in label files index the flattened sequence.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["word", "phones"],
+        "properties": {
+          "word": { "type": "string" },
+          "phones": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/phone" }
+          }
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "guideline_version"],
+      "properties": {
+        "status": {
+          "description": "pending = selected, not yet labelled; in_progress; double_annotated = 2+ independent label sets exist; adjudicated = ground truth final; rejected = excluded (audio problem, guideline 6.6).",
+          "enum": ["pending", "in_progress", "double_annotated", "adjudicated", "rejected"]
+        },
+        "guideline_version": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+$" },
+        "annotators": {
+          "description": "Pseudonymous annotator IDs whose label sets cover this utterance.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^ann-[0-9a-z]+$" },
+          "uniqueItems": true
+        },
+        "label_files": {
+          "description": "Paths (relative to the release directory) of label TSVs containing this utterance.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "adjudicated_label_file": { "type": "string" },
+        "adjudicator": { "type": "string", "pattern": "^ann-[0-9a-z]+$" },
+        "corpus_reference_label_file": {
+          "description": "Corpus's own labels mapped per guidelines.md section 7; a cross-check, never ground truth.",
+          "type": "string"
+        },
+        "intelligibility": {
+          "description": "Adjudicated utterance intelligibility 1-5 (guidelines.md section 8), optional in v0.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "rejection_reason": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["double_annotated", "adjudicated"] } } },
+          "then": { "required": ["annotators", "label_files"], "properties": { "annotators": { "minItems": 2 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "adjudicated" } } },
+          "then": { "required": ["adjudicated_label_file", "adjudicator"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "rejected" } } },
+          "then": { "required": ["rejection_reason"] }
+        }
+      ]
+    },
+    "notes": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "speaker": { "properties": { "native_control": { "const": true } } } } },
+      "then": { "properties": { "speaker": { "properties": { "l1": { "const": "english" } } } } }
+    },
+    {
+      "if": { "properties": { "source": { "properties": { "corpus": { "const": "clearspeak-recorded" } } } } },
+      "then": { "properties": { "source": { "required": ["consent_record_id"] } } }
+    }
+  ],
+  "$defs": {
+    "phone": {
+      "description": "The 39 CMU ARPAbet phones (content/phonemes.json, P0-CON-1).",
+      "enum": [
+        "AA", "AE", "AH", "AO", "AW", "AY", "B", "CH", "D", "DH", "EH", "ER", "EY", "F", "G", "HH",
+        "IH", "IY", "JH", "K", "L", "M", "N", "NG", "OW", "OY", "P", "R", "S", "SH", "T", "TH",
+        "UH", "UW", "V", "W", "Y", "Z", "ZH"
+      ]
+    }
+  }
+}
