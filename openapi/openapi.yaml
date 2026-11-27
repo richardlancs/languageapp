@@ -1,0 +1,1215 @@
+openapi: 3.1.0
+info:
+  title: Clearspeak API
+  version: 1.0.0-draft.1
+  summary: Public HTTP API for the Clearspeak web and mobile clients.
+  description: |
+    Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
+    engine owners review every change). Handlers are contract-tested against this
+    file in CI from P1-QA-1.
+
+    **Conventions**
+    - JSON field names are `snake_case`. Timestamps are RFC 3339 UTC. IDs are UUIDs.
+    - Nullable fields are always present and set to `null`, never omitted.
+    - Every error is RFC 9457 `application/problem+json` (schema `Problem`) with a
+      stable machine-readable `code`. Clients branch on `code`, never on `title`/`detail`.
+    - Phonemes are the 39 CMU ARPAbet symbols without stress digits (schema `Phoneme`).
+
+    **Authentication**
+    - Browsers: an opaque session token in the `cs_session` cookie (Secure, HttpOnly,
+      SameSite=Lax), set by register/login. Unsafe methods (POST/PATCH/PUT/DELETE) on
+      cookie-authenticated requests must also send the `X-CSRF-Token` header, echoing
+      the `cs_csrf` cookie (double-submit; final mechanism owned by P0-SEC-1).
+    - Native clients: the same opaque token as `Authorization: Bearer <token>`.
+
+    **Realtime**: `GET /v1/ws` upgrades to a WebSocket. Message shapes are in
+    `openapi/ws-messages.schema.json`.
+
+    **Stubs**: operations marked `x-stub: true` return placeholder data until Phase 2.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  contact:
+    name: Clearspeak backend
+servers:
+  - url: http://localhost:8080
+    description: Local api-gateway
+  - url: http://127.0.0.1:4010
+    description: Local Prism mock (see openapi/README.md)
+security:
+  - sessionCookie: []
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Registration, login and logout.
+  - name: me
+    description: The signed-in learner's account, profile and consents.
+  - name: items
+    description: Exercise items and their reference audio.
+  - name: attempts
+    description: Recording attempts and their scores.
+  - name: progress
+    description: Learner progress (stubs until Phase 2).
+  - name: realtime
+    description: WebSocket channel for attempt status, results and coach text.
+
+paths:
+  /v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account
+      description: |
+        Creates the account and profile, records the consents given, and signs the
+        user in (sets `cs_session`). The three required consents
+        (`terms_of_service`, `privacy_policy`, `audio_processing`) must be granted.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            examples:
+              default:
+                value:
+                  email: ann@example.com
+                  password: correct-horse-battery-staple
+                  display_name: Ann
+                  l1: ja
+                  target_accent: us
+                  country_code: JP
+                  age_confirmed: true
+                  consents:
+                    - { type: terms_of_service, policy_version: '2026-11-01', granted: true }
+                    - { type: privacy_policy, policy_version: '2026-11-01', granted: true }
+                    - { type: audio_processing, policy_version: '2026-11-01', granted: true }
+                    - { type: model_training, policy_version: '2026-11-01', granted: false }
+      responses:
+        '201':
+          description: Account created and signed in.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SetSessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+              examples:
+                default: { $ref: '#/components/examples/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with email and password
+      description: Rate limited per account and per client. Wrong email and wrong password return the same `invalid_credentials` error.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            examples:
+              default:
+                value: { email: ann@example.com, password: correct-horse-battery-staple }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SetSessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+              examples:
+                default: { $ref: '#/components/examples/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign out
+      description: Revokes the current session token and clears the cookie. Idempotent.
+      responses:
+        '204':
+          description: Signed out.
+          headers:
+            Set-Cookie:
+              description: Clears `cs_session` (`Max-Age=0`).
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Get the signed-in learner
+      responses:
+        '200':
+          description: The learner's account, profile and current consents.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+              examples:
+                default: { $ref: '#/components/examples/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Update profile and consents
+      description: |
+        JSON Merge Patch (RFC 7396) of the editable profile fields. `consents` is not
+        merged: each entry is a decision that is applied in order. `granted: true`
+        records a new grant (no-op if an active grant with the same `policy_version`
+        exists); `granted: false` revokes the active grant. Revoking a required
+        consent is allowed; afterwards attempt endpoints return `consent_required`.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/MePatch' }
+            examples:
+              default:
+                value:
+                  target_accent: uk
+                  goals: [work_meetings]
+                  consents:
+                    - { type: model_training, policy_version: '2026-11-01', granted: true }
+      responses:
+        '200':
+          description: Updated learner.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+              examples:
+                default: { $ref: '#/components/examples/Me' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/items:
+    get:
+      tags: [items]
+      operationId: listItems
+      summary: List exercise items
+      description: Filters combine with AND. Results are ordered by `content_id` and paginated with an opaque cursor.
+      parameters:
+        - name: skill
+          in: query
+          description: Only items that exercise this skill.
+          schema: { $ref: '#/components/schemas/SkillId' }
+        - name: type
+          in: query
+          description: Only items of this kind.
+          schema: { $ref: '#/components/schemas/ItemKind' }
+        - name: level
+          in: query
+          description: Only items at this CEFR level.
+          schema: { $ref: '#/components/schemas/CefrLevel' }
+        - name: l1
+          in: query
+          description: Only items tagged for this L1.
+          schema: { $ref: '#/components/schemas/L1Code' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemPage' }
+              examples:
+                default:
+                  value:
+                    items:
+                      - id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+                        content_id: mp-th-s-0001
+                        type: minimal_pair
+                        text: think / sink
+                        phones: TH IH1 NG K / S IH1 NG K
+                        skills: ['contrast:TH-S', 'phone:TH']
+                        primary_skill: contrast:TH-S
+                        level: A2
+                        l1_tags: [zh, yue, ja, ko, vi]
+                        reference_audio: []
+                    next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/items/{item_id}:
+    get:
+      tags: [items]
+      operationId: getItem
+      summary: Get one item with reference audio
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: The item. `reference_audio[].url` are short-lived presigned URLs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+              examples:
+                default: { $ref: '#/components/examples/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/attempts:
+    post:
+      tags: [attempts]
+      operationId: createAttempt
+      summary: Start an attempt
+      description: |
+        Two ways to send audio:
+
+        1. **Presigned upload** (`application/json`): returns `201` with an `upload`
+           target. The client PUTs the audio bytes to `upload.url` with
+           `upload.headers`, then calls `POST /v1/attempts/{attempt_id}/upload-complete`.
+        2. **Direct multipart** (`multipart/form-data`): audio in the `audio` part.
+           Returns `202` with `upload: null`; the attempt is already `uploaded` and
+           scoring has started.
+
+        Either way, progress and the result are pushed on `/v1/ws`
+        (`attempt.status`, `attempt.result`) and are also readable via
+        `GET /v1/attempts/{attempt_id}`.
+
+        Accepted audio: WebM/Opus, Ogg/Opus or WAV, at most 30 s and 2 MiB.
+        Requires active `audio_processing` consent and a confirmed age, otherwise `403`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAttemptRequest' }
+            examples:
+              default:
+                value:
+                  item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+                  session_id: null
+                  audio: { content_type: audio/webm, size_bytes: 48213 }
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CreateAttemptMultipart' }
+            encoding:
+              audio:
+                contentType: audio/webm, audio/ogg, audio/wav
+      responses:
+        '201':
+          description: Attempt created; upload the audio to `upload.url`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptCreated' }
+              examples:
+                default:
+                  value:
+                    attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+                    status: created
+                    upload:
+                      method: PUT
+                      url: https://audio.example.invalid/audio/7d0b.../0b7e.../original?X-Amz-Signature=redacted
+                      headers: { Content-Type: audio/webm }
+                      expires_at: '2026-11-27T10:05:00Z'
+        '202':
+          description: Attempt created from a multipart upload; scoring started.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptCreated' }
+              examples:
+                default:
+                  value:
+                    attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+                    status: uploaded
+                    upload: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/AudioRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/attempts/{attempt_id}/upload-complete:
+    post:
+      tags: [attempts]
+      operationId: completeAttemptUpload
+      summary: Signal that the presigned upload finished
+      description: |
+        Validates the uploaded audio and starts scoring. Idempotent: calling it again
+        on an attempt that is already `uploaded`, `scoring` or `scored` returns the
+        current attempt with `200`.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Already past upload; current state returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attempt' }
+              examples:
+                default: { $ref: '#/components/examples/AttemptScored' }
+        '202':
+          description: Audio accepted; scoring started.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attempt' }
+              examples:
+                default: { $ref: '#/components/examples/AttemptScoring' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/AudioRejected' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/attempts/{attempt_id}:
+    get:
+      tags: [attempts]
+      operationId: getAttempt
+      summary: Get an attempt and, once scored, its result
+      description: Returns `404` for attempts that belong to another user.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The attempt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attempt' }
+              examples:
+                scored: { $ref: '#/components/examples/AttemptScored' }
+                scoring: { $ref: '#/components/examples/AttemptScoring' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/progress/summary:
+    get:
+      tags: [progress]
+      operationId: getProgressSummary
+      summary: Headline progress numbers
+      x-stub: true
+      responses:
+        '200':
+          description: Progress summary. Until Phase 2 only the attempt counts are real.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProgressSummary' }
+              examples:
+                default:
+                  value:
+                    attempts_total: 42
+                    attempts_last_7_days: 12
+                    average_overall_0_100: 71
+                    streak_days: 3
+                    focus_skills: ['contrast:L-R', 'phone:TH']
+                    is_stub: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/progress/skills:
+    get:
+      tags: [progress]
+      operationId: getProgressSkills
+      summary: Mastery per skill
+      x-stub: true
+      responses:
+        '200':
+          description: Per-skill mastery. Until Phase 2, `p_mastery` and `uncertainty` are `null`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillProgressList' }
+              examples:
+                default:
+                  value:
+                    skills:
+                      - skill_id: phone:TH
+                        p_mastery: null
+                        uncertainty: null
+                        trend: null
+                        attempts: 9
+                        last_practiced_at: '2026-11-26T08:12:00Z'
+                    is_stub: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/ws:
+    get:
+      tags: [realtime]
+      operationId: openWebSocket
+      summary: Open the realtime WebSocket
+      description: |
+        Standard WebSocket upgrade (RFC 6455). Authenticated with the session cookie
+        (browsers) or bearer token (native). The server only sends events for the
+        authenticated user's own attempts.
+
+        Text frames carry JSON messages defined in `openapi/ws-messages.schema.json`:
+        server to client `attempt.status`, `attempt.result`, `coach.delta` (Phase 2),
+        `error`, `pong`; client to server `ping` and `audio.chunk` (Phase 3).
+
+        Not mockable with Prism; frontend should use a local stub that replays the
+        examples in the message schema.
+      parameters:
+        - name: Upgrade
+          in: header
+          required: true
+          description: Must be `websocket`.
+          schema: { type: string, const: websocket }
+        - name: Sec-WebSocket-Protocol
+          in: header
+          required: false
+          description: Optional subprotocol; the server accepts `clearspeak.v1`.
+          schema: { type: string, const: clearspeak.v1 }
+      responses:
+        '101':
+          description: Switching protocols; the connection is now a WebSocket.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cs_session
+      description: Opaque session token set by register/login (web).
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The same opaque session token, for native clients.
+
+  headers:
+    SetSessionCookie:
+      description: '`cs_session=<token>; Secure; HttpOnly; SameSite=Lax; Path=/`, plus the `cs_csrf` cookie.'
+      schema: { type: string }
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema: { type: integer, minimum: 1 }
+
+  parameters:
+    ItemId:
+      name: item_id
+      in: path
+      required: true
+      description: Item ID.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    AttemptId:
+      name: attempt_id
+      in: path
+      required: true
+      description: Attempt ID.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    Limit:
+      name: limit
+      in: query
+      description: Page size.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from a previous page's `next_cursor`.
+      schema: { type: string, maxLength: 512 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt.
+      schema: { type: string, minLength: 8, maxLength: 128 }
+
+  responses:
+    BadRequest:
+      description: Malformed request (bad JSON, bad parameter format). `code` is `bad_request`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/bad_request', title: Bad request, status: 400, code: bad_request, detail: Request body is not valid JSON., instance: null, errors: [] }
+    Unauthorized:
+      description: Missing, expired or revoked session (`unauthenticated`), or wrong login (`invalid_credentials`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/unauthenticated', title: Not signed in, status: 401, code: unauthenticated, detail: null, instance: null, errors: [] }
+    Forbidden:
+      description: Signed in but not allowed (`consent_required`, `age_not_confirmed`, `forbidden`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/consent_required', title: Consent required, status: 403, code: consent_required, detail: Recording needs the audio_processing consent., instance: null, errors: [] }
+    NotFound:
+      description: No such resource, or it belongs to someone else. `code` is `not_found`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/not_found', title: Not found, status: 404, code: not_found, detail: null, instance: null, errors: [] }
+    Conflict:
+      description: State conflict (`email_taken`, `invalid_state`, `idempotency_key_reused`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/email_taken', title: Email already registered, status: 409, code: email_taken, detail: null, instance: null, errors: [] }
+    PayloadTooLarge:
+      description: Upload over the size limit. `code` is `payload_too_large`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: Content type not accepted. `code` is `unsupported_media_type`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: Well-formed but invalid input. `code` is `validation_failed`; `errors` lists each field.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value:
+                type: 'https://clearspeak.app/problems/validation_failed'
+                title: Validation failed
+                status: 422
+                code: validation_failed
+                detail: null
+                instance: null
+                errors:
+                  - { pointer: /password, code: too_short, detail: Must be at least 12 characters. }
+    AudioRejected:
+      description: |
+        Audio was received but cannot be scored. `code` is one of `audio_too_short`,
+        `audio_too_long`, `audio_silent`, `audio_clipped`, `audio_undecodable`,
+        or `validation_failed` for non-audio fields.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/audio_silent', title: No speech detected, status: 422, code: audio_silent, detail: We could not hear any speech. Check your microphone and try again., instance: null, errors: [] }
+    TooManyRequests:
+      description: Rate limited. `code` is `rate_limited`.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InternalError:
+      description: Unexpected server error. `code` is `internal` (or `scoring_unavailable`). Never contains stack traces.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339, UTC.
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details, extended with a stable `code` and per-field `errors`.
+      required: [type, title, status, code, detail, instance, errors]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: '`https://clearspeak.app/problems/<code>`.'
+        title:
+          type: string
+          description: Short human-readable summary; may be localised. Do not branch on it.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail:
+          type: [string, 'null']
+          description: Human-readable explanation, safe to show to the learner.
+        instance:
+          type: [string, 'null']
+          description: Request ID for support, for example `req_01J...`.
+        errors:
+          type: array
+          description: Field-level errors (empty unless `code` is `validation_failed`).
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      required: [pointer, code, detail]
+      properties:
+        pointer:
+          type: string
+          description: JSON Pointer (RFC 6901) into the request body, for example `/consents/0/type`.
+        code:
+          type: string
+          description: Field-level reason, for example `required`, `too_short`, `invalid_format`.
+        detail:
+          type: string
+    ErrorCode:
+      type: string
+      enum:
+        - bad_request
+        - validation_failed
+        - unauthenticated
+        - invalid_credentials
+        - forbidden
+        - consent_required
+        - age_not_confirmed
+        - not_found
+        - email_taken
+        - invalid_state
+        - idempotency_key_reused
+        - payload_too_large
+        - unsupported_media_type
+        - audio_too_short
+        - audio_too_long
+        - audio_silent
+        - audio_clipped
+        - audio_undecodable
+        - rate_limited
+        - scoring_unavailable
+        - scoring_timeout
+        - internal
+
+    Phoneme:
+      type: string
+      description: One of the 39 CMU ARPAbet phones, without stress digit. Same set as `content/phonemes.json`.
+      enum: [AA, AE, AH, AO, AW, AY, B, CH, D, DH, EH, ER, EY, F, G, HH, IH, IY, JH, K, L, M, N, NG, OW, OY, P, R, S, SH, T, TH, UH, UW, V, W, Y, Z, ZH]
+    SkillId:
+      type: string
+      description: '`phone:<P>[@context]`, `contrast:<A>-<B>`, `stress:<name>` or `rhythm:<name>`.'
+      pattern: '^(phone:[A-Z]{1,2}(@[a-z0-9_]+)?|contrast:[A-Z]{1,2}-[A-Z]{1,2}|stress:[a-z0-9_]+|rhythm:[a-z0-9_]+)$'
+      examples: ['phone:TH', 'phone:L@onset', 'contrast:L-R', 'stress:lexical']
+    ConsentType:
+      type: string
+      enum: [terms_of_service, privacy_policy, audio_processing, audio_storage, model_training, analytics]
+    CefrLevel:
+      type: string
+      enum: [A1, A2, B1, B2, C1, C2]
+    Accent:
+      type: string
+      enum: [us, uk]
+    L1Code:
+      type: string
+      description: Lowercase ISO 639 code. Launch L1s are `zh`, `yue`, `ja`, `ko`, `vi`, `hi`.
+      pattern: '^[a-z]{2,3}$'
+      examples: [ja]
+    ItemKind:
+      type: string
+      enum: [minimal_pair, word, phrase, sentence, prompt, perception]
+    AttemptStatus:
+      type: string
+      description: '`created -> uploaded -> scoring -> scored | failed`.'
+      enum: [created, uploaded, scoring, scored, failed]
+    AudioContentType:
+      type: string
+      enum: [audio/webm, audio/ogg, audio/wav]
+
+    ConsentDecision:
+      type: object
+      required: [type, policy_version, granted]
+      properties:
+        type: { $ref: '#/components/schemas/ConsentType' }
+        policy_version:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Version of the policy text the learner saw.
+        granted: { type: boolean }
+    Consent:
+      type: object
+      description: The current state of one consent type.
+      required: [type, granted, policy_version, granted_at, revoked_at]
+      properties:
+        type: { $ref: '#/components/schemas/ConsentType' }
+        granted:
+          type: boolean
+          description: True if there is an active grant.
+        policy_version: { type: [string, 'null'] }
+        granted_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        revoked_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+
+    RegisterRequest:
+      type: object
+      required: [email, password, l1, age_confirmed, consents]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        password: { type: string, minLength: 12, maxLength: 256, writeOnly: true }
+        display_name: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+        l1: { $ref: '#/components/schemas/L1Code' }
+        target_accent:
+          allOf: [{ $ref: '#/components/schemas/Accent' }]
+          default: us
+        country_code: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+        age_confirmed:
+          type: boolean
+          const: true
+          description: The learner confirms they are 18 or older.
+        consents:
+          type: array
+          minItems: 3
+          maxItems: 6
+          items: { $ref: '#/components/schemas/ConsentDecision' }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+    AuthSession:
+      type: object
+      required: [user, token, expires_at]
+      properties:
+        user: { $ref: '#/components/schemas/Me' }
+        token:
+          type: string
+          description: 'Opaque session token for native clients (`Authorization: Bearer`). Browsers should ignore it and rely on the cookie.'
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+
+    Me:
+      type: object
+      required: [id, email, email_verified, display_name, l1, target_accent, level, goals, country_code, age_confirmed, consents, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        email: { type: string, format: email }
+        email_verified: { type: boolean }
+        display_name: { type: [string, 'null'] }
+        l1: { $ref: '#/components/schemas/L1Code' }
+        target_accent: { $ref: '#/components/schemas/Accent' }
+        level:
+          oneOf: [{ $ref: '#/components/schemas/CefrLevel' }, { type: 'null' }]
+        goals:
+          type: array
+          items: { type: string, pattern: '^[a-z0-9_]{1,40}$' }
+        country_code: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+        age_confirmed: { type: boolean }
+        consents:
+          type: array
+          description: One entry per consent type, always all six.
+          items: { $ref: '#/components/schemas/Consent' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    MePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+        l1: { $ref: '#/components/schemas/L1Code' }
+        target_accent: { $ref: '#/components/schemas/Accent' }
+        level:
+          oneOf: [{ $ref: '#/components/schemas/CefrLevel' }, { type: 'null' }]
+        goals:
+          type: array
+          maxItems: 10
+          items: { type: string, pattern: '^[a-z0-9_]{1,40}$' }
+        country_code: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+        consents:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/ConsentDecision' }
+
+    ReferenceAudio:
+      type: object
+      required: [accent, voice, url, mime_type, duration_ms, expires_at]
+      properties:
+        accent: { $ref: '#/components/schemas/Accent' }
+        voice: { type: string }
+        url:
+          type: string
+          format: uri
+          description: Short-lived presigned URL.
+        mime_type: { type: string }
+        duration_ms: { type: integer, minimum: 1 }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    Item:
+      type: object
+      required: [id, content_id, type, text, phones, skills, primary_skill, level, l1_tags, reference_audio]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        content_id:
+          type: string
+          description: Stable content-bank ID, for example `mp-th-s-0001`.
+        type: { $ref: '#/components/schemas/ItemKind' }
+        text: { type: string }
+        phones:
+          type: string
+          description: ARPAbet with stress digits; words separated by spaces, minimal-pair halves by ` / `.
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        primary_skill:
+          oneOf: [{ $ref: '#/components/schemas/SkillId' }, { type: 'null' }]
+        level: { $ref: '#/components/schemas/CefrLevel' }
+        l1_tags:
+          type: array
+          items: { $ref: '#/components/schemas/L1Code' }
+        reference_audio:
+          type: array
+          items: { $ref: '#/components/schemas/ReferenceAudio' }
+    ItemPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Item' }
+        next_cursor:
+          type: [string, 'null']
+          description: Pass as `cursor` for the next page; `null` on the last page.
+
+    AudioDescriptor:
+      type: object
+      required: [content_type]
+      properties:
+        content_type: { $ref: '#/components/schemas/AudioContentType' }
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 2097152
+          description: Expected size; the presigned URL enforces at most this many bytes.
+    CreateAttemptRequest:
+      type: object
+      required: [item_id, audio]
+      properties:
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        session_id:
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        audio: { $ref: '#/components/schemas/AudioDescriptor' }
+    CreateAttemptMultipart:
+      type: object
+      required: [item_id, audio]
+      properties:
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        session_id: { $ref: '#/components/schemas/Uuid' }
+        audio:
+          type: string
+          contentMediaType: application/octet-stream
+          description: The recording (WebM/Opus, Ogg/Opus or WAV).
+    UploadTarget:
+      type: object
+      required: [method, url, headers, expires_at]
+      properties:
+        method: { type: string, const: PUT }
+        url: { type: string, format: uri }
+        headers:
+          type: object
+          description: Headers the client must send with the PUT.
+          additionalProperties: { type: string }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    AttemptCreated:
+      type: object
+      required: [attempt_id, status, upload]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        status: { $ref: '#/components/schemas/AttemptStatus' }
+        upload:
+          oneOf: [{ $ref: '#/components/schemas/UploadTarget' }, { type: 'null' }]
+    AttemptFailure:
+      type: object
+      required: [code, detail, retryable]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail:
+          type: string
+          description: Learner-friendly message.
+        retryable:
+          type: boolean
+          description: True if recording again (or retrying) may succeed, for example after `scoring_timeout`.
+    Attempt:
+      type: object
+      required: [id, item_id, session_id, status, created_at, updated_at, failure, result, feedback]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        session_id:
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        status: { $ref: '#/components/schemas/AttemptStatus' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+        failure:
+          description: Set when `status` is `failed`.
+          oneOf: [{ $ref: '#/components/schemas/AttemptFailure' }, { type: 'null' }]
+        result:
+          description: Set when `status` is `scored`.
+          oneOf: [{ $ref: '#/components/schemas/ScoringResult' }, { type: 'null' }]
+        feedback:
+          type: array
+          description: Learner-facing tips from the feedback composer (empty until scored).
+          items: { $ref: '#/components/schemas/FeedbackTip' }
+    FeedbackTip:
+      type: object
+      description: PROVISIONAL (owned by P1-ENG-1). One learner-facing tip.
+      required: [skill_id, word_index, phone_index, severity, message]
+      properties:
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        word_index:
+          type: [integer, 'null']
+          minimum: 0
+        phone_index:
+          type: [integer, 'null']
+          minimum: 0
+        severity:
+          type: string
+          enum: [info, minor, major]
+        message:
+          type: string
+          description: Plain-language tip, in the UI language.
+
+    ScoringResult:
+      type: object
+      description: |
+        Contract 1 in `docs/02-system-architecture.md`; mirrors
+        `clearspeak_domain::ScoringResult`. Nullable fields are always present.
+      required: [attempt_id, model_version, audio_quality, words, prosody, overall_0_100]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        model_version: { type: string }
+        audio_quality: { $ref: '#/components/schemas/AudioQuality' }
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/WordScore' }
+        prosody:
+          description: Phase 2; `null` until then.
+          oneOf: [{ $ref: '#/components/schemas/ProsodyScore' }, { type: 'null' }]
+        overall_0_100: { $ref: '#/components/schemas/Score0To100' }
+    Score0To100:
+      type: integer
+      minimum: 0
+      maximum: 100
+    AudioQuality:
+      type: object
+      required: [snr_db, clipped, too_short]
+      properties:
+        snr_db: { type: number }
+        clipped: { type: boolean }
+        too_short: { type: boolean }
+    WordScore:
+      type: object
+      required: [text, start_ms, end_ms, score_0_100, stress, phones]
+      properties:
+        text: { type: string }
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        score_0_100: { $ref: '#/components/schemas/Score0To100' }
+        stress:
+          description: Phase 2; `null` until then.
+          oneOf: [{ $ref: '#/components/schemas/StressScore' }, { type: 'null' }]
+        phones:
+          type: array
+          items: { $ref: '#/components/schemas/PhoneScore' }
+    StressScore:
+      type: object
+      required: [expected_syllable, detected_syllable, correct]
+      properties:
+        expected_syllable: { type: integer, minimum: 0, maximum: 255 }
+        detected_syllable: { type: integer, minimum: 0, maximum: 255 }
+        correct: { type: boolean }
+    PhoneScore:
+      type: object
+      required: [expected, recognized, start_ms, end_ms, gop, score_0_100, error, confidence]
+      properties:
+        expected: { $ref: '#/components/schemas/Phoneme' }
+        recognized:
+          description: '`null` means the phone was deleted.'
+          oneOf: [{ $ref: '#/components/schemas/Phoneme' }, { type: 'null' }]
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        gop:
+          type: number
+          description: Goodness of pronunciation (model-specific scale).
+        score_0_100: { $ref: '#/components/schemas/Score0To100' }
+        error:
+          description: '`null` means no error.'
+          oneOf: [{ $ref: '#/components/schemas/PhoneError' }, { type: 'null' }]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Below the UI threshold the client shows no verdict.
+    PhoneError:
+      type: string
+      enum: [substitution, deletion, insertion, distortion]
+    ProsodyScore:
+      type: object
+      description: PROVISIONAL (Phase 2, P2-ML-1). Consumers must tolerate `null` and new fields.
+      required: [score_0_100, rhythm_npvi, intonation_0_100]
+      properties:
+        score_0_100: { $ref: '#/components/schemas/Score0To100' }
+        rhythm_npvi: { type: [number, 'null'] }
+        intonation_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+
+    ProgressSummary:
+      type: object
+      required: [attempts_total, attempts_last_7_days, average_overall_0_100, streak_days, focus_skills, is_stub]
+      properties:
+        attempts_total: { type: integer, minimum: 0 }
+        attempts_last_7_days: { type: integer, minimum: 0 }
+        average_overall_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        streak_days: { type: integer, minimum: 0 }
+        focus_skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        is_stub:
+          type: boolean
+          description: True while values are placeholders (until Phase 2).
+    SkillProgress:
+      type: object
+      required: [skill_id, p_mastery, uncertainty, trend, attempts, last_practiced_at]
+      properties:
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        p_mastery: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        uncertainty: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        trend:
+          oneOf:
+            - type: string
+              enum: [improving, stable, declining]
+            - type: 'null'
+        attempts: { type: integer, minimum: 0 }
+        last_practiced_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+    SkillProgressList:
+      type: object
+      required: [skills, is_stub]
+      properties:
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillProgress' }
+        is_stub: { type: boolean }
+
+  examples:
+    Me:
+      value:
+        id: 7d0b5a3c-1e2f-4a5b-8c9d-0e1f2a3b4c5d
+        email: ann@example.com
+        email_verified: false
+        display_name: Ann
+        l1: ja
+        target_accent: us
+        level: B1
+        goals: [work_meetings]
+        country_code: JP
+        age_confirmed: true
+        consents:
+          - { type: terms_of_service, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+          - { type: privacy_policy, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+          - { type: audio_processing, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+          - { type: audio_storage, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+          - { type: model_training, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+          - { type: analytics, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+        created_at: '2026-11-27T10:00:00Z'
+    AuthSession:
+      value:
+        user:
+          id: 7d0b5a3c-1e2f-4a5b-8c9d-0e1f2a3b4c5d
+          email: ann@example.com
+          email_verified: false
+          display_name: Ann
+          l1: ja
+          target_accent: us
+          level: null
+          goals: []
+          country_code: JP
+          age_confirmed: true
+          consents:
+            - { type: terms_of_service, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+            - { type: privacy_policy, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+            - { type: audio_processing, granted: true, policy_version: '2026-11-01', granted_at: '2026-11-27T10:00:00Z', revoked_at: null }
+            - { type: audio_storage, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+            - { type: model_training, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+            - { type: analytics, granted: false, policy_version: null, granted_at: null, revoked_at: null }
+          created_at: '2026-11-27T10:00:00Z'
+        token: mock-opaque-session-token
+        expires_at: '2026-12-27T10:00:00Z'
+    Item:
+      value:
+        id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+        content_id: mp-th-s-0001
+        type: minimal_pair
+        text: think / sink
+        phones: TH IH1 NG K / S IH1 NG K
+        skills: ['contrast:TH-S', 'phone:TH']
+        primary_skill: contrast:TH-S
+        level: A2
+        l1_tags: [zh, yue, ja, ko, vi]
+        reference_audio:
+          - accent: us
+            voice: us-a
+            url: https://audio.example.invalid/ref/mp-th-s-0001/us-a.wav?X-Amz-Signature=redacted
+            mime_type: audio/wav
+            duration_ms: 1450
+            expires_at: '2026-11-27T10:15:00Z'
+    AttemptScoring:
+      value:
+        id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+        item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+        session_id: null
+        status: scoring
+        created_at: '2026-11-27T10:00:00Z'
+        updated_at: '2026-11-27T10:00:01Z'
+        failure: null
+        result: null
+        feedback: []
+    AttemptScored:
+      value:
+        id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+        item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+        session_id: null
+        status: scored
+        created_at: '2026-11-27T10:00:00Z'
+        updated_at: '2026-11-27T10:00:02Z'
+        failure: null
+        result:
+          attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+          model_version: scoring-v1.0.0
+          audio_quality: { snr_db: 24.5, clipped: false, too_short: false }
+          words:
+            - text: think
+              start_ms: 120
+              end_ms: 540
+              score_0_100: 62
+              stress: null
+              phones:
+                - { expected: TH, recognized: S, start_ms: 120, end_ms: 230, gop: -3.25, score_0_100: 18, error: substitution, confidence: 0.88 }
+                - { expected: IH, recognized: IH, start_ms: 230, end_ms: 340, gop: -0.5, score_0_100: 91, error: null, confidence: 0.75 }
+                - { expected: NG, recognized: NG, start_ms: 340, end_ms: 450, gop: -0.75, score_0_100: 84, error: null, confidence: 0.75 }
+                - { expected: K, recognized: null, start_ms: 450, end_ms: 540, gop: -5.0, score_0_100: 5, error: deletion, confidence: 0.62 }
+          prosody: null
+          overall_0_100: 62
+        feedback:
+          - skill_id: phone:TH
+            word_index: 0
+            phone_index: 0
+            severity: major
+            message: Put the tip of your tongue lightly between your teeth and blow air for "th". You said "s".

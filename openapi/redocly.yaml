@@ -1,0 +1,10 @@
+# Lint config for openapi/openapi.yaml. Run from the repo root:
+#   npx -y @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
+extends:
+  - recommended
+rules:
+  # Servers are local dev targets (api-gateway and the Prism mock) on purpose.
+  no-server-example.com: off
+  # GET /v1/ws answers 101 Switching Protocols (WebSocket upgrade), never 2xx.
+  operation-2xx-response:
+    severity: warn

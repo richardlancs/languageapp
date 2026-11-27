@@ -1,0 +1,21 @@
+[package]
+name = "clearspeak-scoring"
+description = "Scoring service binary (gRPC server) that turns audio into a ScoringResult."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clearspeak-domain.workspace = true
+clearspeak-speech.workspace = true
+clearspeak-inference.workspace = true
+
+[[bin]]
+name = "scoring"
+path = "src/main.rs"

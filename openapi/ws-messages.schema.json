@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clearspeak.app/schemas/ws-messages.v1.json",
+  "title": "Clearspeak WebSocket messages v1",
+  "description": "JSON text frames on GET /v1/ws. Every frame is an envelope {type, id, ts, payload}. Shared shapes (ScoringResult, FeedbackTip, ErrorCode, AttemptStatus) are referenced from openapi.yaml so there is one definition. Unknown `type` values must be ignored by clients (forward compatibility).",
+  "oneOf": [
+    { "$ref": "#/$defs/ServerMessage" },
+    { "$ref": "#/$defs/ClientMessage" }
+  ],
+  "$defs": {
+    "ServerMessage": {
+      "description": "Server to client.",
+      "oneOf": [
+        { "$ref": "#/$defs/AttemptStatusMessage" },
+        { "$ref": "#/$defs/AttemptResultMessage" },
+        { "$ref": "#/$defs/CoachDeltaMessage" },
+        { "$ref": "#/$defs/ErrorMessage" },
+        { "$ref": "#/$defs/PongMessage" }
+      ]
+    },
+    "ClientMessage": {
+      "description": "Client to server.",
+      "oneOf": [
+        { "$ref": "#/$defs/PingMessage" },
+        { "$ref": "#/$defs/AudioChunkMessage" }
+      ]
+    },
+    "Envelope": {
+      "type": "object",
+      "required": ["type", "id", "ts", "payload"],
+      "properties": {
+        "type": { "type": "string" },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique message ID. Clients dedupe on it after a reconnect."
+        },
+        "ts": { "type": "string", "format": "date-time" },
+        "payload": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "AttemptStatusMessage": {
+      "description": "Lifecycle change of one of the user's attempts.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "attempt.status" },
+        "payload": {
+          "type": "object",
+          "required": ["attempt_id", "status", "failure"],
+          "additionalProperties": false,
+          "properties": {
+            "attempt_id": { "type": "string", "format": "uuid" },
+            "status": { "$ref": "openapi.yaml#/components/schemas/AttemptStatus" },
+            "failure": {
+              "description": "Set when status is failed.",
+              "oneOf": [
+                { "$ref": "openapi.yaml#/components/schemas/AttemptFailure" },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "attempt.status",
+          "id": "5f2c1a7e-0d3b-4c8e-9f10-2a3b4c5d6e7f",
+          "ts": "2026-11-27T10:00:01Z",
+          "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "status": "scoring", "failure": null }
+        },
+        {
+          "type": "attempt.status",
+          "id": "6a3d2b8f-1e4c-4d9f-8a21-3b4c5d6e7f80",
+          "ts": "2026-11-27T10:00:03Z",
+          "payload": {
+            "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+            "status": "failed",
+            "failure": { "code": "scoring_timeout", "detail": "Scoring took too long. Please try again.", "retryable": true }
+          }
+        }
+      ]
+    },
+    "AttemptResultMessage": {
+      "description": "Final scores and feedback for an attempt. Same content as GET /v1/attempts/{id} once scored.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "attempt.result" },
+        "payload": {
+          "type": "object",
+          "required": ["attempt_id", "result", "feedback"],
+          "additionalProperties": false,
+          "properties": {
+            "attempt_id": { "type": "string", "format": "uuid" },
+            "result": { "$ref": "openapi.yaml#/components/schemas/ScoringResult" },
+            "feedback": {
+              "type": "array",
+              "items": { "$ref": "openapi.yaml#/components/schemas/FeedbackTip" }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "attempt.result",
+          "id": "7b4e3c9a-2f5d-4ea0-9b32-4c5d6e7f8091",
+          "ts": "2026-11-27T10:00:02Z",
+          "payload": {
+            "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+            "result": {
+              "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+              "model_version": "scoring-v1.0.0",
+              "audio_quality": { "snr_db": 24.5, "clipped": false, "too_short": false },
+              "words": [
+                {
+                  "text": "think",
+                  "start_ms": 120,
+                  "end_ms": 540,
+                  "score_0_100": 62,
+                  "stress": null,
+                  "phones": [
+                    { "expected": "TH", "recognized": "S", "start_ms": 120, "end_ms": 230, "gop": -3.25, "score_0_100": 18, "error": "substitution", "confidence": 0.88 },
+                    { "expected": "IH", "recognized": "IH", "start_ms": 230, "end_ms": 340, "gop": -0.5, "score_0_100": 91, "error": null, "confidence": 0.75 },
+                    { "expected": "NG", "recognized": "NG", "start_ms": 340, "end_ms": 450, "gop": -0.75, "score_0_100": 84, "error": null, "confidence": 0.75 },
+                    { "expected": "K", "recognized": null, "start_ms": 450, "end_ms": 540, "gop": -5.0, "score_0_100": 5, "error": "deletion", "confidence": 0.62 }
+                  ]
+                }
+              ],
+              "prosody": null,
+              "overall_0_100": 62
+            },
+            "feedback": [
+              { "skill_id": "phone:TH", "word_index": 0, "phone_index": 0, "severity": "major", "message": "Put the tip of your tongue lightly between your teeth for \"th\". You said \"s\"." }
+            ]
+          }
+        }
+      ]
+    },
+    "CoachDeltaMessage": {
+      "description": "Phase 2. Streamed LLM coach text for an attempt, sent after attempt.result. Concatenate text_delta in seq order; done=true ends the stream.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "coach.delta" },
+        "payload": {
+          "type": "object",
+          "required": ["attempt_id", "seq", "text_delta", "done"],
+          "additionalProperties": false,
+          "properties": {
+            "attempt_id": { "type": "string", "format": "uuid" },
+            "seq": { "type": "integer", "minimum": 0 },
+            "text_delta": { "type": "string" },
+            "done": { "type": "boolean" }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "coach.delta",
+          "id": "8c5f4d0b-3a6e-4fb1-8c43-5d6e7f8091a2",
+          "ts": "2026-11-27T10:00:02.300Z",
+          "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "seq": 0, "text_delta": "Nice work on the vowel. ", "done": false }
+        }
+      ]
+    },
+    "ErrorMessage": {
+      "description": "Connection-level error (for example a malformed client frame). Attempt failures use attempt.status instead.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "error" },
+        "payload": {
+          "type": "object",
+          "required": ["code", "detail"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "$ref": "openapi.yaml#/components/schemas/ErrorCode" },
+            "detail": { "type": "string" },
+            "in_reply_to": {
+              "type": ["string", "null"],
+              "format": "uuid",
+              "description": "id of the client message that caused it, if any."
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "error",
+          "id": "9d6a5e1c-4b7f-4ac2-9d54-6e7f8091a2b3",
+          "ts": "2026-11-27T10:00:05Z",
+          "payload": { "code": "bad_request", "detail": "Unknown message type.", "in_reply_to": null }
+        }
+      ]
+    },
+    "PingMessage": {
+      "description": "Client keepalive (in addition to WebSocket ping frames). Server answers with pong.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "ping" },
+        "payload": { "type": "object", "maxProperties": 0 }
+      },
+      "examples": [
+        { "type": "ping", "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", "ts": "2026-11-27T10:00:10Z", "payload": {} }
+      ]
+    },
+    "PongMessage": {
+      "description": "Reply to ping.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "pong" },
+        "payload": {
+          "type": "object",
+          "required": ["in_reply_to"],
+          "additionalProperties": false,
+          "properties": { "in_reply_to": { "type": "string", "format": "uuid" } }
+        }
+      },
+      "examples": [
+        {
+          "type": "pong",
+          "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+          "ts": "2026-11-27T10:00:10Z",
+          "payload": { "in_reply_to": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d" }
+        }
+      ]
+    },
+    "AudioChunkMessage": {
+      "description": "PROVISIONAL, Phase 3 (P3-BE-2). Streaming audio for long answers. The JSON frame announces a chunk; the next binary frame carries its bytes (Opus packets in WebM or Ogg). The final chunk has final=true. Servers reject it before Phase 3 with an error message.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "audio.chunk" },
+        "payload": {
+          "type": "object",
+          "required": ["attempt_id", "seq", "codec", "byte_length", "final"],
+          "additionalProperties": false,
+          "properties": {
+            "attempt_id": { "type": "string", "format": "uuid" },
+            "seq": { "type": "integer", "minimum": 0 },
+            "codec": { "type": "string", "enum": ["webm_opus", "ogg_opus"] },
+            "byte_length": { "type": "integer", "minimum": 0, "maximum": 65536 },
+            "final": { "type": "boolean" }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "audio.chunk",
+          "id": "c3d4e5f6-a7b8-4c9d-8e0f-2a3b4c5d6e7f",
+          "ts": "2026-11-27T10:01:00Z",
+          "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "seq": 0, "codec": "webm_opus", "byte_length": 3920, "final": false }
+        }
+      ]
+    }
+  }
+}
