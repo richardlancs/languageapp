@@ -11,6 +11,7 @@
 
 mod attempt;
 mod consent;
+mod feedback;
 mod item;
 mod mastery;
 mod phoneme;
@@ -19,6 +20,7 @@ mod skill;
 
 pub use attempt::{Attempt, AttemptStatus};
 pub use consent::ConsentType;
+pub use feedback::{FeedbackTip, TipSeverity};
 pub use item::{Accent, CefrLevel, Item, ItemKind};
 pub use mastery::MasteryState;
 pub use phoneme::{PhoneToken, Phoneme, PhonemeKind, Stress, parse_transcription};
