@@ -23,6 +23,10 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Our own crates are proprietary (license = "UNLICENSED", publish = false); skip them.
+[licenses.private]
+ignore = true
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
