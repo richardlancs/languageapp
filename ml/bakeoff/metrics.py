@@ -60,6 +60,23 @@ def mdd_prf(items):
     return {"precision": p, "recall": rc, "f1": f1, "diagnosis_acc": diag_ok / max(tp, 1)}
 
 
+def mdd_binary(items):
+    """Detection-only MDD for corpora that give a per-phone correct/wrong label but not the
+    phone actually produced (speechocean762). items: list of (canonical, is_wrong_flags, recognized).
+    A phone counts as detected when the recognizer's aligned phone differs from canonical."""
+    tp = fp = fn = 0
+    for canon, wrong, rec in items:
+        r = [a for _, _, a in _by_ref(canon, rec)]
+        for c, w, a in zip(canon, wrong, r):
+            det = a != c
+            tp += w and det
+            fp += (not w) and det
+            fn += w and not det
+    p = tp / max(tp + fp, 1)
+    rc = tp / max(tp + fn, 1)
+    return {"precision": p, "recall": rc, "f1": 2 * p * rc / max(p + rc, 1e-9), "n_wrong": tp + fn}
+
+
 def _by_ref(ref, hyp):
     """One entry per reference phone (insertions dropped), deletions as None."""
     return [(op, r, h) for op, r, h in edit_ops(ref, hyp) if op != "I"]
@@ -69,4 +86,6 @@ if __name__ == "__main__":
     assert per([(["TH", "IH", "NG", "K"], ["S", "IH", "NG", "K"])]) == 0.25
     m = mdd_prf([(["TH", "IH", "NG", "K"], ["S", "IH", "NG", "K"], ["S", "IH", "NG"])])
     assert m["precision"] == 0.5 and m["recall"] == 1.0 and m["diagnosis_acc"] == 1.0, m
-    print("metrics ok", m)
+    b = mdd_binary([(["TH", "IH", "NG", "K"], [True, False, False, False], ["S", "IH", "NG", "K"])])
+    assert b["f1"] == 1.0, b
+    print("metrics ok", m, b)

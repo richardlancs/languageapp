@@ -28,7 +28,8 @@ def main():
     json.dump({"blank_id": proc.tokenizer.pad_token_id, "labels": vocab}, open(a.out + ".vocab.json", "w"), ensure_ascii=False)
     if a.int8:
         from onnxruntime.quantization import QuantType, quantize_dynamic
-        quantize_dynamic(a.out, a.out.replace(".onnx", ".int8.onnx"), weight_type=QuantType.QInt8)
+        # Conv layers use weight-norm (non-initializer weights), so quantize MatMul only.
+        quantize_dynamic(a.out, a.out.replace(".onnx", ".int8.onnx"), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"])
     print("wrote", a.out)
 
 
