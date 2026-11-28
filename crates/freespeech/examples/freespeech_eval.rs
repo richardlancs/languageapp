@@ -112,6 +112,23 @@ fn oracle_words(r: &ScoringResult, offset_ms: u32, total_ms: u32) -> Vec<AsrWord
 }
 
 /// Indices (read word, free word) of the longest common subsequence of keys.
+/// Word edit distance (substitutions + insertions + deletions).
+fn edit_distance(a: &[String], b: &[String]) -> usize {
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, y) in b.iter().enumerate() {
+            cur.push(
+                (prev[j] + usize::from(x != y))
+                    .min(prev[j + 1] + 1)
+                    .min(cur[j] + 1),
+            );
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
 fn lcs(a: &[String], b: &[String]) -> Vec<(usize, usize)> {
     let (n, m) = (a.len(), b.len());
     let mut t = vec![vec![0u16; m + 1]; n + 1];
@@ -259,6 +276,9 @@ async fn main() -> Result<()> {
     let (mut prompt_words, mut matched_words, mut scored_words) = (0usize, 0usize, 0usize);
     let mut reasons: std::collections::BTreeMap<String, u32> = Default::default();
     let mut used = 0usize;
+    let mut edits = 0usize;
+    let (mut clip_ms, mut clip_audio_ms) = (Vec::<f64>::new(), Vec::<f64>::new());
+    let run_start = Instant::now();
     for (k, (u, rr)) in utts.iter().zip(&read).enumerate().take(n) {
         let Some((samples, rres)) = rr else { continue };
         let total_ms = (samples.len() / 16) as u32;
@@ -267,14 +287,29 @@ async fn main() -> Result<()> {
             None => Arc::new(FakeAsr::with_words(oracle_words(rres, 0, total_ms))),
         };
         let p = Arc::new(Pipeline::new(asr, backend.clone()));
+        let t_clip = Instant::now();
         let fres: FreeSpeechResult = p.score_answer(meta(k as u128), samples.clone()).await?;
+        let dt = t_clip.elapsed().as_secs_f64() * 1000.0;
+        clip_ms.push(dt);
+        clip_audio_ms.push(f64::from(total_ms));
         used += 1;
+        eprintln!(
+            "[{}/{}] {} {:.1}s audio, {:.0} ms ({} words) elapsed {:.0}s",
+            k + 1,
+            n.min(utts.len()),
+            u.wav.file_name().and_then(|f| f.to_str()).unwrap_or("?"),
+            f64::from(total_ms) / 1000.0,
+            dt,
+            fres.words.len(),
+            run_start.elapsed().as_secs_f64()
+        );
         for g in &fres.low_confidence_regions {
             *reasons.entry(format!("{:?}", g.reason)).or_default() += g.word_end - g.word_start;
         }
         let rkeys: Vec<String> = rres.words.iter().map(|w| normalise_word(&w.text)).collect();
         let fkeys: Vec<String> = fres.words.iter().map(|w| normalise_word(&w.text)).collect();
         prompt_words += rkeys.len();
+        edits += edit_distance(&rkeys, &fkeys);
         for (ri, fi) in lcs(&rkeys, &fkeys) {
             matched_words += 1;
             let Some(fw) = &fres.words[fi].score else {
@@ -359,6 +394,7 @@ async fn main() -> Result<()> {
         "utterances": used,
         "coverage": {
             "prompt_words": prompt_words,
+            "word_error_rate_vs_prompt": edits as f64 / prompt_words.max(1) as f64,
             "matched_words": matched_words,
             "scored_words": scored_words,
             "scored_share_of_prompt_words": scored_words as f64 / prompt_words.max(1) as f64,
@@ -371,6 +407,14 @@ async fn main() -> Result<()> {
             "free_flags_vs_read_flags": vs_read.json(),
         },
         "vs_human_labels": {"free_speech": fs_h.json(), "read_speech_same_phones": rs_h.json()},
+        "latency_per_clip": {
+            "clips": clip_ms.len(),
+            "p50_ms": pct(&mut clip_ms.clone(), 0.5),
+            "p95_ms": pct(&mut clip_ms.clone(), 0.95),
+            "max_ms": pct(&mut clip_ms.clone(), 1.0),
+            "mean_audio_s": clip_audio_ms.iter().sum::<f64>() / clip_audio_ms.len().max(1) as f64 / 1000.0,
+            "real_time_factor": clip_ms.iter().sum::<f64>() / clip_audio_ms.iter().sum::<f64>().max(1.0),
+        },
         "latency_60s": {
             "answers": answer_stats,
             "batch_ms_p50": pct(&mut batch_ms.clone(), 0.5),
