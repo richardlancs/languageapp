@@ -1,0 +1,3 @@
+{"id":"{{EVENT_ID}}","object":"event","type":"invoice.paid","created":{{CREATED}},"livemode":false,
+ "data":{"object":{"id":"in_test_{{EVENT_ID}}","object":"invoice","customer":"{{CUSTOMER}}","subscription":"{{SUB}}",
+  "lines":{"data":[{"period":{"start":{{CREATED}},"end":{{PERIOD_END}}}}]}}}}

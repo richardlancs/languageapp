@@ -14,10 +14,23 @@ workspace = true
 [dependencies]
 clearspeak-domain.workspace = true
 async-trait.workspace = true
+axum.workspace = true
+form_urlencoded = "1"
+hex = "0.4"
+hmac = "0.12"
+reqwest.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+sqlx.workspace = true
+tracing.workspace = true
 thiserror.workspace = true
 time.workspace = true
 uuid.workspace = true
 
-[dev-dependencies]
 tokio.workspace = true
+
+[dev-dependencies]
+clearspeak-store.workspace = true
+uuid = { version = "1", features = ["v4"] }
+tower.workspace = true
