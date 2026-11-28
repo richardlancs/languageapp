@@ -167,9 +167,9 @@ impl Vad {
         let (a, b) = self.frame_range(start_ms, end_ms);
         let t = self.threshold_db();
         let mut out: Vec<(u32, u32)> = Vec::new();
-        for i in a..b {
+        for (i, &d) in self.db.iter().enumerate().take(b).skip(a) {
             let (s, e) = (i as u32 * FRAME_MS, (i as u32 + 1) * FRAME_MS);
-            if self.db[i] <= t || covered.iter().any(|&(cs, ce)| s < ce && e > cs) {
+            if d <= t || covered.iter().any(|&(cs, ce)| s < ce && e > cs) {
                 continue;
             }
             match out.last_mut() {
@@ -206,8 +206,8 @@ impl Vad {
         let speech = self.speech_flags();
         let mut run = 0usize;
         let mut seen_speech = false;
-        for i in from..n.min(from + max) {
-            if speech[i] {
+        for (i, &is_speech) in speech.iter().enumerate().take(n.min(from + max)).skip(from) {
+            if is_speech {
                 run = 0;
                 seen_speech = true;
                 continue;

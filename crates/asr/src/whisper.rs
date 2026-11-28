@@ -87,7 +87,7 @@ fn run(ctx: &WhisperContext, threads: i32, request: &AsrRequest) -> Result<Vec<A
     let mut words: Vec<AsrWord> = Vec::new();
     // (bytes, start cs, end cs, probability sum, token count)
     let mut cur: Option<(Vec<u8>, i64, i64, f32, u32)> = None;
-    let mut flush = |cur: &mut Option<(Vec<u8>, i64, i64, f32, u32)>, words: &mut Vec<AsrWord>| {
+    let flush = |cur: &mut Option<(Vec<u8>, i64, i64, f32, u32)>, words: &mut Vec<AsrWord>| {
         if let Some((bytes, t0, t1, p, n)) = cur.take() {
             let text = String::from_utf8_lossy(&bytes).trim().to_string();
             if !text.is_empty() && n > 0 {

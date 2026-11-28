@@ -289,7 +289,7 @@ impl Pipeline {
         let reason =
             if vad.speech_ratio(start_ms, end_ms.max(start_ms + 20)) < MIN_WORD_SPEECH_RATIO {
                 Some(LowConfidenceReason::NoSpeech)
-            } else if !(w.confidence >= self.cfg.min_asr_confidence) {
+            } else if w.confidence.is_nan() || w.confidence < self.cfg.min_asr_confidence {
                 Some(LowConfidenceReason::AsrConfidence)
             } else if !self.scorer.knows_word(&key) {
                 Some(LowConfidenceReason::OutOfVocabulary)
