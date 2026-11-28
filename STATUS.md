@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 06:30 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
+Updated: 2026-11-28 07:20 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Updated: 2026-11-28 06:30 UTC. Phase 1 complete: merge #9 then #19 (integration)
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
 | Contracts | — | Opus + Sonnet | `phase2/foundation` | done | 12 frozen interfaces, OpenAPI 1.1.0-draft.1 |
-| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | running | Learner model, FSRS scheduler, exercise selector, placement test |
+| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | running | Built: model, FSRS-6, selector (beats random and fixed curriculum), placement (≤15 items). AUC 0.709 vs 0.75; adding population priors (0.761 offline) |
 | LLM coach | P2-ENG-5 | Opus | `phase2/coach` | running | Grounded coach text via local Ollama; Claude provider off until approved |
 | Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | running | Session, placement and progress endpoints; NATS event pipeline |
 | Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
