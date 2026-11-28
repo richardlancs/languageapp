@@ -10,6 +10,7 @@ pub mod freespeech;
 pub mod idempotency;
 pub mod items;
 pub mod learner;
+pub mod mobile;
 pub mod oauth;
 pub mod outbox;
 pub mod reports;

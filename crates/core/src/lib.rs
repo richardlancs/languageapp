@@ -21,6 +21,8 @@ pub mod auth;
 pub mod billing;
 pub mod coach;
 pub mod conversation;
+pub mod devices;
+pub mod drillpack;
 pub mod dsar;
 pub mod engine;
 pub mod error;
@@ -28,14 +30,17 @@ pub mod fakes;
 pub mod freespeech;
 pub mod items;
 pub mod lifecycle;
+pub mod offline;
 pub mod oidc;
 pub mod outbox;
 pub mod pipeline;
+pub mod push;
 pub mod placement;
 pub mod ports;
 pub mod profile;
 pub mod progress;
 pub mod ratelimit;
+pub mod reminders;
 pub mod reports;
 pub mod security;
 pub mod sessions;
@@ -92,6 +97,10 @@ pub struct CoreConfig {
     pub partner_timeout: Duration,
     /// Hard limit on synthesising one partner turn (Phase 3).
     pub tts_timeout: Duration,
+    /// Lifetime of the presigned reference-audio URLs in a drill pack (Phase 4).
+    pub drill_pack_url_ttl: Duration,
+    /// How long after the chosen local time a reminder may still go out (Phase 4).
+    pub reminder_window: Duration,
 }
 
 impl Default for CoreConfig {
@@ -112,6 +121,8 @@ impl Default for CoreConfig {
             stream_final_timeout: Duration::from_secs(15),
             partner_timeout: Duration::from_secs(20),
             tts_timeout: Duration::from_secs(20),
+            drill_pack_url_ttl: Duration::from_secs(3600),
+            reminder_window: Duration::from_secs(3 * 3600),
         }
     }
 }
@@ -187,6 +198,27 @@ impl Default for Phase3Deps {
     }
 }
 
+/// Phase 4 dependencies. [`Default`]: no push sender is configured (reminders are computed but
+/// nothing is delivered), the default Web Push endpoint policy, no VAPID public key.
+pub struct Phase4Deps {
+    /// Push senders per platform.
+    pub push: push::PushHub,
+    /// Which Web Push endpoints may be registered.
+    pub push_policy: push::PushPolicy,
+    /// The VAPID public key browsers subscribe with (`/v1/config`); `None` = Web Push off.
+    pub web_push_public_key: Option<String>,
+}
+
+impl Default for Phase4Deps {
+    fn default() -> Self {
+        Phase4Deps {
+            push: push::PushHub::unconfigured(),
+            push_policy: push::PushPolicy::default(),
+            web_push_public_key: None,
+        }
+    }
+}
+
 /// The dependencies a [`Core`] is built from.
 pub struct CoreDeps {
     /// Postgres.
@@ -217,6 +249,8 @@ pub struct CoreDeps {
     pub limiters: Limiters,
     /// Phase 3 services.
     pub phase3: Phase3Deps,
+    /// Phase 4 services (push).
+    pub phase4: Phase4Deps,
 }
 
 /// The application core. Share it as `Arc<Core>`.
@@ -238,6 +272,7 @@ pub struct Core {
     pub(crate) cfg: CoreConfig,
     pub(crate) limits: Limiters,
     pub(crate) p3: Phase3Deps,
+    pub(crate) p4: Phase4Deps,
     pub(crate) billing: Arc<clearspeak_billing::BillingService>,
     pub(crate) dsar: Arc<clearspeak_dsar::DsarService>,
 }
@@ -282,6 +317,7 @@ impl Core {
             cfg: d.config,
             limits: d.limiters,
             p3: d.phase3,
+            p4: d.phase4,
         })
     }
 
@@ -303,6 +339,11 @@ impl Core {
     /// The DSAR service (the gateway runs its worker).
     pub fn dsar(&self) -> &Arc<clearspeak_dsar::DsarService> {
         &self.dsar
+    }
+
+    /// The VAPID public key for browser push subscriptions (`None` = Web Push is off).
+    pub fn web_push_public_key(&self) -> Option<&str> {
+        self.p4.web_push_public_key.as_deref()
     }
 
     /// The configuration.

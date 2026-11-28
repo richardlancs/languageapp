@@ -42,6 +42,54 @@ pub struct OidcConfig {
     pub redirect_url: String,
     /// Space-separated scopes.
     pub scopes: String,
+    /// Apple: sign the client secret as an ES256 JWT instead of sending `client_secret`.
+    pub apple: Option<AppleSecret>,
+    /// Ask the provider to POST the callback (`response_mode=form_post`; Apple requires it
+    /// when the `email` scope is requested).
+    pub form_post: bool,
+    /// Extra token audiences accepted from native sign-in sheets (the iOS bundle ID, whose
+    /// identity tokens carry it instead of the web Services ID).
+    pub native_audiences: Vec<String>,
+}
+
+/// Apple's client-secret signing material (`OAUTH_APPLE_TEAM_ID`, `_KEY_ID`, `_PRIVATE_KEY`).
+#[derive(Clone)]
+pub struct AppleSecret {
+    /// Apple Developer team ID (the JWT `iss`).
+    pub team_id: String,
+    /// Key ID of the Sign in with Apple key (the JWT `kid`).
+    pub key_id: String,
+    /// The `.p8` private key: PEM (`BEGIN PRIVATE KEY`, `\n` escapes allowed) or bare base64 PKCS#8.
+    pub private_key: String,
+}
+
+impl std::fmt::Debug for AppleSecret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AppleSecret")
+            .field("team_id", &self.team_id)
+            .field("key_id", &self.key_id)
+            .field("private_key", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Parse a `.p8` into a signing key.
+fn parse_apple_key(pem: &str) -> CoreResult<aws_lc_rs::signature::EcdsaKeyPair> {
+    use base64::Engine as _;
+    let body: String = pem
+        .replace("\\n", "\n")
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("-----"))
+        .flat_map(str::split_whitespace)
+        .collect();
+    let der = base64::engine::general_purpose::STANDARD
+        .decode(body.as_bytes())
+        .map_err(|_| CoreError::internal("OAUTH_APPLE_PRIVATE_KEY is not valid PEM/base64"))?;
+    aws_lc_rs::signature::EcdsaKeyPair::from_pkcs8(
+        &aws_lc_rs::signature::ECDSA_P256_SHA256_FIXED_SIGNING,
+        &der,
+    )
+    .map_err(|e| CoreError::internal(format!("OAUTH_APPLE_PRIVATE_KEY: {e}")))
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -85,6 +133,7 @@ pub struct OidcClient {
     http: reqwest::Client,
     discovery: OnceCell<Discovery>,
     jwks: RwLock<Option<(JwkSet, Instant)>>,
+    apple_key: Option<aws_lc_rs::signature::EcdsaKeyPair>,
 }
 
 fn provider_error(detail: impl std::fmt::Display) -> CoreError {
@@ -114,17 +163,42 @@ impl OidcClient {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(CoreError::internal)?;
+        let apple_key = cfg
+            .apple
+            .as_ref()
+            .map(|a| parse_apple_key(&a.private_key))
+            .transpose()?;
         Ok(OidcClient {
             cfg,
             http,
             discovery: OnceCell::new(),
             jwks: RwLock::new(None),
+            apple_key,
         })
     }
 
     /// Provider name.
     pub fn provider(&self) -> &str {
         &self.cfg.provider
+    }
+
+    /// The `client_secret` for the token endpoint: Apple's signed JWT (valid 10 minutes, with
+    /// the issuer as `aud`, which is `https://appleid.apple.com` for Apple), else the static one.
+    fn client_secret(&self) -> CoreResult<Option<String>> {
+        let (Some(a), Some(key)) = (&self.cfg.apple, &self.apple_key) else {
+            return Ok(self.cfg.client_secret.clone());
+        };
+        let now = OffsetDateTime::now_utc().unix_timestamp();
+        let header = serde_json::json!({ "alg": "ES256", "kid": a.key_id }).to_string();
+        let claims = serde_json::json!({
+            "iss": a.team_id,
+            "iat": now,
+            "exp": now + 600,
+            "aud": self.cfg.issuer.trim_end_matches('/'),
+            "sub": self.cfg.client_id,
+        })
+        .to_string();
+        crate::push::es256_jws(&header, &claims, key).map(Some)
     }
 
     async fn discovery(&self) -> CoreResult<&Discovery> {
@@ -195,6 +269,9 @@ impl OidcClient {
             .append_pair("nonce", nonce)
             .append_pair("code_challenge", code_challenge)
             .append_pair("code_challenge_method", "S256");
+        if self.cfg.form_post {
+            u.query_pairs_mut().append_pair("response_mode", "form_post");
+        }
         Ok(u.into())
     }
 
@@ -208,7 +285,8 @@ impl OidcClient {
             ("client_id", self.cfg.client_id.as_str()),
             ("code_verifier", verifier),
         ];
-        if let Some(s) = &self.cfg.client_secret {
+        let secret = self.client_secret()?;
+        if let Some(s) = &secret {
             form.push(("client_secret", s.as_str()));
         }
         let tok: TokenResponse = self
@@ -222,10 +300,30 @@ impl OidcClient {
             .json()
             .await
             .map_err(provider_error)?;
-        self.validate_id_token(&tok.id_token, nonce).await
+        self.validate_id_token(&tok.id_token, &[nonce], &[self.cfg.client_id.as_str()])
+            .await
     }
 
-    async fn validate_id_token(&self, id_token: &str, nonce: &str) -> CoreResult<IdClaims> {
+    /// Validate an identity token from a native sign-in sheet: signature (provider JWKS),
+    /// issuer, audience (the client ID or a configured native audience) and a nonce that is
+    /// `nonce` or its lowercase-hex SHA-256 (iOS sends the hash to Apple).
+    pub async fn verify_native(&self, id_token: &str, nonce: &str) -> CoreResult<IdClaims> {
+        let hashed: String = sha256(nonce.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let mut aud = vec![self.cfg.client_id.as_str()];
+        aud.extend(self.cfg.native_audiences.iter().map(String::as_str));
+        self.validate_id_token(id_token, &[nonce, hashed.as_str()], &aud)
+            .await
+    }
+
+    async fn validate_id_token(
+        &self,
+        id_token: &str,
+        nonces: &[&str],
+        audiences: &[&str],
+    ) -> CoreResult<IdClaims> {
         let header = jsonwebtoken::decode_header(id_token).map_err(provider_error)?;
         if !matches!(header.alg, Algorithm::RS256 | Algorithm::ES256) {
             return Err(provider_error(format!("unsupported alg {:?}", header.alg)));
@@ -246,7 +344,7 @@ impl OidcClient {
         let issuer = self.discovery().await?.issuer.clone();
         let mut v = Validation::new(header.alg);
         v.set_issuer(&[issuer]);
-        v.set_audience(&[self.cfg.client_id.as_str()]);
+        v.set_audience(audiences);
         v.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
         v.leeway = 60;
         let data = jsonwebtoken::decode::<RawClaims>(id_token, &key, &v).map_err(provider_error)?;
@@ -254,7 +352,7 @@ impl OidcClient {
         if !c
             .nonce
             .as_deref()
-            .is_some_and(|n| ct_eq(n.as_bytes(), nonce.as_bytes()))
+            .is_some_and(|n| nonces.iter().any(|x| ct_eq(n.as_bytes(), x.as_bytes())))
         {
             return Err(provider_error("nonce mismatch"));
         }
@@ -354,6 +452,38 @@ impl Core {
         let claims = client.exchange(code, &st.pkce_verifier, &st.nonce).await?;
         let user_id = self.oidc_user(provider, &claims).await?;
         Ok((self.issue_session(user_id).await?, st.return_to))
+    }
+
+    /// `POST /v1/auth/apple/native`: sign in with the identity token from the native Sign in
+    /// with Apple sheet. `404` when Apple sign-in is not configured.
+    pub async fn apple_native_sign_in(
+        &self,
+        identity_token: &str,
+        nonce: &str,
+        client_key: &str,
+    ) -> CoreResult<Issued> {
+        let client = self.oidc_client("apple")?;
+        self.limits
+            .login_client
+            .allow(client_key)
+            .map_err(CoreError::rate_limited)?;
+        if identity_token.is_empty() || identity_token.len() > 8192 {
+            return Err(CoreError::field(
+                "/identity_token",
+                "invalid_length",
+                "Must be 1 to 8192 characters.",
+            ));
+        }
+        if !(8..=256).contains(&nonce.len()) {
+            return Err(CoreError::field(
+                "/nonce",
+                "invalid_length",
+                "Must be 8 to 256 characters.",
+            ));
+        }
+        let claims = client.verify_native(identity_token, nonce).await?;
+        let user_id = self.oidc_user("apple", &claims).await?;
+        self.issue_session(user_id).await
     }
 
     async fn oidc_user(&self, provider: &str, c: &IdClaims) -> CoreResult<uuid::Uuid> {
