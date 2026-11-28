@@ -69,6 +69,11 @@ pub const EXPORT_TABLES: &[&str] = &[
     "usage_daily",
     "billing_events",
     "analytics_events",
+    "drill_packs",
+    "offline_attempts",
+    "devices",
+    "reminder_prefs",
+    "reminder_log",
     "dsar_jobs",
 ];
 
@@ -87,6 +92,11 @@ pub const EXPORT_EXEMPT: &[(&str, &str)] = &[
 /// Deletion order (children first). `users` is last. `dsar_jobs` is not here: the
 /// job rows are the erasure record and are scrubbed (user id removed) instead.
 pub const DELETE_ORDER: &[&str] = &[
+    "offline_attempts",
+    "drill_packs",
+    "reminder_log",
+    "reminder_prefs",
+    "devices",
     "conversation_turns",
     "conversations",
     "attempt_free_speech",

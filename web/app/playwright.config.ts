@@ -5,31 +5,25 @@ const MOCK_PORT = 5180;
 const REAL_PORT = 5181;
 const PRISM_PORT = 4010;
 const REAL = process.env.E2E_REAL === '1';
-const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'];
+const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio'];
 
 /**
  * Mock projects (default): Prism + the WebSocket stub, Chrome desktop and 360 px.
  * Real project (E2E_REAL=1): Vite without mocks on :5181 proxying to the api-gateway at
  * VITE_API_URL (default http://localhost:8080), which must already be running with scoring.
- * Chromium is the installed Google Chrome (channel "chrome"); PW_ALL_BROWSERS=1 adds Firefox and
- * WebKit when their Playwright builds are installed.
+ * Chromium is the installed Google Chrome (channel "chrome"); Firefox and WebKit use Playwright's builds.
  */
 const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
-const extra: PlaywrightTestConfig['projects'] =
-  process.env.PW_ALL_BROWSERS === '1'
-    ? [
-        {
-          name: 'firefox',
-          testDir: './e2e/mock',
-          use: {
-            ...devices['Desktop Firefox'],
-            ...mockUse(MOCK_PORT),
-            launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } },
-          },
-        },
-        { name: 'webkit', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT) } },
-      ]
-    : [];
+const phone = { width: 360, height: 780 };
+const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.volume_scale': '0.0' } };
+// Firefox and WebKit run the same mock specs at desktop size and at 360 px. WebKit has no fake
+// microphone switch: e2e/mock/fixtures.ts stubs getUserMedia on every non-Chromium page.
+const engines: PlaywrightTestConfig['projects'] = [
+  { name: 'firefox', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), launchOptions: firefoxMic } },
+  { name: 'firefox-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), viewport: phone, launchOptions: firefoxMic } },
+  { name: 'webkit', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT), permissions: ['microphone'] } },
+  { name: 'webkit-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT), viewport: phone, permissions: ['microphone'] } },
+];
 
 export default defineConfig({
   testDir: './e2e',
@@ -38,7 +32,8 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   globalSetup: './e2e/real/global-setup.ts',
-  use: { trace: 'off', permissions: ['microphone'] },
+  // Firefox rejects the 'microphone' permission name, so it is granted per project (Chromium, WebKit).
+  use: { trace: 'off' },
   projects: REAL
     ? [
         {
@@ -47,19 +42,20 @@ export default defineConfig({
           use: {
             ...devices['Desktop Chrome'],
             channel: 'chrome',
+            permissions: ['microphone'],
             baseURL: `http://localhost:${REAL_PORT}`,
             launchOptions: { args: [...fakeMedia, `--use-file-for-fake-audio-capture=${TAKE_WAV}`] },
           },
         },
       ]
     : [
-        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', launchOptions: { args: fakeMedia } } },
+        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], launchOptions: { args: fakeMedia } } },
         {
           name: 'chrome-mobile',
           testDir: './e2e/mock',
-          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
+          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
         },
-        ...(extra ?? []),
+        ...engines,
       ],
   webServer: REAL
     ? [
@@ -85,7 +81,11 @@ export default defineConfig({
         {
           command: `./node_modules/.bin/vite --port ${MOCK_PORT}`,
           url: `http://localhost:${MOCK_PORT}`,
-          env: { MOCK: '1', MOCK_PRISM_URL: `http://127.0.0.1:${PRISM_PORT}` },
+          env: {
+            MOCK: '1',
+            MOCK_PRISM_URL: `http://127.0.0.1:${PRISM_PORT}`,
+            VITE_ENABLE_SW: '1',
+          },
           reuseExistingServer: !process.env.CI,
           gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
           timeout: 60_000,

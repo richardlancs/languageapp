@@ -56,7 +56,12 @@ jobs:
           --health-cmd "pg_isready -U ci -d clearspeak" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://ci:ci@localhost:5432/clearspeak
+      # Debug info for the whole workspace test build overflowed the runner disk (ld bus error).
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -71,6 +76,25 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+
+  # Phase 4 mobile core: the phone build (no onnx) must type-check for iOS and Android, and the
+  # committed Swift/Kotlin bindings must match the Rust API. Native linking needs Xcode / the NDK.
+  mobile-core:
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          for t in aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android; do
+            cargo check -p clearspeak-mobile-core --no-default-features --lib --target "$t"
+          done
+      - run: scripts/mobile-bindings.sh --check
+      - run: scripts/mobile-bindings.sh --swift-smoke
 
   openapi:
     needs: detect
@@ -217,7 +241,8 @@ jobs:
       - name: Install Chrome for Playwright (projects use channel "chrome")
         run: pnpm exec playwright install --with-deps chrome
       - name: Mock e2e (Playwright, Chromium, mocked API)
-        run: pnpm run e2e
+        # Firefox/WebKit projects are a local macOS check: Linux WebKit cannot record with the fake mic.
+        run: pnpm exec playwright test --trace off --project=chrome --project=chrome-mobile
 
   contract:
     needs: detect
@@ -329,7 +354,7 @@ jobs:
   # Single required status check for branch protection: green when jobs pass or are skipped.
   ci-ok:
     if: always()
-    needs: [detect, rust, openapi, content, migrations, compose, infra, web, docker, spike]
+    needs: [detect, rust, mobile-core, openapi, content, migrations, compose, infra, web, docker, spike]
     runs-on: ubuntu-latest
     steps:
       - run: |

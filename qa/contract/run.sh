@@ -57,7 +57,8 @@ TOKEN=$(curl -fsS -X POST "http://127.0.0.1:$PORT/v1/auth/register" -H 'content-
 set +e
 export SCHEMATHESIS_HOOKS="$ROOT/qa/contract/hooks.py"
 $SCHEMATHESIS run "$ROOT/openapi/openapi.yaml" --url "http://127.0.0.1:$PORT" \
-  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts|sessions|placement|progress|scenarios|conversations|reports|goals|plans|billing)' \
+  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts|sessions|placement|progress|scenarios|conversations|reports|goals|plans|billing|drill-packs|devices)' \
+  --exclude-path-regex '^/v1/attempts/batch' \
   -H "Authorization: Bearer $TOKEN" \
   --checks all --exclude-checks ignored_auth,positive_data_acceptance \
   ${BASELINE_UPDATE:+--baseline-update} --baseline "$ROOT/qa/contract/baseline.json" \

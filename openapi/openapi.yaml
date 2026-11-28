@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.2.0-draft.2
+  version: 1.3.0-draft.1
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -77,6 +77,8 @@ tags:
     description: Plans, checkout, entitlements and provider webhooks (Phase 3, test mode only).
   - name: privacy
     description: Data-subject requests (export, delete) (Phase 3).
+  - name: mobile
+    description: Offline drill packs, offline attempt uploads, devices and review reminders (Phase 4).
 
 paths:
   /v1/config:
@@ -245,6 +247,40 @@ paths:
         - { name: error, in: query, schema: { type: string }, description: Provider error (for example `access_denied`). }
       responses:
         '302':
+          description: Signed in; redirect into the web app.
+          headers:
+            Location: { description: Web app URL., schema: { type: string, format: uri } }
+            Set-Cookie: { $ref: '#/components/headers/SetSessionCookie' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [auth]
+      operationId: oauthCallbackPost
+      summary: Finish an OAuth / OIDC sign-in (form post)
+      description: |
+        Phase 4. Providers that use `response_mode=form_post` (Sign in with Apple) send the
+        browser back with a cross-site `POST` of `application/x-www-form-urlencoded`
+        `code`, `state` (and an optional `error`; other fields are ignored). For those providers
+        `start` sets `cs_oauth_state` as `SameSite=None; Secure` so the cookie reaches this
+        request. Otherwise it behaves like the `GET` callback, but redirects with `303`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/OAuthProvider'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code: { type: string, maxLength: 2048 }
+                state: { type: string, maxLength: 128 }
+                error: { type: string }
+      responses:
+        '303':
           description: Signed in; redirect into the web app.
           headers:
             Location: { description: Web app URL., schema: { type: string, format: uri } }
@@ -1544,6 +1580,246 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+  /v1/auth/apple/native:
+    post:
+      tags: [auth]
+      operationId: appleNativeSignIn
+      summary: Sign in with the native Sign in with Apple sheet
+      description: |
+        Phase 4. The iOS app sends the identity token from the system sheet and the raw
+        nonce it hashed into the request. The server verifies the token's signature against
+        Apple's keys, `iss`, `exp`, `aud` (the Services ID or a bundle ID from
+        `OAUTH_APPLE_NATIVE_AUDIENCES`) and the nonce (the raw value or its SHA-256 hex),
+        then signs in, links or creates the account like the web flow. Answers `404 not_found`
+        when Apple sign-in is not configured (see `GET /v1/config`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppleNativeRequest' }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SetSessionCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+              examples:
+                default: { $ref: '#/components/examples/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/drill-packs:
+    get:
+      tags: [mobile]
+      operationId: getDrillPack
+      summary: Offline drill pack
+      description: |
+        Phase 4. A manifest the client caches for offline drills: items for the learner's due
+        and focus skills (round-robin, about three quarters of the pack) plus a fixed fallback
+        set (easiest levels first, items tagged for the L1 first), and one reference-audio file
+        per item for the requested accent with its `sha256` and `bytes` so the client can verify
+        and de-duplicate downloads.
+
+        A pack is immutable per `(pack_id, version)`. `pack_id` is stable per
+        `(learner, l1, accent, size)`; `version` changes when the chosen items or audio
+        change. Clients keep the items and audio while `version` is unchanged and refresh them
+        when it differs. Only `audio[].url` expires (`expires_at`); request the pack again for
+        fresh URLs. Items carry no `reference_audio`; use `audio`.
+      parameters:
+        - { name: l1, in: query, description: Default is the learner's L1., schema: { $ref: '#/components/schemas/L1Code' } }
+        - { name: accent, in: query, description: Default is the learner's target accent., schema: { $ref: '#/components/schemas/Accent' } }
+        - { name: size, in: query, description: Items in the pack. Default 20., schema: { type: integer, minimum: 5, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: The pack.
+          headers:
+            Cache-Control: { description: '`private, no-store`.', schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DrillPack' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/attempts/batch:
+    post:
+      tags: [mobile]
+      operationId: createAttemptBatch
+      summary: Upload offline attempts
+      description: |
+        Phase 4. Uploads up to 20 attempts that were recorded offline. `multipart/form-data`
+        with one JSON part `attempts` (an array of `OfflineAttempt`) and one audio part
+        `audio_<client_attempt_id>` per attempt. Each audio part follows the rules of
+        `POST /v1/attempts` (2 MiB, WebM/Opus, Ogg/Opus, WAV or MP4/AAC-LC).
+
+        The server **always re-scores** every attempt through the normal pipeline.
+        `local_result` (the on-device first pass) is stored for comparison only and is never
+        returned as the result. The call is idempotent on `client_attempt_id`: a retry returns
+        the same `attempt_id` without scoring again, so clients can resend a whole batch after a
+        network failure. A malformed batch is rejected as a whole (`400`/`422`); otherwise each
+        entry gets its own result in request order, with `status: rejected` and an `error`
+        (for example `rate_limited`, `not_found` for a retired item, `audio_rejected`) when that
+        entry was not accepted. Results arrive on `/v1/ws` and `GET /v1/attempts/{attempt_id}`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/OfflineBatchMultipart' }
+            encoding:
+              attempts:
+                contentType: application/json
+      responses:
+        '200':
+          description: One result per attempt, in request order.
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 1
+                maxItems: 20
+                items: { $ref: '#/components/schemas/OfflineAttemptResult' }
+              examples:
+                default:
+                  value:
+                    - { client_attempt_id: 3f1c2b4a-8d5e-4a7b-9c10-2e3f4a5b6c7d, attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10, status: uploaded, error: null }
+                    - client_attempt_id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                      attempt_id: null
+                      status: rejected
+                      error: { code: not_found, detail: No such item., retryable: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/devices:
+    get:
+      tags: [mobile]
+      operationId: listDevices
+      summary: My registered devices
+      description: Phase 4. Devices that can receive review reminders.
+      responses:
+        '200':
+          description: Devices, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [devices]
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: '#/components/schemas/Device' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [mobile]
+      operationId: registerDevice
+      summary: Register a device for push
+      description: |
+        Phase 4. Registers a Web Push subscription (`platform: web`, `web_push_subscription`)
+        or an APNs / FCM token (`platform: ios | android`, `token`). Registering a known
+        token again refreshes it (`200`) and moves it to the caller. At most 10 devices per
+        learner; the oldest are dropped. Web Push endpoints must belong to a known push service.
+        Reminders are sent only when the learner has opted in with `PUT /v1/me/reminders`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterDeviceRequest' }
+            examples:
+              ios:
+                value: { platform: ios, token: 0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9, locale: en, time_zone: America/New_York }
+      responses:
+        '200':
+          description: Known device refreshed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '201':
+          description: Device registered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/devices/{device_id}:
+    delete:
+      tags: [mobile]
+      operationId: deleteDevice
+      summary: Unregister a device
+      description: Phase 4. Only the owner's devices; any other ID is `404`.
+      parameters:
+        - { name: device_id, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '204': { description: Removed. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/reminders:
+    get:
+      tags: [mobile]
+      operationId: getReminders
+      summary: Review reminder settings
+      description: Phase 4. Off at 19:00 until the learner sets it.
+      responses:
+        '200':
+          description: Settings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderSettings' }
+              examples:
+                default: { value: { enabled: false, local_time: '19:00' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [mobile]
+      operationId: putReminders
+      summary: Opt in or out of review reminders
+      description: |
+        Phase 4. With `enabled: true` the server sends at most one push a day, at `local_time`
+        in the learner's time zone (up to 3 hours late if the server was down), and only when
+        skills are due for review.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderSettings' }
+            examples:
+              default: { value: { enabled: true, local_time: '18:30' } }
+      responses:
+        '200':
+          description: Saved settings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/ws:
     get:
       tags: [realtime]
@@ -2215,6 +2491,126 @@ components:
           properties:
             google: { type: boolean }
             apple: { type: boolean }
+        push:
+          description: Phase 4. Push delivery that is configured on this server.
+          type: object
+          required: [web, web_push_public_key]
+          properties:
+            web: { type: boolean, description: True when Web Push (VAPID) is configured. }
+            web_push_public_key:
+              type: [string, 'null']
+              description: VAPID public key (base64url, 65-byte uncompressed P-256 point) for `pushManager.subscribe({ applicationServerKey })`.
+    AppleNativeRequest:
+      type: object
+      required: [identity_token, nonce]
+      properties:
+        identity_token: { type: string, minLength: 1, maxLength: 8192, description: The JWT from `ASAuthorizationAppleIDCredential.identityToken`. }
+        nonce: { type: string, minLength: 8, maxLength: 256, description: The raw nonce; the app passes its SHA-256 to the sheet. }
+    DrillPackAudio:
+      type: object
+      required: [item_id, accent, url, sha256, bytes]
+      properties:
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        accent: { $ref: '#/components/schemas/Accent' }
+        url: { type: string, format: uri, description: Presigned GET URL; valid until the pack's `expires_at`. }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Lower-case hex SHA-256 of the file. }
+        bytes: { type: integer, minimum: 0 }
+    DrillPack:
+      type: object
+      required: [pack_id, version, created_at, items, audio, expires_at]
+      properties:
+        pack_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: string, pattern: '^[0-9a-f]{16}$', description: Digest of the contents. }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Item' }
+        audio:
+          type: array
+          items: { $ref: '#/components/schemas/DrillPackAudio' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    OfflineAttempt:
+      type: object
+      required: [client_attempt_id, item_id, recorded_at]
+      properties:
+        client_attempt_id: { $ref: '#/components/schemas/Uuid' }
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        recorded_at: { $ref: '#/components/schemas/Timestamp' }
+        local_result:
+          type: [object, 'null']
+          description: On-device verdicts (at most 64 KiB). Stored for comparison; never shown as the final result.
+          additionalProperties: true
+    OfflineBatchMultipart:
+      type: object
+      required: [attempts]
+      properties:
+        attempts:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: '#/components/schemas/OfflineAttempt' }
+      additionalProperties:
+        type: string
+        format: binary
+        description: 'One `audio_<client_attempt_id>` part per attempt.'
+    OfflineAttemptError:
+      type: object
+      required: [code, detail, retryable]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail: { type: string }
+        retryable: { type: boolean, description: True when the same entry may succeed if sent again later. }
+    OfflineAttemptResult:
+      type: object
+      required: [client_attempt_id, attempt_id, status, error]
+      properties:
+        client_attempt_id: { $ref: '#/components/schemas/Uuid' }
+        attempt_id: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        status:
+          description: The server attempt's status, or `rejected` when the entry was not accepted.
+          oneOf:
+            - { $ref: '#/components/schemas/AttemptStatus' }
+            - { type: string, enum: [rejected] }
+        error: { oneOf: [{ $ref: '#/components/schemas/OfflineAttemptError' }, { type: 'null' }] }
+    RegisterDeviceRequest:
+      type: object
+      required: [platform]
+      properties:
+        platform: { type: string, enum: [web, ios, android] }
+        token: { type: [string, 'null'], minLength: 1, maxLength: 4096, description: 'APNs or FCM token (ios, android).' }
+        web_push_subscription:
+          type: [object, 'null']
+          description: 'A `PushSubscription.toJSON()` (platform web); null or absent for ios and android.'
+          required: [endpoint, keys]
+          properties:
+            endpoint: { type: string, format: uri, maxLength: 2048 }
+            keys:
+              type: object
+              required: [p256dh, auth]
+              properties:
+                p256dh: { type: string, description: 'base64url, 65 bytes decoded.' }
+                auth: { type: string, description: 'base64url, 16 bytes decoded.' }
+        locale:
+          description: 'UI locale for reminder text; null or absent means en.'
+          anyOf:
+            - { $ref: '#/components/schemas/UiLocale' }
+            - { type: 'null' }
+        time_zone: { type: [string, 'null'], description: 'IANA zone, for example `Asia/Tokyo`.' }
+    Device:
+      type: object
+      required: [id, platform, locale, time_zone, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        platform: { type: string, enum: [web, ios, android] }
+        locale: { $ref: '#/components/schemas/UiLocale' }
+        time_zone: { type: [string, 'null'] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    ReminderSettings:
+      type: object
+      required: [enabled, local_time]
+      properties:
+        enabled: { type: boolean, description: Opt-in; reminders are sent only when true. }
+        local_time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'Local time of day, `HH:MM` (24 h).' }
     ItemPage:
       type: object
       required: [items, next_cursor]

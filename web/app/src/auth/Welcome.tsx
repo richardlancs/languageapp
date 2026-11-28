@@ -14,6 +14,9 @@ export function Welcome() {
         <Link className="btn" to="/login">
           {t('auth.welcome.haveAccount')}
         </Link>
+        <Link className="btn" to="/offline">
+          {t('offline.link')}
+        </Link>
       </div>
     </section>
   );

@@ -134,22 +134,27 @@ impl Core {
                     expires_at,
                 });
             }
-            out.push(ItemView {
-                id: r.id,
-                content_id: r.content_id,
-                kind: r.kind,
-                text: r.text,
-                phones: r.phones,
-                skills: r.skills,
-                primary_skill: r.primary_skill,
-                level: r.level,
-                l1_tags: r.l1_tags,
-                meta: ItemMeta::from_db(&r.meta),
-                words: ItemWord::list_from_db(&r.meta),
-                phones_uk: r.phones_uk,
-                reference_audio: refs,
-            });
+            out.push(item_view(r, refs));
         }
         Ok(out)
+    }
+}
+
+/// The API shape of an item row with the given reference audio.
+pub(crate) fn item_view(r: ItemRow, reference_audio: Vec<ReferenceAudioView>) -> ItemView {
+    ItemView {
+        id: r.id,
+        content_id: r.content_id,
+        kind: r.kind,
+        text: r.text,
+        phones: r.phones,
+        skills: r.skills,
+        primary_skill: r.primary_skill,
+        level: r.level,
+        l1_tags: r.l1_tags,
+        meta: ItemMeta::from_db(&r.meta),
+        words: ItemWord::list_from_db(&r.meta),
+        phones_uk: r.phones_uk,
+        reference_audio,
     }
 }

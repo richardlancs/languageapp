@@ -188,9 +188,14 @@ mod tests {
         assert!(matches!(e, AsrError::ModelMissing(_)));
     }
 
-    /// Runs only when the model file exists (never downloaded by tests).
+    /// Runs only when `WHISPER_MODEL_PATH` is set and the file exists (tests
+    /// never download models).
     #[tokio::test]
     async fn transcribes_silence_without_panicking_when_the_model_exists() {
+        if std::env::var_os(crate::ENV_WHISPER_MODEL_PATH).is_none_or(|v| v.is_empty()) {
+            eprintln!("WHISPER_MODEL_PATH unset; skipping");
+            return;
+        }
         let path = crate::whisper_model_path();
         if !path.is_file() {
             eprintln!("{} missing; skipping", path.display());

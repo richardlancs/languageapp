@@ -15,6 +15,8 @@ workspace = true
 default = []
 # Real Whisper (needs cmake); forwards to clearspeak-asr.
 whisper = ["clearspeak-asr/whisper"]
+# Whisper on the Metal GPU (Apple silicon); implies `whisper`.
+metal = ["whisper", "clearspeak-asr/metal"]
 
 [dependencies]
 clearspeak-domain.workspace = true

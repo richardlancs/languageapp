@@ -1,0 +1,103 @@
+{
+  "asr": "whisper",
+  "asr_model": "whisper-large-v3-turbo-ggml",
+  "coverage": {
+    "matched_words": 616,
+    "prompt_words": 912,
+    "scored_share_of_prompt_words": 0.5197368421052632,
+    "scored_words": 474,
+    "unscored_words_by_reason": {
+      "AlignmentFailed": 37,
+      "AsrConfidence": 148,
+      "NoSpeech": 98,
+      "OutOfVocabulary": 8
+    },
+    "word_error_rate_vs_prompt": 0.375
+  },
+  "latency_60s": {
+    "answers": [
+      {
+        "duration_ms": 60263,
+        "overall": 93,
+        "regions": 27,
+        "scored_word_ratio": 0.5068492889404297,
+        "stream_final_equals_batch": true,
+        "words": 73
+      },
+      {
+        "duration_ms": 60558,
+        "overall": 98,
+        "regions": 25,
+        "scored_word_ratio": 0.6078431606292725,
+        "stream_final_equals_batch": true,
+        "words": 102
+      },
+      {
+        "duration_ms": 61489,
+        "overall": 93,
+        "regions": 23,
+        "scored_word_ratio": 0.569767415523529,
+        "stream_final_equals_batch": true,
+        "words": 86
+      },
+      {
+        "duration_ms": 62069,
+        "overall": null,
+        "regions": 22,
+        "scored_word_ratio": 0.4333333373069763,
+        "stream_final_equals_batch": true,
+        "words": 60
+      },
+      {
+        "duration_ms": 62020,
+        "overall": null,
+        "regions": 25,
+        "scored_word_ratio": 0.49152541160583496,
+        "stream_final_equals_batch": true,
+        "words": 59
+      }
+    ],
+    "batch_ms_max": 6054.19175,
+    "batch_ms_p50": 4174.062457999999,
+    "budget_ms": 3000,
+    "partial_processing_ms_p50": 758.32925,
+    "partial_processing_ms_p95": 1129.78025,
+    "stream_final_after_end_of_speech_ms_max": 667.969916,
+    "stream_final_after_end_of_speech_ms_p50": 0.082042
+  },
+  "latency_per_clip": {
+    "clips": 198,
+    "max_ms": 1288.400583,
+    "mean_audio_s": 3.4002373737373737,
+    "p50_ms": 455.65462499999995,
+    "p95_ms": 754.457417,
+    "real_time_factor": 0.1408354109620985
+  },
+  "scorer": "A.int8.onnx+mdd-gbdt-p1-v2",
+  "utterances": 198,
+  "vs_human_labels": {
+    "free_speech": {
+      "f1": 0.0,
+      "phones": 1136,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "read_speech_same_phones": {
+      "f1": 0.0,
+      "phones": 1136,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  },
+  "vs_read_speech": {
+    "free_flags_vs_read_flags": {
+      "f1": 0.21333333333333335,
+      "phones": 1519,
+      "precision": 0.125,
+      "recall": 0.7272727272727273
+    },
+    "phone_verdict_agreement": 0.9611586570111915,
+    "phones_compared": 1519,
+    "word_score_pearson": 0.36401325337734347
+  }
+}

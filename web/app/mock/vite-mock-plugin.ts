@@ -10,6 +10,7 @@
  * - Phase 2: `phase2-mock.ts` answers sessions, placement, progress, prosody and coach, and takes the
  *   multipart attempts for its item bank (unique attempt IDs, results per item, coach.delta/coach.done
  *   after attempt.result). POST /__mock/clock {"advance_s": 540} moves its clock forward.
+ * - Phase 4: `phase4-mock.ts` answers drill packs, batch attempts and devices (see its header).
  * - Phase 3: `phase3-mock.ts` answers prompt items, conversations, reports/goals, plans/billing and
  *   DSAR, and handles streamed audio on the socket (stream.start, binary frames, stream.end ->
  *   stream.ack, stream.partial, free_speech.result; conversation.turn / conversation.status).
@@ -22,6 +23,7 @@ import type { Plugin, ProxyOptions } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createPhase2Mock, type Scenario } from './phase2-mock.ts';
 import { createPhase3Mock } from './phase3-mock.ts';
+import { createPhase4Mock } from './phase4-mock.ts';
 
 type WsExample = { type: string; id: string; ts: string; payload: Record<string, unknown> };
 
@@ -61,6 +63,7 @@ export function createMock(prismUrl: string) {
   let scenario: Scenario = 'scored';
   const sockets = new Set<WebSocket>();
   const phase3 = createPhase3Mock();
+  const phase4 = createPhase4Mock();
   const wss = new WebSocketServer({ noServer: true, handleProtocols: (protocols) => (protocols.has('clearspeak.v1') ? 'clearspeak.v1' : false) });
 
   wss.on('connection', (ws) => {
@@ -125,6 +128,7 @@ export function createMock(prismUrl: string) {
         if (ok && req.method === 'POST' && PRE_SESSION.has(path)) {
           phase2.reset();
           phase3.reset();
+          phase4.reset();
           const csrf = randomBytes(16).toString('hex');
           proxyRes.headers['set-cookie'] = [
             'cs_session=mock-session; Path=/; HttpOnly; SameSite=Lax',
@@ -165,8 +169,9 @@ export function createMock(prismUrl: string) {
         return;
       }
     }
-    phase3
+    phase4
       .handle(req, res, !!cookies.cs_session)
+      .then((handled) => handled || phase3.handle(req, res, !!cookies.cs_session))
       .then((handled) => handled || phase2.handle(req, res, !!cookies.cs_session))
       .then((handled) => {
         if (!handled) next();

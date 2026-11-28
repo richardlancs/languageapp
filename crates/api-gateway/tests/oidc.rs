@@ -125,6 +125,9 @@ async fn oidc_app(pool: PgPool, idp: &Shared) -> common::TestApp {
         client_secret: Some(CLIENT_SECRET.into()),
         redirect_url: "http://127.0.0.1:8080/v1/auth/oauth/google/callback".into(),
         scopes: "openid email profile".into(),
+        apple: None,
+        form_post: false,
+        native_audiences: Vec::new(),
     })
     .unwrap();
     app(
