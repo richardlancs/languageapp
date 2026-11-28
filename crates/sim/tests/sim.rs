@@ -60,7 +60,7 @@ fn baselines(w: &World, seed: u64) -> (RandomPolicy, FixedCurriculumPolicy) {
 fn loads_real_content() {
     let w = real_world();
     assert!(w.skills.len() >= 80, "{}", w.skills.len());
-    assert_eq!(w.bank.len(), 800);
+    assert!(w.bank.len() >= 3000, "bank has {} items", w.bank.len());
     assert_eq!(w.l1_codes(), ["hi", "ja", "ko", "vi", "yue", "zh"]);
     let lr = "contrast:L-R".parse().unwrap();
     assert!(
