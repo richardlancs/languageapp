@@ -42,3 +42,7 @@ uniffi = "0.33"
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 required-features = ["bindgen-cli"]
+
+[dev-dependencies]
+# Only for the env-gated parity test against the server scorer (never in phone builds).
+clearspeak-scoring = { path = "../scoring" }

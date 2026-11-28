@@ -117,11 +117,10 @@ impl OfflineScorer {
         classifier: Classifier,
     ) -> Result<Self, CoreError> {
         let v = model.vocab();
-        let vocab = PhoneVocab::new(v.blank_id as usize, &v.labels).map_err(|e| {
-            CoreError::Model {
+        let vocab =
+            PhoneVocab::new(v.blank_id as usize, &v.labels).map_err(|e| CoreError::Model {
                 reason: e.to_string(),
-            }
-        })?;
+            })?;
         let model_version = format!("{}+{}", model.version(), classifier.version());
         Ok(Self {
             model,

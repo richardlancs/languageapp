@@ -176,7 +176,11 @@ fn expected_for(item: &Item, words: &[BankWord], accent: &str) -> Option<Vec<Exp
 }
 
 /// Parse a manifest and check its audio under `dir`.
-pub(crate) fn load(manifest_json: &str, dir: &Path, accent: &str) -> Result<(Pack, PackInfo), CoreError> {
+pub(crate) fn load(
+    manifest_json: &str,
+    dir: &Path,
+    accent: &str,
+) -> Result<(Pack, PackInfo), CoreError> {
     let bad = |reason: String| CoreError::Pack { reason };
     let m: Manifest =
         serde_json::from_str(manifest_json).map_err(|e| bad(format!("manifest: {e}")))?;
@@ -222,9 +226,7 @@ pub(crate) fn load(manifest_json: &str, dir: &Path, accent: &str) -> Result<(Pac
         items: bank.len() as u32,
         audio_ok: audio.iter().filter(|a| a.ok).count() as u32,
         missing_audio: missing,
-        expired: m
-            .expires_at
-            .is_some_and(|t| t <= OffsetDateTime::now_utc()),
+        expired: m.expires_at.is_some_and(|t| t <= OffsetDateTime::now_utc()),
     };
     Ok((
         Pack {

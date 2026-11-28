@@ -486,6 +486,38 @@ fn from_local(l: &LocalResult) -> Result<ScoringResult, CoreError> {
     })
 }
 
+/// Wrap 16 kHz mono PCM16 bytes in a WAV header without re-quantising, so
+/// the device validates exactly the samples the server will receive.
+fn pcm16_wav(pcm: &[u8]) -> Result<Vec<u8>, CoreError> {
+    let bad = |reason: String| CoreError::Audio {
+        code: "audio_undecodable".into(),
+        reason,
+    };
+    if !pcm.len().is_multiple_of(2) {
+        return Err(bad("pcm16 payload has an odd number of bytes".into()));
+    }
+    let len = u32::try_from(pcm.len())
+        .ok()
+        .filter(|n| *n <= u32::MAX - 36)
+        .ok_or_else(|| bad("pcm16 payload too large".into()))?;
+    let rate = clearspeak_audio::TARGET_RATE;
+    let mut w = Vec::with_capacity(44 + pcm.len());
+    w.extend_from_slice(b"RIFF");
+    w.extend_from_slice(&(36 + len).to_le_bytes());
+    w.extend_from_slice(b"WAVEfmt ");
+    w.extend_from_slice(&16u32.to_le_bytes());
+    w.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    w.extend_from_slice(&1u16.to_le_bytes()); // mono
+    w.extend_from_slice(&rate.to_le_bytes());
+    w.extend_from_slice(&(rate * 2).to_le_bytes());
+    w.extend_from_slice(&2u16.to_le_bytes()); // block align
+    w.extend_from_slice(&16u16.to_le_bytes());
+    w.extend_from_slice(b"data");
+    w.extend_from_slice(&len.to_le_bytes());
+    w.extend_from_slice(pcm);
+    Ok(w)
+}
+
 fn verdict_changes(a: &ScoringResult, b: &ScoringResult) -> u32 {
     let flat = |r: &ScoringResult| -> Vec<(Phoneme, Option<PhoneError>)> {
         r.words
@@ -494,11 +526,7 @@ fn verdict_changes(a: &ScoringResult, b: &ScoringResult) -> u32 {
             .collect()
     };
     let (x, y) = (flat(a), flat(b));
-    let diff = x
-        .iter()
-        .zip(&y)
-        .filter(|(p, q)| p.0 != q.0 || p.1.is_some() != q.1.is_some())
-        .count();
+    let diff = x.iter().zip(&y).filter(|(p, q)| p != q).count();
     (diff + x.len().abs_diff(y.len())) as u32
 }
 
@@ -634,18 +662,13 @@ impl MobileCore {
                 t.into_iter().map(|w| w.text).collect()
             }
         };
-        let samples = clearspeak_speech::audio::decode_pcm16_le(&pcm16_16k).map_err(|e| {
-            CoreError::Audio {
-                code: "audio_undecodable".into(),
-                reason: e.to_string(),
-            }
-        })?;
-        let wav = clearspeak_speech::audio::encode_wav(&samples);
-        let norm = clearspeak_audio::normalise(&wav, "audio/wav", &clearspeak_audio::Limits::default())
-            .map_err(|e| CoreError::Audio {
-                code: e.code().into(),
-                reason: e.to_string(),
-            })?;
+        let wav = pcm16_wav(&pcm16_16k)?;
+        let norm =
+            clearspeak_audio::normalise(&wav, "audio/wav", &clearspeak_audio::Limits::default())
+                .map_err(|e| CoreError::Audio {
+                    code: e.code().into(),
+                    reason: e.to_string(),
+                })?;
         let client_id = Uuid::new_v4();
         let recorded_at = rfc3339(OffsetDateTime::now_utc());
         let result = self
@@ -840,9 +863,8 @@ impl MobileCore {
         {
             step.overall_0_100 = Some(server.overall_0_100);
         }
-        if let Some(c) = client {
+        if client.is_some() {
             st.server_to_client.remove(&id);
-            let _ = c;
         }
         let item_id = match v["item_id"].as_str() {
             Some(s) => parse_uuid(s, "item_id")?,
