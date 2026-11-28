@@ -146,3 +146,36 @@ pub async fn list_active(ex: impl PgExecutor<'_>) -> StoreResult<Vec<ItemRow>> {
     let sql = format!("SELECT {COLS} FROM items WHERE retired_at IS NULL ORDER BY content_id");
     Ok(sqlx::query_as(&sql).fetch_all(ex).await?)
 }
+
+/// Non-retired items that exercise `skill`, items tagged for `l1` first, then by `content_id`.
+pub async fn for_skill(
+    ex: impl PgExecutor<'_>,
+    skill: &str,
+    l1: &str,
+    limit: i64,
+) -> StoreResult<Vec<ItemRow>> {
+    let sql = format!(
+        "SELECT {COLS} FROM items WHERE retired_at IS NULL AND $1::text = ANY (skills::text[])
+         ORDER BY ($2::text = ANY (l1_tags::text[])) DESC, content_id LIMIT $3"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(skill)
+        .bind(l1)
+        .bind(limit)
+        .fetch_all(ex)
+        .await?)
+}
+
+/// The fixed fallback set for drill packs: easiest levels first, items tagged for `l1` first,
+/// then by `content_id`, so the same bank always yields the same order.
+pub async fn fallback(ex: impl PgExecutor<'_>, l1: &str, limit: i64) -> StoreResult<Vec<ItemRow>> {
+    let sql = format!(
+        "SELECT {COLS} FROM items WHERE retired_at IS NULL
+         ORDER BY level::text, ($1::text = ANY (l1_tags::text[])) DESC, content_id LIMIT $2"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(l1)
+        .bind(limit)
+        .fetch_all(ex)
+        .await?)
+}

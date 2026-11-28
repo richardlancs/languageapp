@@ -90,6 +90,13 @@ async fn main() -> anyhow::Result<()> {
     let cmd = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "serve".to_owned());
+    if cmd == "vapid-keygen" {
+        // Prints a fresh Web Push key pair for the environment (no database needed).
+        let k = clearspeak_core::push::generate_vapid_keys()?;
+        println!("WEB_PUSH_VAPID_PUBLIC_KEY={}", k.public);
+        println!("WEB_PUSH_VAPID_PRIVATE_KEY={}", k.private);
+        return Ok(());
+    }
     let cfg = GatewayConfig::from_env()?;
     let pool = clearspeak_store::connect(&cfg.database_url, 20).await?;
     clearspeak_store::migrate(&pool).await?;
@@ -97,7 +104,7 @@ async fn main() -> anyhow::Result<()> {
     match cmd.as_str() {
         "migrate" => return Ok(()),
         "serve" => {}
-        other => anyhow::bail!("unknown command {other:?} (serve | migrate)"),
+        other => anyhow::bail!("unknown command {other:?} (serve | migrate | vapid-keygen)"),
     }
 
     let hub = Arc::new(WsHub::default());
@@ -177,6 +184,7 @@ async fn main() -> anyhow::Result<()> {
         },
         limiters: Limiters::default(),
         phase3: phase3_deps(&cfg, audio_raw.clone(), pool_for_dsar)?,
+        phase4: phase4_deps(&cfg)?,
     });
 
     if !cfg.retention_sweep.is_zero() {
@@ -238,6 +246,32 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
+    // Review reminders: at most one per learner per local day (claimed in the database, so
+    // several gateway processes are safe).
+    if !cfg.reminder_scan.is_zero() {
+        let core = core.clone();
+        let every = cfg.reminder_scan;
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(every);
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tick.tick().await;
+                match core.run_reminders(time::OffsetDateTime::now_utc()).await {
+                    Ok(r) if r.reminded > 0 => {
+                        tracing::info!(
+                            reminded = r.reminded,
+                            delivered = r.delivered,
+                            removed = r.removed,
+                            "review reminders"
+                        );
+                    }
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "reminder run failed"),
+                }
+            }
+        });
+    }
+
     let addr: SocketAddr = cfg.bind_addr.parse()?;
     let state = AppState {
         core,
@@ -257,6 +291,31 @@ async fn main() -> anyhow::Result<()> {
     })
     .await?;
     Ok(())
+}
+
+/// Phase 4 services: Web Push when VAPID keys are set. APNs and FCM stay unconfigured until
+/// their senders exist (they need Apple and Google accounts).
+fn phase4_deps(cfg: &GatewayConfig) -> anyhow::Result<clearspeak_core::Phase4Deps> {
+    use clearspeak_core::push::{PushHub, PushSender, WebPush, WebPushConfig};
+    let mut d = clearspeak_core::Phase4Deps::default();
+    if let Some(w) = &cfg.web_push {
+        let sender = WebPush::new(WebPushConfig {
+            keys: w.keys.clone(),
+            subject: w.subject.clone(),
+            policy: w.policy.clone(),
+        })?;
+        d.web_push_public_key = Some(sender.public_key().to_owned());
+        d.push_policy = w.policy.clone();
+        let web: Arc<dyn PushSender> = Arc::new(sender);
+        d.push = PushHub {
+            web,
+            ..PushHub::unconfigured()
+        };
+        tracing::info!("web push enabled");
+    } else {
+        tracing::info!("web push off (WEB_PUSH_VAPID_PUBLIC_KEY / _PRIVATE_KEY unset)");
+    }
+    Ok(d)
 }
 
 /// Phase 3 services from the environment (see `.env.example`).

@@ -29,17 +29,25 @@ pub struct CallbackQuery {
     pub error: Option<String>,
 }
 
-fn state_cookie(value: &str, max_age: u32, secure: bool) -> Option<HeaderValue> {
-    let sec = if secure { "; Secure" } else { "" };
+/// The OAuth state cookie. A `form_post` provider (Apple) sends the browser back with a
+/// cross-site POST, which only carries `SameSite=None; Secure` cookies.
+fn state_cookie(value: &str, max_age: u32, secure: bool, cross_site: bool) -> Option<HeaderValue> {
+    let (same_site, sec) = if cross_site {
+        ("None", "; Secure")
+    } else if secure {
+        ("Lax", "; Secure")
+    } else {
+        ("Lax", "")
+    };
     HeaderValue::from_str(&format!(
-        "{OAUTH_STATE_COOKIE}={value}; Path=/v1/auth/oauth; HttpOnly; SameSite=Lax; Max-Age={max_age}{sec}"
+        "{OAUTH_STATE_COOKIE}={value}; Path=/v1/auth/oauth; HttpOnly; SameSite={same_site}; Max-Age={max_age}{sec}"
     ))
     .ok()
 }
 
-fn redirect(location: &str) -> Result<Response, ApiError> {
+fn redirect(location: &str, status: StatusCode) -> Result<Response, ApiError> {
     let loc = HeaderValue::from_str(location).map_err(|e| ApiError(CoreError::internal(e)))?;
-    let mut res = StatusCode::FOUND.into_response();
+    let mut res = status.into_response();
     res.headers_mut().insert(header::LOCATION, loc);
     res.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -55,8 +63,9 @@ pub async fn start(
     let Query(q) =
         q.map_err(|_| ApiError::new(ErrorCode::BadRequest, "Malformed query string."))?;
     let s = st.core.oidc_start(&provider, q.return_to).await?;
-    let mut res = redirect(&s.authorization_url)?;
-    if let Some(c) = state_cookie(&s.state, 600, st.cfg.cookie_secure) {
+    let mut res = redirect(&s.authorization_url, StatusCode::FOUND)?;
+    let cross = st.core.oidc_form_post(&provider);
+    if let Some(c) = state_cookie(&s.state, 600, st.cfg.cookie_secure, cross) {
         res.headers_mut().append(header::SET_COOKIE, c);
     }
     Ok(res)
@@ -69,13 +78,40 @@ pub async fn callback(
     headers: HeaderMap,
     q: Result<Query<CallbackQuery>, axum::extract::rejection::QueryRejection>,
 ) -> Result<Response, ApiError> {
+    let q = q
+        .map(|Query(q)| q)
+        .map_err(|_| ApiError::new(ErrorCode::BadRequest, "Malformed query string."));
+    finish(st, provider, headers, q, StatusCode::FOUND).await
+}
+
+/// `POST /v1/auth/oauth/{provider}/callback`: the `form_post` callback (Sign in with Apple).
+pub async fn callback_post(
+    State(st): State<AppState>,
+    Path(provider): Path<String>,
+    headers: HeaderMap,
+    f: Result<axum::extract::Form<CallbackQuery>, axum::extract::rejection::FormRejection>,
+) -> Result<Response, ApiError> {
+    let q = f
+        .map(|axum::extract::Form(q)| q)
+        .map_err(|_| ApiError::new(ErrorCode::BadRequest, "Malformed form body."));
+    finish(st, provider, headers, q, StatusCode::SEE_OTHER).await
+}
+
+async fn finish(
+    st: AppState,
+    provider: String,
+    headers: HeaderMap,
+    q: Result<CallbackQuery, ApiError>,
+    redirect_status: StatusCode,
+) -> Result<Response, ApiError> {
     // The state cookie is single-use: clear it whether or not sign-in succeeded.
     let secure = st.cfg.cookie_secure;
-    let mut res = match callback_inner(st, Path(provider), headers, q).await {
+    let cross = st.core.oidc_form_post(&provider);
+    let mut res = match callback_inner(st, provider, headers, q, redirect_status).await {
         Ok(r) => r,
         Err(e) => e.into_response(),
     };
-    if let Some(c) = state_cookie("", 0, secure) {
+    if let Some(c) = state_cookie("", 0, secure, cross) {
         res.headers_mut().append(header::SET_COOKIE, c);
     }
     Ok(res)
@@ -83,9 +119,10 @@ pub async fn callback(
 
 async fn callback_inner(
     st: AppState,
-    Path(provider): Path<String>,
+    provider: String,
     headers: HeaderMap,
-    q: Result<Query<CallbackQuery>, axum::extract::rejection::QueryRejection>,
+    q: Result<CallbackQuery, ApiError>,
+    redirect_status: StatusCode,
 ) -> Result<Response, ApiError> {
     if !st.core.oidc_enabled(&provider) {
         return Err(ApiError::new(
@@ -93,8 +130,7 @@ async fn callback_inner(
             "This sign-in provider is not enabled.",
         ));
     }
-    let Query(q) =
-        q.map_err(|_| ApiError::new(ErrorCode::BadRequest, "Malformed query string."))?;
+    let q = q?;
     if q.error.is_some() {
         return Err(ApiError::new(
             ErrorCode::InvalidCredentials,
@@ -107,11 +143,10 @@ async fn callback_inner(
         .core
         .oidc_finish(&provider, &code, &state, bound.as_deref())
         .await?;
-    let mut res = redirect(&format!(
-        "{}{}",
-        st.cfg.web_base_url.trim_end_matches('/'),
-        return_to
-    ))?;
+    let mut res = redirect(
+        &format!("{}{}", st.cfg.web_base_url.trim_end_matches('/'), return_to),
+        redirect_status,
+    )?;
     for c in session_cookies(
         &issued.token,
         &issued.csrf_token,

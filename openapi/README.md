@@ -14,7 +14,7 @@ Owner: backend lead. Frontend and engine owners review every change.
 npx -y @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
 ```
 
-Expected: valid, four warnings (`/v1/ws` returns `101`; the two OAuth endpoints and `GET /v1/me/dsar/{job_id}/download` return `302`, not `2xx`).
+Expected: valid, five warnings (`/v1/ws` returns `101`; the three OAuth callback/start operations and `GET /v1/me/dsar/{job_id}/download` return `302`, not `2xx`).
 
 ## Mock server
 

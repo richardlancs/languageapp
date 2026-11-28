@@ -3,7 +3,8 @@
 
 use std::time::Duration;
 
-use clearspeak_core::oidc::OidcConfig;
+use clearspeak_core::oidc::{AppleSecret, OidcConfig};
+use clearspeak_core::push::{PushPolicy, VapidKeys};
 
 /// Gateway settings.
 #[derive(Debug, Clone)]
@@ -35,9 +36,34 @@ pub struct GatewayConfig {
     pub retention_sweep: Duration,
     /// Configured OIDC providers (`OAUTH_GOOGLE_*`).
     pub oidc: Vec<OidcConfig>,
+    /// Web Push (VAPID) settings; `None` = Web Push is off.
+    pub web_push: Option<WebPushEnv>,
+    /// `REMINDER_SCAN_SECS` (default 60; 0 disables): how often review reminders are checked.
+    pub reminder_scan: Duration,
     /// `TRUSTED_PROXY_CIDRS` (comma-separated, e.g. `172.31.250.0/24`): peers allowed to set
     /// `X-Forwarded-For` / `X-Real-IP`. Empty = forwarding headers are ignored.
     pub trusted_proxies: Vec<crate::auth::Cidr>,
+}
+
+/// Web Push settings from the environment.
+#[derive(Clone)]
+pub struct WebPushEnv {
+    /// `WEB_PUSH_VAPID_PUBLIC_KEY` and `WEB_PUSH_VAPID_PRIVATE_KEY` (base64url).
+    pub keys: VapidKeys,
+    /// `WEB_PUSH_VAPID_SUBJECT` (default `mailto:admin@localhost`): contact for push services.
+    pub subject: String,
+    /// Which endpoints may be registered. `WEB_PUSH_ALLOW_LOCAL=true` adds localhost.
+    pub policy: PushPolicy,
+}
+
+impl std::fmt::Debug for WebPushEnv {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WebPushEnv")
+            .field("public", &self.keys.public)
+            .field("private", &"<redacted>")
+            .field("subject", &self.subject)
+            .finish()
+    }
 }
 
 fn var(name: &str) -> Option<String> {
@@ -78,7 +104,6 @@ impl GatewayConfig {
                 .unwrap_or(300u64),
         );
         let mut oidc = Vec::new();
-        // Generic: add `apple` here once its client-secret JWT is implemented.
         for (name, default_issuer) in [("google", "https://accounts.google.com")] {
             let up = name.to_ascii_uppercase();
             let (Some(client_id), Some(redirect_url)) = (
@@ -95,8 +120,74 @@ impl GatewayConfig {
                 client_secret: var(&format!("OAUTH_{up}_CLIENT_SECRET")),
                 redirect_url,
                 scopes: "openid email profile".to_owned(),
+                apple: None,
+                form_post: false,
+                native_audiences: Vec::new(),
             });
         }
+        // Sign in with Apple: the client secret is an ES256 JWT signed with the team's key,
+        // so all of these are needed. Without them `apple` stays disabled (404).
+        if let (
+            Some(client_id),
+            Some(redirect_url),
+            Some(team_id),
+            Some(key_id),
+            Some(private_key),
+        ) = (
+            var("OAUTH_APPLE_CLIENT_ID"),
+            var("OAUTH_APPLE_REDIRECT_URL"),
+            var("OAUTH_APPLE_TEAM_ID"),
+            var("OAUTH_APPLE_KEY_ID"),
+            var("OAUTH_APPLE_PRIVATE_KEY"),
+        ) {
+            oidc.push(OidcConfig {
+                provider: "apple".to_owned(),
+                issuer: var("OAUTH_APPLE_ISSUER")
+                    .unwrap_or_else(|| "https://appleid.apple.com".to_owned()),
+                client_id,
+                client_secret: None,
+                redirect_url,
+                scopes: "openid email name".to_owned(),
+                apple: Some(AppleSecret {
+                    team_id,
+                    key_id,
+                    private_key,
+                }),
+                form_post: true,
+                native_audiences: var("OAUTH_APPLE_NATIVE_AUDIENCES")
+                    .map(|s| {
+                        s.split(',')
+                            .map(|a| a.trim().to_owned())
+                            .filter(|a| !a.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            });
+        }
+        let web_push = match (
+            var("WEB_PUSH_VAPID_PUBLIC_KEY"),
+            var("WEB_PUSH_VAPID_PRIVATE_KEY"),
+        ) {
+            (Some(public), Some(private)) => {
+                let policy = PushPolicy {
+                    allow_local: var("WEB_PUSH_ALLOW_LOCAL")
+                        .is_some_and(|v| v == "true" || v == "1"),
+                    ..PushPolicy::default()
+                };
+                Some(WebPushEnv {
+                    keys: VapidKeys { public, private },
+                    subject: var("WEB_PUSH_VAPID_SUBJECT")
+                        .unwrap_or_else(|| "mailto:admin@localhost".to_owned()),
+                    policy,
+                })
+            }
+            _ => None,
+        };
+        let reminder_scan = Duration::from_secs(
+            var("REMINDER_SCAN_SECS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(60u64),
+        );
         Ok(GatewayConfig {
             database_url,
             bind_addr,
@@ -111,6 +202,8 @@ impl GatewayConfig {
             scoring_secret,
             retention_sweep,
             oidc,
+            web_push,
+            reminder_scan,
             trusted_proxies: var("TRUSTED_PROXY_CIDRS")
                 .map(|v| {
                     v.split(',')
@@ -139,6 +232,8 @@ impl GatewayConfig {
             scoring_secret: None,
             retention_sweep: Duration::from_secs(300),
             oidc: Vec::new(),
+            web_push: None,
+            reminder_scan: Duration::ZERO,
             trusted_proxies: Vec::new(),
         }
     }
