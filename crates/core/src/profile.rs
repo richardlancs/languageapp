@@ -230,7 +230,25 @@ impl Core {
             };
             repo::attempts::recompute_retention(&mut *tx, user_id, days).await?;
         }
+        // Revoking audio_processing or audio_storage: stored recordings are due now, so
+        // the retention sweeper retries anything the immediate purge below cannot delete.
+        let purge_audio = decisions.iter().any(|d| {
+            !d.granted
+                && matches!(
+                    d.consent_type,
+                    ConsentType::AudioStorage | ConsentType::AudioProcessing
+                )
+                && revoked
+                    .iter()
+                    .any(|r| r.consent_type == d.consent_type.as_str())
+        });
+        if purge_audio {
+            repo::attempts::expire_user_audio(&mut *tx, user_id).await?;
+        }
         tx.commit().await?;
+        if purge_audio && let Err(e) = self.purge_user_audio(user_id).await {
+            tracing::warn!(error = %e, "immediate audio purge failed; the sweeper will retry");
+        }
 
         for r in revoked {
             self.publish(Event::ConsentRevoked(ConsentRevoked {

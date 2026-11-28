@@ -19,6 +19,8 @@ use std::time::Duration;
 use clearspeak_domain as domain;
 use clearspeak_proto::scoring::v1 as pb;
 use clearspeak_speech::audio;
+use tonic::service::Interceptor;
+use tonic::service::interceptor::InterceptedService;
 use tonic::{Request, Response, Status};
 
 use crate::audio_source::{AudioSource, AudioSourceError};
@@ -26,6 +28,60 @@ use crate::scorer::{ExpectedPhones, ScoreError, ScoreInput, Scorer};
 
 /// How long before the client's deadline the service gives up.
 pub const DEADLINE_MARGIN: Duration = Duration::from_millis(5);
+
+/// Largest request the server decodes (a 30 s clip is under 1 MiB of PCM16).
+pub const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
+
+/// Interceptor enforcing an optional shared secret (`SCORING_SHARED_SECRET`).
+#[derive(Clone)]
+pub struct SharedSecretAuth {
+    expected: Option<Arc<str>>,
+}
+
+impl std::fmt::Debug for SharedSecretAuth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SharedSecretAuth")
+            .field("enabled", &self.expected.is_some())
+            .finish()
+    }
+}
+
+impl SharedSecretAuth {
+    /// `None` (or an empty secret) disables the check.
+    pub fn new(secret: Option<String>) -> Self {
+        Self {
+            expected: secret.filter(|s| !s.is_empty()).map(Arc::from),
+        }
+    }
+}
+
+/// Constant-time equality for secrets.
+fn secret_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= usize::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
+    }
+    diff == 0
+}
+
+impl Interceptor for SharedSecretAuth {
+    fn call(&mut self, req: Request<()>) -> Result<Request<()>, Status> {
+        let Some(expected) = &self.expected else {
+            return Ok(req);
+        };
+        let ok = req
+            .metadata()
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .is_some_and(|t| secret_eq(t.as_bytes(), expected.as_bytes()));
+        if ok {
+            Ok(req)
+        } else {
+            Err(Status::unauthenticated("missing or invalid credentials"))
+        }
+    }
+}
 
 /// The gRPC service.
 #[derive(Clone)]
@@ -49,9 +105,18 @@ impl ScoringService {
         Self { scorer, audio }
     }
 
-    /// Wrap in the generated tonic server.
+    /// Wrap in the generated tonic server (request size capped at [`MAX_REQUEST_BYTES`]).
     pub fn into_server(self) -> pb::scoring_server::ScoringServer<Self> {
-        pb::scoring_server::ScoringServer::new(self)
+        pb::scoring_server::ScoringServer::new(self).max_decoding_message_size(MAX_REQUEST_BYTES)
+    }
+
+    /// Like [`Self::into_server`], but when `secret` is set every call must carry
+    /// `authorization: Bearer <secret>` metadata (else `UNAUTHENTICATED`).
+    pub fn into_authenticated_server(
+        self,
+        secret: Option<String>,
+    ) -> InterceptedService<pb::scoring_server::ScoringServer<Self>, SharedSecretAuth> {
+        InterceptedService::new(self.into_server(), SharedSecretAuth::new(secret))
     }
 
     async fn run(&self, req: pb::ScoreRequest) -> Result<pb::ScoringResult, Status> {
@@ -340,5 +405,49 @@ mod tests {
         assert_eq!(parse_grpc_timeout("10u"), Some(Duration::from_micros(10)));
         assert_eq!(parse_grpc_timeout("m"), None);
         assert_eq!(parse_grpc_timeout("12x"), None);
+    }
+
+    #[tokio::test]
+    async fn shared_secret_is_enforced() {
+        let scorer = Arc::new(
+            Scorer::new(
+                Box::new(FakeModel::new(vec![
+                    None,
+                    Some("k"),
+                    Some("æ"),
+                    Some("t"),
+                    None,
+                ])),
+                lexicon(),
+                Classifier::threshold_baseline(),
+            )
+            .unwrap(),
+        );
+        let svc =
+            ScoringService::new(scorer, None).into_authenticated_server(Some("s3cret".into()));
+        let incoming =
+            tonic::transport::server::TcpIncoming::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let addr = incoming.local_addr().unwrap();
+        tokio::spawn(
+            tonic::transport::Server::builder()
+                .add_service(svc)
+                .serve_with_incoming(incoming),
+        );
+        let mut c = ScoringClient::connect(format!("http://{addr}"))
+            .await
+            .unwrap();
+        let e = c.score(req("cat")).await.unwrap_err();
+        assert_eq!(e.code(), Code::Unauthenticated);
+        let mut bad = tonic::Request::new(req("cat"));
+        bad.metadata_mut()
+            .insert("authorization", "Bearer nope".parse().unwrap());
+        assert_eq!(
+            c.score(bad).await.unwrap_err().code(),
+            Code::Unauthenticated
+        );
+        let mut good = tonic::Request::new(req("cat"));
+        good.metadata_mut()
+            .insert("authorization", "Bearer s3cret".parse().unwrap());
+        assert_eq!(c.score(good).await.unwrap().into_inner().words.len(), 1);
     }
 }

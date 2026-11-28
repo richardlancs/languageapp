@@ -89,12 +89,18 @@ fn serve() -> Result<()> {
             .as_ref()
             .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>),
     };
-    let svc = ScoringService::new(scorer, audio);
+    let secret = std::env::var("SCORING_SHARED_SECRET")
+        .ok()
+        .filter(|v| !v.is_empty());
+    if secret.is_none() {
+        tracing::warn!("SCORING_SHARED_SECRET unset: scoring gRPC accepts unauthenticated calls");
+    }
+    let svc = ScoringService::new(scorer, audio).into_authenticated_server(secret);
     let rt = tokio::runtime::Runtime::new()?;
     rt.block_on(async move {
         tracing::info!(addr = %cfg.grpc_addr, "scoring gRPC listening");
         tonic::transport::Server::builder()
-            .add_service(svc.into_server())
+            .add_service(svc)
             .serve_with_shutdown(cfg.grpc_addr, async {
                 let _ = tokio::signal::ctrl_c().await;
             })

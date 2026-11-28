@@ -14,6 +14,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::request_id::{
     MakeRequestId, PropagateRequestIdLayer, RequestId, SetRequestIdLayer,
 };
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use uuid::Uuid;
 
@@ -78,9 +79,12 @@ pub fn build_router(state: AppState) -> Router {
         .expose_headers([rid.clone(), header::RETRY_AFTER])
         .max_age(Duration::from_secs(600));
 
-    let mut router = Router::new()
-        .route("/healthz", get(routes::health))
-        .route("/v1/config", get(routes::public_config))
+    // Credentials, sessions and profile data must never be cached.
+    let no_store = SetResponseHeaderLayer::overriding(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    );
+    let sensitive = Router::new()
         .route("/v1/auth/register", post(routes::auth::register))
         .route("/v1/auth/login", post(routes::auth::login))
         .route("/v1/auth/logout", post(routes::auth::logout))
@@ -93,6 +97,12 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/me",
             get(routes::me::get_me).patch(routes::me::patch_me),
         )
+        .layer(no_store);
+
+    let mut router = Router::new()
+        .merge(sensitive)
+        .route("/healthz", get(routes::health))
+        .route("/v1/config", get(routes::public_config))
         .route("/v1/items", get(routes::items::list))
         .route("/v1/items/{item_id}", get(routes::items::get_one))
         .route("/v1/attempts", post(routes::attempts::create))
@@ -109,6 +119,10 @@ pub fn build_router(state: AppState) -> Router {
     }
     router
         .fallback(not_found)
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(cors)
         .layer(PropagateRequestIdLayer::new(rid.clone()))

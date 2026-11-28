@@ -29,6 +29,10 @@ pub struct GatewayConfig {
     pub scoring_addr: String,
     /// `SCORING_TIMEOUT_MS` (default 1500, the hard limit).
     pub scoring_timeout: Duration,
+    /// `SCORING_SHARED_SECRET`: sent as `authorization: Bearer ...` to the scoring service.
+    pub scoring_secret: Option<String>,
+    /// `RETENTION_SWEEP_SECS` (default 300; 0 disables): how often expired audio is deleted.
+    pub retention_sweep: Duration,
     /// Configured OIDC providers (`OAUTH_GOOGLE_*`).
     pub oidc: Vec<OidcConfig>,
 }
@@ -64,6 +68,12 @@ impl GatewayConfig {
                 .unwrap_or(1500u64)
                 .clamp(100, 1500),
         );
+        let scoring_secret = var("SCORING_SHARED_SECRET");
+        let retention_sweep = Duration::from_secs(
+            var("RETENTION_SWEEP_SECS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(300u64),
+        );
         let mut oidc = Vec::new();
         // Generic: add `apple` here once its client-secret JWT is implemented.
         for (name, default_issuer) in [("google", "https://accounts.google.com")] {
@@ -95,6 +105,8 @@ impl GatewayConfig {
             cookie_secure,
             scoring_addr,
             scoring_timeout,
+            scoring_secret,
+            retention_sweep,
             oidc,
         })
     }
@@ -112,6 +124,8 @@ impl GatewayConfig {
             cookie_secure: true,
             scoring_addr: "127.0.0.1:50051".to_owned(),
             scoring_timeout: Duration::from_millis(1500),
+            scoring_secret: None,
+            retention_sweep: Duration::from_secs(300),
             oidc: Vec::new(),
         }
     }

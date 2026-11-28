@@ -76,6 +76,11 @@ pub trait BlobStore: Send + Sync + 'static {
     async fn put(&self, key: &str, bytes: Bytes, content_type: &str) -> Result<(), BlobError>;
     /// Fetch an object (`None` if missing).
     async fn get(&self, key: &str) -> Result<Option<Bytes>, BlobError>;
+    /// Size in bytes of an object (`None` if missing) without downloading it. The default
+    /// downloads; adapters override it with a metadata request.
+    async fn head(&self, key: &str) -> Result<Option<u64>, BlobError> {
+        Ok(self.get(key).await?.map(|b| b.len() as u64))
+    }
     /// Presign a PUT of at most `max_bytes` with this content type.
     async fn presign_put(
         &self,

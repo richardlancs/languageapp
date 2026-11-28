@@ -60,6 +60,11 @@ impl BlobStore for InMemoryBlobStore {
             .ok_or_else(|| BlobError::NotFound(key.to_owned()))
     }
 
+    async fn head(&self, key: &str) -> Result<Option<u64>> {
+        check_key(key)?;
+        Ok(self.lock().get(key).map(|(b, _)| b.len() as u64))
+    }
+
     async fn presign_put(
         &self,
         key: &str,
@@ -113,6 +118,16 @@ mod tests {
         s.delete("a/b.wav").await.unwrap();
         s.delete("a/b.wav").await.unwrap();
         assert!(s.is_empty());
+    }
+
+    #[tokio::test]
+    async fn head_reports_size() {
+        let s = InMemoryBlobStore::new();
+        assert_eq!(s.head("k").await.unwrap(), None);
+        s.put("k", Bytes::from_static(b"abc"), "audio/wav")
+            .await
+            .unwrap();
+        assert_eq!(s.head("k").await.unwrap(), Some(3));
     }
 
     #[tokio::test]

@@ -69,6 +69,24 @@ pub async fn callback(
     headers: HeaderMap,
     q: Result<Query<CallbackQuery>, axum::extract::rejection::QueryRejection>,
 ) -> Result<Response, ApiError> {
+    // The state cookie is single-use: clear it whether or not sign-in succeeded.
+    let secure = st.cfg.cookie_secure;
+    let mut res = match callback_inner(st, Path(provider), headers, q).await {
+        Ok(r) => r,
+        Err(e) => e.into_response(),
+    };
+    if let Some(c) = state_cookie("", 0, secure) {
+        res.headers_mut().append(header::SET_COOKIE, c);
+    }
+    Ok(res)
+}
+
+async fn callback_inner(
+    st: AppState,
+    Path(provider): Path<String>,
+    headers: HeaderMap,
+    q: Result<Query<CallbackQuery>, axum::extract::rejection::QueryRejection>,
+) -> Result<Response, ApiError> {
     if !st.core.oidc_enabled(&provider) {
         return Err(ApiError::new(
             ErrorCode::NotFound,
@@ -100,9 +118,6 @@ pub async fn callback(
         issued.max_age_secs,
         st.cfg.cookie_secure,
     ) {
-        res.headers_mut().append(header::SET_COOKIE, c);
-    }
-    if let Some(c) = state_cookie("", 0, st.cfg.cookie_secure) {
         res.headers_mut().append(header::SET_COOKIE, c);
     }
     Ok(res)

@@ -158,6 +158,63 @@ pub async fn mark_audio_deleted(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResul
     Ok(())
 }
 
+/// Attempts whose audio is still stored and is due for deletion: retention elapsed, or
+/// abandoned in `created` since before `abandoned_before`. Oldest first.
+pub async fn list_due_audio(
+    ex: impl PgExecutor<'_>,
+    abandoned_before: OffsetDateTime,
+    limit: i64,
+) -> StoreResult<Vec<AttemptRow>> {
+    let sql = format!(
+        "SELECT {COLS} FROM attempts
+         WHERE audio_key IS NOT NULL AND audio_deleted_at IS NULL
+           AND (audio_retain_until < now() OR (status = 'created' AND created_at < $1))
+         ORDER BY created_at LIMIT $2"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(abandoned_before)
+        .bind(limit)
+        .fetch_all(ex)
+        .await?)
+}
+
+/// A user's attempts whose audio is still stored.
+pub async fn list_stored_audio_for_user(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+) -> StoreResult<Vec<AttemptRow>> {
+    let sql = format!(
+        "SELECT {COLS} FROM attempts
+         WHERE user_id = $1 AND audio_key IS NOT NULL AND audio_deleted_at IS NULL"
+    );
+    Ok(sqlx::query_as(&sql).bind(user_id).fetch_all(ex).await?)
+}
+
+/// Make a user's stored audio due now, so the retention sweeper retries any
+/// deletion that fails (consent revoked).
+pub async fn expire_user_audio(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<u64> {
+    let r = sqlx::query(
+        "UPDATE attempts SET audio_retain_until = now()
+         WHERE user_id = $1 AND audio_key IS NOT NULL AND audio_deleted_at IS NULL",
+    )
+    .bind(user_id)
+    .execute(ex)
+    .await?;
+    Ok(r.rows_affected())
+}
+
+/// Mark one attempt's audio due now after a failed deletion, for the sweeper to retry.
+pub async fn mark_audio_retry(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<()> {
+    sqlx::query(
+        "UPDATE attempts SET audio_retain_until = least(coalesce(audio_retain_until, now()), now())
+         WHERE id = $1 AND audio_deleted_at IS NULL",
+    )
+    .bind(id)
+    .execute(ex)
+    .await?;
+    Ok(())
+}
+
 /// Re-compute `audio_retain_until` for every attempt of a user whose audio still
 /// exists (after an `audio_storage` grant or revocation).
 pub async fn recompute_retention(
