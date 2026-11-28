@@ -14,6 +14,7 @@
 
 pub mod audio_source;
 pub mod config;
+pub mod mdd_eval;
 pub mod scorer;
 pub mod service;
 pub mod so762;

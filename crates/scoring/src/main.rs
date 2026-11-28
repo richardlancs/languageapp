@@ -6,6 +6,8 @@
 //!                                                   print ScoringResult JSON
 //! scoring bench [--n 50] [--data <speechocean762 dir>]
 //!                                                   p50/p95 latency on so762 test clips
+//! scoring mdd-eval [--split test] [--n N] [--data DIR] [--l1 zh] [--dump rows.jsonl] [--out summary.json]
+//!                                                   P/R/F1/AUC of the Rust verdicts on so762
 //! ```
 //! All subcommands read the model and lexicon from the environment (see
 //! `clearspeak_scoring::config`). `bench` defaults `--data` to
@@ -20,7 +22,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use clearspeak_scoring::audio_source::{AudioSource, FsAudioSource};
 use clearspeak_scoring::config::Config;
-use clearspeak_scoring::{ExpectedPhones, ScoreInput, ScoringService, so762};
+use clearspeak_scoring::{ExpectedPhones, ScoreInput, ScoringService, mdd_eval, so762};
 use clearspeak_speech::audio;
 use tracing_subscriber::EnvFilter;
 
@@ -57,6 +59,7 @@ fn main() -> Result<()> {
         "serve" => serve(),
         "score" => score(&args),
         "bench" => bench(&args),
+        "mdd-eval" => mdd_eval(&args),
         "-h" | "--help" | "help" => {
             println!(
                 "usage: scoring [serve | score --wav F --text T [--l1 L] [--expect 'word=PH PH'] | bench [--n N] [--data DIR]]"
@@ -142,15 +145,70 @@ fn pct(sorted: &[f64], p: f64) -> f64 {
     sorted[i.min(sorted.len() - 1)]
 }
 
-fn bench(args: &Args) -> Result<()> {
-    let n: usize = args.value("--n").unwrap_or("50").parse()?;
-    let data = match args.value("--data") {
+fn so762_dir(args: &Args) -> Result<PathBuf> {
+    Ok(match args.value("--data") {
         Some(d) => PathBuf::from(d),
         None => PathBuf::from(
             std::env::var("CLEARSPEAK_ML_DIR").context("pass --data or set CLEARSPEAK_ML_DIR")?,
         )
         .join("data/speechocean762"),
-    };
+    })
+}
+
+fn mdd_eval(args: &Args) -> Result<()> {
+    let n: usize = args
+        .value("--n")
+        .map(str::parse)
+        .transpose()?
+        .unwrap_or(usize::MAX);
+    let split = args.value("--split").unwrap_or("test");
+    let l1 = args.value("--l1").unwrap_or("zh");
+    let l1 = (l1 != "none").then_some(l1);
+    let data = so762_dir(args)?;
+    let cfg = Config::from_env()?;
+    let scorer = cfg.build_scorer()?;
+    let utts = so762::load(&data, split, n)?;
+    let run = mdd_eval::run(&scorer, &utts, l1)?;
+    if let Some(path) = args.value("--dump") {
+        let mut s = String::new();
+        for r in &run.rows {
+            s.push_str(&serde_json::to_string(r)?);
+            s.push('\n');
+        }
+        std::fs::write(path, s).with_context(|| format!("write {path}"))?;
+    }
+    let m = mdd_eval::metrics(&run.rows);
+    let (mut total, mut align) = (run.total_ms.clone(), run.align_ms.clone());
+    total.sort_by(f64::total_cmp);
+    align.sort_by(f64::total_cmp);
+    let k = run.total_ms.len().max(1) as f64;
+    let mean_secs = run.audio_secs / k;
+    let summary = serde_json::json!({
+        "model_version": scorer.model_version(),
+        "split": split,
+        "utterances": run.total_ms.len(),
+        "skipped": run.skipped,
+        "l1": l1,
+        "metrics": m,
+        "latency_ms": {
+            "mean_audio_secs": mean_secs,
+            "score_p50": pct(&total, 50.0),
+            "score_p95": pct(&total, 95.0),
+            "align_gop_classify_p50": pct(&align, 50.0),
+            "align_gop_classify_p95": pct(&align, 95.0),
+        },
+    });
+    let text = serde_json::to_string_pretty(&summary)?;
+    if let Some(path) = args.value("--out") {
+        std::fs::write(path, &text).with_context(|| format!("write {path}"))?;
+    }
+    println!("{text}");
+    Ok(())
+}
+
+fn bench(args: &Args) -> Result<()> {
+    let n: usize = args.value("--n").unwrap_or("50").parse()?;
+    let data = so762_dir(args)?;
     let cfg = Config::from_env()?;
     let scorer = cfg.build_scorer()?;
     let utts = so762::load(&data, "test", n)?;

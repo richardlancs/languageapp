@@ -25,7 +25,7 @@ use clearspeak_domain::{AudioQuality, PhoneScore, PhoneToken, ScoringResult, Wor
 use clearspeak_inference::{AcousticModel, InferenceError, LogPosteriors, MIN_SAMPLES, Vocab};
 use clearspeak_mdd::Classifier;
 use clearspeak_speech::align::Emission;
-use clearspeak_speech::gop::align_utterance;
+use clearspeak_speech::gop::{AlignedPhone, align_utterance};
 use clearspeak_speech::lexicon::{Lexicon, parse_phones};
 use clearspeak_speech::text::{TextWord, lexicon_key, pronounce, tokenize};
 use clearspeak_speech::tokens::PhoneVocab;
@@ -157,6 +157,11 @@ impl Scorer {
         })
     }
 
+    /// The phone classifier.
+    pub fn classifier(&self) -> &Classifier {
+        &self.classifier
+    }
+
     /// `ScoringResult.model_version`: acoustic model and classifier versions.
     pub fn model_version(&self) -> String {
         format!("{}+{}", self.model.version(), self.classifier.version())
@@ -234,6 +239,12 @@ impl Scorer {
 
     /// Score one attempt and report where the time went.
     pub fn score_timed(&self, input: &ScoreInput) -> Result<(ScoringResult, Timings), ScoreError> {
+        self.score_detailed(input).map(|d| (d.result, d.timings))
+    }
+
+    /// Score one attempt and also return every phone's alignment and
+    /// classifier features (for evaluation and parity tools).
+    pub fn score_detailed(&self, input: &ScoreInput) -> Result<Detailed, ScoreError> {
         let mut timings = Timings::default();
         let t0 = Instant::now();
         let words = self.plan(&input.text, &input.expected)?;
@@ -251,8 +262,13 @@ impl Scorer {
             prosody: None,
             overall_0_100: 0,
         };
+        let done = |result, timings, phones| Detailed {
+            result,
+            timings,
+            phones,
+        };
         if quality.too_short || input.samples.len() < MIN_SAMPLES {
-            return Ok((empty(quality), timings));
+            return Ok(done(empty(quality), timings, Vec::new()));
         }
 
         let t1 = Instant::now();
@@ -273,7 +289,7 @@ impl Scorer {
             Ok(a) => a,
             Err(SpeechError::TooShort { .. }) => {
                 quality.too_short = true;
-                return Ok((empty(quality), timings));
+                return Ok(done(empty(quality), timings, Vec::new()));
             }
             Err(e) => return Err(e.into()),
         };
@@ -331,8 +347,20 @@ impl Scorer {
             overall_0_100: mean_score(&all),
         };
         debug_assert!(result.validate().is_ok());
-        Ok((result, timings))
+        Ok(done(result, timings, aligned.phones))
     }
+}
+
+/// Output of [`Scorer::score_detailed`].
+#[derive(Debug, Clone)]
+pub struct Detailed {
+    /// The scoring result.
+    pub result: ScoringResult,
+    /// Where the time went.
+    pub timings: Timings,
+    /// Every expected phone in order, with its span and classifier features
+    /// (empty when the audio was too short).
+    pub phones: Vec<AlignedPhone>,
 }
 
 /// Phone score from the classifier's error probability (see module docs).
