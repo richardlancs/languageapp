@@ -1,0 +1,202 @@
+# Seed sentences, written for Clearspeak (original text). Format: primary_skill[+extra_skill...] | sentence
+# 4-12 words, everyday topics, every word must be in CMUdict. Level is computed by build_bank.py.
+contrast:L-R | Please turn right at the light.
+contrast:L-R+phone:R@onset | The red lamp is on the table.
+contrast:L-R | I really like long rides on the train.
+contrast:L-R | Let me write the label on the red bottle.
+contrast:L-R | The rain fell on the lake all night.
+contrast:L-R | A little rabbit ran along the road.
+contrast:L-R | Our room is large and the rent is low.
+contrast:L-R | He will teach the early class on Friday.
+contrast:L-R | Please lock the door and leave the key.
+contrast:L-R | Is the rice ready, or is it still raw?
+contrast:L-R | I will rely on the link you sent.
+contrast:L-R | We plan to travel by rail next April.
+contrast:L-R | She wore a blue coat and a red scarf.
+contrast:L-R | The river is cold and clear in early spring.
+contrast:L-R+phone:L@coda | The girl will bring a full bowl of rolls.
+contrast:L-R | I lost my wallet near the library.
+contrast:L-R | Please turn the radio down a little.
+contrast:L-R | My friend will learn to ride a bicycle.
+contrast:L-R | The clerk will collect the rent in April.
+contrast:TH-S | I think the soup is a little thin.
+contrast:TH-S | She thanked me for the sweet song.
+contrast:TH-S | Three thick books are on the shelf.
+contrast:TH-S | My mouth is sore from the cold weather.
+contrast:TH-S | Thank you for the sweet gift on Thursday.
+contrast:TH-S+phone:TH | I thought about it all of last summer.
+contrast:TH-T | Nothing is better than a fresh tomato.
+contrast:TH-T | Both of them take the train together.
+contrast:TH-T | She has a thin tie in a tiny box.
+contrast:TH-T | We three have a test on Thursday.
+contrast:TH-F | The third floor is on the other side.
+contrast:TH-F+phone:TH | Faith is worth more than gold.
+contrast:TH-F | Our father thinks the fish is fresh.
+contrast:DH-D+phone:DH | Then they dried the dishes and put them away.
+contrast:DH-D | They did their homework with their mother.
+contrast:DH-D | Then the day was clear and the weather was warm.
+contrast:DH-Z+phone:DH | My brother wants those clothes.
+phone:DH | Whether it rains or not, we go there.
+phone:DH | Another day, another chance to practise.
+phone:DH | Please bring this to the other room.
+phone:DH | I had breakfast with my brother and mother.
+contrast:V-W | We went to visit a very lovely village.
+contrast:V-W | The weather was very warm last winter.
+contrast:V-W | Will you vote on Wednesday or Friday?
+contrast:V-W | I would love to view the west coast.
+contrast:V-W | We have a wide variety of fruit and water.
+contrast:V-W | Every week, we visit the same vet.
+contrast:V-W | The driver waved as we left the town.
+contrast:V-W | We saw several wild animals near the river.
+contrast:V-B | The very best view is from above.
+contrast:V-B | I believe the bus will arrive by five.
+contrast:V-B | Move the box over to the left.
+contrast:V-B+phone:V@coda | Please give the baby a bath tonight.
+contrast:V-B | He bought a van and a bike last week.
+phone:V@coda | I have five brothers and love them.
+contrast:IY-IH | Please sit and eat your meal in peace.
+contrast:IY-IH | The sheep is next to the ship.
+contrast:IY-IH | Pick a seat and keep still.
+contrast:IY-IH | Did you see the big green fish?
+contrast:IY-IH | The ship leaves in a week.
+contrast:IY-IH | These streets are busy at this time.
+contrast:IY-IH | Please fill the cup with tea and milk.
+contrast:IY-IH | Please give me a piece of cheese.
+contrast:IY-IH | The team will meet in the building.
+contrast:IY-IH | It is easy to live in this city.
+contrast:EH-AE | The black cat sat on my bed.
+contrast:EH-AE | The man left his pen and a map.
+contrast:EH-AE | Send the black bag to my friend.
+contrast:EH-AE | Ten men sat on the red bench.
+contrast:EH-AE | I can get the answer from that guest.
+contrast:EH-AE | She said she was sad about the exam.
+contrast:EH-AE | Let the lamp stand next to the bed.
+contrast:EH-AE | The plan is ready, and the cast is set.
+contrast:UW-UH | The cook took a good book to school.
+contrast:UW-UH | I would choose the blue shoes, too.
+contrast:UW-UH | Please pull the full cart to the pool.
+contrast:UW-UH | The room is cool and the pool is full.
+contrast:UW-UH | Look at the moon and the soup in the bowl.
+contrast:UW-UH | You should wear the new boots in June.
+contrast:AA-AH | The doctor just lost a box of socks.
+contrast:AA-AH | Some mothers love a hot cup of coffee.
+contrast:AA-AH | I just bought a cup of hot tea.
+contrast:AE-AH | The black truck has a bumpy back seat.
+contrast:AE-AH | Dad has a black hat and a brown cup.
+contrast:OW-AO | The old coach called us after the game.
+contrast:OW-AO | She chose a long coat for the cold walk.
+contrast:EY-EH | The day is great, so let's wait and see.
+contrast:EY-EH | I gave my friend a letter yesterday.
+contrast:EY-EH | They made a plate for the late guest.
+contrast:S-SH | She sees a ship near the shore.
+contrast:S-SH | I should sit and see the show soon.
+contrast:S-SH | The shop sells fresh fish and soup.
+contrast:S-SH | We shall see the sun shine this summer.
+contrast:S-SH | She said she wished for a safe trip.
+contrast:Z-JH | My cousin has a job at the zoo.
+contrast:Z-JH | The judge enjoys jazz music.
+contrast:Z-JH | Joy drinks orange juice with her eggs.
+contrast:CH-SH | She cheers when we choose the shop.
+contrast:CH-SH | Check the cheese at the kitchen shelf.
+contrast:CH-SH | The chef chopped the fresh chicken.
+contrast:S-Z | He sees the zoo from his house.
+contrast:S-Z | The price is nice, so I will buy it.
+contrast:S-Z | She closes the door and sits down.
+contrast:S-Z | The bus goes to the zoo at noon.
+contrast:N-L | Nobody knows the length of the line.
+contrast:N-L | I need a light and a new lamp.
+contrast:N-L | Nine lakes lie not far from town.
+contrast:N-L | Please name the leaders on the news.
+contrast:N-NG | The king is singing in the morning.
+contrast:N-NG | He is bringing a long string and a ring.
+contrast:N-NG | The young man sang a song in the evening.
+contrast:F-HH | Her husband has a fine farm and a house.
+contrast:F-HH | He feels happy when he finds his hat.
+contrast:F-HH | I have four horses and a hen.
+contrast:R-W | The wide road runs right by the river.
+contrast:R-W | We write what we really want to say.
+contrast:R-W | The white rabbit was wearing a ring.
+phone:T@coda | I will wait at the gate at eight.
+phone:T@coda | We got that right last night.
+phone:T@coda | Please sit and eat the sweet meat.
+phone:T@coda | It is hot, but I like it a lot.
+phone:T@coda | Put the hat and the coat in the boat.
+phone:T@coda | Don't forget to write out the date.
+phone:T@coda | She is quite short, but not weak.
+phone:D@coda | We need to stand and wait for the bus.
+phone:D@coda | Good food made the kid glad.
+phone:D@coda | He had a bad head and a cold hand.
+phone:D@coda | The old road is wide and the bird is loud.
+phone:D@coda | She stayed in bed and played a card game.
+phone:D@coda | We found the dog and had a good time.
+phone:D@coda | The kids need a bed and a good meal.
+phone:K@coda | Take a break and look at the clock.
+phone:K@coda | We took the book back to the shop.
+phone:K@coda | Make the cake and drink the milk.
+phone:P@coda | Stop and keep the cup on top.
+phone:G@coda | The big dog sat on a rug.
+phone:B@coda | Please grab a cab to the club.
+phone:S@cluster | The students asked six questions about spring.
+phone:S@cluster | Please speak slowly and stand still.
+phone:S@cluster | The street is crowded, and the store is closed.
+phone:S@cluster | He lost his skis and his scarf in the snow.
+phone:S@cluster | I study history at school with my friends.
+phone:S@cluster | The last desks are next to the stairs.
+phone:T@cluster | He walked and talked about the next test.
+phone:T@cluster | The best artist painted a street scene.
+phone:T@cluster | We lost the first and second tests.
+phone:T@cluster | My aunt works at a tiny post office.
+phone:D@cluster | We called and asked for a friend.
+phone:D@cluster | She turned around and opened the window.
+phone:D@cluster | They helped and cleaned, and then we ate.
+phone:D@cluster | I learned how to find the old road.
+phone:Z@coda | The dogs and cats eat their meals.
+phone:Z@coda | My cousins live in two big houses.
+phone:Z@coda | His eyes are blue, and his clothes are new.
+phone:Z@coda | Those toys are for the kids on the bus.
+phone:L@coda | The tall girl will tell a long tale.
+phone:L@coda | I feel well, and the pool is full.
+phone:L@coda | We will fill the bowl with milk.
+phone:N@coda | Seven men went down the lane in the rain.
+phone:NG@coda | We are going to bring everything along.
+phone:AH@unstressed | A banana is on a plate in the kitchen.
+phone:AH@unstressed | The camera and the computer are on the table.
+phone:AH@unstressed | I want to go to a different country.
+phone:AH@unstressed | Tomorrow I will talk to my teacher.
+phone:AH@unstressed | We arrived at a hotel around seven.
+phone:AH@unstressed | She was an animal doctor in a village.
+phone:AH@unstressed | They asked for a pizza and a salad.
+phone:AH@unstressed | My family is coming to visit tomorrow.
+stress:lexical | I forgot to tell the police about the accident.
+stress:lexical | Please remember the important information.
+stress:lexical | The photograph of the famous musician is on the wall.
+stress:lexical | I would like to understand the question.
+stress:lexical | Tomorrow I will arrive at the hotel.
+stress:lexical | We prefer the second apartment.
+stress:lexical | The engineer suggested a different option.
+stress:lexical | She decided to explain the problem.
+rhythm:sentence | I want to go to the store with my brother.
+rhythm:sentence | What do you want to eat for dinner?
+rhythm:sentence | She can come to the party if she wants to.
+rhythm:sentence | We were going to have a picnic on Sunday.
+rhythm:sentence | Could you tell me where the station is?
+rhythm:sentence | He would like a cup of tea and some bread.
+rhythm:sentence | I have to finish my homework before dinner.
+rhythm:sentence | The weather has been really nice this week.
+rhythm:sentence | It takes about an hour to get to the airport.
+rhythm:sentence | Can you give me a call when you get home?
+rhythm:sentence | My mother and father are visiting us in May.
+rhythm:sentence | I'm going to the market to buy some fruit.
+rhythm:sentence | She doesn't like the colour of the new car.
+rhythm:sentence | We should leave early to avoid the traffic.
+rhythm:sentence | Thank you for helping me with my luggage.
+rhythm:sentence | Do you know what time the shop opens?
+rhythm:sentence | I don't think I have seen him before.
+rhythm:sentence | She usually walks to work in the morning.
+rhythm:sentence | I would like to book a table for two.
+rhythm:sentence | Excuse me, is this seat taken?
+rhythm:sentence | He has lived in this city for ten years.
+rhythm:sentence | Please send me the details by email.
+rhythm:sentence | We are looking for a place to stay.
+rhythm:sentence | I am sorry, I did not catch your name.
+rhythm:sentence | They said that the meeting will start at nine.

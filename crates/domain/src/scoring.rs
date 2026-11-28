@@ -55,8 +55,10 @@ pub struct WordScore {
     pub phones: Vec<PhoneScore>,
 }
 
-/// Lexical stress result for one word (Phase 2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Lexical stress result for one word (P2-ML-1). Present only for words of two
+/// or more syllables; `None` for monosyllables. Fields after `correct` were
+/// added in Phase 2 and default when absent.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct StressScore {
     /// Zero-based index of the syllable that should carry primary stress.
     pub expected_syllable: u8,
@@ -64,6 +66,12 @@ pub struct StressScore {
     pub detected_syllable: u8,
     /// True if they match.
     pub correct: bool,
+    /// Syllables in the word (from the lexicon). `0` only in results stored before Phase 2.
+    #[serde(default)]
+    pub syllable_count: u8,
+    /// Confidence in `detected_syllable`, 0.0 to 1.0. Below 0.5 the client shows no verdict.
+    #[serde(default)]
+    pub confidence: f32,
 }
 
 /// Score for one phone.
@@ -102,16 +110,29 @@ pub enum PhoneError {
     Distortion,
 }
 
-/// Prosody scores (Phase 2). PROVISIONAL: the shape will be finalised in
-/// P2-ML-1 and is expected to grow; consumers must tolerate `null`.
+/// Utterance-level prosody scores (P2-ML-1, final v1.1 shape). Sub-scores are
+/// `None` when the item does not exercise them. Must stay `Copy`. Consumers
+/// must tolerate new fields.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ProsodyScore {
     /// Overall prosody score, 0 to 100.
     pub score_0_100: u8,
-    /// Normalised pairwise variability index for vowel durations, if computed.
+    /// Normalised pairwise variability index of the learner's vocalic intervals.
     pub rhythm_npvi: Option<f32>,
-    /// Intonation contour score, 0 to 100, if computed.
+    /// Intonation contour score, 0 to 100.
     pub intonation_0_100: Option<u8>,
+    /// Lexical stress: share of polysyllabic words stressed correctly, 0 to 100.
+    #[serde(default)]
+    pub lexical_stress_0_100: Option<u8>,
+    /// Sentence (nuclear) stress score, 0 to 100, for items marked with it.
+    #[serde(default)]
+    pub sentence_stress_0_100: Option<u8>,
+    /// Rhythm score, 0 to 100 (nPVI distance to the reference).
+    #[serde(default)]
+    pub rhythm_0_100: Option<u8>,
+    /// nPVI of the reference, when there is one.
+    #[serde(default)]
+    pub reference_npvi: Option<f32>,
 }
 
 fn check_score(field: &'static str, v: u8) -> Result<(), DomainError> {
@@ -139,11 +160,27 @@ impl ScoringResult {
         check_score("overall_0_100", self.overall_0_100)?;
         if let Some(p) = &self.prosody {
             check_score("prosody.score_0_100", p.score_0_100)?;
-            if let Some(i) = p.intonation_0_100 {
-                check_score("prosody.intonation_0_100", i)?;
+            for (field, v) in [
+                ("prosody.intonation_0_100", p.intonation_0_100),
+                ("prosody.lexical_stress_0_100", p.lexical_stress_0_100),
+                ("prosody.sentence_stress_0_100", p.sentence_stress_0_100),
+                ("prosody.rhythm_0_100", p.rhythm_0_100),
+            ] {
+                if let Some(v) = v {
+                    check_score(field, v)?;
+                }
             }
         }
         for w in &self.words {
+            let stress_ok = w
+                .stress
+                .as_ref()
+                .is_none_or(|s| (0.0..=1.0).contains(&s.confidence));
+            if !stress_ok {
+                return Err(DomainError::InvalidScoringResult(
+                    "word.stress.confidence is outside 0..=1".to_owned(),
+                ));
+            }
             check_score("word.score_0_100", w.score_0_100)?;
             check_span("word", w.start_ms, w.end_ms)?;
             for p in &w.phones {

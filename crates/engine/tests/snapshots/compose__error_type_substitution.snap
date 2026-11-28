@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:TH"
+  word_index: 0
+  phone_index: 0
+  severity: major
+  message: "In \"think\", you said /s/ where /θ/ was expected. To say /θ/ (as in \"think\"): put the tip of your tongue lightly between your teeth and blow gently, with no voice. Compared with /s/: make it with the tip of your tongue touching your upper teeth."

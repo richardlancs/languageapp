@@ -1,0 +1,19 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:T"
+  word_index: 5
+  phone_index: 2
+  severity: major
+  message: "In \"light\", the /t/ sound was left out. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."
+- skill_id: "phone:AE"
+  word_index: 0
+  phone_index: 1
+  severity: major
+  message: "In \"bad\", you said /ɛ/ where /æ/ was expected. To say /æ/ (as in \"cat\"): open your jaw, keep your tongue low and at the front, and spread your lips a little. Compared with /ɛ/: lower your tongue."
+- skill_id: "phone:R"
+  word_index: 1
+  phone_index: 0
+  severity: major
+  message: "In \"right\", you said /l/ where /ɹ/ was expected. To say /ɹ/ (as in \"right\"): curl your tongue tip back, or bunch your tongue, without touching anything, and round your lips slightly. Compared with /l/: make it with the tip of your tongue just behind that ridge, and keep the mouth open and let the air flow smoothly, with no hiss."

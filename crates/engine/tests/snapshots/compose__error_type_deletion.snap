@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:T"
+  word_index: 0
+  phone_index: 2
+  severity: major
+  message: "In \"light\", the /t/ sound was left out. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."

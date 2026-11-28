@@ -1,0 +1,5787 @@
+{
+"a": {
+"us": "AH0",
+"uk": "AH0",
+"uk_needs_review": true
+},
+"able": {
+"us": "EY1 B AH0 L",
+"uk": "EY1 B AH0 L",
+"uk_needs_review": true
+},
+"about": {
+"us": "AH0 B AW1 T",
+"uk": "AH0 B AW1 T",
+"uk_needs_review": true
+},
+"above": {
+"us": "AH0 B AH1 V",
+"uk": "AH0 B AH1 V",
+"uk_needs_review": true
+},
+"accident": {
+"us": "AE1 K S AH0 D AH0 N T",
+"uk": "AE1 K S AH0 D AH0 N T",
+"uk_needs_review": true
+},
+"according": {
+"us": "AH0 K AO1 R D IH0 NG",
+"uk": "AH0 K AO1 D IH0 NG",
+"uk_needs_review": true
+},
+"account": {
+"us": "AH0 K AW1 N T",
+"uk": "AH0 K AW1 N T",
+"uk_needs_review": true
+},
+"across": {
+"us": "AH0 K R AO1 S",
+"uk": "AH0 K R AO1 S",
+"uk_needs_review": true
+},
+"act": {
+"us": "AE1 K T",
+"uk": "AE1 K T",
+"uk_needs_review": true
+},
+"action": {
+"us": "AE1 K SH AH0 N",
+"uk": "AE1 K SH AH0 N",
+"uk_needs_review": true
+},
+"add": {
+"us": "AE1 D",
+"uk": "AE1 D",
+"uk_needs_review": true
+},
+"addition": {
+"us": "AH0 D IH1 SH AH0 N",
+"uk": "AH0 D IH1 SH AH0 N",
+"uk_needs_review": true
+},
+"ads": {
+"us": "AE1 D Z",
+"uk": "AE1 D Z",
+"uk_needs_review": true
+},
+"after": {
+"us": "AE1 F T ER0",
+"uk": "AA1 F T AH0",
+"uk_needs_review": true
+},
+"age": {
+"us": "EY1 JH",
+"uk": "EY1 JH",
+"uk_needs_review": true
+},
+"ago": {
+"us": "AH0 G OW1",
+"uk": "AH0 G OW1",
+"uk_needs_review": true
+},
+"aid": {
+"us": "EY1 D",
+"uk": "EY1 D",
+"uk_needs_review": true
+},
+"air": {
+"us": "EH1 R",
+"uk": "EH1 AH0",
+"uk_needs_review": true
+},
+"airport": {
+"us": "EH1 R P AO2 R T",
+"uk": "EH1 AH0 P AO2 T",
+"uk_needs_review": true
+},
+"all": {
+"us": "AO1 L",
+"uk": "AO1 L",
+"uk_needs_review": true
+},
+"almost": {
+"us": "AO1 L M OW2 S T",
+"uk": "AO1 L M OW2 S T",
+"uk_needs_review": true
+},
+"along": {
+"us": "AH0 L AO1 NG",
+"uk": "AH0 L AO1 NG",
+"uk_needs_review": true
+},
+"although": {
+"us": "AO2 L DH OW1",
+"uk": "AO2 L DH OW1",
+"uk_needs_review": true
+},
+"am": {
+"us": "AE1 M",
+"uk": "AE1 M",
+"uk_needs_review": true
+},
+"among": {
+"us": "AH0 M AH1 NG",
+"uk": "AH0 M AH1 NG",
+"uk_needs_review": true
+},
+"an": {
+"us": "AE1 N",
+"uk": "AE1 N",
+"uk_needs_review": true
+},
+"and": {
+"us": "AH0 N D",
+"uk": "AH0 N D",
+"uk_needs_review": true
+},
+"animal": {
+"us": "AE1 N AH0 M AH0 L",
+"uk": "AE1 N AH0 M AH0 L",
+"uk_needs_review": true
+},
+"animals": {
+"us": "AE1 N AH0 M AH0 L Z",
+"uk": "AE1 N AH0 M AH0 L Z",
+"uk_needs_review": true
+},
+"ankle": {
+"us": "AE1 NG K AH0 L",
+"uk": "AE1 NG K AH0 L",
+"uk_needs_review": true
+},
+"another": {
+"us": "AH0 N AH1 DH ER0",
+"uk": "AH0 N AH1 DH AH0",
+"uk_needs_review": true
+},
+"answer": {
+"us": "AE1 N S ER0",
+"uk": "AA1 N S AH0",
+"uk_needs_review": true
+},
+"anyone": {
+"us": "EH1 N IY0 W AH2 N",
+"uk": "EH1 N IY0 W AH2 N",
+"uk_needs_review": true
+},
+"anything": {
+"us": "EH1 N IY0 TH IH2 NG",
+"uk": "EH1 N IY0 TH IH2 NG",
+"uk_needs_review": true
+},
+"apartment": {
+"us": "AH0 P AA1 R T M AH0 N T",
+"uk": "AH0 P AA1 T M AH0 N T",
+"uk_needs_review": true
+},
+"april": {
+"us": "EY1 P R AH0 L",
+"uk": "EY1 P R AH0 L",
+"uk_needs_review": true
+},
+"are": {
+"us": "AA1 R",
+"uk": "AA1",
+"uk_needs_review": true
+},
+"areas": {
+"us": "EH1 R IY0 AH0 Z",
+"uk": "EH1 R IY0 AH0 Z",
+"uk_needs_review": true
+},
+"around": {
+"us": "ER0 AW1 N D",
+"uk": "AH0 AW1 N D",
+"uk_needs_review": true
+},
+"arrive": {
+"us": "ER0 AY1 V",
+"uk": "AH0 AY1 V",
+"uk_needs_review": true
+},
+"arrived": {
+"us": "ER0 AY1 V D",
+"uk": "AH0 AY1 V D",
+"uk_needs_review": true
+},
+"art": {
+"us": "AA1 R T",
+"uk": "AA1 T",
+"uk_needs_review": true
+},
+"artist": {
+"us": "AA1 R T AH0 S T",
+"uk": "AA1 T AH0 S T",
+"uk_needs_review": true
+},
+"as": {
+"us": "AE1 Z",
+"uk": "AE1 Z",
+"uk_needs_review": true
+},
+"ask": {
+"us": "AE1 S K",
+"uk": "AA1 S K",
+"uk_needs_review": true
+},
+"asked": {
+"us": "AE1 S K T",
+"uk": "AE1 S K T",
+"uk_needs_review": true
+},
+"at": {
+"us": "AE1 T",
+"uk": "AE1 T",
+"uk_needs_review": true
+},
+"ate": {
+"us": "EY1 T",
+"uk": "EY1 T",
+"uk_needs_review": true
+},
+"attention": {
+"us": "AH0 T EH1 N SH AH0 N",
+"uk": "AH0 T EH1 N SH AH0 N",
+"uk_needs_review": true
+},
+"audition": {
+"us": "AA0 D IH1 SH AH0 N",
+"uk": "AA0 D IH1 SH AH0 N",
+"uk_needs_review": true
+},
+"aunt": {
+"us": "AE1 N T",
+"uk": "AE1 N T",
+"uk_needs_review": true
+},
+"author": {
+"us": "AO1 TH ER0",
+"uk": "AO1 TH AH0",
+"uk_needs_review": true
+},
+"avoid": {
+"us": "AH0 V OY1 D",
+"uk": "AH0 V OY1 D",
+"uk_needs_review": true
+},
+"away": {
+"us": "AH0 W EY1",
+"uk": "AH0 W EY1",
+"uk_needs_review": true
+},
+"baby": {
+"us": "B EY1 B IY0",
+"uk": "B EY1 B IY0",
+"uk_needs_review": true
+},
+"back": {
+"us": "B AE1 K",
+"uk": "B AE1 K",
+"uk_needs_review": true
+},
+"bad": {
+"us": "B AE1 D",
+"uk": "B AE1 D",
+"uk_needs_review": true
+},
+"bag": {
+"us": "B AE1 G",
+"uk": "B AE1 G",
+"uk_needs_review": true
+},
+"bail": {
+"us": "B EY1 L",
+"uk": "B EY1 L",
+"uk_needs_review": true
+},
+"ball": {
+"us": "B AO1 L",
+"uk": "B AO1 L",
+"uk_needs_review": true
+},
+"ban": {
+"us": "B AE1 N",
+"uk": "B AE1 N",
+"uk_needs_review": true
+},
+"banana": {
+"us": "B AH0 N AE1 N AH0",
+"uk": "B AH0 N AE1 N AH0",
+"uk_needs_review": true
+},
+"band": {
+"us": "B AE1 N D",
+"uk": "B AE1 N D",
+"uk_needs_review": true
+},
+"bang": {
+"us": "B AE1 NG",
+"uk": "B AE1 NG",
+"uk_needs_review": true
+},
+"banging": {
+"us": "B AE1 NG IH0 NG",
+"uk": "B AE1 NG IH0 NG",
+"uk_needs_review": true
+},
+"banning": {
+"us": "B AE1 N IH0 NG",
+"uk": "B AE1 N IH0 NG",
+"uk_needs_review": true
+},
+"based": {
+"us": "B EY1 S T",
+"uk": "B EY1 S T",
+"uk_needs_review": true
+},
+"bat": {
+"us": "B AE1 T",
+"uk": "B AE1 T",
+"uk_needs_review": true
+},
+"bath": {
+"us": "B AE1 TH",
+"uk": "B AA1 TH",
+"uk_needs_review": true
+},
+"battle": {
+"us": "B AE1 T AH0 L",
+"uk": "B AE1 T AH0 L",
+"uk_needs_review": true
+},
+"bay": {
+"us": "B EY1",
+"uk": "B EY1",
+"uk_needs_review": true
+},
+"bear": {
+"us": "B EH1 R",
+"uk": "B EH1 AH0",
+"uk_needs_review": true
+},
+"beat": {
+"us": "B IY1 T",
+"uk": "B IY1 T",
+"uk_needs_review": true
+},
+"beautiful": {
+"us": "B Y UW1 T AH0 F AH0 L",
+"uk": "B Y UW1 T AH0 F AH0 L",
+"uk_needs_review": true
+},
+"become": {
+"us": "B IH0 K AH1 M",
+"uk": "B IH0 K AH1 M",
+"uk_needs_review": true
+},
+"bed": {
+"us": "B EH1 D",
+"uk": "B EH1 D",
+"uk_needs_review": true
+},
+"been": {
+"us": "B IH1 N",
+"uk": "B IH1 N",
+"uk_needs_review": true
+},
+"before": {
+"us": "B IH0 F AO1 R",
+"uk": "B IH0 F AO1",
+"uk_needs_review": true
+},
+"beg": {
+"us": "B EH1 G",
+"uk": "B EH1 G",
+"uk_needs_review": true
+},
+"behind": {
+"us": "B IH0 HH AY1 N D",
+"uk": "B IH0 HH AY1 N D",
+"uk_needs_review": true
+},
+"being": {
+"us": "B IY1 IH0 NG",
+"uk": "B IY1 IH0 NG",
+"uk_needs_review": true
+},
+"believe": {
+"us": "B IH0 L IY1 V",
+"uk": "B IH0 L IY1 V",
+"uk_needs_review": true
+},
+"bell": {
+"us": "B EH1 L",
+"uk": "B EH1 L",
+"uk_needs_review": true
+},
+"bench": {
+"us": "B EH1 N CH",
+"uk": "B EH1 N CH",
+"uk_needs_review": true
+},
+"bend": {
+"us": "B EH1 N D",
+"uk": "B EH1 N D",
+"uk_needs_review": true
+},
+"bent": {
+"us": "B EH1 N T",
+"uk": "B EH1 N T",
+"uk_needs_review": true
+},
+"berries": {
+"us": "B EH1 R IY0 Z",
+"uk": "B EH1 R IY0 Z",
+"uk_needs_review": true
+},
+"berry": {
+"us": "B EH1 R IY0",
+"uk": "B EH1 R IY0",
+"uk_needs_review": true
+},
+"best": {
+"us": "B EH1 S T",
+"uk": "B EH1 S T",
+"uk_needs_review": true
+},
+"bet": {
+"us": "B EH1 T",
+"uk": "B EH1 T",
+"uk_needs_review": true
+},
+"better": {
+"us": "B EH1 T ER0",
+"uk": "B EH1 T AH0",
+"uk_needs_review": true
+},
+"bicycle": {
+"us": "B AY1 S IH0 K AH0 L",
+"uk": "B AY1 S IH0 K AH0 L",
+"uk_needs_review": true
+},
+"big": {
+"us": "B IH1 G",
+"uk": "B IH1 G",
+"uk_needs_review": true
+},
+"bike": {
+"us": "B AY1 K",
+"uk": "B AY1 K",
+"uk_needs_review": true
+},
+"bird": {
+"us": "B ER1 D",
+"uk": "B ER1 D",
+"uk_needs_review": true
+},
+"bit": {
+"us": "B IH1 T",
+"uk": "B IH1 T",
+"uk_needs_review": true
+},
+"black": {
+"us": "B L AE1 K",
+"uk": "B L AE1 K",
+"uk_needs_review": true
+},
+"blast": {
+"us": "B L AE1 S T",
+"uk": "B L AE1 S T",
+"uk_needs_review": true
+},
+"blessed": {
+"us": "B L EH1 S T",
+"uk": "B L EH1 S T",
+"uk_needs_review": true
+},
+"block": {
+"us": "B L AA1 K",
+"uk": "B L AA1 K",
+"uk_needs_review": true
+},
+"blue": {
+"us": "B L UW1",
+"uk": "B L UW1",
+"uk_needs_review": true
+},
+"boat": {
+"us": "B OW1 T",
+"uk": "B OW1 T",
+"uk_needs_review": true
+},
+"body": {
+"us": "B AA1 D IY0",
+"uk": "B AA1 D IY0",
+"uk_needs_review": true
+},
+"bond": {
+"us": "B AA1 N D",
+"uk": "B AA1 N D",
+"uk_needs_review": true
+},
+"bone": {
+"us": "B OW1 N",
+"uk": "B OW1 N",
+"uk_needs_review": true
+},
+"book": {
+"us": "B UH1 K",
+"uk": "B UH1 K",
+"uk_needs_review": true
+},
+"books": {
+"us": "B UH1 K S",
+"uk": "B UH1 K S",
+"uk_needs_review": true
+},
+"boot": {
+"us": "B UW1 T",
+"uk": "B UW1 T",
+"uk_needs_review": true
+},
+"booth": {
+"us": "B UW1 TH",
+"uk": "B UW1 TH",
+"uk_needs_review": true
+},
+"boots": {
+"us": "B UW1 T S",
+"uk": "B UW1 T S",
+"uk_needs_review": true
+},
+"both": {
+"us": "B OW1 TH",
+"uk": "B OW1 TH",
+"uk_needs_review": true
+},
+"bottle": {
+"us": "B AA1 T AH0 L",
+"uk": "B AA1 T AH0 L",
+"uk_needs_review": true
+},
+"bought": {
+"us": "B AA1 T",
+"uk": "B AA1 T",
+"uk_needs_review": true
+},
+"bowl": {
+"us": "B OW1 L",
+"uk": "B OW1 L",
+"uk_needs_review": true
+},
+"box": {
+"us": "B AA1 K S",
+"uk": "B AA1 K S",
+"uk_needs_review": true
+},
+"boy": {
+"us": "B OY1",
+"uk": "B OY1",
+"uk_needs_review": true
+},
+"bread": {
+"us": "B R EH1 D",
+"uk": "B R EH1 D",
+"uk_needs_review": true
+},
+"break": {
+"us": "B R EY1 K",
+"uk": "B R EY1 K",
+"uk_needs_review": true
+},
+"breakfast": {
+"us": "B R EH1 K F AH0 S T",
+"uk": "B R EH1 K F AH0 S T",
+"uk_needs_review": true
+},
+"breathe": {
+"us": "B R IY1 DH",
+"uk": "B R IY1 DH",
+"uk_needs_review": true
+},
+"breed": {
+"us": "B R IY1 D",
+"uk": "B R IY1 D",
+"uk_needs_review": true
+},
+"breeze": {
+"us": "B R IY1 Z",
+"uk": "B R IY1 Z",
+"uk_needs_review": true
+},
+"bring": {
+"us": "B R IH1 NG",
+"uk": "B R IH1 NG",
+"uk_needs_review": true
+},
+"bringing": {
+"us": "B R IH1 NG IH0 NG",
+"uk": "B R IH1 NG IH0 NG",
+"uk_needs_review": true
+},
+"brother": {
+"us": "B R AH1 DH ER0",
+"uk": "B R AH1 DH AH0",
+"uk_needs_review": true
+},
+"brothers": {
+"us": "B R AH1 DH ER0 Z",
+"uk": "B R AH1 DH AH0 Z",
+"uk_needs_review": true
+},
+"brought": {
+"us": "B R AO1 T",
+"uk": "B R AO1 T",
+"uk_needs_review": true
+},
+"brown": {
+"us": "B R AW1 N",
+"uk": "B R AW1 N",
+"uk_needs_review": true
+},
+"buck": {
+"us": "B AH1 K",
+"uk": "B AH1 K",
+"uk_needs_review": true
+},
+"buddy": {
+"us": "B AH1 D IY0",
+"uk": "B AH1 D IY0",
+"uk_needs_review": true
+},
+"bug": {
+"us": "B AH1 G",
+"uk": "B AH1 G",
+"uk_needs_review": true
+},
+"build": {
+"us": "B IH1 L D",
+"uk": "B IH1 L D",
+"uk_needs_review": true
+},
+"building": {
+"us": "B IH1 L D IH0 NG",
+"uk": "B IH1 L D IH0 NG",
+"uk_needs_review": true
+},
+"built": {
+"us": "B IH1 L T",
+"uk": "B IH1 L T",
+"uk_needs_review": true
+},
+"bumpy": {
+"us": "B AH1 M P IY0",
+"uk": "B AH1 M P IY0",
+"uk_needs_review": true
+},
+"buried": {
+"us": "B EH1 R IY0 D",
+"uk": "B EH1 R IY0 D",
+"uk_needs_review": true
+},
+"bus": {
+"us": "B AH1 S",
+"uk": "B AH1 S",
+"uk_needs_review": true
+},
+"bush": {
+"us": "B UH1 SH",
+"uk": "B UH1 SH",
+"uk_needs_review": true
+},
+"busy": {
+"us": "B IH1 Z IY0",
+"uk": "B IH1 Z IY0",
+"uk_needs_review": true
+},
+"but": {
+"us": "B AH1 T",
+"uk": "B AH1 T",
+"uk_needs_review": true
+},
+"buy": {
+"us": "B AY1",
+"uk": "B AY1",
+"uk_needs_review": true
+},
+"by": {
+"us": "B AY1",
+"uk": "B AY1",
+"uk_needs_review": true
+},
+"cab": {
+"us": "K AE1 B",
+"uk": "K AE1 B",
+"uk_needs_review": true
+},
+"cake": {
+"us": "K EY1 K",
+"uk": "K EY1 K",
+"uk_needs_review": true
+},
+"call": {
+"us": "K AO1 L",
+"uk": "K AO1 L",
+"uk_needs_review": true
+},
+"called": {
+"us": "K AO1 L D",
+"uk": "K AO1 L D",
+"uk_needs_review": true
+},
+"came": {
+"us": "K EY1 M",
+"uk": "K EY1 M",
+"uk_needs_review": true
+},
+"camera": {
+"us": "K AE1 M ER0 AH0",
+"uk": "K AE1 M AH0 AH0",
+"uk_needs_review": true
+},
+"can": {
+"us": "K AE1 N",
+"uk": "K AE1 N",
+"uk_needs_review": true
+},
+"cap": {
+"us": "K AE1 P",
+"uk": "K AE1 P",
+"uk_needs_review": true
+},
+"car": {
+"us": "K AA1 R",
+"uk": "K AA1",
+"uk_needs_review": true
+},
+"card": {
+"us": "K AA1 R D",
+"uk": "K AA1 D",
+"uk_needs_review": true
+},
+"care": {
+"us": "K EH1 R",
+"uk": "K EH1 AH0",
+"uk_needs_review": true
+},
+"cart": {
+"us": "K AA1 R T",
+"uk": "K AA1 T",
+"uk_needs_review": true
+},
+"case": {
+"us": "K EY1 S",
+"uk": "K EY1 S",
+"uk_needs_review": true
+},
+"cash": {
+"us": "K AE1 SH",
+"uk": "K AE1 SH",
+"uk_needs_review": true
+},
+"cast": {
+"us": "K AE1 S T",
+"uk": "K AE1 S T",
+"uk_needs_review": true
+},
+"cat": {
+"us": "K AE1 T",
+"uk": "K AE1 T",
+"uk_needs_review": true
+},
+"catch": {
+"us": "K AE1 CH",
+"uk": "K AE1 CH",
+"uk_needs_review": true
+},
+"cats": {
+"us": "K AE1 T S",
+"uk": "K AE1 T S",
+"uk_needs_review": true
+},
+"cell": {
+"us": "S EH1 L",
+"uk": "S EH1 L",
+"uk_needs_review": true
+},
+"central": {
+"us": "S EH1 N T R AH0 L",
+"uk": "S EH1 N T R AH0 L",
+"uk_needs_review": true
+},
+"chair": {
+"us": "CH EH1 R",
+"uk": "CH EH1 AH0",
+"uk_needs_review": true
+},
+"chance": {
+"us": "CH AE1 N S",
+"uk": "CH AA1 N S",
+"uk_needs_review": true
+},
+"change": {
+"us": "CH EY1 N JH",
+"uk": "CH EY1 N JH",
+"uk_needs_review": true
+},
+"changed": {
+"us": "CH EY1 N JH D",
+"uk": "CH EY1 N JH D",
+"uk_needs_review": true
+},
+"charge": {
+"us": "CH AA1 R JH",
+"uk": "CH AA1 JH",
+"uk_needs_review": true
+},
+"cheap": {
+"us": "CH IY1 P",
+"uk": "CH IY1 P",
+"uk_needs_review": true
+},
+"cheat": {
+"us": "CH IY1 T",
+"uk": "CH IY1 T",
+"uk_needs_review": true
+},
+"check": {
+"us": "CH EH1 K",
+"uk": "CH EH1 K",
+"uk_needs_review": true
+},
+"cheers": {
+"us": "CH IH1 R Z",
+"uk": "CH IH1 AH0 Z",
+"uk_needs_review": true
+},
+"cheese": {
+"us": "CH IY1 Z",
+"uk": "CH IY1 Z",
+"uk_needs_review": true
+},
+"chef": {
+"us": "SH EH1 F",
+"uk": "SH EH1 F",
+"uk_needs_review": true
+},
+"chicken": {
+"us": "CH IH1 K AH0 N",
+"uk": "CH IH1 K AH0 N",
+"uk_needs_review": true
+},
+"chief": {
+"us": "CH IY1 F",
+"uk": "CH IY1 F",
+"uk_needs_review": true
+},
+"child": {
+"us": "CH AY1 L D",
+"uk": "CH AY1 L D",
+"uk_needs_review": true
+},
+"children": {
+"us": "CH IH1 L D R AH0 N",
+"uk": "CH IH1 L D R AH0 N",
+"uk_needs_review": true
+},
+"chip": {
+"us": "CH IH1 P",
+"uk": "CH IH1 P",
+"uk_needs_review": true
+},
+"choose": {
+"us": "CH UW1 Z",
+"uk": "CH UW1 Z",
+"uk_needs_review": true
+},
+"chopped": {
+"us": "CH AA1 P T",
+"uk": "CH AA1 P T",
+"uk_needs_review": true
+},
+"chose": {
+"us": "CH OW1 Z",
+"uk": "CH OW1 Z",
+"uk_needs_review": true
+},
+"city": {
+"us": "S IH1 T IY0",
+"uk": "S IH1 T IY0",
+"uk_needs_review": true
+},
+"clash": {
+"us": "K L AE1 SH",
+"uk": "K L AE1 SH",
+"uk_needs_review": true
+},
+"class": {
+"us": "K L AE1 S",
+"uk": "K L AA1 S",
+"uk_needs_review": true
+},
+"cleaned": {
+"us": "K L IY1 N D",
+"uk": "K L IY1 N D",
+"uk_needs_review": true
+},
+"clear": {
+"us": "K L IH1 R",
+"uk": "K L IH1 AH0",
+"uk_needs_review": true
+},
+"clerk": {
+"us": "K L ER1 K",
+"uk": "K L ER1 K",
+"uk_needs_review": true
+},
+"cliff": {
+"us": "K L IH1 F",
+"uk": "K L IH1 F",
+"uk_needs_review": true
+},
+"clip": {
+"us": "K L IH1 P",
+"uk": "K L IH1 P",
+"uk_needs_review": true
+},
+"clock": {
+"us": "K L AA1 K",
+"uk": "K L AA1 K",
+"uk_needs_review": true
+},
+"closed": {
+"us": "K L OW1 Z D",
+"uk": "K L OW1 Z D",
+"uk_needs_review": true
+},
+"closes": {
+"us": "K L OW1 Z IH0 Z",
+"uk": "K L OW1 Z IH0 Z",
+"uk_needs_review": true
+},
+"closing": {
+"us": "K L OW1 Z IH0 NG",
+"uk": "K L OW1 Z IH0 NG",
+"uk_needs_review": true
+},
+"clothes": {
+"us": "K L OW1 DH Z",
+"uk": "K L OW1 DH Z",
+"uk_needs_review": true
+},
+"clothing": {
+"us": "K L OW1 DH IH0 NG",
+"uk": "K L OW1 DH IH0 NG",
+"uk_needs_review": true
+},
+"club": {
+"us": "K L AH1 B",
+"uk": "K L AH1 B",
+"uk_needs_review": true
+},
+"coach": {
+"us": "K OW1 CH",
+"uk": "K OW1 CH",
+"uk_needs_review": true
+},
+"coal": {
+"us": "K OW1 L",
+"uk": "K OW1 L",
+"uk_needs_review": true
+},
+"coast": {
+"us": "K OW1 S T",
+"uk": "K OW1 S T",
+"uk_needs_review": true
+},
+"coat": {
+"us": "K OW1 T",
+"uk": "K OW1 T",
+"uk_needs_review": true
+},
+"coffee": {
+"us": "K AA1 F IY0",
+"uk": "K AA1 F IY0",
+"uk_needs_review": true
+},
+"cold": {
+"us": "K OW1 L D",
+"uk": "K OW1 L D",
+"uk_needs_review": true
+},
+"collect": {
+"us": "K AH0 L EH1 K T",
+"uk": "K AH0 L EH1 K T",
+"uk_needs_review": true
+},
+"collection": {
+"us": "K AH0 L EH1 K SH AH0 N",
+"uk": "K AH0 L EH1 K SH AH0 N",
+"uk_needs_review": true
+},
+"college": {
+"us": "K AA1 L IH0 JH",
+"uk": "K AA1 L IH0 JH",
+"uk_needs_review": true
+},
+"colour": {
+"us": "K AH1 L ER0",
+"uk": "K AH1 L AH0",
+"uk_needs_review": true
+},
+"come": {
+"us": "K AH1 M",
+"uk": "K AH1 M",
+"uk_needs_review": true
+},
+"coming": {
+"us": "K AH1 M IH0 NG",
+"uk": "K AH1 M IH0 NG",
+"uk_needs_review": true
+},
+"common": {
+"us": "K AA1 M AH0 N",
+"uk": "K AA1 M AH0 N",
+"uk_needs_review": true
+},
+"company": {
+"us": "K AH1 M P AH0 N IY2",
+"uk": "K AH1 M P AH0 N IY2",
+"uk_needs_review": true
+},
+"complete": {
+"us": "K AH0 M P L IY1 T",
+"uk": "K AH0 M P L IY1 T",
+"uk_needs_review": true
+},
+"computer": {
+"us": "K AH0 M P Y UW1 T ER0",
+"uk": "K AH0 M P Y UW1 T AH0",
+"uk_needs_review": true
+},
+"connection": {
+"us": "K AH0 N EH1 K SH AH0 N",
+"uk": "K AH0 N EH1 K SH AH0 N",
+"uk_needs_review": true
+},
+"control": {
+"us": "K AH0 N T R OW1 L",
+"uk": "K AH0 N T R OW1 L",
+"uk_needs_review": true
+},
+"cooed": {
+"us": "K UW1 D",
+"uk": "K UW1 D",
+"uk_needs_review": true
+},
+"cook": {
+"us": "K UH1 K",
+"uk": "K UH1 K",
+"uk_needs_review": true
+},
+"cool": {
+"us": "K UW1 L",
+"uk": "K UW1 L",
+"uk_needs_review": true
+},
+"cop": {
+"us": "K AA1 P",
+"uk": "K AA1 P",
+"uk_needs_review": true
+},
+"core": {
+"us": "K AO1 R",
+"uk": "K AO1",
+"uk_needs_review": true
+},
+"could": {
+"us": "K UH1 D",
+"uk": "K UH1 D",
+"uk_needs_review": true
+},
+"country": {
+"us": "K AH1 N T R IY0",
+"uk": "K AH1 N T R IY0",
+"uk_needs_review": true
+},
+"couple": {
+"us": "K AH1 P AH0 L",
+"uk": "K AH1 P AH0 L",
+"uk_needs_review": true
+},
+"court": {
+"us": "K AO1 R T",
+"uk": "K AO1 T",
+"uk_needs_review": true
+},
+"cousin": {
+"us": "K AH1 Z AH0 N",
+"uk": "K AH1 Z AH0 N",
+"uk_needs_review": true
+},
+"cousins": {
+"us": "K AH1 Z AH0 N Z",
+"uk": "K AH1 Z AH0 N Z",
+"uk_needs_review": true
+},
+"crest": {
+"us": "K R EH1 S T",
+"uk": "K R EH1 S T",
+"uk_needs_review": true
+},
+"crowded": {
+"us": "K R AW1 D AH0 D",
+"uk": "K R AW1 D AH0 D",
+"uk_needs_review": true
+},
+"crushed": {
+"us": "K R AH1 SH T",
+"uk": "K R AH1 SH T",
+"uk_needs_review": true
+},
+"crust": {
+"us": "K R AH1 S T",
+"uk": "K R AH1 S T",
+"uk_needs_review": true
+},
+"cup": {
+"us": "K AH1 P",
+"uk": "K AH1 P",
+"uk_needs_review": true
+},
+"curb": {
+"us": "K ER1 B",
+"uk": "K ER1 B",
+"uk_needs_review": true
+},
+"curve": {
+"us": "K ER1 V",
+"uk": "K ER1 V",
+"uk_needs_review": true
+},
+"cut": {
+"us": "K AH1 T",
+"uk": "K AH1 T",
+"uk_needs_review": true
+},
+"dad": {
+"us": "D AE1 D",
+"uk": "D AE1 D",
+"uk_needs_review": true
+},
+"dare": {
+"us": "D EH1 R",
+"uk": "D EH1 AH0",
+"uk_needs_review": true
+},
+"date": {
+"us": "D EY1 T",
+"uk": "D EY1 T",
+"uk_needs_review": true
+},
+"day": {
+"us": "D EY1",
+"uk": "D EY1",
+"uk_needs_review": true
+},
+"days": {
+"us": "D EY1 Z",
+"uk": "D EY1 Z",
+"uk_needs_review": true
+},
+"deal": {
+"us": "D IY1 L",
+"uk": "D IY1 L",
+"uk_needs_review": true
+},
+"deaths": {
+"us": "D EH1 TH S",
+"uk": "D EH1 TH S",
+"uk_needs_review": true
+},
+"debts": {
+"us": "D EH1 T S",
+"uk": "D EH1 T S",
+"uk_needs_review": true
+},
+"decided": {
+"us": "D IH2 S AY1 D IH0 D",
+"uk": "D IH2 S AY1 D IH0 D",
+"uk_needs_review": true
+},
+"decision": {
+"us": "D IH0 S IH1 ZH AH0 N",
+"uk": "D IH0 S IH1 ZH AH0 N",
+"uk_needs_review": true
+},
+"defend": {
+"us": "D IH0 F EH1 N D",
+"uk": "D IH0 F EH1 N D",
+"uk_needs_review": true
+},
+"den": {
+"us": "D EH1 N",
+"uk": "D EH1 N",
+"uk_needs_review": true
+},
+"department": {
+"us": "D IH0 P AA1 R T M AH0 N T",
+"uk": "D IH0 P AA1 T M AH0 N T",
+"uk_needs_review": true
+},
+"depend": {
+"us": "D IH0 P EH1 N D",
+"uk": "D IH0 P EH1 N D",
+"uk_needs_review": true
+},
+"describe": {
+"us": "D IH0 S K R AY1 B",
+"uk": "D IH0 S K R AY1 B",
+"uk_needs_review": true
+},
+"desks": {
+"us": "D EH1 S K S",
+"uk": "D EH1 S K S",
+"uk_needs_review": true
+},
+"details": {
+"us": "D IH0 T EY1 L Z",
+"uk": "D IH0 T EY1 L Z",
+"uk_needs_review": true
+},
+"did": {
+"us": "D IH1 D",
+"uk": "D IH1 D",
+"uk_needs_review": true
+},
+"different": {
+"us": "D IH1 F ER0 AH0 N T",
+"uk": "D IH1 F AH0 AH0 N T",
+"uk_needs_review": true
+},
+"dinner": {
+"us": "D IH1 N ER0",
+"uk": "D IH1 N AH0",
+"uk_needs_review": true
+},
+"dish": {
+"us": "D IH1 SH",
+"uk": "D IH1 SH",
+"uk_needs_review": true
+},
+"dishes": {
+"us": "D IH1 SH AH0 Z",
+"uk": "D IH1 SH AH0 Z",
+"uk_needs_review": true
+},
+"ditch": {
+"us": "D IH1 CH",
+"uk": "D IH1 CH",
+"uk_needs_review": true
+},
+"division": {
+"us": "D IH0 V IH1 ZH AH0 N",
+"uk": "D IH0 V IH1 ZH AH0 N",
+"uk_needs_review": true
+},
+"do": {
+"us": "D UW1",
+"uk": "D UW1",
+"uk_needs_review": true
+},
+"doctor": {
+"us": "D AA1 K T ER0",
+"uk": "D AA1 K T AH0",
+"uk_needs_review": true
+},
+"doesn't": {
+"us": "D AH1 Z AH0 N T",
+"uk": "D AH1 Z AH0 N T",
+"uk_needs_review": true
+},
+"dog": {
+"us": "D AO1 G",
+"uk": "D AO1 G",
+"uk_needs_review": true
+},
+"dogs": {
+"us": "D AA1 G Z",
+"uk": "D AA1 G Z",
+"uk_needs_review": true
+},
+"doing": {
+"us": "D UW1 IH0 NG",
+"uk": "D UW1 IH0 NG",
+"uk_needs_review": true
+},
+"don't": {
+"us": "D OW1 N T",
+"uk": "D OW1 N T",
+"uk_needs_review": true
+},
+"door": {
+"us": "D AO1 R",
+"uk": "D AO1",
+"uk_needs_review": true
+},
+"dough": {
+"us": "D OW1",
+"uk": "D OW1",
+"uk_needs_review": true
+},
+"down": {
+"us": "D AW1 N",
+"uk": "D AW1 N",
+"uk_needs_review": true
+},
+"doze": {
+"us": "D OW1 Z",
+"uk": "D OW1 Z",
+"uk_needs_review": true
+},
+"drawn": {
+"us": "D R AO1 N",
+"uk": "D R AO1 N",
+"uk_needs_review": true
+},
+"dried": {
+"us": "D R AY1 D",
+"uk": "D R AY1 D",
+"uk_needs_review": true
+},
+"drink": {
+"us": "D R IH1 NG K",
+"uk": "D R IH1 NG K",
+"uk_needs_review": true
+},
+"drinks": {
+"us": "D R IH1 NG K S",
+"uk": "D R IH1 NG K S",
+"uk_needs_review": true
+},
+"driver": {
+"us": "D R AY1 V ER0",
+"uk": "D R AY1 V AH0",
+"uk_needs_review": true
+},
+"drone": {
+"us": "D R OW1 N",
+"uk": "D R OW1 N",
+"uk_needs_review": true
+},
+"duck": {
+"us": "D AH1 K",
+"uk": "D AH1 K",
+"uk_needs_review": true
+},
+"dug": {
+"us": "D AH1 G",
+"uk": "D AH1 G",
+"uk_needs_review": true
+},
+"early": {
+"us": "ER1 L IY0",
+"uk": "ER1 L IY0",
+"uk_needs_review": true
+},
+"east": {
+"us": "IY1 S T",
+"uk": "IY1 S T",
+"uk_needs_review": true
+},
+"easy": {
+"us": "IY1 Z IY0",
+"uk": "IY1 Z IY0",
+"uk_needs_review": true
+},
+"eat": {
+"us": "IY1 T",
+"uk": "IY1 T",
+"uk_needs_review": true
+},
+"edge": {
+"us": "EH1 JH",
+"uk": "EH1 JH",
+"uk_needs_review": true
+},
+"eggs": {
+"us": "EH1 G Z",
+"uk": "EH1 G Z",
+"uk_needs_review": true
+},
+"eight": {
+"us": "EY1 T",
+"uk": "EY1 T",
+"uk_needs_review": true
+},
+"election": {
+"us": "IH0 L EH1 K SH AH0 N",
+"uk": "IH0 L EH1 K SH AH0 N",
+"uk_needs_review": true
+},
+"else": {
+"us": "EH1 L S",
+"uk": "EH1 L S",
+"uk_needs_review": true
+},
+"email": {
+"us": "IY0 M EY1 L",
+"uk": "IY0 M EY1 L",
+"uk_needs_review": true
+},
+"end": {
+"us": "EH1 N D",
+"uk": "EH1 N D",
+"uk_needs_review": true
+},
+"energy": {
+"us": "EH1 N ER0 JH IY0",
+"uk": "EH1 N AH0 JH IY0",
+"uk_needs_review": true
+},
+"engineer": {
+"us": "EH1 N JH AH0 N IH1 R",
+"uk": "EH1 N JH AH0 N IH1 AH0",
+"uk_needs_review": true
+},
+"enjoys": {
+"us": "EH2 N JH OY1 Z",
+"uk": "EH2 N JH OY1 Z",
+"uk_needs_review": true
+},
+"even": {
+"us": "IY1 V IH0 N",
+"uk": "IY1 V IH0 N",
+"uk_needs_review": true
+},
+"evening": {
+"us": "IY1 V N IH0 NG",
+"uk": "IY1 V N IH0 NG",
+"uk_needs_review": true
+},
+"ever": {
+"us": "EH1 V ER0",
+"uk": "EH1 V AH0",
+"uk_needs_review": true
+},
+"every": {
+"us": "EH1 V ER0 IY0",
+"uk": "EH1 V AH0 IY0",
+"uk_needs_review": true
+},
+"everyone": {
+"us": "EH1 V R IY0 W AH2 N",
+"uk": "EH1 V R IY0 W AH2 N",
+"uk_needs_review": true
+},
+"everything": {
+"us": "EH1 V R IY0 TH IH2 NG",
+"uk": "EH1 V R IY0 TH IH2 NG",
+"uk_needs_review": true
+},
+"exam": {
+"us": "IH0 G Z AE1 M",
+"uk": "IH0 G Z AE1 M",
+"uk_needs_review": true
+},
+"example": {
+"us": "IH0 G Z AE1 M P AH0 L",
+"uk": "IH0 G Z AA1 M P AH0 L",
+"uk_needs_review": true
+},
+"excuse": {
+"us": "IH0 K S K Y UW1 Z",
+"uk": "IH0 K S K Y UW1 Z",
+"uk_needs_review": true
+},
+"explain": {
+"us": "IH0 K S P L EY1 N",
+"uk": "IH0 K S P L EY1 N",
+"uk_needs_review": true
+},
+"eyes": {
+"us": "AY1 Z",
+"uk": "AY1 Z",
+"uk_needs_review": true
+},
+"face": {
+"us": "F EY1 S",
+"uk": "F EY1 S",
+"uk_needs_review": true
+},
+"fact": {
+"us": "F AE1 K T",
+"uk": "F AE1 K T",
+"uk_needs_review": true
+},
+"fair": {
+"us": "F EH1 R",
+"uk": "F EH1 AH0",
+"uk_needs_review": true
+},
+"faith": {
+"us": "F EY1 TH",
+"uk": "F EY1 TH",
+"uk_needs_review": true
+},
+"falls": {
+"us": "F AO1 L Z",
+"uk": "F AO1 L Z",
+"uk_needs_review": true
+},
+"false": {
+"us": "F AO1 L S",
+"uk": "F AO1 L S",
+"uk_needs_review": true
+},
+"family": {
+"us": "F AE1 M AH0 L IY0",
+"uk": "F AE1 M AH0 L IY0",
+"uk_needs_review": true
+},
+"famous": {
+"us": "F EY1 M AH0 S",
+"uk": "F EY1 M AH0 S",
+"uk_needs_review": true
+},
+"fan": {
+"us": "F AE1 N",
+"uk": "F AE1 N",
+"uk_needs_review": true
+},
+"far": {
+"us": "F AA1 R",
+"uk": "F AA1",
+"uk_needs_review": true
+},
+"farm": {
+"us": "F AA1 R M",
+"uk": "F AA1 M",
+"uk_needs_review": true
+},
+"fast": {
+"us": "F AE1 S T",
+"uk": "F AA1 S T",
+"uk_needs_review": true
+},
+"fate": {
+"us": "F EY1 T",
+"uk": "F EY1 T",
+"uk_needs_review": true
+},
+"father": {
+"us": "F AA1 DH ER0",
+"uk": "F AA1 DH AH0",
+"uk_needs_review": true
+},
+"fear": {
+"us": "F IH1 R",
+"uk": "F IH1 AH0",
+"uk_needs_review": true
+},
+"fed": {
+"us": "F EH1 D",
+"uk": "F EH1 D",
+"uk_needs_review": true
+},
+"feel": {
+"us": "F IY1 L",
+"uk": "F IY1 L",
+"uk_needs_review": true
+},
+"feels": {
+"us": "F IY1 L Z",
+"uk": "F IY1 L Z",
+"uk_needs_review": true
+},
+"fell": {
+"us": "F EH1 L",
+"uk": "F EH1 L",
+"uk_needs_review": true
+},
+"felt": {
+"us": "F EH1 L T",
+"uk": "F EH1 L T",
+"uk_needs_review": true
+},
+"field": {
+"us": "F IY1 L D",
+"uk": "F IY1 L D",
+"uk_needs_review": true
+},
+"fight": {
+"us": "F AY1 T",
+"uk": "F AY1 T",
+"uk_needs_review": true
+},
+"fill": {
+"us": "F IH1 L",
+"uk": "F IH1 L",
+"uk_needs_review": true
+},
+"filled": {
+"us": "F IH1 L D",
+"uk": "F IH1 L D",
+"uk_needs_review": true
+},
+"film": {
+"us": "F IH1 L M",
+"uk": "F IH1 L M",
+"uk_needs_review": true
+},
+"fin": {
+"us": "F IH1 N",
+"uk": "F IH1 N",
+"uk_needs_review": true
+},
+"final": {
+"us": "F AY1 N AH0 L",
+"uk": "F AY1 N AH0 L",
+"uk_needs_review": true
+},
+"finally": {
+"us": "F AY1 N AH0 L IY0",
+"uk": "F AY1 N AH0 L IY0",
+"uk_needs_review": true
+},
+"find": {
+"us": "F AY1 N D",
+"uk": "F AY1 N D",
+"uk_needs_review": true
+},
+"finds": {
+"us": "F AY1 N D Z",
+"uk": "F AY1 N D Z",
+"uk_needs_review": true
+},
+"fine": {
+"us": "F AY1 N",
+"uk": "F AY1 N",
+"uk_needs_review": true
+},
+"finish": {
+"us": "F IH1 N IH0 SH",
+"uk": "F IH1 N IH0 SH",
+"uk_needs_review": true
+},
+"fired": {
+"us": "F AY1 ER0 D",
+"uk": "F AY1 AH0 D",
+"uk_needs_review": true
+},
+"first": {
+"us": "F ER1 S T",
+"uk": "F ER1 S T",
+"uk_needs_review": true
+},
+"fish": {
+"us": "F IH1 SH",
+"uk": "F IH1 SH",
+"uk_needs_review": true
+},
+"fit": {
+"us": "F IH1 T",
+"uk": "F IH1 T",
+"uk_needs_review": true
+},
+"five": {
+"us": "F AY1 V",
+"uk": "F AY1 V",
+"uk_needs_review": true
+},
+"flag": {
+"us": "F L AE1 G",
+"uk": "F L AE1 G",
+"uk_needs_review": true
+},
+"flash": {
+"us": "F L AE1 SH",
+"uk": "F L AE1 SH",
+"uk_needs_review": true
+},
+"flaw": {
+"us": "F L AO1",
+"uk": "F L AO1",
+"uk_needs_review": true
+},
+"flesh": {
+"us": "F L EH1 SH",
+"uk": "F L EH1 SH",
+"uk_needs_review": true
+},
+"floor": {
+"us": "F L AO1 R",
+"uk": "F L AO1",
+"uk_needs_review": true
+},
+"flow": {
+"us": "F L OW1",
+"uk": "F L OW1",
+"uk_needs_review": true
+},
+"following": {
+"us": "F AA1 L OW0 IH0 NG",
+"uk": "F AA1 L OW0 IH0 NG",
+"uk_needs_review": true
+},
+"food": {
+"us": "F UW1 D",
+"uk": "F UW1 D",
+"uk_needs_review": true
+},
+"fool": {
+"us": "F UW1 L",
+"uk": "F UW1 L",
+"uk_needs_review": true
+},
+"foot": {
+"us": "F UH1 T",
+"uk": "F UH1 T",
+"uk_needs_review": true
+},
+"for": {
+"us": "F AO1 R",
+"uk": "F AO1",
+"uk_needs_review": true
+},
+"force": {
+"us": "F AO1 R S",
+"uk": "F AO1 S",
+"uk_needs_review": true
+},
+"forget": {
+"us": "F ER0 G EH1 T",
+"uk": "F AH0 G EH1 T",
+"uk_needs_review": true
+},
+"forgot": {
+"us": "F ER0 G AA1 T",
+"uk": "F AH0 G AA1 T",
+"uk_needs_review": true
+},
+"form": {
+"us": "F AO1 R M",
+"uk": "F AO1 M",
+"uk_needs_review": true
+},
+"former": {
+"us": "F AO1 R M ER0",
+"uk": "F AO1 M AH0",
+"uk_needs_review": true
+},
+"fort": {
+"us": "F AO1 R T",
+"uk": "F AO1 T",
+"uk_needs_review": true
+},
+"fought": {
+"us": "F AO1 T",
+"uk": "F AO1 T",
+"uk_needs_review": true
+},
+"found": {
+"us": "F AW1 N D",
+"uk": "F AW1 N D",
+"uk_needs_review": true
+},
+"four": {
+"us": "F AO1 R",
+"uk": "F AO1",
+"uk_needs_review": true
+},
+"fourth": {
+"us": "F AO1 R TH",
+"uk": "F AO1 TH",
+"uk_needs_review": true
+},
+"free": {
+"us": "F R IY1",
+"uk": "F R IY1",
+"uk_needs_review": true
+},
+"fresh": {
+"us": "F R EH1 SH",
+"uk": "F R EH1 SH",
+"uk_needs_review": true
+},
+"friday": {
+"us": "F R AY1 D IY0",
+"uk": "F R AY1 D IY0",
+"uk_needs_review": true
+},
+"friend": {
+"us": "F R EH1 N D",
+"uk": "F R EH1 N D",
+"uk_needs_review": true
+},
+"friends": {
+"us": "F R EH1 N D Z",
+"uk": "F R EH1 N D Z",
+"uk_needs_review": true
+},
+"frill": {
+"us": "F R IH1 L",
+"uk": "F R IH1 L",
+"uk_needs_review": true
+},
+"from": {
+"us": "F R AH1 M",
+"uk": "F R AH1 M",
+"uk_needs_review": true
+},
+"front": {
+"us": "F R AH1 N T",
+"uk": "F R AH1 N T",
+"uk_needs_review": true
+},
+"fruit": {
+"us": "F R UW1 T",
+"uk": "F R UW1 T",
+"uk_needs_review": true
+},
+"full": {
+"us": "F UH1 L",
+"uk": "F UH1 L",
+"uk_needs_review": true
+},
+"fun": {
+"us": "F AH1 N",
+"uk": "F AH1 N",
+"uk_needs_review": true
+},
+"further": {
+"us": "F ER1 DH ER0",
+"uk": "F ER1 DH AH0",
+"uk_needs_review": true
+},
+"future": {
+"us": "F Y UW1 CH ER0",
+"uk": "F Y UW1 CH AH0",
+"uk_needs_review": true
+},
+"game": {
+"us": "G EY1 M",
+"uk": "G EY1 M",
+"uk_needs_review": true
+},
+"gas": {
+"us": "G AE1 S",
+"uk": "G AE1 S",
+"uk_needs_review": true
+},
+"gate": {
+"us": "G EY1 T",
+"uk": "G EY1 T",
+"uk_needs_review": true
+},
+"gave": {
+"us": "G EY1 V",
+"uk": "G EY1 V",
+"uk_needs_review": true
+},
+"get": {
+"us": "G EH1 T",
+"uk": "G EH1 T",
+"uk_needs_review": true
+},
+"gift": {
+"us": "G IH1 F T",
+"uk": "G IH1 F T",
+"uk_needs_review": true
+},
+"girl": {
+"us": "G ER1 L",
+"uk": "G ER1 L",
+"uk_needs_review": true
+},
+"give": {
+"us": "G IH1 V",
+"uk": "G IH1 V",
+"uk_needs_review": true
+},
+"glad": {
+"us": "G L AE1 D",
+"uk": "G L AE1 D",
+"uk_needs_review": true
+},
+"go": {
+"us": "G OW1",
+"uk": "G OW1",
+"uk_needs_review": true
+},
+"goal": {
+"us": "G OW1 L",
+"uk": "G OW1 L",
+"uk_needs_review": true
+},
+"goes": {
+"us": "G OW1 Z",
+"uk": "G OW1 Z",
+"uk_needs_review": true
+},
+"going": {
+"us": "G OW1 IH0 NG",
+"uk": "G OW1 IH0 NG",
+"uk_needs_review": true
+},
+"gold": {
+"us": "G OW1 L D",
+"uk": "G OW1 L D",
+"uk_needs_review": true
+},
+"good": {
+"us": "G UH1 D",
+"uk": "G UH1 D",
+"uk_needs_review": true
+},
+"got": {
+"us": "G AA1 T",
+"uk": "G AA1 T",
+"uk_needs_review": true
+},
+"grab": {
+"us": "G R AE1 B",
+"uk": "G R AE1 B",
+"uk_needs_review": true
+},
+"grade": {
+"us": "G R EY1 D",
+"uk": "G R EY1 D",
+"uk_needs_review": true
+},
+"grand": {
+"us": "G R AE1 N D",
+"uk": "G R AE1 N D",
+"uk_needs_review": true
+},
+"grant": {
+"us": "G R AE1 N T",
+"uk": "G R AE1 N T",
+"uk_needs_review": true
+},
+"great": {
+"us": "G R EY1 T",
+"uk": "G R EY1 T",
+"uk_needs_review": true
+},
+"green": {
+"us": "G R IY1 N",
+"uk": "G R IY1 N",
+"uk_needs_review": true
+},
+"grew": {
+"us": "G R UW1",
+"uk": "G R UW1",
+"uk_needs_review": true
+},
+"gross": {
+"us": "G R OW1 S",
+"uk": "G R OW1 S",
+"uk_needs_review": true
+},
+"ground": {
+"us": "G R AW1 N D",
+"uk": "G R AW1 N D",
+"uk_needs_review": true
+},
+"group": {
+"us": "G R UW1 P",
+"uk": "G R UW1 P",
+"uk_needs_review": true
+},
+"growth": {
+"us": "G R OW1 TH",
+"uk": "G R OW1 TH",
+"uk_needs_review": true
+},
+"guess": {
+"us": "G EH1 S",
+"uk": "G EH1 S",
+"uk_needs_review": true
+},
+"guest": {
+"us": "G EH1 S T",
+"uk": "G EH1 S T",
+"uk_needs_review": true
+},
+"gut": {
+"us": "G AH1 T",
+"uk": "G AH1 T",
+"uk_needs_review": true
+},
+"guys": {
+"us": "G AY1 Z",
+"uk": "G AY1 Z",
+"uk_needs_review": true
+},
+"had": {
+"us": "HH AE1 D",
+"uk": "HH AE1 D",
+"uk_needs_review": true
+},
+"hair": {
+"us": "HH EH1 R",
+"uk": "HH EH1 AH0",
+"uk_needs_review": true
+},
+"half": {
+"us": "HH AE1 F",
+"uk": "HH AA1 F",
+"uk_needs_review": true
+},
+"hall": {
+"us": "HH AO1 L",
+"uk": "HH AO1 L",
+"uk_needs_review": true
+},
+"hand": {
+"us": "HH AE1 N D",
+"uk": "HH AE1 N D",
+"uk_needs_review": true
+},
+"happen": {
+"us": "HH AE1 P AH0 N",
+"uk": "HH AE1 P AH0 N",
+"uk_needs_review": true
+},
+"happened": {
+"us": "HH AE1 P AH0 N D",
+"uk": "HH AE1 P AH0 N D",
+"uk_needs_review": true
+},
+"happy": {
+"us": "HH AE1 P IY0",
+"uk": "HH AE1 P IY0",
+"uk_needs_review": true
+},
+"hard": {
+"us": "HH AA1 R D",
+"uk": "HH AA1 D",
+"uk_needs_review": true
+},
+"harm": {
+"us": "HH AA1 R M",
+"uk": "HH AA1 M",
+"uk_needs_review": true
+},
+"has": {
+"us": "HH AE1 Z",
+"uk": "HH AE1 Z",
+"uk_needs_review": true
+},
+"hat": {
+"us": "HH AE1 T",
+"uk": "HH AE1 T",
+"uk_needs_review": true
+},
+"have": {
+"us": "HH AE1 V",
+"uk": "HH AE1 V",
+"uk_needs_review": true
+},
+"having": {
+"us": "HH AE1 V IH0 NG",
+"uk": "HH AE1 V IH0 NG",
+"uk_needs_review": true
+},
+"he": {
+"us": "HH IY1",
+"uk": "HH IY1",
+"uk_needs_review": true
+},
+"head": {
+"us": "HH EH1 D",
+"uk": "HH EH1 D",
+"uk_needs_review": true
+},
+"health": {
+"us": "HH EH1 L TH",
+"uk": "HH EH1 L TH",
+"uk_needs_review": true
+},
+"hear": {
+"us": "HH IY1 R",
+"uk": "HH IH1 AH0",
+"uk_needs_review": true
+},
+"heart": {
+"us": "HH AA1 R T",
+"uk": "HH AA1 T",
+"uk_needs_review": true
+},
+"heat": {
+"us": "HH IY1 T",
+"uk": "HH IY1 T",
+"uk_needs_review": true
+},
+"heating": {
+"us": "HH IY1 T IH0 NG",
+"uk": "HH IY1 T IH0 NG",
+"uk_needs_review": true
+},
+"height": {
+"us": "HH AY1 T",
+"uk": "HH AY1 T",
+"uk_needs_review": true
+},
+"help": {
+"us": "HH EH1 L P",
+"uk": "HH EH1 L P",
+"uk_needs_review": true
+},
+"helped": {
+"us": "HH EH1 L P T",
+"uk": "HH EH1 L P T",
+"uk_needs_review": true
+},
+"helping": {
+"us": "HH EH1 L P IH0 NG",
+"uk": "HH EH1 L P IH0 NG",
+"uk_needs_review": true
+},
+"hen": {
+"us": "HH EH1 N",
+"uk": "HH EH1 N",
+"uk_needs_review": true
+},
+"her": {
+"us": "HH ER1",
+"uk": "HH ER1",
+"uk_needs_review": true
+},
+"high": {
+"us": "HH AY1",
+"uk": "HH AY1",
+"uk_needs_review": true
+},
+"him": {
+"us": "HH IH1 M",
+"uk": "HH IH1 M",
+"uk_needs_review": true
+},
+"himself": {
+"us": "HH IH0 M S EH1 L F",
+"uk": "HH IH0 M S EH1 L F",
+"uk_needs_review": true
+},
+"hired": {
+"us": "HH AY1 ER0 D",
+"uk": "HH AY1 AH0 D",
+"uk_needs_review": true
+},
+"his": {
+"us": "HH IH1 Z",
+"uk": "HH IH1 Z",
+"uk_needs_review": true
+},
+"history": {
+"us": "HH IH1 S T ER0 IY0",
+"uk": "HH IH1 S T AH0 IY0",
+"uk_needs_review": true
+},
+"hit": {
+"us": "HH IH1 T",
+"uk": "HH IH1 T",
+"uk_needs_review": true
+},
+"hitting": {
+"us": "HH IH1 T IH0 NG",
+"uk": "HH IH1 T IH0 NG",
+"uk_needs_review": true
+},
+"hold": {
+"us": "HH OW1 L D",
+"uk": "HH OW1 L D",
+"uk_needs_review": true
+},
+"home": {
+"us": "HH OW1 M",
+"uk": "HH OW1 M",
+"uk_needs_review": true
+},
+"homework": {
+"us": "HH OW1 M W ER2 K",
+"uk": "HH OW1 M W ER2 K",
+"uk_needs_review": true
+},
+"hope": {
+"us": "HH OW1 P",
+"uk": "HH OW1 P",
+"uk_needs_review": true
+},
+"horses": {
+"us": "HH AO1 R S AH0 Z",
+"uk": "HH AO1 S AH0 Z",
+"uk_needs_review": true
+},
+"hot": {
+"us": "HH AA1 T",
+"uk": "HH AA1 T",
+"uk_needs_review": true
+},
+"hotel": {
+"us": "HH OW0 T EH1 L",
+"uk": "HH OW0 T EH1 L",
+"uk_needs_review": true
+},
+"hour": {
+"us": "AW1 ER0",
+"uk": "AW1 AH0",
+"uk_needs_review": true
+},
+"house": {
+"us": "HH AW1 S",
+"uk": "HH AW1 S",
+"uk_needs_review": true
+},
+"houses": {
+"us": "HH AW1 S AH0 Z",
+"uk": "HH AW1 S AH0 Z",
+"uk_needs_review": true
+},
+"how": {
+"us": "HH AW1",
+"uk": "HH AW1",
+"uk_needs_review": true
+},
+"however": {
+"us": "HH AW2 EH1 V ER0",
+"uk": "HH AW2 EH1 V AH0",
+"uk_needs_review": true
+},
+"husband": {
+"us": "HH AH1 Z B AH0 N D",
+"uk": "HH AH1 Z B AH0 N D",
+"uk_needs_review": true
+},
+"i": {
+"us": "AY1",
+"uk": "AY1",
+"uk_needs_review": true
+},
+"i'm": {
+"us": "AY1 M",
+"uk": "AY1 M",
+"uk_needs_review": true
+},
+"ice": {
+"us": "AY1 S",
+"uk": "AY1 S",
+"uk_needs_review": true
+},
+"idea": {
+"us": "AY0 D IY1 AH0",
+"uk": "AY0 D IY1 AH0",
+"uk_needs_review": true
+},
+"if": {
+"us": "IH1 F",
+"uk": "IH1 F",
+"uk_needs_review": true
+},
+"important": {
+"us": "IH2 M P AO1 R T AH0 N T",
+"uk": "IH2 M P AO1 T AH0 N T",
+"uk_needs_review": true
+},
+"in": {
+"us": "IH0 N",
+"uk": "IH0 N",
+"uk_needs_review": true
+},
+"include": {
+"us": "IH2 N K L UW1 D",
+"uk": "IH2 N K L UW1 D",
+"uk_needs_review": true
+},
+"including": {
+"us": "IH2 N K L UW1 D IH0 NG",
+"uk": "IH2 N K L UW1 D IH0 NG",
+"uk_needs_review": true
+},
+"industry": {
+"us": "IH1 N D AH0 S T R IY0",
+"uk": "IH1 N D AH0 S T R IY0",
+"uk_needs_review": true
+},
+"information": {
+"us": "IH2 N F ER0 M EY1 SH AH0 N",
+"uk": "IH2 N F AH0 M EY1 SH AH0 N",
+"uk_needs_review": true
+},
+"inside": {
+"us": "IH2 N S AY1 D",
+"uk": "IH2 N S AY1 D",
+"uk_needs_review": true
+},
+"instead": {
+"us": "IH2 N S T EH1 D",
+"uk": "IH2 N S T EH1 D",
+"uk_needs_review": true
+},
+"is": {
+"us": "IH1 Z",
+"uk": "IH1 Z",
+"uk_needs_review": true
+},
+"issue": {
+"us": "IH1 SH UW0",
+"uk": "IH1 SH UW0",
+"uk_needs_review": true
+},
+"it": {
+"us": "IH1 T",
+"uk": "IH1 T",
+"uk_needs_review": true
+},
+"jaw": {
+"us": "JH AO1",
+"uk": "JH AO1",
+"uk_needs_review": true
+},
+"jazz": {
+"us": "JH AE1 Z",
+"uk": "JH AE1 Z",
+"uk_needs_review": true
+},
+"job": {
+"us": "JH AA1 B",
+"uk": "JH AA1 B",
+"uk_needs_review": true
+},
+"joe": {
+"us": "JH OW1",
+"uk": "JH OW1",
+"uk_needs_review": true
+},
+"join": {
+"us": "JH OY1 N",
+"uk": "JH OY1 N",
+"uk_needs_review": true
+},
+"joined": {
+"us": "JH OY1 N D",
+"uk": "JH OY1 N D",
+"uk_needs_review": true
+},
+"joint": {
+"us": "JH OY1 N T",
+"uk": "JH OY1 N T",
+"uk_needs_review": true
+},
+"joke": {
+"us": "JH OW1 K",
+"uk": "JH OW1 K",
+"uk_needs_review": true
+},
+"joy": {
+"us": "JH OY1",
+"uk": "JH OY1",
+"uk_needs_review": true
+},
+"judge": {
+"us": "JH AH1 JH",
+"uk": "JH AH1 JH",
+"uk_needs_review": true
+},
+"juice": {
+"us": "JH UW1 S",
+"uk": "JH UW1 S",
+"uk_needs_review": true
+},
+"june": {
+"us": "JH UW1 N",
+"uk": "JH UW1 N",
+"uk_needs_review": true
+},
+"just": {
+"us": "JH AH1 S T",
+"uk": "JH AH1 S T",
+"uk_needs_review": true
+},
+"keep": {
+"us": "K IY1 P",
+"uk": "K IY1 P",
+"uk_needs_review": true
+},
+"key": {
+"us": "K IY1",
+"uk": "K IY1",
+"uk_needs_review": true
+},
+"kid": {
+"us": "K IH1 D",
+"uk": "K IH1 D",
+"uk_needs_review": true
+},
+"kids": {
+"us": "K IH1 D Z",
+"uk": "K IH1 D Z",
+"uk_needs_review": true
+},
+"kin": {
+"us": "K IH1 N",
+"uk": "K IH1 N",
+"uk_needs_review": true
+},
+"kind": {
+"us": "K AY1 N D",
+"uk": "K AY1 N D",
+"uk_needs_review": true
+},
+"king": {
+"us": "K IH1 NG",
+"uk": "K IH1 NG",
+"uk_needs_review": true
+},
+"kitchen": {
+"us": "K IH1 CH AH0 N",
+"uk": "K IH1 CH AH0 N",
+"uk_needs_review": true
+},
+"know": {
+"us": "N OW1",
+"uk": "N OW1",
+"uk_needs_review": true
+},
+"known": {
+"us": "N OW1 N",
+"uk": "N OW1 N",
+"uk_needs_review": true
+},
+"knows": {
+"us": "N OW1 Z",
+"uk": "N OW1 Z",
+"uk_needs_review": true
+},
+"label": {
+"us": "L EY1 B AH0 L",
+"uk": "L EY1 B AH0 L",
+"uk_needs_review": true
+},
+"lack": {
+"us": "L AE1 K",
+"uk": "L AE1 K",
+"uk_needs_review": true
+},
+"lag": {
+"us": "L AE1 G",
+"uk": "L AE1 G",
+"uk_needs_review": true
+},
+"lake": {
+"us": "L EY1 K",
+"uk": "L EY1 K",
+"uk_needs_review": true
+},
+"lakes": {
+"us": "L EY1 K S",
+"uk": "L EY1 K S",
+"uk_needs_review": true
+},
+"lamp": {
+"us": "L AE1 M P",
+"uk": "L AE1 M P",
+"uk_needs_review": true
+},
+"land": {
+"us": "L AE1 N D",
+"uk": "L AE1 N D",
+"uk_needs_review": true
+},
+"lane": {
+"us": "L EY1 N",
+"uk": "L EY1 N",
+"uk_needs_review": true
+},
+"large": {
+"us": "L AA1 R JH",
+"uk": "L AA1 JH",
+"uk_needs_review": true
+},
+"last": {
+"us": "L AE1 S T",
+"uk": "L AA1 S T",
+"uk_needs_review": true
+},
+"late": {
+"us": "L EY1 T",
+"uk": "L EY1 T",
+"uk_needs_review": true
+},
+"later": {
+"us": "L EY1 T ER0",
+"uk": "L EY1 T AH0",
+"uk_needs_review": true
+},
+"latter": {
+"us": "L AE1 T ER0",
+"uk": "L AE1 T AH0",
+"uk_needs_review": true
+},
+"laughed": {
+"us": "L AE1 F T",
+"uk": "L AE1 F T",
+"uk_needs_review": true
+},
+"lawn": {
+"us": "L AO1 N",
+"uk": "L AO1 N",
+"uk_needs_review": true
+},
+"laws": {
+"us": "L AO1 Z",
+"uk": "L AO1 Z",
+"uk_needs_review": true
+},
+"lay": {
+"us": "L EY1",
+"uk": "L EY1",
+"uk_needs_review": true
+},
+"leaders": {
+"us": "L IY1 D ER0 Z",
+"uk": "L IY1 D AH0 Z",
+"uk_needs_review": true
+},
+"league": {
+"us": "L IY1 G",
+"uk": "L IY1 G",
+"uk_needs_review": true
+},
+"leak": {
+"us": "L IY1 K",
+"uk": "L IY1 K",
+"uk_needs_review": true
+},
+"learn": {
+"us": "L ER1 N",
+"uk": "L ER1 N",
+"uk_needs_review": true
+},
+"learned": {
+"us": "L ER1 N D",
+"uk": "L ER1 N D",
+"uk_needs_review": true
+},
+"least": {
+"us": "L IY1 S T",
+"uk": "L IY1 S T",
+"uk_needs_review": true
+},
+"leave": {
+"us": "L IY1 V",
+"uk": "L IY1 V",
+"uk_needs_review": true
+},
+"leaves": {
+"us": "L IY1 V Z",
+"uk": "L IY1 V Z",
+"uk_needs_review": true
+},
+"leaving": {
+"us": "L IY1 V IH0 NG",
+"uk": "L IY1 V IH0 NG",
+"uk_needs_review": true
+},
+"led": {
+"us": "L EH1 D",
+"uk": "L EH1 D",
+"uk_needs_review": true
+},
+"left": {
+"us": "L EH1 F T",
+"uk": "L EH1 F T",
+"uk_needs_review": true
+},
+"leg": {
+"us": "L EH1 G",
+"uk": "L EH1 G",
+"uk_needs_review": true
+},
+"legion": {
+"us": "L IY1 JH AH0 N",
+"uk": "L IY1 JH AH0 N",
+"uk_needs_review": true
+},
+"length": {
+"us": "L EH1 NG K TH",
+"uk": "L EH1 NG K TH",
+"uk_needs_review": true
+},
+"lesion": {
+"us": "L IY1 ZH AH0 N",
+"uk": "L IY1 ZH AH0 N",
+"uk_needs_review": true
+},
+"less": {
+"us": "L EH1 S",
+"uk": "L EH1 S",
+"uk_needs_review": true
+},
+"let": {
+"us": "L EH1 T",
+"uk": "L EH1 T",
+"uk_needs_review": true
+},
+"let's": {
+"us": "L EH1 T S",
+"uk": "L EH1 T S",
+"uk_needs_review": true
+},
+"letter": {
+"us": "L EH1 T ER0",
+"uk": "L EH1 T AH0",
+"uk_needs_review": true
+},
+"level": {
+"us": "L EH1 V AH0 L",
+"uk": "L EH1 V AH0 L",
+"uk_needs_review": true
+},
+"library": {
+"us": "L AY1 B R EH0 R IY2",
+"uk": "L AY1 B R EH0 R IY2",
+"uk_needs_review": true
+},
+"lie": {
+"us": "L AY1",
+"uk": "L AY1",
+"uk_needs_review": true
+},
+"lies": {
+"us": "L AY1 Z",
+"uk": "L AY1 Z",
+"uk_needs_review": true
+},
+"life": {
+"us": "L AY1 F",
+"uk": "L AY1 F",
+"uk_needs_review": true
+},
+"light": {
+"us": "L AY1 T",
+"uk": "L AY1 T",
+"uk_needs_review": true
+},
+"like": {
+"us": "L AY1 K",
+"uk": "L AY1 K",
+"uk_needs_review": true
+},
+"likely": {
+"us": "L AY1 K L IY0",
+"uk": "L AY1 K L IY0",
+"uk_needs_review": true
+},
+"line": {
+"us": "L AY1 N",
+"uk": "L AY1 N",
+"uk_needs_review": true
+},
+"link": {
+"us": "L IH1 NG K",
+"uk": "L IH1 NG K",
+"uk_needs_review": true
+},
+"list": {
+"us": "L IH1 S T",
+"uk": "L IH1 S T",
+"uk_needs_review": true
+},
+"little": {
+"us": "L IH1 T AH0 L",
+"uk": "L IH1 T AH0 L",
+"uk_needs_review": true
+},
+"live": {
+"us": "L IH1 V",
+"uk": "L IH1 V",
+"uk_needs_review": true
+},
+"lived": {
+"us": "L IH1 V D",
+"uk": "L IH1 V D",
+"uk_needs_review": true
+},
+"living": {
+"us": "L IH1 V IH0 NG",
+"uk": "L IH1 V IH0 NG",
+"uk_needs_review": true
+},
+"load": {
+"us": "L OW1 D",
+"uk": "L OW1 D",
+"uk_needs_review": true
+},
+"loan": {
+"us": "L OW1 N",
+"uk": "L OW1 N",
+"uk_needs_review": true
+},
+"local": {
+"us": "L OW1 K AH0 L",
+"uk": "L OW1 K AH0 L",
+"uk_needs_review": true
+},
+"lock": {
+"us": "L AA1 K",
+"uk": "L AA1 K",
+"uk_needs_review": true
+},
+"long": {
+"us": "L AO1 NG",
+"uk": "L AO1 NG",
+"uk_needs_review": true
+},
+"look": {
+"us": "L UH1 K",
+"uk": "L UH1 K",
+"uk_needs_review": true
+},
+"looking": {
+"us": "L UH1 K IH0 NG",
+"uk": "L UH1 K IH0 NG",
+"uk_needs_review": true
+},
+"lose": {
+"us": "L UW1 Z",
+"uk": "L UW1 Z",
+"uk_needs_review": true
+},
+"loss": {
+"us": "L AO1 S",
+"uk": "L AO1 S",
+"uk_needs_review": true
+},
+"lost": {
+"us": "L AO1 S T",
+"uk": "L AO1 S T",
+"uk_needs_review": true
+},
+"lot": {
+"us": "L AA1 T",
+"uk": "L AA1 T",
+"uk_needs_review": true
+},
+"loud": {
+"us": "L AW1 D",
+"uk": "L AW1 D",
+"uk_needs_review": true
+},
+"love": {
+"us": "L AH1 V",
+"uk": "L AH1 V",
+"uk_needs_review": true
+},
+"lovely": {
+"us": "L AH1 V L IY0",
+"uk": "L AH1 V L IY0",
+"uk_needs_review": true
+},
+"low": {
+"us": "L OW1",
+"uk": "L OW1",
+"uk_needs_review": true
+},
+"luck": {
+"us": "L AH1 K",
+"uk": "L AH1 K",
+"uk_needs_review": true
+},
+"luggage": {
+"us": "L AH1 G AH0 JH",
+"uk": "L AH1 G AH0 JH",
+"uk_needs_review": true
+},
+"made": {
+"us": "M EY1 D",
+"uk": "M EY1 D",
+"uk_needs_review": true
+},
+"main": {
+"us": "M EY1 N",
+"uk": "M EY1 N",
+"uk_needs_review": true
+},
+"major": {
+"us": "M EY1 JH ER0",
+"uk": "M EY1 JH AH0",
+"uk_needs_review": true
+},
+"make": {
+"us": "M EY1 K",
+"uk": "M EY1 K",
+"uk_needs_review": true
+},
+"makes": {
+"us": "M EY1 K S",
+"uk": "M EY1 K S",
+"uk_needs_review": true
+},
+"making": {
+"us": "M EY1 K IH0 NG",
+"uk": "M EY1 K IH0 NG",
+"uk_needs_review": true
+},
+"male": {
+"us": "M EY1 L",
+"uk": "M EY1 L",
+"uk_needs_review": true
+},
+"man": {
+"us": "M AE1 N",
+"uk": "M AE1 N",
+"uk_needs_review": true
+},
+"mansion": {
+"us": "M AE1 N SH AH0 N",
+"uk": "M AE1 N SH AH0 N",
+"uk_needs_review": true
+},
+"many": {
+"us": "M EH1 N IY0",
+"uk": "M EH1 N IY0",
+"uk_needs_review": true
+},
+"map": {
+"us": "M AE1 P",
+"uk": "M AE1 P",
+"uk_needs_review": true
+},
+"marble": {
+"us": "M AA1 R B AH0 L",
+"uk": "M AA1 B AH0 L",
+"uk_needs_review": true
+},
+"march": {
+"us": "M AA1 R CH",
+"uk": "M AA1 CH",
+"uk_needs_review": true
+},
+"market": {
+"us": "M AA1 R K AH0 T",
+"uk": "M AA1 K AH0 T",
+"uk_needs_review": true
+},
+"marsh": {
+"us": "M AA1 R SH",
+"uk": "M AA1 SH",
+"uk_needs_review": true
+},
+"marvel": {
+"us": "M AA1 R V AH0 L",
+"uk": "M AA1 V AH0 L",
+"uk_needs_review": true
+},
+"mass": {
+"us": "M AE1 S",
+"uk": "M AE1 S",
+"uk_needs_review": true
+},
+"match": {
+"us": "M AE1 CH",
+"uk": "M AE1 CH",
+"uk_needs_review": true
+},
+"math": {
+"us": "M AE1 TH",
+"uk": "M AE1 TH",
+"uk_needs_review": true
+},
+"matter": {
+"us": "M AE1 T ER0",
+"uk": "M AE1 T AH0",
+"uk_needs_review": true
+},
+"may": {
+"us": "M EY1",
+"uk": "M EY1",
+"uk_needs_review": true
+},
+"maybe": {
+"us": "M EY1 B IY0",
+"uk": "M EY1 B IY0",
+"uk_needs_review": true
+},
+"me": {
+"us": "M IY1",
+"uk": "M IY1",
+"uk_needs_review": true
+},
+"meal": {
+"us": "M IY1 L",
+"uk": "M IY1 L",
+"uk_needs_review": true
+},
+"meals": {
+"us": "M IY1 L Z",
+"uk": "M IY1 L Z",
+"uk_needs_review": true
+},
+"mean": {
+"us": "M IY1 N",
+"uk": "M IY1 N",
+"uk_needs_review": true
+},
+"means": {
+"us": "M IY1 N Z",
+"uk": "M IY1 N Z",
+"uk_needs_review": true
+},
+"meat": {
+"us": "M IY1 T",
+"uk": "M IY1 T",
+"uk_needs_review": true
+},
+"media": {
+"us": "M IY1 D IY0 AH0",
+"uk": "M IY1 D IY0 AH0",
+"uk_needs_review": true
+},
+"meet": {
+"us": "M IY1 T",
+"uk": "M IY1 T",
+"uk_needs_review": true
+},
+"meeting": {
+"us": "M IY1 T IH0 NG",
+"uk": "M IY1 T IH0 NG",
+"uk_needs_review": true
+},
+"members": {
+"us": "M EH1 M B ER0 Z",
+"uk": "M EH1 M B AH0 Z",
+"uk_needs_review": true
+},
+"men": {
+"us": "M EH1 N",
+"uk": "M EH1 N",
+"uk_needs_review": true
+},
+"mention": {
+"us": "M EH1 N SH AH0 N",
+"uk": "M EH1 N SH AH0 N",
+"uk_needs_review": true
+},
+"mesh": {
+"us": "M EH1 SH",
+"uk": "M EH1 SH",
+"uk_needs_review": true
+},
+"mess": {
+"us": "M EH1 S",
+"uk": "M EH1 S",
+"uk_needs_review": true
+},
+"met": {
+"us": "M EH1 T",
+"uk": "M EH1 T",
+"uk_needs_review": true
+},
+"middle": {
+"us": "M IH1 D AH0 L",
+"uk": "M IH1 D AH0 L",
+"uk_needs_review": true
+},
+"mile": {
+"us": "M AY1 L",
+"uk": "M AY1 L",
+"uk_needs_review": true
+},
+"milk": {
+"us": "M IH1 L K",
+"uk": "M IH1 L K",
+"uk_needs_review": true
+},
+"mill": {
+"us": "M IH1 L",
+"uk": "M IH1 L",
+"uk_needs_review": true
+},
+"million": {
+"us": "M IH1 L Y AH0 N",
+"uk": "M IH1 L Y AH0 N",
+"uk_needs_review": true
+},
+"mind": {
+"us": "M AY1 N D",
+"uk": "M AY1 N D",
+"uk_needs_review": true
+},
+"mine": {
+"us": "M AY1 N",
+"uk": "M AY1 N",
+"uk_needs_review": true
+},
+"minutes": {
+"us": "M IH1 N AH0 T S",
+"uk": "M IH1 N AH0 T S",
+"uk_needs_review": true
+},
+"miss": {
+"us": "M IH1 S",
+"uk": "M IH1 S",
+"uk_needs_review": true
+},
+"moment": {
+"us": "M OW1 M AH0 N T",
+"uk": "M OW1 M AH0 N T",
+"uk_needs_review": true
+},
+"money": {
+"us": "M AH1 N IY0",
+"uk": "M AH1 N IY0",
+"uk_needs_review": true
+},
+"months": {
+"us": "M AH1 N TH S",
+"uk": "M AH1 N TH S",
+"uk_needs_review": true
+},
+"moon": {
+"us": "M UW1 N",
+"uk": "M UW1 N",
+"uk_needs_review": true
+},
+"more": {
+"us": "M AO1 R",
+"uk": "M AO1",
+"uk_needs_review": true
+},
+"morning": {
+"us": "M AO1 R N IH0 NG",
+"uk": "M AO1 N IH0 NG",
+"uk_needs_review": true
+},
+"mother": {
+"us": "M AH1 DH ER0",
+"uk": "M AH1 DH AH0",
+"uk_needs_review": true
+},
+"mothers": {
+"us": "M AH1 DH ER0 Z",
+"uk": "M AH1 DH AH0 Z",
+"uk_needs_review": true
+},
+"mouse": {
+"us": "M AW1 S",
+"uk": "M AW1 S",
+"uk_needs_review": true
+},
+"mouth": {
+"us": "M AW1 TH",
+"uk": "M AW1 TH",
+"uk_needs_review": true
+},
+"move": {
+"us": "M UW1 V",
+"uk": "M UW1 V",
+"uk_needs_review": true
+},
+"movie": {
+"us": "M UW1 V IY0",
+"uk": "M UW1 V IY0",
+"uk_needs_review": true
+},
+"much": {
+"us": "M AH1 CH",
+"uk": "M AH1 CH",
+"uk_needs_review": true
+},
+"music": {
+"us": "M Y UW1 Z IH0 K",
+"uk": "M Y UW1 Z IH0 K",
+"uk_needs_review": true
+},
+"musician": {
+"us": "M Y UW0 Z IH1 SH AH0 N",
+"uk": "M Y UW0 Z IH1 SH AH0 N",
+"uk_needs_review": true
+},
+"my": {
+"us": "M AY1",
+"uk": "M AY1",
+"uk_needs_review": true
+},
+"myself": {
+"us": "M AY2 S EH1 L F",
+"uk": "M AY2 S EH1 L F",
+"uk_needs_review": true
+},
+"myth": {
+"us": "M IH1 TH",
+"uk": "M IH1 TH",
+"uk_needs_review": true
+},
+"name": {
+"us": "N EY1 M",
+"uk": "N EY1 M",
+"uk_needs_review": true
+},
+"near": {
+"us": "N IH1 R",
+"uk": "N IH1 AH0",
+"uk_needs_review": true
+},
+"need": {
+"us": "N IY1 D",
+"uk": "N IY1 D",
+"uk_needs_review": true
+},
+"net": {
+"us": "N EH1 T",
+"uk": "N EH1 T",
+"uk_needs_review": true
+},
+"never": {
+"us": "N EH1 V ER0",
+"uk": "N EH1 V AH0",
+"uk_needs_review": true
+},
+"new": {
+"us": "N UW1",
+"uk": "N Y UW1",
+"uk_needs_review": true
+},
+"news": {
+"us": "N UW1 Z",
+"uk": "N Y UW1 Z",
+"uk_needs_review": true
+},
+"next": {
+"us": "N EH1 K S T",
+"uk": "N EH1 K S T",
+"uk_needs_review": true
+},
+"nice": {
+"us": "N AY1 S",
+"uk": "N AY1 S",
+"uk_needs_review": true
+},
+"night": {
+"us": "N AY1 T",
+"uk": "N AY1 T",
+"uk_needs_review": true
+},
+"nine": {
+"us": "N AY1 N",
+"uk": "N AY1 N",
+"uk_needs_review": true
+},
+"nobody": {
+"us": "N OW1 B AA2 D IY2",
+"uk": "N OW1 B AA2 D IY2",
+"uk_needs_review": true
+},
+"noon": {
+"us": "N UW1 N",
+"uk": "N UW1 N",
+"uk_needs_review": true
+},
+"not": {
+"us": "N AA1 T",
+"uk": "N AA1 T",
+"uk_needs_review": true
+},
+"nothing": {
+"us": "N AH1 TH IH0 NG",
+"uk": "N AH1 TH IH0 NG",
+"uk_needs_review": true
+},
+"now": {
+"us": "N AW1",
+"uk": "N AW1",
+"uk_needs_review": true
+},
+"number": {
+"us": "N AH1 M B ER0",
+"uk": "N AH1 M B AH0",
+"uk_needs_review": true
+},
+"odd": {
+"us": "AA1 D",
+"uk": "AA1 D",
+"uk_needs_review": true
+},
+"odds": {
+"us": "AA1 D Z",
+"uk": "AA1 D Z",
+"uk_needs_review": true
+},
+"of": {
+"us": "AH1 V",
+"uk": "AH1 V",
+"uk_needs_review": true
+},
+"off": {
+"us": "AO1 F",
+"uk": "AO1 F",
+"uk_needs_review": true
+},
+"offer": {
+"us": "AO1 F ER0",
+"uk": "AO1 F AH0",
+"uk_needs_review": true
+},
+"office": {
+"us": "AO1 F IH0 S",
+"uk": "AO1 F IH0 S",
+"uk_needs_review": true
+},
+"official": {
+"us": "AH0 F IH1 SH AH0 L",
+"uk": "AH0 F IH1 SH AH0 L",
+"uk_needs_review": true
+},
+"old": {
+"us": "OW1 L D",
+"uk": "OW1 L D",
+"uk_needs_review": true
+},
+"on": {
+"us": "AA1 N",
+"uk": "AA1 N",
+"uk_needs_review": true
+},
+"once": {
+"us": "W AH1 N S",
+"uk": "W AH1 N S",
+"uk_needs_review": true
+},
+"one": {
+"us": "W AH1 N",
+"uk": "W AH1 N",
+"uk_needs_review": true
+},
+"ones": {
+"us": "W AH1 N Z",
+"uk": "W AH1 N Z",
+"uk_needs_review": true
+},
+"open": {
+"us": "OW1 P AH0 N",
+"uk": "OW1 P AH0 N",
+"uk_needs_review": true
+},
+"opened": {
+"us": "OW1 P AH0 N D",
+"uk": "OW1 P AH0 N D",
+"uk_needs_review": true
+},
+"opens": {
+"us": "OW1 P AH0 N Z",
+"uk": "OW1 P AH0 N Z",
+"uk_needs_review": true
+},
+"option": {
+"us": "AA1 P SH AH0 N",
+"uk": "AA1 P SH AH0 N",
+"uk_needs_review": true
+},
+"or": {
+"us": "AO1 R",
+"uk": "AO1",
+"uk_needs_review": true
+},
+"orange": {
+"us": "AO1 R AH0 N JH",
+"uk": "AO1 R AH0 N JH",
+"uk_needs_review": true
+},
+"order": {
+"us": "AO1 R D ER0",
+"uk": "AO1 D AH0",
+"uk_needs_review": true
+},
+"other": {
+"us": "AH1 DH ER0",
+"uk": "AH1 DH AH0",
+"uk_needs_review": true
+},
+"others": {
+"us": "AH1 DH ER0 Z",
+"uk": "AH1 DH AH0 Z",
+"uk_needs_review": true
+},
+"our": {
+"us": "AW1 ER0",
+"uk": "AW1 AH0",
+"uk_needs_review": true
+},
+"out": {
+"us": "AW1 T",
+"uk": "AW1 T",
+"uk_needs_review": true
+},
+"outside": {
+"us": "AW1 T S AY1 D",
+"uk": "AW1 T S AY1 D",
+"uk_needs_review": true
+},
+"over": {
+"us": "OW1 V ER0",
+"uk": "OW1 V AH0",
+"uk_needs_review": true
+},
+"owned": {
+"us": "OW1 N D",
+"uk": "OW1 N D",
+"uk_needs_review": true
+},
+"pack": {
+"us": "P AE1 K",
+"uk": "P AE1 K",
+"uk_needs_review": true
+},
+"page": {
+"us": "P EY1 JH",
+"uk": "P EY1 JH",
+"uk_needs_review": true
+},
+"pain": {
+"us": "P EY1 N",
+"uk": "P EY1 N",
+"uk_needs_review": true
+},
+"painted": {
+"us": "P EY1 N T IH0 D",
+"uk": "P EY1 N T IH0 D",
+"uk_needs_review": true
+},
+"pair": {
+"us": "P EH1 R",
+"uk": "P EH1 AH0",
+"uk_needs_review": true
+},
+"pan": {
+"us": "P AE1 N",
+"uk": "P AE1 N",
+"uk_needs_review": true
+},
+"par": {
+"us": "P AA1 R",
+"uk": "P AA1",
+"uk_needs_review": true
+},
+"parcel": {
+"us": "P AA1 R S AH0 L",
+"uk": "P AA1 S AH0 L",
+"uk_needs_review": true
+},
+"parents": {
+"us": "P EH1 R AH0 N T S",
+"uk": "P EH1 R AH0 N T S",
+"uk_needs_review": true
+},
+"park": {
+"us": "P AA1 R K",
+"uk": "P AA1 K",
+"uk_needs_review": true
+},
+"part": {
+"us": "P AA1 R T",
+"uk": "P AA1 T",
+"uk_needs_review": true
+},
+"partial": {
+"us": "P AA1 R SH AH0 L",
+"uk": "P AA1 SH AH0 L",
+"uk_needs_review": true
+},
+"party": {
+"us": "P AA1 R T IY0",
+"uk": "P AA1 T IY0",
+"uk_needs_review": true
+},
+"pass": {
+"us": "P AE1 S",
+"uk": "P AA1 S",
+"uk_needs_review": true
+},
+"past": {
+"us": "P AE1 S T",
+"uk": "P AA1 S T",
+"uk_needs_review": true
+},
+"pat": {
+"us": "P AE1 T",
+"uk": "P AE1 T",
+"uk_needs_review": true
+},
+"path": {
+"us": "P AE1 TH",
+"uk": "P AA1 TH",
+"uk_needs_review": true
+},
+"pay": {
+"us": "P EY1",
+"uk": "P EY1",
+"uk_needs_review": true
+},
+"pays": {
+"us": "P EY1 Z",
+"uk": "P EY1 Z",
+"uk_needs_review": true
+},
+"peace": {
+"us": "P IY1 S",
+"uk": "P IY1 S",
+"uk_needs_review": true
+},
+"peak": {
+"us": "P IY1 K",
+"uk": "P IY1 K",
+"uk_needs_review": true
+},
+"pen": {
+"us": "P EH1 N",
+"uk": "P EH1 N",
+"uk_needs_review": true
+},
+"people": {
+"us": "P IY1 P AH0 L",
+"uk": "P IY1 P AH0 L",
+"uk_needs_review": true
+},
+"per": {
+"us": "P ER1",
+"uk": "P ER1",
+"uk_needs_review": true
+},
+"period": {
+"us": "P IH1 R IY0 AH0 D",
+"uk": "P IH1 R IY0 AH0 D",
+"uk_needs_review": true
+},
+"person": {
+"us": "P ER1 S AH0 N",
+"uk": "P ER1 S AH0 N",
+"uk_needs_review": true
+},
+"personal": {
+"us": "P ER1 S IH0 N AH0 L",
+"uk": "P ER1 S IH0 N AH0 L",
+"uk_needs_review": true
+},
+"pet": {
+"us": "P EH1 T",
+"uk": "P EH1 T",
+"uk_needs_review": true
+},
+"phase": {
+"us": "F EY1 Z",
+"uk": "F EY1 Z",
+"uk_needs_review": true
+},
+"phone": {
+"us": "F OW1 N",
+"uk": "F OW1 N",
+"uk_needs_review": true
+},
+"photograph": {
+"us": "F OW1 T AH0 G R AE2 F",
+"uk": "F OW1 T AH0 G R AE2 F",
+"uk_needs_review": true
+},
+"pick": {
+"us": "P IH1 K",
+"uk": "P IH1 K",
+"uk_needs_review": true
+},
+"picnic": {
+"us": "P IH1 K N IH2 K",
+"uk": "P IH1 K N IH2 K",
+"uk_needs_review": true
+},
+"piece": {
+"us": "P IY1 S",
+"uk": "P IY1 S",
+"uk_needs_review": true
+},
+"pig": {
+"us": "P IH1 G",
+"uk": "P IH1 G",
+"uk_needs_review": true
+},
+"pizza": {
+"us": "P IY1 T S AH0",
+"uk": "P IY1 T S AH0",
+"uk_needs_review": true
+},
+"place": {
+"us": "P L EY1 S",
+"uk": "P L EY1 S",
+"uk_needs_review": true
+},
+"plan": {
+"us": "P L AE1 N",
+"uk": "P L AE1 N",
+"uk_needs_review": true
+},
+"planned": {
+"us": "P L AE1 N D",
+"uk": "P L AE1 N D",
+"uk_needs_review": true
+},
+"plant": {
+"us": "P L AE1 N T",
+"uk": "P L AA1 N T",
+"uk_needs_review": true
+},
+"plate": {
+"us": "P L EY1 T",
+"uk": "P L EY1 T",
+"uk_needs_review": true
+},
+"play": {
+"us": "P L EY1",
+"uk": "P L EY1",
+"uk_needs_review": true
+},
+"played": {
+"us": "P L EY1 D",
+"uk": "P L EY1 D",
+"uk_needs_review": true
+},
+"players": {
+"us": "P L EY1 ER0 Z",
+"uk": "P L EY1 AH0 Z",
+"uk_needs_review": true
+},
+"playing": {
+"us": "P L EY1 IH0 NG",
+"uk": "P L EY1 IH0 NG",
+"uk_needs_review": true
+},
+"plays": {
+"us": "P L EY1 Z",
+"uk": "P L EY1 Z",
+"uk_needs_review": true
+},
+"please": {
+"us": "P L IY1 Z",
+"uk": "P L IY1 Z",
+"uk_needs_review": true
+},
+"point": {
+"us": "P OY1 N T",
+"uk": "P OY1 N T",
+"uk_needs_review": true
+},
+"police": {
+"us": "P AH0 L IY1 S",
+"uk": "P AH0 L IY1 S",
+"uk_needs_review": true
+},
+"policy": {
+"us": "P AA1 L AH0 S IY0",
+"uk": "P AA1 L AH0 S IY0",
+"uk_needs_review": true
+},
+"pool": {
+"us": "P UW1 L",
+"uk": "P UW1 L",
+"uk_needs_review": true
+},
+"poor": {
+"us": "P UW1 R",
+"uk": "P UH1 AH0",
+"uk_needs_review": true
+},
+"port": {
+"us": "P AO1 R T",
+"uk": "P AO1 T",
+"uk_needs_review": true
+},
+"position": {
+"us": "P AH0 Z IH1 SH AH0 N",
+"uk": "P AH0 Z IH1 SH AH0 N",
+"uk_needs_review": true
+},
+"post": {
+"us": "P OW1 S T",
+"uk": "P OW1 S T",
+"uk_needs_review": true
+},
+"potential": {
+"us": "P AH0 T EH1 N SH AH0 L",
+"uk": "P AH0 T EH1 N SH AH0 L",
+"uk_needs_review": true
+},
+"pour": {
+"us": "P AO1 R",
+"uk": "P AO1",
+"uk_needs_review": true
+},
+"practise": {
+"us": "P R AE1 K T IH0 S",
+"uk": "P R AE1 K T IH0 S",
+"uk_needs_review": true
+},
+"prefer": {
+"us": "P R AH0 F ER1",
+"uk": "P R AH0 F ER1",
+"uk_needs_review": true
+},
+"press": {
+"us": "P R EH1 S",
+"uk": "P R EH1 S",
+"uk_needs_review": true
+},
+"pretty": {
+"us": "P R IH1 T IY0",
+"uk": "P R IH1 T IY0",
+"uk_needs_review": true
+},
+"price": {
+"us": "P R AY1 S",
+"uk": "P R AY1 S",
+"uk_needs_review": true
+},
+"private": {
+"us": "P R AY1 V AH0 T",
+"uk": "P R AY1 V AH0 T",
+"uk_needs_review": true
+},
+"problem": {
+"us": "P R AA1 B L AH0 M",
+"uk": "P R AA1 B L AH0 M",
+"uk_needs_review": true
+},
+"program": {
+"us": "P R OW1 G R AE2 M",
+"uk": "P R OW1 G R AE2 M",
+"uk_needs_review": true
+},
+"provide": {
+"us": "P R AH0 V AY1 D",
+"uk": "P R AH0 V AY1 D",
+"uk_needs_review": true
+},
+"pub": {
+"us": "P AH1 B",
+"uk": "P AH1 B",
+"uk_needs_review": true
+},
+"public": {
+"us": "P AH1 B L IH0 K",
+"uk": "P AH1 B L IH0 K",
+"uk_needs_review": true
+},
+"published": {
+"us": "P AH1 B L IH0 SH T",
+"uk": "P AH1 B L IH0 SH T",
+"uk_needs_review": true
+},
+"pull": {
+"us": "P UH1 L",
+"uk": "P UH1 L",
+"uk_needs_review": true
+},
+"pup": {
+"us": "P AH1 P",
+"uk": "P AH1 P",
+"uk_needs_review": true
+},
+"push": {
+"us": "P UH1 SH",
+"uk": "P UH1 SH",
+"uk_needs_review": true
+},
+"put": {
+"us": "P UH1 T",
+"uk": "P UH1 T",
+"uk_needs_review": true
+},
+"quest": {
+"us": "K W EH1 S T",
+"uk": "K W EH1 S T",
+"uk_needs_review": true
+},
+"question": {
+"us": "K W EH1 S CH AH0 N",
+"uk": "K W EH1 S CH AH0 N",
+"uk_needs_review": true
+},
+"questions": {
+"us": "K W EH1 S CH AH0 N Z",
+"uk": "K W EH1 S CH AH0 N Z",
+"uk_needs_review": true
+},
+"quite": {
+"us": "K W AY1 T",
+"uk": "K W AY1 T",
+"uk_needs_review": true
+},
+"rabbit": {
+"us": "R AE1 B AH0 T",
+"uk": "R AE1 B AH0 T",
+"uk_needs_review": true
+},
+"race": {
+"us": "R EY1 S",
+"uk": "R EY1 S",
+"uk_needs_review": true
+},
+"racing": {
+"us": "R EY1 S IH0 NG",
+"uk": "R EY1 S IH0 NG",
+"uk_needs_review": true
+},
+"rack": {
+"us": "R AE1 K",
+"uk": "R AE1 K",
+"uk_needs_review": true
+},
+"radio": {
+"us": "R EY1 D IY0 OW2",
+"uk": "R EY1 D IY0 OW2",
+"uk_needs_review": true
+},
+"rag": {
+"us": "R AE1 G",
+"uk": "R AE1 G",
+"uk_needs_review": true
+},
+"raging": {
+"us": "R EY1 JH IH0 NG",
+"uk": "R EY1 JH IH0 NG",
+"uk_needs_review": true
+},
+"rail": {
+"us": "R EY1 L",
+"uk": "R EY1 L",
+"uk_needs_review": true
+},
+"rain": {
+"us": "R EY1 N",
+"uk": "R EY1 N",
+"uk_needs_review": true
+},
+"rains": {
+"us": "R EY1 N Z",
+"uk": "R EY1 N Z",
+"uk_needs_review": true
+},
+"raise": {
+"us": "R EY1 Z",
+"uk": "R EY1 Z",
+"uk_needs_review": true
+},
+"raising": {
+"us": "R EY1 Z IH0 NG",
+"uk": "R EY1 Z IH0 NG",
+"uk_needs_review": true
+},
+"ran": {
+"us": "R AE1 N",
+"uk": "R AE1 N",
+"uk_needs_review": true
+},
+"rang": {
+"us": "R AE1 NG",
+"uk": "R AE1 NG",
+"uk_needs_review": true
+},
+"range": {
+"us": "R EY1 N JH",
+"uk": "R EY1 N JH",
+"uk_needs_review": true
+},
+"rate": {
+"us": "R EY1 T",
+"uk": "R EY1 T",
+"uk_needs_review": true
+},
+"raw": {
+"us": "R AA1",
+"uk": "R AA1",
+"uk_needs_review": true
+},
+"ray": {
+"us": "R EY1",
+"uk": "R EY1",
+"uk_needs_review": true
+},
+"reach": {
+"us": "R IY1 CH",
+"uk": "R IY1 CH",
+"uk_needs_review": true
+},
+"ready": {
+"us": "R EH1 D IY0",
+"uk": "R EH1 D IY0",
+"uk_needs_review": true
+},
+"real": {
+"us": "R IY1 L",
+"uk": "R IY1 L",
+"uk_needs_review": true
+},
+"really": {
+"us": "R IH1 L IY0",
+"uk": "R IH1 L IY0",
+"uk_needs_review": true
+},
+"reason": {
+"us": "R IY1 Z AH0 N",
+"uk": "R IY1 Z AH0 N",
+"uk_needs_review": true
+},
+"red": {
+"us": "R EH1 D",
+"uk": "R EH1 D",
+"uk_needs_review": true
+},
+"region": {
+"us": "R IY1 JH AH0 N",
+"uk": "R IY1 JH AH0 N",
+"uk_needs_review": true
+},
+"rely": {
+"us": "R IH0 L AY1",
+"uk": "R IH0 L AY1",
+"uk_needs_review": true
+},
+"remember": {
+"us": "R IH0 M EH1 M B ER0",
+"uk": "R IH0 M EH1 M B AH0",
+"uk_needs_review": true
+},
+"rent": {
+"us": "R EH1 N T",
+"uk": "R EH1 N T",
+"uk_needs_review": true
+},
+"research": {
+"us": "R IY0 S ER1 CH",
+"uk": "R IY0 S ER1 CH",
+"uk_needs_review": true
+},
+"rest": {
+"us": "R EH1 S T",
+"uk": "R EH1 S T",
+"uk_needs_review": true
+},
+"rib": {
+"us": "R IH1 B",
+"uk": "R IH1 B",
+"uk_needs_review": true
+},
+"rice": {
+"us": "R AY1 S",
+"uk": "R AY1 S",
+"uk_needs_review": true
+},
+"rich": {
+"us": "R IH1 CH",
+"uk": "R IH1 CH",
+"uk_needs_review": true
+},
+"ride": {
+"us": "R AY1 D",
+"uk": "R AY1 D",
+"uk_needs_review": true
+},
+"rides": {
+"us": "R AY1 D Z",
+"uk": "R AY1 D Z",
+"uk_needs_review": true
+},
+"right": {
+"us": "R AY1 T",
+"uk": "R AY1 T",
+"uk_needs_review": true
+},
+"rights": {
+"us": "R AY1 T S",
+"uk": "R AY1 T S",
+"uk_needs_review": true
+},
+"ring": {
+"us": "R IH1 NG",
+"uk": "R IH1 NG",
+"uk_needs_review": true
+},
+"rip": {
+"us": "R IH1 P",
+"uk": "R IH1 P",
+"uk_needs_review": true
+},
+"rise": {
+"us": "R AY1 Z",
+"uk": "R AY1 Z",
+"uk_needs_review": true
+},
+"river": {
+"us": "R IH1 V ER0",
+"uk": "R IH1 V AH0",
+"uk_needs_review": true
+},
+"road": {
+"us": "R OW1 D",
+"uk": "R OW1 D",
+"uk_needs_review": true
+},
+"role": {
+"us": "R OW1 L",
+"uk": "R OW1 L",
+"uk_needs_review": true
+},
+"rolls": {
+"us": "R OW1 L Z",
+"uk": "R OW1 L Z",
+"uk_needs_review": true
+},
+"room": {
+"us": "R UW1 M",
+"uk": "R UW1 M",
+"uk_needs_review": true
+},
+"round": {
+"us": "R AW1 N D",
+"uk": "R AW1 N D",
+"uk_needs_review": true
+},
+"row": {
+"us": "R OW1",
+"uk": "R OW1",
+"uk_needs_review": true
+},
+"rug": {
+"us": "R AH1 G",
+"uk": "R AH1 G",
+"uk_needs_review": true
+},
+"run": {
+"us": "R AH1 N",
+"uk": "R AH1 N",
+"uk_needs_review": true
+},
+"running": {
+"us": "R AH1 N IH0 NG",
+"uk": "R AH1 N IH0 NG",
+"uk_needs_review": true
+},
+"runs": {
+"us": "R AH1 N Z",
+"uk": "R AH1 N Z",
+"uk_needs_review": true
+},
+"sad": {
+"us": "S AE1 D",
+"uk": "S AE1 D",
+"uk_needs_review": true
+},
+"safe": {
+"us": "S EY1 F",
+"uk": "S EY1 F",
+"uk_needs_review": true
+},
+"said": {
+"us": "S EH1 D",
+"uk": "S EH1 D",
+"uk_needs_review": true
+},
+"sake": {
+"us": "S EY1 K",
+"uk": "S EY1 K",
+"uk_needs_review": true
+},
+"salad": {
+"us": "S AE1 L AH0 D",
+"uk": "S AE1 L AH0 D",
+"uk_needs_review": true
+},
+"sale": {
+"us": "S EY1 L",
+"uk": "S EY1 L",
+"uk_needs_review": true
+},
+"salt": {
+"us": "S AO1 L T",
+"uk": "S AO1 L T",
+"uk_needs_review": true
+},
+"sam": {
+"us": "S AE1 M",
+"uk": "S AE1 M",
+"uk_needs_review": true
+},
+"same": {
+"us": "S EY1 M",
+"uk": "S EY1 M",
+"uk_needs_review": true
+},
+"sand": {
+"us": "S AE1 N D",
+"uk": "S AE1 N D",
+"uk_needs_review": true
+},
+"sang": {
+"us": "S AE1 NG",
+"uk": "S AE1 NG",
+"uk_needs_review": true
+},
+"sat": {
+"us": "S AE1 T",
+"uk": "S AE1 T",
+"uk_needs_review": true
+},
+"saw": {
+"us": "S AO1",
+"uk": "S AO1",
+"uk_needs_review": true
+},
+"say": {
+"us": "S EY1",
+"uk": "S EY1",
+"uk_needs_review": true
+},
+"saying": {
+"us": "S EY1 IH0 NG",
+"uk": "S EY1 IH0 NG",
+"uk_needs_review": true
+},
+"scarf": {
+"us": "S K AA1 R F",
+"uk": "S K AA1 F",
+"uk_needs_review": true
+},
+"scene": {
+"us": "S IY1 N",
+"uk": "S IY1 N",
+"uk_needs_review": true
+},
+"school": {
+"us": "S K UW1 L",
+"uk": "S K UW1 L",
+"uk_needs_review": true
+},
+"sealed": {
+"us": "S IY1 L D",
+"uk": "S IY1 L D",
+"uk_needs_review": true
+},
+"season": {
+"us": "S IY1 Z AH0 N",
+"uk": "S IY1 Z AH0 N",
+"uk_needs_review": true
+},
+"seat": {
+"us": "S IY1 T",
+"uk": "S IY1 T",
+"uk_needs_review": true
+},
+"second": {
+"us": "S EH1 K AH0 N D",
+"uk": "S EH1 K AH0 N D",
+"uk_needs_review": true
+},
+"see": {
+"us": "S IY1",
+"uk": "S IY1",
+"uk_needs_review": true
+},
+"seeks": {
+"us": "S IY1 K S",
+"uk": "S IY1 K S",
+"uk_needs_review": true
+},
+"seem": {
+"us": "S IY1 M",
+"uk": "S IY1 M",
+"uk_needs_review": true
+},
+"seemed": {
+"us": "S IY1 M D",
+"uk": "S IY1 M D",
+"uk_needs_review": true
+},
+"seems": {
+"us": "S IY1 M Z",
+"uk": "S IY1 M Z",
+"uk_needs_review": true
+},
+"seen": {
+"us": "S IY1 N",
+"uk": "S IY1 N",
+"uk_needs_review": true
+},
+"sees": {
+"us": "S IY1 Z",
+"uk": "S IY1 Z",
+"uk_needs_review": true
+},
+"self": {
+"us": "S EH1 L F",
+"uk": "S EH1 L F",
+"uk_needs_review": true
+},
+"sell": {
+"us": "S EH1 L",
+"uk": "S EH1 L",
+"uk_needs_review": true
+},
+"sells": {
+"us": "S EH1 L Z",
+"uk": "S EH1 L Z",
+"uk_needs_review": true
+},
+"send": {
+"us": "S EH1 N D",
+"uk": "S EH1 N D",
+"uk_needs_review": true
+},
+"sent": {
+"us": "S EH1 N T",
+"uk": "S EH1 N T",
+"uk_needs_review": true
+},
+"series": {
+"us": "S IH1 R IY0 Z",
+"uk": "S IH1 R IY0 Z",
+"uk_needs_review": true
+},
+"set": {
+"us": "S EH1 T",
+"uk": "S EH1 T",
+"uk_needs_review": true
+},
+"seven": {
+"us": "S EH1 V AH0 N",
+"uk": "S EH1 V AH0 N",
+"uk_needs_review": true
+},
+"several": {
+"us": "S EH1 V R AH0 L",
+"uk": "S EH1 V R AH0 L",
+"uk_needs_review": true
+},
+"shake": {
+"us": "SH EY1 K",
+"uk": "SH EY1 K",
+"uk_needs_review": true
+},
+"shall": {
+"us": "SH AE1 L",
+"uk": "SH AE1 L",
+"uk_needs_review": true
+},
+"share": {
+"us": "SH EH1 R",
+"uk": "SH EH1 AH0",
+"uk_needs_review": true
+},
+"she": {
+"us": "SH IY1",
+"uk": "SH IY1",
+"uk_needs_review": true
+},
+"shed": {
+"us": "SH EH1 D",
+"uk": "SH EH1 D",
+"uk_needs_review": true
+},
+"sheep": {
+"us": "SH IY1 P",
+"uk": "SH IY1 P",
+"uk_needs_review": true
+},
+"sheet": {
+"us": "SH IY1 T",
+"uk": "SH IY1 T",
+"uk_needs_review": true
+},
+"shelf": {
+"us": "SH EH1 L F",
+"uk": "SH EH1 L F",
+"uk_needs_review": true
+},
+"shell": {
+"us": "SH EH1 L",
+"uk": "SH EH1 L",
+"uk_needs_review": true
+},
+"shield": {
+"us": "SH IY1 L D",
+"uk": "SH IY1 L D",
+"uk_needs_review": true
+},
+"shift": {
+"us": "SH IH1 F T",
+"uk": "SH IH1 F T",
+"uk_needs_review": true
+},
+"shine": {
+"us": "SH AY1 N",
+"uk": "SH AY1 N",
+"uk_needs_review": true
+},
+"ship": {
+"us": "SH IH1 P",
+"uk": "SH IH1 P",
+"uk_needs_review": true
+},
+"shipped": {
+"us": "SH IH1 P T",
+"uk": "SH IH1 P T",
+"uk_needs_review": true
+},
+"shoes": {
+"us": "SH UW1 Z",
+"uk": "SH UW1 Z",
+"uk_needs_review": true
+},
+"shoots": {
+"us": "SH UW1 T S",
+"uk": "SH UW1 T S",
+"uk_needs_review": true
+},
+"shop": {
+"us": "SH AA1 P",
+"uk": "SH AA1 P",
+"uk_needs_review": true
+},
+"shore": {
+"us": "SH AO1 R",
+"uk": "SH AO1",
+"uk_needs_review": true
+},
+"short": {
+"us": "SH AO1 R T",
+"uk": "SH AO1 T",
+"uk_needs_review": true
+},
+"should": {
+"us": "SH UH1 D",
+"uk": "SH UH1 D",
+"uk_needs_review": true
+},
+"show": {
+"us": "SH OW1",
+"uk": "SH OW1",
+"uk_needs_review": true
+},
+"shows": {
+"us": "SH OW1 Z",
+"uk": "SH OW1 Z",
+"uk_needs_review": true
+},
+"sickness": {
+"us": "S IH1 K N AH0 S",
+"uk": "S IH1 K N AH0 S",
+"uk_needs_review": true
+},
+"side": {
+"us": "S AY1 D",
+"uk": "S AY1 D",
+"uk_needs_review": true
+},
+"sign": {
+"us": "S AY1 N",
+"uk": "S AY1 N",
+"uk_needs_review": true
+},
+"similar": {
+"us": "S IH1 M AH0 L ER0",
+"uk": "S IH1 M AH0 L AH0",
+"uk_needs_review": true
+},
+"simple": {
+"us": "S IH1 M P AH0 L",
+"uk": "S IH1 M P AH0 L",
+"uk_needs_review": true
+},
+"since": {
+"us": "S IH1 N S",
+"uk": "S IH1 N S",
+"uk_needs_review": true
+},
+"sing": {
+"us": "S IH1 NG",
+"uk": "S IH1 NG",
+"uk_needs_review": true
+},
+"singing": {
+"us": "S IH1 NG IH0 NG",
+"uk": "S IH1 NG IH0 NG",
+"uk_needs_review": true
+},
+"single": {
+"us": "S IH1 NG G AH0 L",
+"uk": "S IH1 NG G AH0 L",
+"uk_needs_review": true
+},
+"sink": {
+"us": "S IH1 NG K",
+"uk": "S IH1 NG K",
+"uk_needs_review": true
+},
+"sip": {
+"us": "S IH1 P",
+"uk": "S IH1 P",
+"uk_needs_review": true
+},
+"sit": {
+"us": "S IH1 T",
+"uk": "S IH1 T",
+"uk_needs_review": true
+},
+"site": {
+"us": "S AY1 T",
+"uk": "S AY1 T",
+"uk_needs_review": true
+},
+"sits": {
+"us": "S IH1 T S",
+"uk": "S IH1 T S",
+"uk_needs_review": true
+},
+"six": {
+"us": "S IH1 K S",
+"uk": "S IH1 K S",
+"uk_needs_review": true
+},
+"size": {
+"us": "S AY1 Z",
+"uk": "S AY1 Z",
+"uk_needs_review": true
+},
+"skis": {
+"us": "S K IY1 Z",
+"uk": "S K IY1 Z",
+"uk_needs_review": true
+},
+"sleep": {
+"us": "S L IY1 P",
+"uk": "S L IY1 P",
+"uk_needs_review": true
+},
+"slip": {
+"us": "S L IH1 P",
+"uk": "S L IH1 P",
+"uk_needs_review": true
+},
+"slow": {
+"us": "S L OW1",
+"uk": "S L OW1",
+"uk_needs_review": true
+},
+"slowly": {
+"us": "S L OW1 L IY0",
+"uk": "S L OW1 L IY0",
+"uk_needs_review": true
+},
+"small": {
+"us": "S M AO1 L",
+"uk": "S M AO1 L",
+"uk_needs_review": true
+},
+"snow": {
+"us": "S N OW1",
+"uk": "S N OW1",
+"uk_needs_review": true
+},
+"so": {
+"us": "S OW1",
+"uk": "S OW1",
+"uk_needs_review": true
+},
+"social": {
+"us": "S OW1 SH AH0 L",
+"uk": "S OW1 SH AH0 L",
+"uk_needs_review": true
+},
+"socks": {
+"us": "S AA1 K S",
+"uk": "S AA1 K S",
+"uk_needs_review": true
+},
+"some": {
+"us": "S AH1 M",
+"uk": "S AH1 M",
+"uk_needs_review": true
+},
+"someone": {
+"us": "S AH1 M W AH2 N",
+"uk": "S AH1 M W AH2 N",
+"uk_needs_review": true
+},
+"something": {
+"us": "S AH1 M TH IH0 NG",
+"uk": "S AH1 M TH IH0 NG",
+"uk_needs_review": true
+},
+"sometimes": {
+"us": "S AH0 M T AY1 M Z",
+"uk": "S AH0 M T AY1 M Z",
+"uk_needs_review": true
+},
+"son": {
+"us": "S AH1 N",
+"uk": "S AH1 N",
+"uk_needs_review": true
+},
+"song": {
+"us": "S AO1 NG",
+"uk": "S AO1 NG",
+"uk_needs_review": true
+},
+"soon": {
+"us": "S UW1 N",
+"uk": "S UW1 N",
+"uk_needs_review": true
+},
+"soot": {
+"us": "S UH1 T",
+"uk": "S UH1 T",
+"uk_needs_review": true
+},
+"sore": {
+"us": "S AO1 R",
+"uk": "S AO1",
+"uk_needs_review": true
+},
+"sorry": {
+"us": "S AA1 R IY0",
+"uk": "S AA1 R IY0",
+"uk_needs_review": true
+},
+"sort": {
+"us": "S AO1 R T",
+"uk": "S AO1 T",
+"uk_needs_review": true
+},
+"sought": {
+"us": "S AO1 T",
+"uk": "S AO1 T",
+"uk_needs_review": true
+},
+"soup": {
+"us": "S UW1 P",
+"uk": "S UW1 P",
+"uk_needs_review": true
+},
+"south": {
+"us": "S AW1 TH",
+"uk": "S AW1 TH",
+"uk_needs_review": true
+},
+"space": {
+"us": "S P EY1 S",
+"uk": "S P EY1 S",
+"uk_needs_review": true
+},
+"speak": {
+"us": "S P IY1 K",
+"uk": "S P IY1 K",
+"uk_needs_review": true
+},
+"special": {
+"us": "S P EH1 SH AH0 L",
+"uk": "S P EH1 SH AH0 L",
+"uk_needs_review": true
+},
+"spend": {
+"us": "S P EH1 N D",
+"uk": "S P EH1 N D",
+"uk_needs_review": true
+},
+"spent": {
+"us": "S P EH1 N T",
+"uk": "S P EH1 N T",
+"uk_needs_review": true
+},
+"spring": {
+"us": "S P R IH1 NG",
+"uk": "S P R IH1 NG",
+"uk_needs_review": true
+},
+"stable": {
+"us": "S T EY1 B AH0 L",
+"uk": "S T EY1 B AH0 L",
+"uk_needs_review": true
+},
+"staff": {
+"us": "S T AE1 F",
+"uk": "S T AE1 F",
+"uk_needs_review": true
+},
+"stage": {
+"us": "S T EY1 JH",
+"uk": "S T EY1 JH",
+"uk_needs_review": true
+},
+"stairs": {
+"us": "S T EH1 R Z",
+"uk": "S T EH1 AH0 Z",
+"uk_needs_review": true
+},
+"stand": {
+"us": "S T AE1 N D",
+"uk": "S T AE1 N D",
+"uk_needs_review": true
+},
+"staple": {
+"us": "S T EY1 P AH0 L",
+"uk": "S T EY1 P AH0 L",
+"uk_needs_review": true
+},
+"star": {
+"us": "S T AA1 R",
+"uk": "S T AA1",
+"uk_needs_review": true
+},
+"start": {
+"us": "S T AA1 R T",
+"uk": "S T AA1 T",
+"uk_needs_review": true
+},
+"started": {
+"us": "S T AA1 R T IH0 D",
+"uk": "S T AA1 T IH0 D",
+"uk_needs_review": true
+},
+"starting": {
+"us": "S T AA1 R T IH0 NG",
+"uk": "S T AA1 T IH0 NG",
+"uk_needs_review": true
+},
+"state": {
+"us": "S T EY1 T",
+"uk": "S T EY1 T",
+"uk_needs_review": true
+},
+"states": {
+"us": "S T EY1 T S",
+"uk": "S T EY1 T S",
+"uk_needs_review": true
+},
+"station": {
+"us": "S T EY1 SH AH0 N",
+"uk": "S T EY1 SH AH0 N",
+"uk_needs_review": true
+},
+"stay": {
+"us": "S T EY1",
+"uk": "S T EY1",
+"uk_needs_review": true
+},
+"stayed": {
+"us": "S T EY1 D",
+"uk": "S T EY1 D",
+"uk_needs_review": true
+},
+"stays": {
+"us": "S T EY1 Z",
+"uk": "S T EY1 Z",
+"uk_needs_review": true
+},
+"steel": {
+"us": "S T IY1 L",
+"uk": "S T IY1 L",
+"uk_needs_review": true
+},
+"step": {
+"us": "S T EH1 P",
+"uk": "S T EH1 P",
+"uk_needs_review": true
+},
+"stewed": {
+"us": "S T UW1 D",
+"uk": "S T UW1 D",
+"uk_needs_review": true
+},
+"still": {
+"us": "S T IH1 L",
+"uk": "S T IH1 L",
+"uk_needs_review": true
+},
+"stock": {
+"us": "S T AA1 K",
+"uk": "S T AA1 K",
+"uk_needs_review": true
+},
+"stood": {
+"us": "S T UH1 D",
+"uk": "S T UH1 D",
+"uk_needs_review": true
+},
+"stop": {
+"us": "S T AA1 P",
+"uk": "S T AA1 P",
+"uk_needs_review": true
+},
+"store": {
+"us": "S T AO1 R",
+"uk": "S T AO1",
+"uk_needs_review": true
+},
+"story": {
+"us": "S T AO1 R IY0",
+"uk": "S T AO1 R IY0",
+"uk_needs_review": true
+},
+"street": {
+"us": "S T R IY1 T",
+"uk": "S T R IY1 T",
+"uk_needs_review": true
+},
+"streets": {
+"us": "S T R IY1 T S",
+"uk": "S T R IY1 T S",
+"uk_needs_review": true
+},
+"string": {
+"us": "S T R IH1 NG",
+"uk": "S T R IH1 NG",
+"uk_needs_review": true
+},
+"strong": {
+"us": "S T R AO1 NG",
+"uk": "S T R AO1 NG",
+"uk_needs_review": true
+},
+"stuck": {
+"us": "S T AH1 K",
+"uk": "S T AH1 K",
+"uk_needs_review": true
+},
+"students": {
+"us": "S T UW1 D AH0 N T S",
+"uk": "S T UW1 D AH0 N T S",
+"uk_needs_review": true
+},
+"study": {
+"us": "S T AH1 D IY0",
+"uk": "S T AH1 D IY0",
+"uk_needs_review": true
+},
+"stuff": {
+"us": "S T AH1 F",
+"uk": "S T AH1 F",
+"uk_needs_review": true
+},
+"style": {
+"us": "S T AY1 L",
+"uk": "S T AY1 L",
+"uk_needs_review": true
+},
+"suggested": {
+"us": "S AH0 JH EH1 S T IH0 D",
+"uk": "S AH0 JH EH1 S T IH0 D",
+"uk_needs_review": true
+},
+"suit": {
+"us": "S UW1 T",
+"uk": "S UW1 T",
+"uk_needs_review": true
+},
+"suits": {
+"us": "S UW1 T S",
+"uk": "S UW1 T S",
+"uk_needs_review": true
+},
+"sum": {
+"us": "S AH1 M",
+"uk": "S AH1 M",
+"uk_needs_review": true
+},
+"summer": {
+"us": "S AH1 M ER0",
+"uk": "S AH1 M AH0",
+"uk_needs_review": true
+},
+"sun": {
+"us": "S AH1 N",
+"uk": "S AH1 N",
+"uk_needs_review": true
+},
+"sunday": {
+"us": "S AH1 N D EY2",
+"uk": "S AH1 N D EY2",
+"uk_needs_review": true
+},
+"sung": {
+"us": "S AH1 NG",
+"uk": "S AH1 NG",
+"uk_needs_review": true
+},
+"support": {
+"us": "S AH0 P AO1 R T",
+"uk": "S AH0 P AO1 T",
+"uk_needs_review": true
+},
+"sure": {
+"us": "SH UH1 R",
+"uk": "SH UH1 AH0",
+"uk_needs_review": true
+},
+"sweet": {
+"us": "S W IY1 T",
+"uk": "S W IY1 T",
+"uk_needs_review": true
+},
+"symbol": {
+"us": "S IH1 M B AH0 L",
+"uk": "S IH1 M B AH0 L",
+"uk_needs_review": true
+},
+"system": {
+"us": "S IH1 S T AH0 M",
+"uk": "S IH1 S T AH0 M",
+"uk_needs_review": true
+},
+"tab": {
+"us": "T AE1 B",
+"uk": "T AE1 B",
+"uk_needs_review": true
+},
+"table": {
+"us": "T EY1 B AH0 L",
+"uk": "T EY1 B AH0 L",
+"uk_needs_review": true
+},
+"take": {
+"us": "T EY1 K",
+"uk": "T EY1 K",
+"uk_needs_review": true
+},
+"taken": {
+"us": "T EY1 K AH0 N",
+"uk": "T EY1 K AH0 N",
+"uk_needs_review": true
+},
+"takes": {
+"us": "T EY1 K S",
+"uk": "T EY1 K S",
+"uk_needs_review": true
+},
+"taking": {
+"us": "T EY1 K IH0 NG",
+"uk": "T EY1 K IH0 NG",
+"uk_needs_review": true
+},
+"tale": {
+"us": "T EY1 L",
+"uk": "T EY1 L",
+"uk_needs_review": true
+},
+"talk": {
+"us": "T AO1 K",
+"uk": "T AO1 K",
+"uk_needs_review": true
+},
+"talked": {
+"us": "T AO1 K T",
+"uk": "T AO1 K T",
+"uk_needs_review": true
+},
+"tall": {
+"us": "T AO1 L",
+"uk": "T AO1 L",
+"uk_needs_review": true
+},
+"tank": {
+"us": "T AE1 NG K",
+"uk": "T AE1 NG K",
+"uk_needs_review": true
+},
+"tap": {
+"us": "T AE1 P",
+"uk": "T AE1 P",
+"uk_needs_review": true
+},
+"taught": {
+"us": "T AO1 T",
+"uk": "T AO1 T",
+"uk_needs_review": true
+},
+"tea": {
+"us": "T IY1",
+"uk": "T IY1",
+"uk_needs_review": true
+},
+"teach": {
+"us": "T IY1 CH",
+"uk": "T IY1 CH",
+"uk_needs_review": true
+},
+"teacher": {
+"us": "T IY1 CH ER0",
+"uk": "T IY1 CH AH0",
+"uk_needs_review": true
+},
+"team": {
+"us": "T IY1 M",
+"uk": "T IY1 M",
+"uk_needs_review": true
+},
+"tell": {
+"us": "T EH1 L",
+"uk": "T EH1 L",
+"uk_needs_review": true
+},
+"ten": {
+"us": "T EH1 N",
+"uk": "T EH1 N",
+"uk_needs_review": true
+},
+"tense": {
+"us": "T EH1 N S",
+"uk": "T EH1 N S",
+"uk_needs_review": true
+},
+"tent": {
+"us": "T EH1 N T",
+"uk": "T EH1 N T",
+"uk_needs_review": true
+},
+"tenth": {
+"us": "T EH1 N TH",
+"uk": "T EH1 N TH",
+"uk_needs_review": true
+},
+"term": {
+"us": "T ER1 M",
+"uk": "T ER1 M",
+"uk_needs_review": true
+},
+"test": {
+"us": "T EH1 S T",
+"uk": "T EH1 S T",
+"uk_needs_review": true
+},
+"tests": {
+"us": "T EH1 S T S",
+"uk": "T EH1 S T S",
+"uk_needs_review": true
+},
+"than": {
+"us": "DH AE1 N",
+"uk": "DH AE1 N",
+"uk_needs_review": true
+},
+"thank": {
+"us": "TH AE1 NG K",
+"uk": "TH AE1 NG K",
+"uk_needs_review": true
+},
+"thanked": {
+"us": "TH AE1 NG K T",
+"uk": "TH AE1 NG K T",
+"uk_needs_review": true
+},
+"thanks": {
+"us": "TH AE1 NG K S",
+"uk": "TH AE1 NG K S",
+"uk_needs_review": true
+},
+"that": {
+"us": "DH AE1 T",
+"uk": "DH AE1 T",
+"uk_needs_review": true
+},
+"the": {
+"us": "DH AH0",
+"uk": "DH AH0",
+"uk_needs_review": true
+},
+"their": {
+"us": "DH EH1 R",
+"uk": "DH EH1 AH0",
+"uk_needs_review": true
+},
+"them": {
+"us": "DH EH1 M",
+"uk": "DH EH1 M",
+"uk_needs_review": true
+},
+"theme": {
+"us": "TH IY1 M",
+"uk": "TH IY1 M",
+"uk_needs_review": true
+},
+"themed": {
+"us": "TH IY1 M D",
+"uk": "TH IY1 M D",
+"uk_needs_review": true
+},
+"then": {
+"us": "DH EH1 N",
+"uk": "DH EH1 N",
+"uk_needs_review": true
+},
+"there": {
+"us": "DH EH1 R",
+"uk": "DH EH1 AH0",
+"uk_needs_review": true
+},
+"these": {
+"us": "DH IY1 Z",
+"uk": "DH IY1 Z",
+"uk_needs_review": true
+},
+"they": {
+"us": "DH EY1",
+"uk": "DH EY1",
+"uk_needs_review": true
+},
+"thick": {
+"us": "TH IH1 K",
+"uk": "TH IH1 K",
+"uk_needs_review": true
+},
+"thickness": {
+"us": "TH IH1 K N AH0 S",
+"uk": "TH IH1 K N AH0 S",
+"uk_needs_review": true
+},
+"thin": {
+"us": "TH IH1 N",
+"uk": "TH IH1 N",
+"uk_needs_review": true
+},
+"thing": {
+"us": "TH IH1 NG",
+"uk": "TH IH1 NG",
+"uk_needs_review": true
+},
+"things": {
+"us": "TH IH1 NG Z",
+"uk": "TH IH1 NG Z",
+"uk_needs_review": true
+},
+"think": {
+"us": "TH IH1 NG K",
+"uk": "TH IH1 NG K",
+"uk_needs_review": true
+},
+"thinks": {
+"us": "TH IH1 NG K S",
+"uk": "TH IH1 NG K S",
+"uk_needs_review": true
+},
+"third": {
+"us": "TH ER1 D",
+"uk": "TH ER1 D",
+"uk_needs_review": true
+},
+"thirst": {
+"us": "TH ER1 S T",
+"uk": "TH ER1 S T",
+"uk_needs_review": true
+},
+"this": {
+"us": "DH IH1 S",
+"uk": "DH IH1 S",
+"uk_needs_review": true
+},
+"those": {
+"us": "DH OW1 Z",
+"uk": "DH OW1 Z",
+"uk_needs_review": true
+},
+"though": {
+"us": "DH OW1",
+"uk": "DH OW1",
+"uk_needs_review": true
+},
+"thought": {
+"us": "TH AO1 T",
+"uk": "TH AO1 T",
+"uk_needs_review": true
+},
+"three": {
+"us": "TH R IY1",
+"uk": "TH R IY1",
+"uk_needs_review": true
+},
+"thrill": {
+"us": "TH R IH1 L",
+"uk": "TH R IH1 L",
+"uk_needs_review": true
+},
+"through": {
+"us": "TH R UW1",
+"uk": "TH R UW1",
+"uk_needs_review": true
+},
+"thrust": {
+"us": "TH R AH1 S T",
+"uk": "TH R AH1 S T",
+"uk_needs_review": true
+},
+"thumb": {
+"us": "TH AH1 M",
+"uk": "TH AH1 M",
+"uk_needs_review": true
+},
+"thursday": {
+"us": "TH ER1 Z D EY2",
+"uk": "TH ER1 Z D EY2",
+"uk_needs_review": true
+},
+"tie": {
+"us": "T AY1",
+"uk": "T AY1",
+"uk_needs_review": true
+},
+"time": {
+"us": "T AY1 M",
+"uk": "T AY1 M",
+"uk_needs_review": true
+},
+"times": {
+"us": "T AY1 M Z",
+"uk": "T AY1 M Z",
+"uk_needs_review": true
+},
+"tin": {
+"us": "T IH1 N",
+"uk": "T IH1 N",
+"uk_needs_review": true
+},
+"tiny": {
+"us": "T AY1 N IY0",
+"uk": "T AY1 N IY0",
+"uk_needs_review": true
+},
+"to": {
+"us": "T UW1",
+"uk": "T UW1",
+"uk_needs_review": true
+},
+"together": {
+"us": "T AH0 G EH1 DH ER0",
+"uk": "T AH0 G EH1 DH AH0",
+"uk_needs_review": true
+},
+"told": {
+"us": "T OW1 L D",
+"uk": "T OW1 L D",
+"uk_needs_review": true
+},
+"toll": {
+"us": "T OW1 L",
+"uk": "T OW1 L",
+"uk_needs_review": true
+},
+"tomato": {
+"us": "T AH0 M EY1 T OW2",
+"uk": "T AH0 M EY1 T OW2",
+"uk_needs_review": true
+},
+"tomorrow": {
+"us": "T AH0 M AA1 R OW2",
+"uk": "T AH0 M AA1 R OW2",
+"uk_needs_review": true
+},
+"ton": {
+"us": "T AH1 N",
+"uk": "T AH1 N",
+"uk_needs_review": true
+},
+"tongue": {
+"us": "T AH1 NG",
+"uk": "T AH1 NG",
+"uk_needs_review": true
+},
+"tonight": {
+"us": "T AH0 N AY1 T",
+"uk": "T AH0 N AY1 T",
+"uk_needs_review": true
+},
+"too": {
+"us": "T UW1",
+"uk": "T UW1",
+"uk_needs_review": true
+},
+"took": {
+"us": "T UH1 K",
+"uk": "T UH1 K",
+"uk_needs_review": true
+},
+"top": {
+"us": "T AA1 P",
+"uk": "T AA1 P",
+"uk_needs_review": true
+},
+"total": {
+"us": "T OW1 T AH0 L",
+"uk": "T OW1 T AH0 L",
+"uk_needs_review": true
+},
+"town": {
+"us": "T AW1 N",
+"uk": "T AW1 N",
+"uk_needs_review": true
+},
+"toys": {
+"us": "T OY1 Z",
+"uk": "T OY1 Z",
+"uk_needs_review": true
+},
+"track": {
+"us": "T R AE1 K",
+"uk": "T R AE1 K",
+"uk_needs_review": true
+},
+"traffic": {
+"us": "T R AE1 F IH0 K",
+"uk": "T R AE1 F IH0 K",
+"uk_needs_review": true
+},
+"train": {
+"us": "T R EY1 N",
+"uk": "T R EY1 N",
+"uk_needs_review": true
+},
+"training": {
+"us": "T R EY1 N IH0 NG",
+"uk": "T R EY1 N IH0 NG",
+"uk_needs_review": true
+},
+"travel": {
+"us": "T R AE1 V AH0 L",
+"uk": "T R AE1 V AH0 L",
+"uk_needs_review": true
+},
+"treat": {
+"us": "T R IY1 T",
+"uk": "T R IY1 T",
+"uk_needs_review": true
+},
+"tree": {
+"us": "T R IY1",
+"uk": "T R IY1",
+"uk_needs_review": true
+},
+"trip": {
+"us": "T R IH1 P",
+"uk": "T R IH1 P",
+"uk_needs_review": true
+},
+"truck": {
+"us": "T R AH1 K",
+"uk": "T R AH1 K",
+"uk_needs_review": true
+},
+"true": {
+"us": "T R UW1",
+"uk": "T R UW1",
+"uk_needs_review": true
+},
+"trust": {
+"us": "T R AH1 S T",
+"uk": "T R AH1 S T",
+"uk_needs_review": true
+},
+"try": {
+"us": "T R AY1",
+"uk": "T R AY1",
+"uk_needs_review": true
+},
+"tuck": {
+"us": "T AH1 K",
+"uk": "T AH1 K",
+"uk_needs_review": true
+},
+"tug": {
+"us": "T AH1 G",
+"uk": "T AH1 G",
+"uk_needs_review": true
+},
+"turn": {
+"us": "T ER1 N",
+"uk": "T ER1 N",
+"uk_needs_review": true
+},
+"turned": {
+"us": "T ER1 N D",
+"uk": "T ER1 N D",
+"uk_needs_review": true
+},
+"tweet": {
+"us": "T W IY1 T",
+"uk": "T W IY1 T",
+"uk_needs_review": true
+},
+"two": {
+"us": "T UW1",
+"uk": "T UW1",
+"uk_needs_review": true
+},
+"type": {
+"us": "T AY1 P",
+"uk": "T AY1 P",
+"uk_needs_review": true
+},
+"uncle": {
+"us": "AH1 NG K AH0 L",
+"uk": "AH1 NG K AH0 L",
+"uk_needs_review": true
+},
+"under": {
+"us": "AH1 N D ER0",
+"uk": "AH1 N D AH0",
+"uk_needs_review": true
+},
+"understand": {
+"us": "AH2 N D ER0 S T AE1 N D",
+"uk": "AH2 N D AH0 S T AE1 N D",
+"uk_needs_review": true
+},
+"united": {
+"us": "Y UW0 N AY1 T IH0 D",
+"uk": "Y UW0 N AY1 T IH0 D",
+"uk_needs_review": true
+},
+"until": {
+"us": "AH0 N T IH1 L",
+"uk": "AH0 N T IH1 L",
+"uk_needs_review": true
+},
+"us": {
+"us": "AH1 S",
+"uk": "AH1 S",
+"uk_needs_review": true
+},
+"used": {
+"us": "Y UW1 Z D",
+"uk": "Y UW1 Z D",
+"uk_needs_review": true
+},
+"using": {
+"us": "Y UW1 Z IH0 NG",
+"uk": "Y UW1 Z IH0 NG",
+"uk_needs_review": true
+},
+"usually": {
+"us": "Y UW1 ZH AH0 W AH0 L IY0",
+"uk": "Y UW1 ZH AH0 W AH0 L IY0",
+"uk_needs_review": true
+},
+"value": {
+"us": "V AE1 L Y UW0",
+"uk": "V AE1 L Y UW0",
+"uk_needs_review": true
+},
+"van": {
+"us": "V AE1 N",
+"uk": "V AE1 N",
+"uk_needs_review": true
+},
+"varied": {
+"us": "V EH1 R IY0 D",
+"uk": "V EH1 R IY0 D",
+"uk_needs_review": true
+},
+"varies": {
+"us": "V EH1 R IY0 Z",
+"uk": "V EH1 R IY0 Z",
+"uk_needs_review": true
+},
+"variety": {
+"us": "V ER0 AY1 AH0 T IY0",
+"uk": "V AH0 AY1 AH0 T IY0",
+"uk_needs_review": true
+},
+"vary": {
+"us": "V EH1 R IY0",
+"uk": "V EH1 R IY0",
+"uk_needs_review": true
+},
+"vat": {
+"us": "V AE1 T",
+"uk": "V AE1 T",
+"uk_needs_review": true
+},
+"veil": {
+"us": "V EY1 L",
+"uk": "V EY1 L",
+"uk_needs_review": true
+},
+"vent": {
+"us": "V EH1 N T",
+"uk": "V EH1 N T",
+"uk_needs_review": true
+},
+"verse": {
+"us": "V ER1 S",
+"uk": "V ER1 S",
+"uk_needs_review": true
+},
+"version": {
+"us": "V ER1 ZH AH0 N",
+"uk": "V ER1 ZH AH0 N",
+"uk_needs_review": true
+},
+"very": {
+"us": "V EH1 R IY0",
+"uk": "V EH1 R IY0",
+"uk_needs_review": true
+},
+"vest": {
+"us": "V EH1 S T",
+"uk": "V EH1 S T",
+"uk_needs_review": true
+},
+"vet": {
+"us": "V EH1 T",
+"uk": "V EH1 T",
+"uk_needs_review": true
+},
+"video": {
+"us": "V IH1 D IY0 OW0",
+"uk": "V IH1 D IY0 OW0",
+"uk_needs_review": true
+},
+"view": {
+"us": "V Y UW1",
+"uk": "V Y UW1",
+"uk_needs_review": true
+},
+"vile": {
+"us": "V AY1 L",
+"uk": "V AY1 L",
+"uk_needs_review": true
+},
+"village": {
+"us": "V IH1 L AH0 JH",
+"uk": "V IH1 L AH0 JH",
+"uk_needs_review": true
+},
+"visit": {
+"us": "V IH1 Z IH0 T",
+"uk": "V IH1 Z IH0 T",
+"uk_needs_review": true
+},
+"visiting": {
+"us": "V IH1 Z IH0 T IH0 NG",
+"uk": "V IH1 Z IH0 T IH0 NG",
+"uk_needs_review": true
+},
+"vote": {
+"us": "V OW1 T",
+"uk": "V OW1 T",
+"uk_needs_review": true
+},
+"vow": {
+"us": "V AW1",
+"uk": "V AW1",
+"uk_needs_review": true
+},
+"wage": {
+"us": "W EY1 JH",
+"uk": "W EY1 JH",
+"uk_needs_review": true
+},
+"wait": {
+"us": "W EY1 T",
+"uk": "W EY1 T",
+"uk_needs_review": true
+},
+"wake": {
+"us": "W EY1 K",
+"uk": "W EY1 K",
+"uk_needs_review": true
+},
+"walk": {
+"us": "W AO1 K",
+"uk": "W AO1 K",
+"uk_needs_review": true
+},
+"walked": {
+"us": "W AO1 K T",
+"uk": "W AO1 K T",
+"uk_needs_review": true
+},
+"walks": {
+"us": "W AO1 K S",
+"uk": "W AO1 K S",
+"uk_needs_review": true
+},
+"wall": {
+"us": "W AO1 L",
+"uk": "W AO1 L",
+"uk_needs_review": true
+},
+"wallet": {
+"us": "W AO1 L AH0 T",
+"uk": "W AO1 L AH0 T",
+"uk_needs_review": true
+},
+"want": {
+"us": "W AA1 N T",
+"uk": "W AA1 N T",
+"uk_needs_review": true
+},
+"wanted": {
+"us": "W AO1 N T IH0 D",
+"uk": "W AO1 N T IH0 D",
+"uk_needs_review": true
+},
+"wants": {
+"us": "W AA1 N T S",
+"uk": "W AA1 N T S",
+"uk_needs_review": true
+},
+"warm": {
+"us": "W AO1 R M",
+"uk": "W AO1 M",
+"uk_needs_review": true
+},
+"wary": {
+"us": "W EH1 R IY0",
+"uk": "W EH1 R IY0",
+"uk_needs_review": true
+},
+"was": {
+"us": "W AA1 Z",
+"uk": "W AA1 Z",
+"uk_needs_review": true
+},
+"washing": {
+"us": "W AA1 SH IH0 NG",
+"uk": "W AA1 SH IH0 NG",
+"uk_needs_review": true
+},
+"watching": {
+"us": "W AA1 CH IH0 NG",
+"uk": "W AA1 CH IH0 NG",
+"uk_needs_review": true
+},
+"water": {
+"us": "W AO1 T ER0",
+"uk": "W AO1 T AH0",
+"uk_needs_review": true
+},
+"waved": {
+"us": "W EY1 V D",
+"uk": "W EY1 V D",
+"uk_needs_review": true
+},
+"way": {
+"us": "W EY1",
+"uk": "W EY1",
+"uk_needs_review": true
+},
+"ways": {
+"us": "W EY1 Z",
+"uk": "W EY1 Z",
+"uk_needs_review": true
+},
+"we": {
+"us": "W IY1",
+"uk": "W IY1",
+"uk_needs_review": true
+},
+"weak": {
+"us": "W IY1 K",
+"uk": "W IY1 K",
+"uk_needs_review": true
+},
+"wear": {
+"us": "W EH1 R",
+"uk": "W EH1 AH0",
+"uk_needs_review": true
+},
+"wearing": {
+"us": "W EH1 R IH0 NG",
+"uk": "W EH1 R IH0 NG",
+"uk_needs_review": true
+},
+"weather": {
+"us": "W EH1 DH ER0",
+"uk": "W EH1 DH AH0",
+"uk_needs_review": true
+},
+"web": {
+"us": "W EH1 B",
+"uk": "W EH1 B",
+"uk_needs_review": true
+},
+"wednesday": {
+"us": "W EH1 N Z D IY0",
+"uk": "W EH1 N Z D IY0",
+"uk_needs_review": true
+},
+"week": {
+"us": "W IY1 K",
+"uk": "W IY1 K",
+"uk_needs_review": true
+},
+"well": {
+"us": "W EH1 L",
+"uk": "W EH1 L",
+"uk_needs_review": true
+},
+"went": {
+"us": "W EH1 N T",
+"uk": "W EH1 N T",
+"uk_needs_review": true
+},
+"were": {
+"us": "W ER1",
+"uk": "W ER1",
+"uk_needs_review": true
+},
+"west": {
+"us": "W EH1 S T",
+"uk": "W EH1 S T",
+"uk_needs_review": true
+},
+"wet": {
+"us": "W EH1 T",
+"uk": "W EH1 T",
+"uk_needs_review": true
+},
+"whale": {
+"us": "W EY1 L",
+"uk": "W EY1 L",
+"uk_needs_review": true
+},
+"what": {
+"us": "W AH1 T",
+"uk": "W AH1 T",
+"uk_needs_review": true
+},
+"when": {
+"us": "W EH1 N",
+"uk": "W EH1 N",
+"uk_needs_review": true
+},
+"where": {
+"us": "W EH1 R",
+"uk": "W EH1 AH0",
+"uk_needs_review": true
+},
+"whether": {
+"us": "W EH1 DH ER0",
+"uk": "W EH1 DH AH0",
+"uk_needs_review": true
+},
+"while": {
+"us": "W AY1 L",
+"uk": "W AY1 L",
+"uk_needs_review": true
+},
+"white": {
+"us": "W AY1 T",
+"uk": "W AY1 T",
+"uk_needs_review": true
+},
+"whole": {
+"us": "HH OW1 L",
+"uk": "HH OW1 L",
+"uk_needs_review": true
+},
+"wide": {
+"us": "W AY1 D",
+"uk": "W AY1 D",
+"uk_needs_review": true
+},
+"wife": {
+"us": "W AY1 F",
+"uk": "W AY1 F",
+"uk_needs_review": true
+},
+"wild": {
+"us": "W AY1 L D",
+"uk": "W AY1 L D",
+"uk_needs_review": true
+},
+"will": {
+"us": "W IH1 L",
+"uk": "W IH1 L",
+"uk_needs_review": true
+},
+"willing": {
+"us": "W IH1 L IH0 NG",
+"uk": "W IH1 L IH0 NG",
+"uk_needs_review": true
+},
+"win": {
+"us": "W IH1 N",
+"uk": "W IH1 N",
+"uk_needs_review": true
+},
+"window": {
+"us": "W IH1 N D OW0",
+"uk": "W IH1 N D OW0",
+"uk_needs_review": true
+},
+"wing": {
+"us": "W IH1 NG",
+"uk": "W IH1 NG",
+"uk_needs_review": true
+},
+"winning": {
+"us": "W IH1 N IH0 NG",
+"uk": "W IH1 N IH0 NG",
+"uk_needs_review": true
+},
+"winter": {
+"us": "W IH1 N T ER0",
+"uk": "W IH1 N T AH0",
+"uk_needs_review": true
+},
+"wipe": {
+"us": "W AY1 P",
+"uk": "W AY1 P",
+"uk_needs_review": true
+},
+"wish": {
+"us": "W IH1 SH",
+"uk": "W IH1 SH",
+"uk_needs_review": true
+},
+"wished": {
+"us": "W IH1 SH T",
+"uk": "W IH1 SH T",
+"uk_needs_review": true
+},
+"witch": {
+"us": "W IH1 CH",
+"uk": "W IH1 CH",
+"uk_needs_review": true
+},
+"with": {
+"us": "W IH1 DH",
+"uk": "W IH1 DH",
+"uk_needs_review": true
+},
+"woman": {
+"us": "W UH1 M AH0 N",
+"uk": "W UH1 M AH0 N",
+"uk_needs_review": true
+},
+"wooed": {
+"us": "W UW1 D",
+"uk": "W UW1 D",
+"uk_needs_review": true
+},
+"word": {
+"us": "W ER1 D",
+"uk": "W ER1 D",
+"uk_needs_review": true
+},
+"wore": {
+"us": "W AO1 R",
+"uk": "W AO1",
+"uk_needs_review": true
+},
+"work": {
+"us": "W ER1 K",
+"uk": "W ER1 K",
+"uk_needs_review": true
+},
+"worked": {
+"us": "W ER1 K T",
+"uk": "W ER1 K T",
+"uk_needs_review": true
+},
+"working": {
+"us": "W ER1 K IH0 NG",
+"uk": "W ER1 K IH0 NG",
+"uk_needs_review": true
+},
+"works": {
+"us": "W ER1 K S",
+"uk": "W ER1 K S",
+"uk_needs_review": true
+},
+"world": {
+"us": "W ER1 L D",
+"uk": "W ER1 L D",
+"uk_needs_review": true
+},
+"worse": {
+"us": "W ER1 S",
+"uk": "W ER1 S",
+"uk_needs_review": true
+},
+"worth": {
+"us": "W ER1 TH",
+"uk": "W ER1 TH",
+"uk_needs_review": true
+},
+"would": {
+"us": "W UH1 D",
+"uk": "W UH1 D",
+"uk_needs_review": true
+},
+"wow": {
+"us": "W AW1",
+"uk": "W AW1",
+"uk_needs_review": true
+},
+"write": {
+"us": "R AY1 T",
+"uk": "R AY1 T",
+"uk_needs_review": true
+},
+"wrong": {
+"us": "R AO1 NG",
+"uk": "R AO1 NG",
+"uk_needs_review": true
+},
+"wrote": {
+"us": "R OW1 T",
+"uk": "R OW1 T",
+"uk_needs_review": true
+},
+"year": {
+"us": "Y IH1 R",
+"uk": "Y IH1 AH0",
+"uk_needs_review": true
+},
+"years": {
+"us": "Y IH1 R Z",
+"uk": "Y IH1 AH0 Z",
+"uk_needs_review": true
+},
+"yesterday": {
+"us": "Y EH1 S T ER0 D EY2",
+"uk": "Y EH1 S T AH0 D EY2",
+"uk_needs_review": true
+},
+"yet": {
+"us": "Y EH1 T",
+"uk": "Y EH1 T",
+"uk_needs_review": true
+},
+"you": {
+"us": "Y UW1",
+"uk": "Y UW1",
+"uk_needs_review": true
+},
+"young": {
+"us": "Y AH1 NG",
+"uk": "Y AH1 NG",
+"uk_needs_review": true
+},
+"your": {
+"us": "Y AO1 R",
+"uk": "Y AO1",
+"uk_needs_review": true
+},
+"zinc": {
+"us": "Z IH1 NG K",
+"uk": "Z IH1 NG K",
+"uk_needs_review": true
+},
+"zip": {
+"us": "Z IH1 P",
+"uk": "Z IH1 P",
+"uk_needs_review": true
+},
+"zoo": {
+"us": "Z UW1",
+"uk": "Z UW1",
+"uk_needs_review": true
+}
+}

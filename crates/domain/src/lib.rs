@@ -1,29 +1,49 @@
 //! Shared domain types for Clearspeak.
 //!
 //! Owns: [`Phoneme`] (the 39-phone ARPAbet inventory), [`SkillId`], [`Item`],
-//! [`Attempt`], [`ScoringResult`] and [`MasteryState`], plus small supporting
-//! enums. Every crate in the workspace depends on this one; it depends on
-//! nothing internal. Owner: backend lead. Engine and ML propose changes via PR.
+//! [`Attempt`], [`ScoringResult`] and [`MasteryState`], plus the Phase 2
+//! learner-model, session, placement, prosody-detail and coach types. Every
+//! crate in the workspace depends on this one; it depends on nothing internal.
+//! Owner: backend lead. Engine and ML propose changes via PR.
 //!
-//! Serde shapes here are wire contracts (see `openapi/openapi.yaml`).
+//! Serde shapes here are wire contracts (see `openapi/openapi.yaml`). Fields
+//! added in Phase 2 to existing types carry `#[serde(default)]` so stored
+//! Phase 1 JSON still deserialises.
 
 #![forbid(unsafe_code)]
 
 mod attempt;
+mod coach;
 mod consent;
+mod feedback;
 mod item;
+mod learner;
 mod mastery;
 mod phoneme;
+mod placement;
+mod prosody;
 mod scoring;
+mod session;
 mod skill;
 
 pub use attempt::{Attempt, AttemptStatus};
+pub use coach::{
+    CoachDelta, CoachFinding, CoachMessage, CoachRequest, CoachSkillHistory, CoachSource,
+};
 pub use consent::ConsentType;
+pub use feedback::{FeedbackTip, TipSeverity};
 pub use item::{Accent, CefrLevel, Item, ItemKind};
+pub use learner::{EvidenceSource, LearnerState, SkillEvidence, Trend};
 pub use mastery::MasteryState;
 pub use phoneme::{PhoneToken, Phoneme, PhonemeKind, Stress, parse_transcription};
+pub use placement::{PlacementAnswer, PlacementNext, PlacementResult, PlacementState};
+pub use prosody::{NuclearStress, ProsodyDetail, SyllableProsody};
 pub use scoring::{
     AudioQuality, PhoneError, PhoneScore, ProsodyScore, ScoringResult, StressScore, WordScore,
+};
+pub use session::{
+    ChoiceReason, ItemChoice, MasteryChange, SessionKind, SessionPlan, SessionStatus, SessionStep,
+    SessionSummary,
 };
 pub use skill::SkillId;
 

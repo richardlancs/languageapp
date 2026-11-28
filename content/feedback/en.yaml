@@ -1,0 +1,105 @@
+# Feedback templates, English. Owner: P1-ENG-1. Key-based so other languages can be added:
+# copy this file to <lang>.yaml, set `lang`, and translate any keys. Missing keys fall back to `en`.
+# Placeholders use {name}. Tone: encouraging, plain language, intelligibility rather than accent removal.
+# Keys are flattened with dots (error.substitution, phone.TH.how). Keep key names stable.
+lang: en
+version: 1
+strings:
+  error:
+    substitution: "In \"{word}\", you said {produced} where {expected} was expected."
+    substitution_unknown: "In \"{word}\", the {expected} sound did not come through clearly."
+    deletion: "In \"{word}\", the {expected} sound was left out."
+    insertion: "In \"{word}\", an extra {produced} sound slipped in next to {expected}."
+    insertion_unknown: "In \"{word}\", an extra sound slipped in next to {expected}."
+    distortion: "In \"{word}\", the {expected} sound was close, but not quite clear yet."
+  l1:
+    lead: "Why this happens: {note}"
+    generic: "This is a common pattern for {l1_name} speakers, so you are not alone."
+  context:
+    deletion_coda: "Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it."
+    deletion_cluster: "Say every consonant in the group, one right after the other."
+    insertion: "Go straight from one sound to the next without adding a vowel in between."
+  tip:
+    how: "To say {expected} (as in \"{example}\"): {how}"
+    compared: "Compared with {produced}: {hints}"
+  merged:
+    more: "This came up {count} times in this sentence."
+  positive:
+    perfect: "Great job. That sounded clear and easy to understand."
+    good: "Nice work overall. Your speech is easy to follow."
+    try_again: "I could not hear any single sound clearly enough to give advice. Try again, a little slower."
+  hint:
+    place: "make it with {place}"
+    manner: "{manner}"
+    voicing: "{voicing}"
+    height_up: "raise your tongue higher"
+    height_down: "lower your tongue"
+    backness_front: "move your tongue further forward"
+    backness_back: "pull your tongue further back"
+    rounded: "round your lips"
+    unrounded: "spread your lips, do not round them"
+    glide: "glide from one position to the other, it is not one steady sound"
+    steady: "hold it steady, without gliding"
+    tense: "make it a little longer and tenser"
+    lax: "make it shorter and more relaxed"
+    join: ", and "
+  place:
+    bilabial: "both lips together"
+    labiodental: "your top teeth on your bottom lip"
+    dental: "the tip of your tongue touching your upper teeth"
+    alveolar: "the tip of your tongue on the ridge behind your upper teeth"
+    postalveolar: "the tip of your tongue just behind that ridge"
+    palatal: "the middle of your tongue raised towards the roof of your mouth"
+    velar: "the back of your tongue against the soft part of the roof of your mouth"
+    glottal: "your throat only, with no tongue or lip contact"
+    labial-velar: "rounded lips and the back of your tongue raised"
+  manner:
+    plosive: "stop the air completely, then release it with a small burst"
+    fricative: "keep a narrow gap so the air hisses through"
+    affricate: "stop the air, then release it into a hiss"
+    nasal: "close off the mouth and let the air hum out through your nose"
+    approximant: "keep the mouth open and let the air flow smoothly, with no hiss"
+    lateral_approximant: "let the air flow around the sides of your tongue"
+  voicing:
+    voiced: "turn your voice on (you should feel a buzz in your throat)"
+    voiceless: "turn your voice off (just air, no buzz)"
+  phone:
+    AA: {example: "father", how: "open your jaw wide, keep your tongue low and back, and relax your lips."}
+    AE: {example: "cat", how: "open your jaw, keep your tongue low and at the front, and spread your lips a little."}
+    AH: {example: "cup", how: "relax your mouth, keep your tongue in the middle, and keep the sound short."}
+    AO: {example: "thought", how: "round your lips slightly, with your tongue low-mid and pulled back."}
+    AW: {example: "now", how: "start open, as in \"father\", then glide to a rounded \"oo\"."}
+    AY: {example: "my", how: "start with your mouth open, then glide up towards \"ee\"."}
+    B: {example: "bat", how: "close both lips, turn your voice on, and release."}
+    CH: {example: "chair", how: "put your tongue just behind the ridge, stop the air, and release it into a \"sh\"."}
+    D: {example: "dog", how: "touch the tip of your tongue to the ridge behind your teeth, turn your voice on, and release."}
+    DH: {example: "this", how: "put the tip of your tongue lightly between your teeth and blow with your voice on."}
+    EH: {example: "bed", how: "keep your tongue mid and forward, with your jaw half open."}
+    ER: {example: "bird", how: "curl or bunch your tongue as for \"r\" while you hold the vowel."}
+    EY: {example: "day", how: "start at \"e\" and glide up to \"ee\"."}
+    F: {example: "fan", how: "touch your top teeth to your bottom lip and blow without voice."}
+    G: {example: "go", how: "press the back of your tongue to the soft palate, turn your voice on, and release."}
+    HH: {example: "hat", how: "open your mouth and breathe out gently, with no friction in your mouth."}
+    IH: {example: "sit", how: "keep your tongue high and forward but relaxed, and shorter than in \"ee\"."}
+    IY: {example: "see", how: "raise your tongue high and forward, spread your lips, and keep it tense."}
+    JH: {example: "judge", how: "do the same as for \"ch\", but with your voice on."}
+    K: {example: "cat", how: "press the back of your tongue to the soft palate and release with a puff of air."}
+    L: {example: "light", how: "touch the tip of your tongue to the ridge behind your teeth and let the air flow over the sides."}
+    M: {example: "man", how: "close your lips and hum through your nose."}
+    N: {example: "no", how: "touch the tip of your tongue to the ridge behind your teeth and hum through your nose."}
+    NG: {example: "sing", how: "press the back of your tongue to the soft palate and hum through your nose, with no \"g\" afterwards."}
+    OW: {example: "go", how: "start at \"o\" and glide to a rounded \"oo\"."}
+    OY: {example: "boy", how: "start with a rounded \"aw\" and glide to \"ee\"."}
+    P: {example: "pen", how: "close your lips and release with a puff of air."}
+    R: {example: "right", how: "curl your tongue tip back, or bunch your tongue, without touching anything, and round your lips slightly."}
+    S: {example: "sun", how: "put the tip of your tongue near the ridge behind your teeth and let the air hiss out."}
+    SH: {example: "ship", how: "pull your tongue a little further back than for \"s\", round your lips, and make a hush."}
+    T: {example: "top", how: "touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."}
+    TH: {example: "think", how: "put the tip of your tongue lightly between your teeth and blow gently, with no voice."}
+    UH: {example: "book", how: "round your lips lightly and keep your tongue high and back, but relaxed."}
+    UW: {example: "food", how: "round your lips tightly and keep your tongue high and back, and keep it tense."}
+    V: {example: "very", how: "touch your top teeth to your bottom lip and blow with your voice on. Do not round your lips."}
+    W: {example: "we", how: "round your lips tightly, then open into the next vowel. Your teeth do not touch your lip."}
+    Y: {example: "yes", how: "start with your tongue high and forward as for \"ee\", then glide into the vowel."}
+    Z: {example: "zoo", how: "do the same as for \"s\", but turn your voice on so you feel a buzz."}
+    ZH: {example: "vision", how: "do the same as for \"sh\", but turn your voice on so you feel a buzz."}

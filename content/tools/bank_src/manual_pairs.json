@@ -1,0 +1,202 @@
+[
+ {
+  "skill": "contrast:UW-UH",
+  "a": "fool",
+  "b": "full",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "pool",
+  "b": "pull",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "suit",
+  "b": "soot",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "cooed",
+  "b": "could",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "wooed",
+  "b": "would",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "stewed",
+  "b": "stood",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial"
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "three",
+  "b": "free",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thin",
+  "b": "fin",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thought",
+  "b": "fought",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thrill",
+  "b": "frill",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "veil",
+  "b": "whale",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "verse",
+  "b": "worse",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vile",
+  "b": "while",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vet",
+  "b": "wet",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "those",
+  "b": "doze",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "they",
+  "b": "day",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "then",
+  "b": "den",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "there",
+  "b": "dare",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset"
+ },
+ {
+  "skill": "contrast:DH-Z",
+  "a": "breathe",
+  "b": "breeze",
+  "contrast": [
+   "DH",
+   "Z"
+  ],
+  "position": "coda"
+ },
+ {
+  "skill": "contrast:ZH-JH",
+  "a": "lesion",
+  "b": "legion",
+  "contrast": [
+   "ZH",
+   "JH"
+  ],
+  "position": "medial"
+ }
+]

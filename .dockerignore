@@ -1,0 +1,19 @@
+.git
+.dev
+target
+**/node_modules
+web/app/dist
+.env
+.env.*
+!.env.example
+# Never bake models or data into images; they are mounted as volumes.
+**/*.onnx
+**/*.onnx.data
+ml
+models
+spikes
+qa
+sections
+docs
+# The host toolchain file would make rustup try to download components inside the build.
+rust-toolchain.toml

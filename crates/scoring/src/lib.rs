@@ -1,10 +1,23 @@
 //! Scoring service for Clearspeak (gRPC server, `proto/scoring.proto`).
 //!
-//! Owns: the service that takes normalised 16 kHz mono audio plus target text and
-//! returns a `clearspeak_domain::ScoringResult`. Built on `clearspeak-speech` and
-//! `clearspeak-inference`.
+//! Takes normalised 16 kHz mono audio plus target text and returns a
+//! `clearspeak_domain::ScoringResult`. Pipeline ([`scorer`]): text normaliser
+//! and CMUdict lookup with US and UK variants (`clearspeak-speech`), the ONNX
+//! phoneme model (`clearspeak-inference`), CTC forced alignment against every
+//! variant, GOP features, and the `clearspeak-mdd` classifier.
 //!
-//! Status: Phase 0 stub. No behaviour yet; the crate exists so crate boundaries
-//! and dependency direction are fixed before Phase 1 work starts.
+//! The binary (`src/main.rs`) has three subcommands: `serve` (the gRPC
+//! server), `score` (one WAV to `ScoringResult` JSON) and `bench` (latency on
+//! speechocean762). Configuration is in [`config`].
 
 #![forbid(unsafe_code)]
+
+pub mod audio_source;
+pub mod config;
+pub mod mdd_eval;
+pub mod scorer;
+pub mod service;
+pub mod so762;
+
+pub use scorer::{ExpectedPhones, ScoreError, ScoreInput, Scorer};
+pub use service::ScoringService;

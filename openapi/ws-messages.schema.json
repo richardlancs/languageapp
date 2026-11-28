@@ -14,6 +14,7 @@
         { "$ref": "#/$defs/AttemptStatusMessage" },
         { "$ref": "#/$defs/AttemptResultMessage" },
         { "$ref": "#/$defs/CoachDeltaMessage" },
+        { "$ref": "#/$defs/CoachDoneMessage" },
         { "$ref": "#/$defs/ErrorMessage" },
         { "$ref": "#/$defs/PongMessage" }
       ]
@@ -137,7 +138,7 @@
       ]
     },
     "CoachDeltaMessage": {
-      "description": "Phase 2. Streamed LLM coach text for an attempt, sent after attempt.result. Concatenate text_delta in seq order; done=true ends the stream.",
+      "description": "Phase 2. Streamed coach text for an attempt, after attempt.result. Concatenate text_delta in seq order; done=true marks the last delta. Always followed by one coach.done carrying the full validated text. When the coach falls back to templates, the server sends only coach.done (source template).",
       "allOf": [{ "$ref": "#/$defs/Envelope" }],
       "properties": {
         "type": { "const": "coach.delta" },
@@ -159,6 +160,22 @@
           "id": "8c5f4d0b-3a6e-4fb1-8c43-5d6e7f8091a2",
           "ts": "2026-11-27T10:00:02.300Z",
           "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "seq": 0, "text_delta": "Nice work on the vowel. ", "done": false }
+        }
+      ]
+    },
+    "CoachDoneMessage": {
+      "description": "Phase 2. Final, validated coach text for an attempt (same as GET /v1/attempts/{id}/coach). Ends the coach stream.",
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "coach.done" },
+        "payload": { "$ref": "openapi.yaml#/components/schemas/CoachMessage" }
+      },
+      "examples": [
+        {
+          "type": "coach.done",
+          "id": "d4e5f6a7-b8c9-4d0e-8f1a-3b4c5d6e7f80",
+          "ts": "2026-11-27T10:00:03Z",
+          "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "text": "Nice work on the vowel. For \"th\", rest your tongue between your teeth.", "source": "llm" }
         }
       ]
     },

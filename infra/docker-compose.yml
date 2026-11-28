@@ -1,17 +1,28 @@
-# Local dev dependencies. Usage (from repo root):
-#   cp .env.example .env   # fill in dev-only values
-#   docker compose --env-file .env -f infra/docker-compose.yml up -d
-name: clearspeak
+# Clearspeak local stack. Run through scripts/dev.sh or scripts/staging.sh; manual use:
+#   docker compose --env-file .env -f infra/docker-compose.yml --profile deps up -d --wait
+#
+# Profiles
+#   deps     postgres, s3 (SeaweedFS) + bucket creation, redis, nats. Host ports are offset
+#            from common local services (Postgres 55432, S3 18333, ...) so they never clash with
+#            a Homebrew Postgres on 5432 or another SeaweedFS on 8333.
+#   app      api-gateway, scoring, web as containers (release builds) plus the deps they need.
+#   staging  the same set; used by scripts/staging.sh as the local stand-in for staging
+#            (own project name and host ports).
+name: ${COMPOSE_PROJECT_NAME:-clearspeak}
+
+x-deps: &deps-profiles [deps, app, staging]
+x-app: &app-profiles [app, staging]
 
 services:
   postgres:
+    profiles: *deps-profiles
     image: postgres:16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: ${POSTGRES_DB:?set in .env}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,10 +32,11 @@ services:
       retries: 10
 
   redis:
+    profiles: *deps-profiles
     image: redis:7
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-56379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -34,11 +46,12 @@ services:
       retries: 10
 
   nats:
+    profiles: *deps-profiles
     image: nats:2.10-alpine
     command: ["-js", "-sd", "/data", "-m", "8222"]
     ports:
-      - "127.0.0.1:${NATS_CLIENT_PORT:-4222}:4222"
-      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
+      - "127.0.0.1:${NATS_CLIENT_PORT:-54222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-58222}:8222"
     volumes:
       - nats_data:/data
     healthcheck:
@@ -50,18 +63,19 @@ services:
   # S3-compatible object storage. SeaweedFS (Apache-2.0) replaces MinIO, whose community
   # images are no longer published on Docker Hub. Credentials come from .env.
   s3:
+    profiles: *deps-profiles
     image: chrislusf/seaweedfs:4.55
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
         printf '{"identities":[{"name":"dev","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
         "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
-        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+        exec weed server -dir=/data -volume.max=64 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
     environment:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set in .env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set in .env}
     ports:
-      - "127.0.0.1:${S3_PORT:-8333}:8333"
+      - "127.0.0.1:${S3_PORT:-18333}:8333"
     volumes:
       - s3_data:/data
     healthcheck:
@@ -70,6 +84,108 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+
+  # One-shot: creates S3_BUCKET_AUDIO and S3_BUCKET_REFERENCE (idempotent), then exits 0.
+  s3-init:
+    profiles: *deps-profiles
+    image: amazon/aws-cli:2.17.0
+    depends_on:
+      s3:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://s3:8333 s3 ls >/dev/null 2>&1 && break
+          sleep 2
+        done
+        for b in "$$S3_BUCKET_AUDIO" "$$S3_BUCKET_REFERENCE"; do
+          aws --endpoint-url http://s3:8333 s3api head-bucket --bucket "$$b" 2>/dev/null \
+            || aws --endpoint-url http://s3:8333 s3 mb "s3://$$b"
+        done
+        aws --endpoint-url http://s3:8333 s3 ls
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set in .env}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET_AUDIO: ${S3_BUCKET_AUDIO:?set in .env}
+      S3_BUCKET_REFERENCE: ${S3_BUCKET_REFERENCE:?set in .env}
+
+  # --- app containers (release builds) ---
+  # Model files are mounted from the host, never baked in. scripts/staging.sh exports
+  # CS_MODEL_DIR (dir containing MODEL_PATH, so the .onnx.data sidecar comes along) and
+  # CS_MODEL_FILE (its basename); same pattern for the lexicon and the MDD model.
+  scoring:
+    profiles: *app-profiles
+    build:
+      context: ..
+      dockerfile: infra/docker/scoring.Dockerfile
+    image: clearspeak/scoring:local
+    environment:
+      SCORING_GRPC_ADDR: 0.0.0.0:50051
+      MODEL_PATH: /models/${CS_MODEL_FILE:-model.onnx}
+      MODEL_VERSION: ${MODEL_VERSION:-local}
+      LEXICON_PATH: /lexicon/${CS_LEXICON_FILE:-lexicon.txt}
+      MDD_MODEL_PATH: /mdd/${CS_MDD_FILE:-mdd.onnx}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - ${CS_MODEL_DIR:-../.dev/empty}:/models:ro
+      - ${CS_LEXICON_DIR:-../.dev/empty}:/lexicon:ro
+      - ${CS_MDD_DIR:-../.dev/empty}:/mdd:ro
+    ports:
+      - "127.0.0.1:${SCORING_HOST_PORT:-50051}:50051"
+    restart: unless-stopped
+
+  api-gateway:
+    profiles: *app-profiles
+    build:
+      context: ..
+      dockerfile: infra/docker/api-gateway.Dockerfile
+    image: clearspeak/api-gateway:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      scoring:
+        condition: service_started
+    environment:
+      API_BIND_ADDR: 0.0.0.0:8080
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      SCORING_GRPC_ADDR: http://scoring:50051
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET_AUDIO: ${S3_BUCKET_AUDIO}
+      S3_BUCKET_REFERENCE: ${S3_BUCKET_REFERENCE}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      S3_FORCE_PATH_STYLE: "true"
+      CONTENT_DIR: /app/content
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:18081}
+      OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
+      OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
+      OAUTH_GOOGLE_REDIRECT_URL: ${OAUTH_GOOGLE_REDIRECT_URL:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://127.0.0.1:5173,http://localhost:5173}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - ../content:/app/content:ro
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  web:
+    profiles: *app-profiles
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://127.0.0.1:8080}
+    image: clearspeak/web:local
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-5173}:80"
+    restart: unless-stopped
 
 volumes:
   postgres_data:

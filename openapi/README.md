@@ -14,7 +14,7 @@ Owner: backend lead. Frontend and engine owners review every change.
 npx -y @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
 ```
 
-Expected: valid, one warning (`/v1/ws` returns `101`, not `2xx`).
+Expected: valid, three warnings (`/v1/ws` returns `101`, and the two OAuth endpoints return `302`, not `2xx`).
 
 ## Mock server
 
@@ -40,5 +40,9 @@ npx -y @stoplight/prism-cli@5 mock openapi/openapi.yaml -h 127.0.0.1 -p 4010
 
 - `POST /v1/attempts/{attempt_id}/upload-complete` is not in the backend brief; it is needed so the presigned-upload flow can move `created -> uploaded`.
 - `FeedbackTip` and `ProsodyScore` are provisional (P1-ENG-1 and P2-ML-1 own them).
-- CSRF mechanism (`X-CSRF-Token` double-submit) is a proposal pending P0-SEC-1.
+- CSRF mechanism (`X-CSRF-Token` double-submit) is a proposal pending P0-SEC-1. The gateway binds the CSRF token to the session (its hash is stored with the session).
+- `1.0.0-draft.2`: OAuth start/callback endpoints, `phoneme` filter on `GET /v1/items`, `age_confirmed` in `MePatch`, and `Me.l1` may be `null` for OAuth accounts before onboarding (clients must handle it).
 - `AuthSession.token` is returned in the body for native clients; security may prefer a separate native-login flow.
+- `1.0.0-draft.3`: `audio/mp4` (Safari, AAC-LC) accepted for attempts; `Item.phones_uk`, `Item.words` (phones per word, per accent) and `Item.meta` (`target_phonemes`, `contrast`, `uk_needs_review`); public `GET /v1/config` with OAuth feature flags. Per-phone timings for reference audio are out of scope for Phase 1.
+- `1.0.0-draft.4` (Schemathesis findings): `ItemMeta.contrast.b` may be `null` (single-phone contrasts); `415` documented on register/login; `cursor` is base64url (`^[A-Za-z0-9_-]+$`, empty rejected); `AudioDescriptor.size_bytes` above 2 MiB is `422 validation_failed`; `MePatch.goals: null` is rejected (the field is not nullable).
+- `1.1.0-draft.1` (Phase 2): sessions, placement, real progress (`streak`, `activity`, skill history; `is_stub` always false), `GET /v1/attempts/{id}/prosody` and `/coach`, final `ProsodyScore`/`StressScore`, WS `coach.done`. Streak days use the `tz` query parameter until profiles store a time zone. `ItemMeta` gains sentence-stress/connected-speech fields in draft.2. Backend must catch up before the Schemathesis job passes again.

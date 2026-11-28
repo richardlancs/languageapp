@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { api, call, toApiError } from '../api/client';
+import type { Item, ItemKind } from '../api/types';
+import { ErrorNotice, Spinner } from '../components/ui';
+import { KIND_LABEL, PRACTICE_KINDS, skillLabel } from './kinds';
+
+export function PracticeList() {
+  const [params, setParams] = useSearchParams();
+  const kind = (params.get('type') as ItemKind | null) ?? null;
+  const [reload, setReload] = useState(0);
+  const key = `${kind ?? ''}|${reload}`;
+  const [page, setPage] = useState<{ key: string; items: Item[]; cursor: string | null } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failure, setFailure] = useState<{ key: string; code: string } | null>(null);
+  const items = page?.key === key ? page.items : null;
+  const cursor = page?.key === key ? page.cursor : null;
+  const error = failure?.key === key ? failure : null;
+
+  const load = useCallback(
+    async (after: string | null) => {
+      const page = await call(
+        api.GET('/v1/items', { params: { query: { ...(kind ? { type: kind } : {}), ...(after ? { cursor: after } : {}), limit: 20 } } }),
+      );
+      return page;
+    },
+    [kind],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    load(null)
+      .then((p) => !cancelled && setPage({ key, items: p.items, cursor: p.next_cursor }))
+      .catch((e) => !cancelled && setFailure({ key, code: toApiError(e).code }));
+    return () => {
+      cancelled = true;
+    };
+  }, [load, key]);
+
+  async function more() {
+    if (!cursor) return;
+    setLoadingMore(true);
+    try {
+      const p = await load(cursor);
+      setPage((prev) => ({ key, items: [...(prev?.items ?? []), ...p.items], cursor: p.next_cursor }));
+    } catch (e) {
+      setFailure({ key, code: toApiError(e).code });
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="pl-h">
+      <h1 id="pl-h">Practice</h1>
+      <p className="lead">Pick something to say. Each one takes under a minute.</p>
+      <div className="row" role="group" aria-label="Filter by type" style={{ marginBottom: 16 }}>
+        <button type="button" className="btn small" aria-pressed={kind === null} onClick={() => setParams({})}>
+          All
+        </button>
+        {PRACTICE_KINDS.map((k) => (
+          <button key={k.value} type="button" className="btn small" aria-pressed={kind === k.value} onClick={() => setParams({ type: k.value })}>
+            {k.label}
+          </button>
+        ))}
+      </div>
+      {error ? <ErrorNotice code={error.code} onRetry={() => setReload((n) => n + 1)} /> : null}
+      {!items && !error ? <Spinner label="Loading practice items…" /> : null}
+      {items && items.length === 0 ? <p className="muted">Nothing here yet. Try another type.</p> : null}
+      {items && items.length > 0 ? (
+        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label="Practice items">
+          {items.map((it) => (
+            <li key={it.id}>
+              <Link to={`/practice/${it.id}`} className="card row spread" style={{ textDecoration: 'none', color: 'inherit', margin: 0 }}>
+                <span>
+                  <strong lang="en" style={{ fontSize: 'var(--font-size-lg)' }}>
+                    {it.text}
+                  </strong>
+                  <br />
+                  <span className="muted">
+                    {KIND_LABEL[it.type]} · {it.level}
+                    {skillLabel(it.primary_skill) ? ` · Focus: ${skillLabel(it.primary_skill)}` : ''}
+                  </span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {cursor ? (
+        <div className="actions">
+          <button type="button" className="btn" onClick={more} disabled={loadingMore}>
+            {loadingMore ? 'Loading…' : 'Show more'}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

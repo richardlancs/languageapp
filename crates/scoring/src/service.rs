@@ -1,0 +1,344 @@
+//! The tonic implementation of `clearspeak.scoring.v1.Scoring`.
+//!
+//! Status codes:
+//! * `INVALID_ARGUMENT`: bad `attempt_id`, no audio, undecodable audio, empty
+//!   target text, a word that is neither in the lexicon nor in `expected`,
+//!   invalid expected phones, an `expected` word that matches no text word.
+//! * `NOT_FOUND`: `audio_key` does not exist.
+//! * `FAILED_PRECONDITION`: `audio_key` given but no [`AudioSource`] configured.
+//! * `UNAVAILABLE`: the audio store failed.
+//! * `DEADLINE_EXCEEDED`: the request deadline (`grpc-timeout`) passed. The
+//!   service answers [`DEADLINE_MARGIN`] before the deadline so the client sees
+//!   this code rather than tonic's own `CANCELLED`. Work already handed to the
+//!   blocking pool finishes in the background and is discarded.
+//! * `INTERNAL`: the model failed.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use clearspeak_domain as domain;
+use clearspeak_proto::scoring::v1 as pb;
+use clearspeak_speech::audio;
+use tonic::{Request, Response, Status};
+
+use crate::audio_source::{AudioSource, AudioSourceError};
+use crate::scorer::{ExpectedPhones, ScoreError, ScoreInput, Scorer};
+
+/// How long before the client's deadline the service gives up.
+pub const DEADLINE_MARGIN: Duration = Duration::from_millis(5);
+
+/// The gRPC service.
+#[derive(Clone)]
+pub struct ScoringService {
+    scorer: Arc<Scorer>,
+    audio: Option<Arc<dyn AudioSource>>,
+}
+
+impl std::fmt::Debug for ScoringService {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScoringService")
+            .field("scorer", &self.scorer)
+            .field("audio_source", &self.audio.is_some())
+            .finish()
+    }
+}
+
+impl ScoringService {
+    /// Serve `scorer`, fetching `audio_key` requests from `audio` if given.
+    pub fn new(scorer: Arc<Scorer>, audio: Option<Arc<dyn AudioSource>>) -> Self {
+        Self { scorer, audio }
+    }
+
+    /// Wrap in the generated tonic server.
+    pub fn into_server(self) -> pb::scoring_server::ScoringServer<Self> {
+        pb::scoring_server::ScoringServer::new(self)
+    }
+
+    async fn run(&self, req: pb::ScoreRequest) -> Result<pb::ScoringResult, Status> {
+        let attempt_id: uuid::Uuid = req.attempt_id.parse().map_err(|_| {
+            Status::invalid_argument(format!("attempt_id {:?} is not a UUID", req.attempt_id))
+        })?;
+        let samples = match req.audio {
+            Some(pb::score_request::Audio::Pcm16Mono16k(b)) => {
+                audio::decode_pcm16_le(&b).map_err(|e| Status::invalid_argument(e.to_string()))?
+            }
+            Some(pb::score_request::Audio::AudioKey(key)) => {
+                let src = self.audio.as_ref().ok_or_else(|| {
+                    Status::failed_precondition("audio_key given but no audio source is configured")
+                })?;
+                let bytes = src.fetch(&key).await.map_err(|e| match e {
+                    AudioSourceError::NotFound(_) => Status::not_found(e.to_string()),
+                    AudioSourceError::InvalidKey(_) => Status::invalid_argument(e.to_string()),
+                    AudioSourceError::Unavailable(_) => Status::unavailable(e.to_string()),
+                })?;
+                audio::decode_wav(&bytes).map_err(|e| Status::invalid_argument(e.to_string()))?
+            }
+            None => return Err(Status::invalid_argument("no audio in request")),
+        };
+        let input = ScoreInput {
+            attempt_id,
+            samples,
+            text: req.target_text,
+            expected: req
+                .expected
+                .into_iter()
+                .map(|e| ExpectedPhones {
+                    text: e.text,
+                    phones: e.phones,
+                })
+                .collect(),
+            l1: Some(req.l1).filter(|s| !s.is_empty()),
+        };
+        // Fail fast on text problems before queueing for the model.
+        self.scorer
+            .plan(&input.text, &input.expected)
+            .map_err(score_status)?;
+        let scorer = self.scorer.clone();
+        let result = tokio::task::spawn_blocking(move || scorer.score(&input))
+            .await
+            .map_err(|e| Status::internal(format!("scoring task failed: {e}")))?
+            .map_err(score_status)?;
+        result
+            .validate()
+            .map_err(|e| Status::internal(e.to_string()))?;
+        Ok(to_proto(&result))
+    }
+}
+
+fn score_status(e: ScoreError) -> Status {
+    match e {
+        ScoreError::InvalidArgument(m) => Status::invalid_argument(m),
+        ScoreError::Internal(m) => Status::internal(m),
+    }
+}
+
+#[tonic::async_trait]
+impl pb::scoring_server::Scoring for ScoringService {
+    async fn score(
+        &self,
+        request: Request<pb::ScoreRequest>,
+    ) -> Result<Response<pb::ScoringResult>, Status> {
+        let deadline = request
+            .metadata()
+            .get("grpc-timeout")
+            .and_then(|v| v.to_str().ok())
+            .and_then(parse_grpc_timeout);
+        let req = request.into_inner();
+        let started = std::time::Instant::now();
+        let out = match deadline {
+            None => self.run(req).await,
+            Some(d) => {
+                let budget = d.saturating_sub(DEADLINE_MARGIN);
+                if budget.is_zero() {
+                    return Err(Status::deadline_exceeded("deadline too short to score"));
+                }
+                match tokio::time::timeout(budget, self.run(req)).await {
+                    Ok(r) => r,
+                    Err(_) => Err(Status::deadline_exceeded(format!(
+                        "scoring did not finish within the {} ms deadline",
+                        d.as_millis()
+                    ))),
+                }
+            }
+        };
+        match &out {
+            Ok(r) => {
+                tracing::info!(attempt_id = %r.attempt_id, ms = started.elapsed().as_millis() as u64, overall = r.overall_0_100, "scored")
+            }
+            Err(s) => tracing::warn!(code = ?s.code(), message = s.message(), "score failed"),
+        }
+        out.map(Response::new)
+    }
+}
+
+/// Parse a `grpc-timeout` header value (`"1500m"`, `"2S"`, ...).
+pub fn parse_grpc_timeout(v: &str) -> Option<Duration> {
+    if v.len() < 2 || v.len() > 9 {
+        return None;
+    }
+    let (digits, unit) = v.split_at(v.len() - 1);
+    let n: u64 = digits.parse().ok()?;
+    Some(match unit {
+        "H" => Duration::from_secs(n * 3600),
+        "M" => Duration::from_secs(n * 60),
+        "S" => Duration::from_secs(n),
+        "m" => Duration::from_millis(n),
+        "u" => Duration::from_micros(n),
+        "n" => Duration::from_nanos(n),
+        _ => return None,
+    })
+}
+
+/// Convert a domain result to the wire type.
+pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
+    pb::ScoringResult {
+        attempt_id: r.attempt_id.to_string(),
+        model_version: r.model_version.clone(),
+        audio_quality: Some(pb::AudioQuality {
+            snr_db: r.audio_quality.snr_db,
+            clipped: r.audio_quality.clipped,
+            too_short: r.audio_quality.too_short,
+        }),
+        words: r
+            .words
+            .iter()
+            .map(|w| pb::WordScore {
+                text: w.text.clone(),
+                start_ms: w.start_ms,
+                end_ms: w.end_ms,
+                score_0_100: w.score_0_100 as u32,
+                stress: w.stress.map(|s| pb::StressScore {
+                    expected_syllable: s.expected_syllable as u32,
+                    detected_syllable: s.detected_syllable as u32,
+                    correct: s.correct,
+                }),
+                phones: w
+                    .phones
+                    .iter()
+                    .map(|p| pb::PhoneScore {
+                        expected: p.expected.as_str().to_owned(),
+                        recognized: p.recognized.map(|q| q.as_str().to_owned()),
+                        start_ms: p.start_ms,
+                        end_ms: p.end_ms,
+                        gop: p.gop,
+                        score_0_100: p.score_0_100 as u32,
+                        error: phone_error(p.error) as i32,
+                        confidence: p.confidence,
+                    })
+                    .collect(),
+            })
+            .collect(),
+        prosody: r.prosody.map(|p| pb::ProsodyScore {
+            rhythm_npvi: p.rhythm_npvi.unwrap_or(0.0),
+            intonation_0_100: p.intonation_0_100.unwrap_or(0) as u32,
+            sentence_stress_0_100: 0,
+        }),
+        overall_0_100: r.overall_0_100 as u32,
+    }
+}
+
+fn phone_error(e: Option<domain::PhoneError>) -> pb::PhoneError {
+    match e {
+        None => pb::PhoneError::None,
+        Some(domain::PhoneError::Substitution) => pb::PhoneError::Substitution,
+        Some(domain::PhoneError::Deletion) => pb::PhoneError::Deletion,
+        Some(domain::PhoneError::Insertion) => pb::PhoneError::Insertion,
+        Some(domain::PhoneError::Distortion) => pb::PhoneError::Distortion,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scorer::tests::{FakeModel, lexicon, speech};
+    use clearspeak_mdd::Classifier;
+    use pb::scoring_client::ScoringClient;
+    use tonic::Code;
+
+    fn pcm(samples: &[f32]) -> Vec<u8> {
+        samples
+            .iter()
+            .flat_map(|v| ((v * 32767.0) as i16).to_le_bytes())
+            .collect()
+    }
+
+    async fn serve(delay: Duration) -> ScoringClient<tonic::transport::Channel> {
+        let mut fake = FakeModel::new(vec![None, Some("k"), Some("æ"), Some("t"), None]);
+        fake.delay = delay;
+        let scorer = Arc::new(
+            Scorer::new(Box::new(fake), lexicon(), Classifier::threshold_baseline()).unwrap(),
+        );
+        let svc = ScoringService::new(scorer, None);
+        let incoming =
+            tonic::transport::server::TcpIncoming::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let addr = incoming.local_addr().unwrap();
+        tokio::spawn(
+            tonic::transport::Server::builder()
+                .add_service(svc.into_server())
+                .serve_with_incoming(incoming),
+        );
+        ScoringClient::connect(format!("http://{addr}"))
+            .await
+            .unwrap()
+    }
+
+    fn req(text: &str) -> pb::ScoreRequest {
+        pb::ScoreRequest {
+            attempt_id: "6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10".into(),
+            audio: Some(pb::score_request::Audio::Pcm16Mono16k(pcm(&speech(0.5)))),
+            target_text: text.into(),
+            expected: vec![],
+            l1: "ko".into(),
+            target_accent: pb::Accent::Us as i32,
+        }
+    }
+
+    #[tokio::test]
+    async fn grpc_score_ok_and_error_codes() {
+        let mut c = serve(Duration::ZERO).await;
+        let r = c.score(req("cat")).await.unwrap().into_inner();
+        assert_eq!(r.attempt_id, "6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10");
+        assert_eq!(r.words.len(), 1);
+        assert_eq!(r.words[0].phones.len(), 3);
+        assert_eq!(r.words[0].phones[1].expected, "AE");
+        assert_eq!(r.words[0].phones[1].error, pb::PhoneError::None as i32);
+
+        let e = c.score(req("")).await.unwrap_err();
+        assert_eq!(e.code(), Code::InvalidArgument);
+        let e = c.score(req("cat qwzx")).await.unwrap_err();
+        assert_eq!(e.code(), Code::InvalidArgument);
+        assert!(e.message().contains("qwzx"), "{}", e.message());
+
+        let mut bad = req("cat");
+        bad.attempt_id = "nope".into();
+        assert_eq!(
+            c.score(bad).await.unwrap_err().code(),
+            Code::InvalidArgument
+        );
+        let mut odd = req("cat");
+        odd.audio = Some(pb::score_request::Audio::Pcm16Mono16k(vec![1, 2, 3]));
+        assert_eq!(
+            c.score(odd).await.unwrap_err().code(),
+            Code::InvalidArgument
+        );
+        let mut key = req("cat");
+        key.audio = Some(pb::score_request::Audio::AudioKey("x.wav".into()));
+        assert_eq!(
+            c.score(key).await.unwrap_err().code(),
+            Code::FailedPrecondition
+        );
+
+        let mut ov = req("cat qwzx");
+        ov.expected = vec![pb::ExpectedWord {
+            text: "qwzx".into(),
+            phones: vec!["K".into(), "W".into()],
+        }];
+        let r = c.score(ov).await.unwrap().into_inner();
+        assert_eq!(r.words.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn grpc_deadline_exceeded() {
+        let mut c = serve(Duration::from_millis(300)).await;
+        let mut r = Request::new(req("cat"));
+        r.set_timeout(Duration::from_millis(100));
+        let e = c.score(r).await.unwrap_err();
+        assert_eq!(e.code(), Code::DeadlineExceeded, "{e:?}");
+        // A generous deadline succeeds.
+        let mut r = Request::new(req("cat"));
+        r.set_timeout(Duration::from_secs(5));
+        assert!(c.score(r).await.is_ok());
+    }
+
+    #[test]
+    fn parses_grpc_timeout() {
+        assert_eq!(
+            parse_grpc_timeout("1500m"),
+            Some(Duration::from_millis(1500))
+        );
+        assert_eq!(parse_grpc_timeout("2S"), Some(Duration::from_secs(2)));
+        assert_eq!(parse_grpc_timeout("10u"), Some(Duration::from_micros(10)));
+        assert_eq!(parse_grpc_timeout("m"), None);
+        assert_eq!(parse_grpc_timeout("12x"), None);
+    }
+}

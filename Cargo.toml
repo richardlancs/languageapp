@@ -14,12 +14,18 @@ members = [
     "crates/llm",
     "crates/store",
     "crates/events",
+    "crates/proto",
+    "crates/audio",
+    "crates/blobstore",
+    "crates/mdd",
+    "crates/seed",
+    "crates/sim",
 ]
 
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "UNLICENSED"
 publish = false
 repository = "https://github.com/richardlancs/languageapp"
@@ -31,6 +37,28 @@ serde_json = "1"
 uuid = { version = "1", features = ["serde"] }
 thiserror = "2"
 time = { version = "0.3.47", default-features = false, features = ["std", "serde", "formatting", "parsing"] }
+# Phase 1 runtime stack (added on phase1/foundation; crates opt in with `workspace = true`).
+anyhow = "1"
+async-trait = "0.1"
+bytes = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal", "fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+axum = { version = "0.8", features = ["ws", "multipart", "macros"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "cors", "limit"] }
+tonic = "0.14"
+tonic-prost = "0.14"
+prost = "0.14"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time", "json", "macros", "migrate"] }
+serde_yaml = "0.9"
+
+# Phase 2 (added on phase2/foundation; unused until a branch opts in with `workspace = true`).
+async-nats = "0.53"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+rand = "0.9"
+# P2-ENG-2 adopts this only if it passes the checks in docs/phase2-plan.md item 3.
+fsrs = "7"
 
 # Internal crates
 clearspeak-domain = { path = "crates/domain" }
@@ -41,6 +69,11 @@ clearspeak-inference = { path = "crates/inference" }
 clearspeak-llm = { path = "crates/llm" }
 clearspeak-store = { path = "crates/store" }
 clearspeak-events = { path = "crates/events" }
+clearspeak-proto = { path = "crates/proto" }
+clearspeak-audio = { path = "crates/audio" }
+clearspeak-blobstore = { path = "crates/blobstore" }
+clearspeak-mdd = { path = "crates/mdd" }
+clearspeak-sim = { path = "crates/sim" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

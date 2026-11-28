@@ -1,0 +1,292 @@
+//! `attempts`, `attempt_results` and `phone_results`.
+//!
+//! Status changes go through [`transition`], a compare-and-set on the current
+//! status, so concurrent workers or client retries cannot apply the same step twice.
+//! Whether a step is legal is decided in `clearspeak-core` (the state machine);
+//! this module only persists it.
+
+use clearspeak_domain::{FeedbackTip, ScoringResult};
+use sqlx::{PgConnection, PgExecutor};
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::StoreResult;
+
+/// An `attempts` row.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct AttemptRow {
+    /// ID.
+    pub id: Uuid,
+    /// Owner.
+    pub user_id: Uuid,
+    /// Item.
+    pub item_id: Uuid,
+    /// Learning session.
+    pub session_id: Option<Uuid>,
+    /// Status string.
+    pub status: String,
+    /// Object-storage prefix.
+    pub audio_key: Option<String>,
+    /// MIME type of the original upload.
+    pub audio_mime: Option<String>,
+    /// Normalised duration.
+    pub audio_duration_ms: Option<i32>,
+    /// Scoring model version.
+    pub model_version: Option<String>,
+    /// Failure code.
+    pub failure_code: Option<String>,
+    /// Created.
+    pub created_at: OffsetDateTime,
+    /// Updated.
+    pub updated_at: OffsetDateTime,
+    /// Retention deadline.
+    pub audio_retain_until: Option<OffsetDateTime>,
+    /// Audio deleted.
+    pub audio_deleted_at: Option<OffsetDateTime>,
+}
+
+const COLS: &str = "id, user_id, item_id, session_id, status, audio_key, audio_mime, audio_duration_ms, \
+     model_version, failure_code, created_at, updated_at, audio_retain_until, audio_deleted_at";
+
+/// Fields for a new attempt.
+#[derive(Debug, Clone)]
+pub struct NewAttempt<'a> {
+    /// Pre-generated ID (also the idempotency and scoring key).
+    pub id: Uuid,
+    /// Owner.
+    pub user_id: Uuid,
+    /// Item.
+    pub item_id: Uuid,
+    /// Learning session.
+    pub session_id: Option<Uuid>,
+    /// Object-storage prefix `audio/{user_id}/{attempt_id}/`.
+    pub audio_key: &'a str,
+    /// Declared MIME type.
+    pub audio_mime: &'a str,
+    /// Retention deadline computed from the consents held now.
+    pub audio_retain_until: OffsetDateTime,
+}
+
+/// Insert an attempt in `created`.
+pub async fn insert(ex: impl PgExecutor<'_>, a: &NewAttempt<'_>) -> StoreResult<AttemptRow> {
+    let sql = format!(
+        "INSERT INTO attempts (id, user_id, item_id, session_id, audio_key, audio_mime, audio_retain_until)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING {COLS}"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(a.id)
+        .bind(a.user_id)
+        .bind(a.item_id)
+        .bind(a.session_id)
+        .bind(a.audio_key)
+        .bind(a.audio_mime)
+        .bind(a.audio_retain_until)
+        .fetch_one(ex)
+        .await?)
+}
+
+/// Attempt by ID.
+pub async fn get(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<Option<AttemptRow>> {
+    let sql = format!("SELECT {COLS} FROM attempts WHERE id = $1");
+    Ok(sqlx::query_as(&sql).bind(id).fetch_optional(ex).await?)
+}
+
+/// Attempt by ID, only if owned by `user_id`.
+pub async fn get_owned(
+    ex: impl PgExecutor<'_>,
+    id: Uuid,
+    user_id: Uuid,
+) -> StoreResult<Option<AttemptRow>> {
+    let sql = format!("SELECT {COLS} FROM attempts WHERE id = $1 AND user_id = $2");
+    Ok(sqlx::query_as(&sql)
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(ex)
+        .await?)
+}
+
+/// Extra columns written with a transition.
+#[derive(Debug, Clone, Default)]
+pub struct TransitionData<'a> {
+    /// Normalised audio duration (on `uploaded`).
+    pub audio_duration_ms: Option<i32>,
+    /// Failure code (on `failed`).
+    pub failure_code: Option<&'a str>,
+    /// Model version (on `scored`).
+    pub model_version: Option<&'a str>,
+}
+
+/// Compare-and-set `from -> to`. Returns the updated row, or `None` if the
+/// attempt was no longer in `from` (someone else moved it).
+pub async fn transition(
+    ex: impl PgExecutor<'_>,
+    id: Uuid,
+    from: &str,
+    to: &str,
+    data: &TransitionData<'_>,
+) -> StoreResult<Option<AttemptRow>> {
+    let sql = format!(
+        "UPDATE attempts SET
+             status = $3,
+             uploaded_at = CASE WHEN $3 = 'uploaded' THEN now() ELSE uploaded_at END,
+             scored_at = CASE WHEN $3 = 'scored' THEN now() ELSE scored_at END,
+             audio_duration_ms = coalesce($4, audio_duration_ms),
+             failure_code = coalesce($5, failure_code),
+             model_version = coalesce($6, model_version)
+         WHERE id = $1 AND status = $2
+         RETURNING {COLS}"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(id)
+        .bind(from)
+        .bind(to)
+        .bind(data.audio_duration_ms)
+        .bind(data.failure_code)
+        .bind(data.model_version)
+        .fetch_optional(ex)
+        .await?)
+}
+
+/// Record that the attempt's audio objects were deleted.
+pub async fn mark_audio_deleted(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<()> {
+    sqlx::query(
+        "UPDATE attempts SET audio_deleted_at = now() WHERE id = $1 AND audio_deleted_at IS NULL",
+    )
+    .bind(id)
+    .execute(ex)
+    .await?;
+    Ok(())
+}
+
+/// Re-compute `audio_retain_until` for every attempt of a user whose audio still
+/// exists (after an `audio_storage` grant or revocation).
+pub async fn recompute_retention(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    keep_days: i32,
+) -> StoreResult<u64> {
+    let r = sqlx::query(
+        "UPDATE attempts SET audio_retain_until = created_at + make_interval(days => $2)
+         WHERE user_id = $1 AND audio_key IS NOT NULL AND audio_deleted_at IS NULL",
+    )
+    .bind(user_id)
+    .bind(keep_days)
+    .execute(ex)
+    .await?;
+    Ok(r.rows_affected())
+}
+
+/// One normalised phone row for `phone_results`.
+#[derive(Debug, Clone)]
+pub struct PhoneResultRow {
+    /// Skill.
+    pub skill_id: String,
+    /// Word index.
+    pub word_index: i16,
+    /// Phone index within the word.
+    pub phone_index: i16,
+    /// Expected phone.
+    pub expected: String,
+    /// Recognised phone, `None` = deletion.
+    pub recognized: Option<String>,
+    /// 0..=100.
+    pub score: i16,
+    /// GOP.
+    pub gop: f32,
+    /// 0..=1.
+    pub confidence: f32,
+    /// Error kind.
+    pub error: Option<String>,
+}
+
+/// Persist the result, feedback and phone rows. Idempotent on `attempt_id`:
+/// returns `false` (and writes nothing) if a result already exists.
+pub async fn insert_result(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    result: &ScoringResult,
+    feedback: &[FeedbackTip],
+    phones: &[PhoneResultRow],
+) -> StoreResult<bool> {
+    let r = sqlx::query(
+        "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, feedback)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (attempt_id) DO NOTHING",
+    )
+    .bind(result.attempt_id)
+    .bind(sqlx::types::Json(result))
+    .bind(i16::from(result.overall_0_100))
+    .bind(&result.model_version)
+    .bind(sqlx::types::Json(feedback))
+    .execute(&mut *conn)
+    .await?;
+    if r.rows_affected() == 0 {
+        return Ok(false);
+    }
+    if !phones.is_empty() {
+        let mut q = sqlx::QueryBuilder::new(
+            "INSERT INTO phone_results (attempt_id, user_id, skill_id, word_index, phone_index, expected, \
+             recognized, score, gop, confidence, error) ",
+        );
+        q.push_values(phones, |mut b, p| {
+            b.push_bind(result.attempt_id)
+                .push_bind(user_id)
+                .push_bind(&p.skill_id)
+                .push_bind(p.word_index)
+                .push_bind(p.phone_index)
+                .push_bind(&p.expected)
+                .push_bind(&p.recognized)
+                .push_bind(p.score)
+                .push_bind(p.gop)
+                .push_bind(p.confidence)
+                .push_bind(&p.error);
+        });
+        q.push(" ON CONFLICT DO NOTHING");
+        q.build().execute(&mut *conn).await?;
+    }
+    Ok(true)
+}
+
+/// Stored result and feedback.
+pub async fn get_result(
+    ex: impl PgExecutor<'_>,
+    attempt_id: Uuid,
+) -> StoreResult<Option<(ScoringResult, Vec<FeedbackTip>)>> {
+    let row: Option<(serde_json::Value, serde_json::Value)> =
+        sqlx::query_as("SELECT result, feedback FROM attempt_results WHERE attempt_id = $1")
+            .bind(attempt_id)
+            .fetch_optional(ex)
+            .await?;
+    match row {
+        None => Ok(None),
+        Some((r, f)) => Ok(Some((
+            serde_json::from_value(r)?,
+            serde_json::from_value(f)?,
+        ))),
+    }
+}
+
+/// Whether a learning session exists and belongs to `user_id`.
+pub async fn session_owned(
+    ex: impl PgExecutor<'_>,
+    session_id: Uuid,
+    user_id: Uuid,
+) -> StoreResult<bool> {
+    let row: Option<(i32,)> =
+        sqlx::query_as("SELECT 1 FROM sessions WHERE id = $1 AND user_id = $2")
+            .bind(session_id)
+            .bind(user_id)
+            .fetch_optional(ex)
+            .await?;
+    Ok(row.is_some())
+}
+
+/// `(all attempts, attempts in the last 7 days)` for a user.
+pub async fn counts_for_user(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<(i64, i64)> {
+    Ok(sqlx::query_as(
+        "SELECT count(*), count(*) FILTER (WHERE created_at > now() - interval '7 days')
+         FROM attempts WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_one(ex)
+    .await?)
+}

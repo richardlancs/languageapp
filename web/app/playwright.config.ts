@@ -1,0 +1,94 @@
+import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
+import { TAKE_WAV } from './e2e/real/fixture';
+
+const MOCK_PORT = 5180;
+const REAL_PORT = 5181;
+const PRISM_PORT = 4010;
+const REAL = process.env.E2E_REAL === '1';
+const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'];
+
+/**
+ * Mock projects (default): Prism + the WebSocket stub, Chrome desktop and 360 px.
+ * Real project (E2E_REAL=1): Vite without mocks on :5181 proxying to the api-gateway at
+ * VITE_API_URL (default http://localhost:8080), which must already be running with scoring.
+ * Chromium is the installed Google Chrome (channel "chrome"); PW_ALL_BROWSERS=1 adds Firefox and
+ * WebKit when their Playwright builds are installed.
+ */
+const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
+const extra: PlaywrightTestConfig['projects'] =
+  process.env.PW_ALL_BROWSERS === '1'
+    ? [
+        {
+          name: 'firefox',
+          testDir: './e2e/mock',
+          use: {
+            ...devices['Desktop Firefox'],
+            ...mockUse(MOCK_PORT),
+            launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } },
+          },
+        },
+        { name: 'webkit', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT) } },
+      ]
+    : [];
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 60_000,
+  fullyParallel: false,
+  workers: 1,
+  reporter: [['list']],
+  globalSetup: './e2e/real/global-setup.ts',
+  use: { trace: 'off', permissions: ['microphone'] },
+  projects: REAL
+    ? [
+        {
+          name: 'real-chrome',
+          testDir: './e2e/real',
+          use: {
+            ...devices['Desktop Chrome'],
+            channel: 'chrome',
+            baseURL: `http://localhost:${REAL_PORT}`,
+            launchOptions: { args: [...fakeMedia, `--use-file-for-fake-audio-capture=${TAKE_WAV}`] },
+          },
+        },
+      ]
+    : [
+        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', launchOptions: { args: fakeMedia } } },
+        {
+          name: 'chrome-mobile',
+          testDir: './e2e/mock',
+          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
+        },
+        ...(extra ?? []),
+      ],
+  webServer: REAL
+    ? [
+        {
+          command: `./node_modules/.bin/vite --port ${REAL_PORT}`,
+          url: `http://localhost:${REAL_PORT}`,
+          env: { MOCK: '0', VITE_API_URL: process.env.VITE_API_URL ?? 'http://localhost:8080' },
+          reuseExistingServer: !process.env.CI,
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
+          timeout: 60_000,
+        },
+      ]
+    : [
+        {
+          command: `./node_modules/.bin/prism mock ../../openapi/openapi.yaml -h 127.0.0.1 -p ${PRISM_PORT}`,
+          // Prism answers 401 without a session, which still means it is up.
+          url: `http://127.0.0.1:${PRISM_PORT}/v1/items`,
+          reuseExistingServer: !process.env.CI,
+          stdout: 'ignore',
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
+          timeout: 60_000,
+        },
+        {
+          command: `./node_modules/.bin/vite --port ${MOCK_PORT}`,
+          url: `http://localhost:${MOCK_PORT}`,
+          env: { MOCK: '1', MOCK_PRISM_URL: `http://127.0.0.1:${PRISM_PORT}` },
+          reuseExistingServer: !process.env.CI,
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
+          timeout: 60_000,
+        },
+      ],
+});

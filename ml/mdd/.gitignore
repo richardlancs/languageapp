@@ -1,0 +1,2 @@
+# Large outputs (features, hidden states, runs, candidate models) never go in git.
+out/

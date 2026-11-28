@@ -1,0 +1,19 @@
+[package]
+name = "clearspeak-audio"
+description = "Audio decode, validation and normalisation to 16 kHz mono (P1-BE-2)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clearspeak-domain.workspace = true
+opus-pure = "0.2.5"
+rubato = "5.1.0"
+symphonia = { version = "0.6.1", default-features = false, features = ["mkv", "ogg", "wav", "pcm", "isomp4", "aac"] }
+thiserror.workspace = true

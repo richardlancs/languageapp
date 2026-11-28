@@ -4,20 +4,14 @@ Nothing here is deployed. No cloud accounts or resources exist yet. This folder 
 
 ## Local development
 
-Requires Docker with the Compose plugin (not installed on the author's Mac as of Phase 0; this file has not been run).
+Use the scripts; see `docs/runbook-local.md`.
 
 ```sh
-cp .env.example .env        # then fill in dev-only values (see below)
-docker compose --env-file .env -f infra/docker-compose.yml up -d
-docker compose -f infra/docker-compose.yml ps    # all services should become "healthy"
+scripts/dev.sh up        # deps in Docker, scoring + api-gateway + web natively
+scripts/staging.sh up    # everything as release containers (local staging stand-in)
 ```
 
-Services (bound to 127.0.0.1 only): Postgres 16, Redis 7, NATS 2.10 with JetStream, SeaweedFS S3 gateway on 8333 (replaces MinIO, whose images are no longer published). Data lives in named volumes; `docker compose ... down -v` wipes it.
-
-Example dev values for `.env` (invent your own; never reuse real credentials):
-`DATABASE_URL=postgres://<user>:<pw>@localhost:5432/<db>`, `REDIS_URL=redis://localhost:6379`, `NATS_URL=nats://localhost:4222`, `S3_ENDPOINT=http://localhost:8333`, `S3_FORCE_PATH_STYLE=true`. Create the S3 buckets named in `S3_BUCKET_*` with any S3 client, e.g. `aws --endpoint-url http://localhost:8333 s3 mb s3://<bucket>`.
-
-The scoring service (CPU INT8 model) is added to the compose file once it exists (Phase 1).
+Compose profiles in `infra/docker-compose.yml`: `deps` (Postgres 16, SeaweedFS S3 plus bucket creation, Redis, NATS), `app` and `staging` (adds scoring, api-gateway, web). Host ports are offset (Postgres 55432, S3 18333) so they never clash with a local Postgres on 5432 or a dev SeaweedFS on 8333. Images are built from `infra/docker/`; models are mounted, never baked in.
 
 ## Environments
 
@@ -44,7 +38,7 @@ IaC (Terraform/OpenTofu) will live in `infra/` from Phase 1.
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. Jobs are skipped when their inputs do not exist yet: Rust (fmt, clippy `-D warnings`, test, cargo-deny) needs a root `Cargo.toml`; OpenAPI lint needs `openapi/openapi.yaml`; content validation (YAML/JSON parse) needs `content/`. The `ci-ok` job is the single check to require in branch protection. Actions are pinned to major versions.
 
-Later additions (per the brief): `sqlx prepare --check`, frontend lint/test/build, Docker build, contract tests.
+CI also runs the web job (pnpm install/typecheck/lint/test/build), a Postgres service for `cargo test`, compose validation and no-push Docker builds. Later: `sqlx prepare --check`, contract tests.
 
 ## Cost model
 

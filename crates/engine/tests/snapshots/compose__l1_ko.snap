@@ -1,0 +1,36 @@
+---
+source: crates/engine/tests/compose.rs
+expression: "l1_snapshot(Some(\"ko\"))"
+---
+a_substitutions:
+  - skill_id: "contrast:L-R"
+    word_index: 0
+    phone_index: 0
+    severity: major
+    message: "In \"right\", you said /l/ where /ɹ/ was expected. Why this happens: Korean has one liquid phoneme: a flap [ɾ] in onsets and [l] in codas. To say /ɹ/ (as in \"right\"): curl your tongue tip back, or bunch your tongue, without touching anything, and round your lips slightly. Compared with /l/: make it with the tip of your tongue just behind that ridge, and keep the mouth open and let the air flow smoothly, with no hiss."
+  - skill_id: "contrast:IY-IH"
+    word_index: 3
+    phone_index: 1
+    severity: major
+    message: "In \"sheep\", you said /ɪ/ where /i/ was expected. Why this happens: Korean has no tense/lax vowel contrast matching English IY/IH. To say /i/ (as in \"see\"): raise your tongue high and forward, spread your lips, and keep it tense. Compared with /ɪ/: raise your tongue higher, and make it a little longer and tenser."
+  - skill_id: "contrast:TH-S"
+    word_index: 1
+    phone_index: 0
+    severity: major
+    message: "In \"think\", you said /s/ where /θ/ was expected. This is a common pattern for Korean speakers, so you are not alone. To say /θ/ (as in \"think\"): put the tip of your tongue lightly between your teeth and blow gently, with no voice. Compared with /s/: make it with the tip of your tongue touching your upper teeth."
+b_deletion_insertion_distortion:
+  - skill_id: "phone:S@cluster"
+    word_index: 0
+    phone_index: 3
+    severity: major
+    message: "In \"books\", the /s/ sound was left out. This is a common pattern for Korean speakers, so you are not alone. Say every consonant in the group, one right after the other. To say /s/ (as in \"sun\"): put the tip of your tongue near the ridge behind your teeth and let the air hiss out. This came up 2 times in this sentence."
+  - skill_id: "phone:T"
+    word_index: 1
+    phone_index: 3
+    severity: major
+    message: "In \"next\", the /t/ sound was left out. Say every consonant in the group, one right after the other. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."
+  - skill_id: "phone:L"
+    word_index: 4
+    phone_index: 2
+    severity: major
+    message: "In \"feel\", the /l/ sound was left out. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it. To say /l/ (as in \"light\"): touch the tip of your tongue to the ridge behind your teeth and let the air flow over the sides."
