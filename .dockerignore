@@ -12,6 +12,7 @@ web/app/dist
 ml
 # Small model files compiled into binaries with include_str!.
 !ml/prosody/model
+!ml/intelligibility/model
 models
 spikes
 qa

@@ -28,6 +28,7 @@ pub async fn exclusive(pool: &PgPool) -> tokio::sync::MutexGuard<'static, ()> {
 
 pub async fn pool() -> PgPool {
     let url = std::env::var("DSAR_TEST_DATABASE_URL")
+        .or_else(|_| std::env::var("DATABASE_URL"))
         .unwrap_or_else(|_| "postgres://richardlan@localhost/cs3_security".into());
     let pool = PgPool::connect(&url).await.expect("connect cs3_security");
     sqlx::migrate!("../store/migrations")
