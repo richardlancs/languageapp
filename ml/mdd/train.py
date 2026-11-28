@@ -28,8 +28,11 @@ import phones as P
 from mddmetrics import best_threshold, build_x, prf
 
 REPO = Path(__file__).resolve().parents[2]
-FORMAT = "clearspeak-mdd-gbdt-v1"
-VERSION = "mdd-gbdt-p1-v1"
+# Feature-set spec; --v2 switches to the segment + context features (phones.FEATURE_NAMES_V2).
+SPEC = {"format": "clearspeak-mdd-gbdt-v1", "version": "mdd-gbdt-p1-v1",
+        "names": P.FEATURE_NAMES, "cat": P.CATEGORICAL}
+SPEC_V2 = {"format": "clearspeak-mdd-gbdt-v2", "version": "mdd-gbdt-p1-v2",
+           "names": P.FEATURE_NAMES_V2, "cat": P.CATEGORICAL_V2}
 
 
 def load(path):
@@ -48,7 +51,7 @@ def params(cfg):
 def cv(x, y, groups, cfg, folds):
     oof = np.zeros(len(y)); iters = []
     for tr, va in folds:
-        dtr = lgb.Dataset(x[tr], y[tr], feature_name=P.FEATURE_NAMES, categorical_feature=P.CATEGORICAL,
+        dtr = lgb.Dataset(x[tr], y[tr], feature_name=SPEC["names"], categorical_feature=SPEC["cat"],
                           free_raw_data=False)
         dva = lgb.Dataset(x[va], y[va], reference=dtr)
         b = lgb.train(params(cfg), dtr, 3000, valid_sets=[dva],
@@ -70,8 +73,8 @@ def prune_tree(node):
 def export(booster, iso, thr, l1maps, path, meta):
     dump = booster.dump_model()
     model = {
-        "format": FORMAT, "version": VERSION,
-        "feature_names": P.FEATURE_NAMES, "categorical": P.CATEGORICAL,
+        "format": SPEC["format"], "version": SPEC["version"],
+        "feature_names": SPEC["names"], "categorical": SPEC["cat"],
         "phones": P.ALL, "none_id": P.NONE_ID, "no_sub_margin": float(P.NO_SUB_MARGIN),
         "threshold": thr,
         "calibration": {"kind": "isotonic", "x": [float(v) for v in iso.X_thresholds_],
@@ -82,7 +85,7 @@ def export(booster, iso, thr, l1maps, path, meta):
                      "feature_names": dump["feature_names"],
                      "tree_info": [{"tree_structure": prune_tree(t["tree_structure"])} for t in dump["tree_info"]]},
     }
-    assert model["lightgbm"]["feature_names"] == P.FEATURE_NAMES
+    assert model["lightgbm"]["feature_names"] == SPEC["names"]
     path.write_text(json.dumps(model, separators=(",", ":")))
     return path.stat().st_size
 
@@ -99,13 +102,16 @@ def main():
     ap.add_argument("--model-out", default="model/mdd-gbdt-v1.json")
     ap.add_argument("--fixture-out", default=str(REPO / "crates/mdd/tests/fixtures/parity.json"))
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--v2", action="store_true", help="segment + context features (needs out/seg_*.npz)")
     a = ap.parse_args()
+    if a.v2:
+        SPEC.update(SPEC_V2)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     l1maps = P.l1_substitutions(REPO / "content/l1_profiles")
     subs = l1maps["zh"]  # speechocean762 speakers are all Mandarin L1
     tr, te = load(a.train), load(a.test)
-    xtr, ytr, gtr = build_x(tr, subs), tr["label"].astype(bool), tr["spk"]
-    xte, yte = build_x(te, subs), te["label"].astype(bool)
+    xtr, ytr, gtr = build_any(tr, subs, a.v2, "train"), tr["label"].astype(bool), tr["spk"]
+    xte, yte = build_any(te, subs, a.v2, "test"), te["label"].astype(bool)
     print(f"train {len(ytr)} phones ({ytr.mean():.3%} wrong), test {len(yte)} ({yte.mean():.3%} wrong)")
     folds = list(GroupKFold(5).split(xtr, ytr, gtr))
     np.save(out / "folds.npy", np.concatenate([np.full(len(va), k) for k, (_, va) in enumerate(folds)])[
@@ -130,7 +136,7 @@ def main():
     thr, oof_f1 = best_threshold(ytr, oof_cal)
     np.save(out / "oof.npy", oof)
     n_iter = int(round(np.mean(best["iters"]) * 1.1))
-    dall = lgb.Dataset(xtr, ytr, feature_name=P.FEATURE_NAMES, categorical_feature=P.CATEGORICAL)
+    dall = lgb.Dataset(xtr, ytr, feature_name=SPEC["names"], categorical_feature=SPEC["cat"])
     booster = lgb.train(params(cfg), dall, n_iter)
     booster.save_model(str(out / "model.lgb.txt"))
 
@@ -165,7 +171,7 @@ def main():
                           "frac_wrong": float(yte[m].mean())})
     # operating point with false-error rate <= 10% on OOF (spec in sections/speech-ai-models.md)
     imp = booster.feature_importance("gain")
-    top = sorted(zip(P.FEATURE_NAMES, imp.tolist()), key=lambda t: -t[1])[:15]
+    top = sorted(zip(SPEC["names"], imp.tolist()), key=lambda t: -t[1])[:15]
     meta = {"trained_on": "speechocean762 train (all 125 speakers)", "cfg": cfg, "num_trees": booster.num_trees(),
             "oof_f1": oof_f1, "threshold_from": "OOF F1 max on train (5-fold by speaker)",
             "label": "mean expert phone accuracy < 0.5", "acoustic_model": "facebook/wav2vec2-lv-60-espeak-cv-ft"}
@@ -183,7 +189,68 @@ def main():
     print(json.dumps({k: report[k] for k in ["threshold", "oof_f1_calibrated", "n_iter", "test",
                                                "gop_baseline_p0_threshold", "gop_baseline_retuned_on_train",
                                                "model_bytes"]}, indent=2))
-    write_fixture(te, booster, iso, thr, l1maps, Path(a.fixture_out))
+    if a.v2:
+        write_fixture_v2(te, xte, booster, iso, thr, Path(a.fixture_out), Path(a.model_out))
+    else:
+        write_fixture(te, booster, iso, thr, l1maps, Path(a.fixture_out))
+
+
+def build_any(d, subs, v2, split):
+    x = build_x(d, subs)
+    if not v2:
+        return x
+    s = np.load(f"out/seg_{split}.npz")
+    assert (s["utt"] == d["utt"]).all() and (s["pos"] == d["pos"]).all(), "segment rows out of order"
+    names = list(s["names"])
+    seg = s["seg"][:, [names.index(n) for n in P.SEG_USED]].astype(np.float32)
+    d["seg"] = seg
+    ctx = P.context_features(x, seg, d["utt"], d["index_in_word"])
+    return np.concatenate([x, seg, ctx], 1)
+
+
+def write_fixture_v2(te, xte, booster, iso, thr, path, model_path, n_utts=24, seed=7):
+    """Whole test utterances (context features need every phone) with Python predictions."""
+    rng = np.random.default_rng(seed)
+    y = te["label"].astype(bool)
+    utts = np.unique(te["utt"])
+    bad = np.unique(te["utt"][y])
+    pick = sorted(set(rng.choice(bad, n_utts // 2, replace=False)) |
+                  set(rng.choice(np.setdiff1d(utts, bad), n_utts - n_utts // 2, replace=False)))
+    out = []
+    for k, u in enumerate(pick):
+        idx = np.flatnonzero(te["utt"] == u)
+        l1 = ["zh", None, "ja"][k % 3]
+        subs = P.l1_substitutions(REPO / "content/l1_profiles")[l1 if l1 else "*"]
+        x = xte[idx].copy()
+        x[:, :len(P.FEATURE_NAMES)] = build_x({key: te[key][idx] for key in [
+            "expected", "prev", "next", "gop", "mlp", "duration_ms", "frames", "index_in_word", "word_len",
+            "stress"]}, subs)
+        x[:, len(P.FEATURE_NAMES) + len(P.SEG_USED):] = P.context_features(
+            x[:, :len(P.FEATURE_NAMES)], te["seg"][idx], te["utt"][idx], te["index_in_word"][idx])
+        raw = booster.predict(x, raw_score=True)
+        p = calibrate(iso, 1 / (1 + np.exp(-raw)))
+        rows = []
+        for j, i in enumerate(idx):
+            sg = te["seg"][i]
+            rows.append({
+                "expected": P.ALL[te["expected"][i]],
+                "prev": P.ALL[te["prev"][i]] if te["prev"][i] != P.NONE_ID else None,
+                "next": P.ALL[te["next"][i]] if te["next"][i] != P.NONE_ID else None,
+                "gop": f32(te["gop"][i]), "mlp": [f32(v) for v in te["mlp"][i]],
+                "duration_ms": int(te["duration_ms"][i]), "frames": int(te["frames"][i]),
+                "index_in_word": int(te["index_in_word"][i]), "word_len": int(te["word_len"][i]),
+                "stress": int(te["stress"][i]) if te["stress"][i] >= 0 else None,
+                "deletion_delta": f32(sg[0]), "sub_delta": f32(sg[1]),
+                "sub_best": P.ALL[int(sg[2])] if int(sg[2]) != P.NONE_ID else None,
+                "blank_mean": f32(sg[3]), "window_expected_peak": f32(sg[4]),
+                "raw": float(raw[j]), "p_error": float(p[j]), "label": bool(y[i]),
+            })
+        out.append({"utt": str(u), "l1": l1, "rows": rows})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"model": f"ml/mdd/{model_path}", "threshold": thr, "utterances": out},
+                               separators=(",", ":")))
+    print(f"fixture: {len(out)} utterances, {sum(len(u['rows']) for u in out)} rows -> {path} "
+          f"({path.stat().st_size} bytes)")
 
 
 def f32(v):

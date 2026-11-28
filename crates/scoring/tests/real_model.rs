@@ -184,7 +184,7 @@ fn real_model_mdd_feature_parity() {
     let model = AcousticModel::load(&cfg).expect("load model");
     let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
         .expect("load lexicon");
-    let clf = Classifier::load(&repo.join("ml/mdd/model/mdd-gbdt-v1.json")).expect("classifier");
+    let clf = Classifier::load(&repo.join("ml/mdd/model/mdd-gbdt-v2.json")).expect("classifier");
     let scorer = Scorer::new(Box::new(model), lexicon, clf).expect("scorer");
     let utts = so762::load(&ml.join("data/speechocean762"), "test", n).expect("load so762");
     let run = clearspeak_scoring::mdd_eval::run(&scorer, &utts, Some("zh")).expect("run");
@@ -203,6 +203,8 @@ fn real_model_mdd_feature_parity() {
         .arg("rust_parity.py")
         .arg("--rows")
         .arg(&rows)
+        .arg("--model")
+        .arg("model/mdd-gbdt-v2.json")
         .status()
         .expect("run ml/mdd/rust_parity.py");
     assert!(st.success(), "MDD feature parity failed (see output above)");

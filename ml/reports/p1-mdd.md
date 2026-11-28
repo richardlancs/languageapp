@@ -1,19 +1,149 @@
-# P1-ML-2: mispronunciation classifier, first results
+# P1-ML-2: mispronunciation classifier
 
-**Status:** measured on 2026-11-27 on an Apple M5 Max. The test-set F1 is **0.503**, up from **0.347** for the Phase 0 GOP threshold. That is still **below the Phase 1 target of 0.65**.
+**Status (shipped, measured 2026-11-27 on an Apple M5 Max):** the Rust scoring pipeline (`scoring mdd-eval`, model `A.onnx+mdd-gbdt-p1-v2`) gets **F1 0.562 on the speechocean762 test split** (P 0.483, R 0.671, AUC 0.968). The Phase 0 GOP threshold gets 0.347 and the first GBDT (v1) gets 0.503. That is **still below the Phase 1 target of 0.65**.
 
 **Evaluation set:** benchmark v0 has no annotations yet, so every number here is on the **speechocean762 test split**, which stands in for it. All so762 speakers are Mandarin L1, and about half are children. The numbers do not cover the other five launch L1s.
 
-**Code:** `ml/mdd/` (see its README for how to reproduce). Model: `ml/mdd/model/mdd-gbdt-v1.json` (1.7 MB, committed). Rust evaluator: `crates/mdd`.
+**Code:** `ml/mdd/` (see its README for how to reproduce). Shipped model: `ml/mdd/model/mdd-gbdt-v2.json` (0.8 MB, committed). It is evaluated in pure Rust by `crates/mdd`. The segment features are computed by `crates/speech/src/variants.rs`.
 
-## Setup
+## Final numbers: the Rust pipeline end to end (speechocean762 test, 2,500 clips, 47,369 phones)
+
+Each clip is scored by the Rust service code path against its corpus phones: ONNX model A, then CTC alignment, GOP and segment features, then the classifier. The verdicts are compared with the expert labels (wrong = mean accuracy < 0.5). The thresholds were all chosen on train. No clip was skipped.
+
+| Classifier (`model_version`) | AUC | Precision | Recall | **F1** | False-error rate | TP / FP / FN |
+|---|---|---|---|---|---|---|
+| `A.onnx+mdd-threshold-p0` (GOP < -7.13) | 0.888 | 0.286 | 0.441 | 0.347 | 3.4% | 622 / 1551 / 790 |
+| `A.onnx+mdd-gbdt-p1-v1` (57 features) | 0.941 | 0.440 | 0.588 | 0.503 | 2.3% | 830 / 1058 / 582 |
+| **`A.onnx+mdd-gbdt-p1-v2` (76 features, shipped)** | **0.968** | **0.483** | **0.671** | **0.562** | **2.2%** | 947 / 1014 / 465 |
+
+The Rust confusion counts are **identical** to the Python evaluation of the same models (`train.py` test numbers) for all three rows.
+
+**Threshold sweep of v2 on test** (for information only; the shipped threshold is 0.3045, chosen on train OOF):
+
+| p ≥ | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
+|---|---|---|---|---|---|---|
+| Precision | 0.297 | 0.407 | 0.483 | 0.518 | 0.595 | 0.631 |
+| Recall | 0.870 | 0.752 | 0.671 | 0.609 | 0.512 | 0.485 |
+| F1 | 0.442 | 0.528 | 0.562 | 0.560 | 0.550 | 0.549 |
+
+**What v2 adds** (selected on train out-of-fold (OOF) predictions only; definitions in `ml/mdd/README.md`):
+
+| Input set (5-fold OOF on train) | OOF AP | OOF F1 |
+|---|---|---|
+| v1: 57 per-phone columns | 0.550 | 0.564 |
+| + segment / local variant re-alignment (deletion delta, best substitution delta and phone, blank mean, window peak) | 0.572 | 0.571 |
+| + previous / next phone context | 0.616 | 0.599 |
+| + word context (min / mean of lp_expected, min margin, max sub_delta) | 0.625 | 0.608 |
+| + utterance means = **v2 as shipped** (`train.py --v2`: 15 leaves, 286 trees) | 0.645 | 0.620 |
+
+Rows 2–4 are exploratory runs (`exp_seg.py`, `exp_ctx.py`) whose columns differ slightly from the final ones. For example, row 3 uses only the neighbours' lp_expected and margin. The last row is the final feature set, through the same grid and protocol as v1.
+
+Ideas tried and **not adopted**, because they did not win on validation:
+* **Per-phone thresholds:** OOF F1 0.534–0.556 against 0.560 for one global threshold, under cross-validated threshold selection.
+* **The L1-only variant delta (`l1_delta`):** OOF AP 0.546 against 0.550 without it.
+* **±2-phone neighbours:** AP +0.003 but F1 -0.006, so they were dropped to keep the model smaller.
+
+**About the L1-variant expansion:** the local re-alignment tries every other phone as the variant, not only the `zh.yaml` substitutes. The general version is what helped; the L1-restricted one did not.
+
+**Feature parity, Rust against Python** on the first 50 so762 test clips (898 phones). Both sides run the same `A.onnx` and are compared with `ml/mdd/rust_parity.py`, which the gated test `real_model_mdd_feature_parity` also runs:
+
+| Quantity | Max abs diff (Rust vs Python on ONNX) | Rust vs PyTorch training backend |
+|---|---|---|
+| gop | 8.6e-5 | 1.1e-3 |
+| mean_log_posteriors (39) | 1.4e-4 | 2.1e-3 |
+| deletion_delta / sub_delta | 3.7e-4 / 4.8e-4 | 8.0e-3 / 9.9e-3 |
+| blank_mean / window_expected_peak | 3.0e-4 / 1.1e-4 | 6.5e-3 / 1.5e-3 |
+| frames, start_frame, duration_ms, index_in_word, word_len, expected/prev/next, stress, sub_best | exact | exact |
+| p_error | 3.0e-8 | 3.0e-8 |
+| flag decisions | 0 mismatches | 0 mismatches |
+
+The Rust feature code matched the documented definitions on first comparison, so no fixes were needed. The remaining differences come from float32 summation order and input normalisation (f64 in Rust, f32 in the Hugging Face processor). They are far too small to move a tree split on these clips. The evaluator itself agrees with Python to about 2e-15 on raw score (`crates/mdd/tests/parity.rs`, 300 v1 rows and 24 whole utterances for v2).
+
+**Latency impact** (500 so762 test clips, mean 3.6 s of audio, CPU with 4 ONNX threads, `scoring mdd-eval`):
+
+| Classifier | align + GOP + segment + classify p50 / p95 | whole `score()` p50 / p95 |
+|---|---|---|
+| GOP threshold | 0.03 / 0.06 ms | 186 / 289 ms |
+| v1 | 0.30 / 0.50 ms | 188–194 / 289–307 ms |
+| v2 | 0.73–0.79 / 1.2–1.4 ms | 216–239 ms / 336–667 ms (two runs) |
+
+The classifier part of v2, including the 43 local re-alignments per phone, costs **under 1.5 ms per clip**. The whole-`score()` times are dominated by ONNX inference, and they varied by tens of ms between back-to-back runs of the same model. So the v1-to-v2 difference in that column is run-to-run noise, not cost.
+
+**Diagnosis (v2, test):** 1,961 phones flagged: 1,113 substitutions, 818 deletions and 30 distortions. 727 of the 818 deletions come from the local re-alignment rule: removing the phone fits the frames better than any variant does. The most common substitutions are EH→IY, AH→IH, AH→EY, EY→IY and HH→SH. Diagnosis accuracy is still **not measured**, because so762 has no record of which phone was actually produced.
+
+**Per phone (v2, test; sorted by number of wrong phones):**
+
+| Phone | n | wrong | P | R | F1 | AUC | v1 F1 | GOP-baseline F1 |
+|---|---|---|---|---|---|---|---|---|
+| AH | 4437 | 157 | 0.45 | 0.57 | 0.50 | 0.943 | 0.45 | 0.17 |
+| T | 3958 | 88 | 0.46 | 0.69 | 0.55 | 0.974 | 0.45 | 0.38 |
+| IH | 2927 | 85 | 0.50 | 0.72 | 0.59 | 0.974 | 0.51 | 0.30 |
+| EH | 1271 | 71 | 0.49 | 0.68 | 0.57 | 0.940 | 0.54 | 0.31 |
+| N | 3012 | 71 | 0.48 | 0.66 | 0.56 | 0.981 | 0.45 | 0.42 |
+| S | 2157 | 62 | 0.68 | 0.76 | 0.72 | 0.985 | 0.68 | 0.63 |
+| AY | 1228 | 60 | 0.63 | 0.87 | 0.73 | 0.988 | 0.75 | 0.43 |
+| EY | 800 | 57 | 0.50 | 0.61 | 0.55 | 0.947 | 0.50 | 0.45 |
+| D | 1866 | 56 | 0.47 | 0.61 | 0.53 | 0.964 | 0.44 | 0.39 |
+| L | 1858 | 56 | 0.36 | 0.50 | 0.42 | 0.942 | 0.32 | 0.24 |
+| IY | 1868 | 53 | 0.54 | 0.77 | 0.64 | 0.985 | 0.57 | 0.50 |
+| R | 1200 | 45 | 0.33 | 0.64 | 0.44 | 0.941 | 0.31 | 0.29 |
+| Z | 1297 | 43 | 0.49 | 0.81 | 0.61 | 0.970 | 0.62 | 0.62 |
+| M | 1464 | 40 | 0.53 | 0.68 | 0.59 | 0.976 | 0.49 | 0.50 |
+| ER | 695 | 39 | 0.39 | 0.69 | 0.50 | 0.934 | 0.41 | 0.17 |
+| AE | 1465 | 36 | 0.46 | 0.58 | 0.51 | 0.954 | 0.56 | 0.29 |
+| DH | 1495 | 36 | 0.50 | 0.44 | 0.47 | 0.969 | 0.41 | 0.26 |
+| AO | 750 | 35 | 0.49 | 0.86 | 0.62 | 0.980 | 0.58 | 0.40 |
+| UH | 563 | 32 | 0.65 | 0.62 | 0.63 | 0.967 | 0.60 | 0.60 |
+| OW | 782 | 26 | 0.33 | 0.65 | 0.44 | 0.952 | 0.37 | 0.18 |
+| W | 1562 | 26 | 0.50 | 0.77 | 0.61 | 0.986 | 0.52 | 0.48 |
+| K | 1429 | 25 | 0.61 | 0.80 | 0.69 | 0.990 | 0.60 | 0.51 |
+| HH | 1081 | 24 | 0.63 | 0.79 | 0.70 | 0.984 | 0.64 | 0.62 |
+| NG | 565 | 24 | 0.44 | 0.67 | 0.53 | 0.946 | 0.48 | 0.47 |
+| F | 855 | 20 | 0.70 | 0.70 | 0.70 | 0.915 | 0.70 | 0.65 |
+| SH | 346 | 19 | 0.71 | 0.63 | 0.67 | 0.991 | 0.57 | 0.56 |
+| TH | 348 | 19 | 0.38 | 0.53 | 0.44 | 0.920 | 0.57 | 0.24 |
+| UW | 1409 | 18 | 0.37 | 0.61 | 0.46 | 0.929 | 0.37 | 0.25 |
+| AW | 352 | 17 | 0.56 | 0.59 | 0.57 | 0.966 | 0.38 | 0.32 |
+| AA | 416 | 16 | 0.50 | 0.50 | 0.50 | 0.981 | 0.58 | 0.43 |
+| V | 810 | 12 | 0.23 | 0.50 | 0.32 | 0.948 | 0.14 | 0.23 |
+| P | 690 | 11 | 0.38 | 0.73 | 0.50 | 0.991 | 0.55 | 0.67 |
+| G | 543 | 9 | 0.75 | 0.67 | 0.71 | 0.994 | 0.74 | 0.88 |
+| CH | 181 | 6 | 0.43 | 1.00 | 0.60 | 0.993 | 0.63 | 0.75 |
+| JH | 179 | 5 | 0.57 | 0.80 | 0.67 | 0.990 | 0.62 | 0.55 |
+| Y | 625 | 5 | 0.50 | 0.80 | 0.62 | 0.995 | 0.50 | 0.36 |
+| B | 846 | 4 | 0.57 | 1.00 | 0.73 | 0.999 | 0.60 | 0.75 |
+| ZH | 19 | 3 | 0.50 | 1.00 | 0.67 | 1.000 | 0.60 | 0.57 |
+| OY | 20 | 1 | 0.33 | 1.00 | 0.50 | 1.000 | 1.00 | 0.00 |
+
+**Calibration (v2, test; isotonic fitted on train OOF):**
+
+| p bin | n | mean p | share wrong |
+|---|---|---|---|
+| 0.0–0.1 | 43,229 | 0.007 | 0.004 |
+| 0.1–0.2 | 1,531 | 0.148 | 0.108 |
+| 0.2–0.3 | 648 | 0.241 | 0.177 |
+| 0.3–0.4 | 300 | 0.325 | 0.290 |
+| 0.4–0.5 | 445 | 0.410 | 0.308 |
+| 0.5–0.6 | 130 | 0.501 | 0.292 |
+| 0.6–0.7 | 626 | 0.632 | 0.506 |
+| 0.7–0.8 | 170 | 0.763 | 0.706 |
+| 0.8–0.9 | 214 | 0.849 | 0.846 |
+| 0.9–1.0 | 76 | 0.950 | 0.882 |
+
+As with v1, p reads a little high on test, because train has more wrong phones than test. The ordering is monotone except in the 0.4–0.6 bins, where there are few phones.
+
+---
+
+The rest of this report covers the first round (v1) and is kept for reference.
+
+## v1 setup
 
 * **Label:** a phone is wrong when its mean expert accuracy is below 0.5. This is the Phase 0 definition. Train has 47,076 phones (4.23% wrong), and test has 47,369 phones (2.98% wrong). No utterances were dropped.
 * **Features:** `PhoneFeatures` from model A (`wav2vec2-lv-60-espeak-cv-ft`), computed with CTC forced alignment, exactly as in `gop_eval.py`. Derived context features are added on top: expected, previous and next phone, the best competing phone and its margin, the rank of the expected phone, and the L1 prior from `content/l1_profiles/zh.yaml`. There are 57 columns in all.
 * **Model:** LightGBM, binary objective, 63 leaves, min_child_samples 100, learning rate 0.05, 145 trees. Isotonic calibration is applied on top.
 * **Protocol:** 5-fold CV on train, grouped by speaker. The hyperparameter grid (6 configs), early stopping, calibration and the threshold all come from the out-of-fold (OOF) predictions. The threshold is **0.2945 on calibrated p**, chosen to maximise OOF F1. The final model is refit on all of train, and **test was scored once**.
 
-## Test results (speechocean762 test, 47,369 phones)
+## v1 test results (Python; the Rust numbers above are identical)
 
 | Method | AUC | Precision | Recall | **F1** | False-error rate |
 |---|---|---|---|---|---|
@@ -134,11 +264,14 @@ None of these beat the GBDT by a margin worth the pipeline change. The best, the
 
 ## Honest status against the target
 
-* **F1 is 0.503 against a target of ≥ 0.65.** That is +0.156 over Phase 0, but **not met**.
-* The threshold sweep shows the gap is not a threshold problem. Within this feature family, every variant tried lands at OOF F1 0.55–0.57: GOP, posterior vectors, context, L1 priors, pooled hidden states, and top-layer fine-tuning.
-* Part of the gap may be label noise. Published work on speechocean762 mostly reports phone-score correlation (around 0.6 for GOP-feature transformers such as GOPT; not re-verified here), not a binary F1, so there is no direct reference point for 0.65. The 0.5 cut on an average of 5 experts leaves many borderline phones. We have no measurement of the inter-annotator ceiling for this binary label.
+* **The shipped Rust number is F1 0.562 on so762 test.** That is +0.215 over Phase 0 and +0.059 over v1, but **below the ≥ 0.65 target, which is not met**.
+* On validation the model reaches OOF F1 0.62 on train. Test is lower (0.56), and the difference is consistent with test's lower error rate: 3.0% of test phones are wrong against 4.2% of train phones, so precision drops at the same threshold.
+* The F1 curve on test is flat between thresholds 0.3 and 0.6 (0.55–0.56). A better threshold would not close the gap.
+* What helped was utterance context (neighbours, word, utterance) and local variant re-alignment. The acoustic per-phone signal itself plateaued at OOF F1 of about 0.56–0.57 across everything we tried: GOP, posterior vectors, pooled hidden states and top-layer fine-tuning.
+* **Caveat on context features:** so762 experts scored phones within words and sentences, and errors cluster within words. Part of the context gain may therefore be specific to this label. Benchmark v0 must confirm it.
+* Part of the gap may also be label noise. The 0.5 cut on an average of 5 experts leaves many borderline phones, and the inter-annotator ceiling for this binary label is not measured.
 * **Likely next steps, in order:**
   1. Measure on benchmark v0 once it is annotated. That is the actual gate, and its label definition differs.
-  2. Add L1-variant expansion in alignment, as planned, so substitutions are aligned to the variant and are not forced onto the canonical phone.
-  3. Train an end-to-end MDD head with a CTC phone-recognition objective (Phase 2 P2-ML-2), with more L2 data such as L2-ARCTIC, if its licence allows.
+  2. Train an end-to-end MDD head with a CTC phone-recognition objective (Phase 2 P2-ML-2), with more L2 data such as L2-ARCTIC, if its licence allows.
+  3. Train the classifier on ONNX-extracted features, so training and serving share one backend. Today it trains on PyTorch features, which differ by about 1e-3 to 1e-2.
   4. Recalibrate on the target distribution.

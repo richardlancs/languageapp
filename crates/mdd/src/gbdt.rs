@@ -13,6 +13,8 @@ use crate::MddError;
 
 /// Format tag written by `train.py`.
 pub(crate) const FORMAT: &str = "clearspeak-mdd-gbdt-v1";
+/// Format tag of models with segment + context features (`train.py --v2`).
+pub(crate) const FORMAT_V2: &str = "clearspeak-mdd-gbdt-v2";
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ModelFile {

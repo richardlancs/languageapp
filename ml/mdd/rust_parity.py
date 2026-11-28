@@ -27,10 +27,12 @@ from transformers import AutoModelForCTC, AutoProcessor
 
 import phones as P
 from extract import MODEL, load_split, phone_columns, spans_from_alignment
+from segment import candidates, segment_features
 
 ONNX = Path("/Users/richardlan/languageapp-phase0-speech-ai/ml/models/A.onnx")
 REPO = Path(__file__).resolve().parents[2]
-TOL = {"gop": 1e-3, "mlp": 1e-3, "p_error": 1e-3}
+TOL = {"gop": 1e-3, "mlp": 1e-3, "p_error": 1e-3, "seg": 1e-3}
+SEG_KEYS = ["deletion_delta", "sub_delta", "sub_best", "blank_mean", "window_expected_peak"]
 
 
 def py_features(lp, phones, vocab, cols, blank):
@@ -50,9 +52,23 @@ def py_features(lp, phones, vocab, cols, blank):
             "gop": float((lp[fr, ids[i]] - best[fr]).mean()), "mlp": lp39[fr].mean(0).numpy(),
             "frames": len(fr), "duration_ms": 20 * len(fr), "start_frame": fr[0],
             "index_in_word": iw, "word_len": wl,
-            "stress": stress if (stress is not None and base in P.VOWELS) else None,
+            "stress": stress if (stress is not None and base in P.VOWELS) else None, "_ph": ph,
         })
     return out
+
+
+def add_segment(f, lp, vocab, cols, blank):
+    """segment.py features for one utterance's rows (in place)."""
+    toks = [vocab[P.token(r["_ph"])] for r in f]
+    spans = [(r["start_frame"], r["start_frame"] + r["frames"]) for r in f]
+    lp39 = torch.stack([torch.logsumexp(lp[:, c], -1) if len(c) > 1 else lp[:, c[0]] for c in cols], -1)
+    subs = P.l1_substitutions(REPO / "content/l1_profiles")["zh"]
+    rows = segment_features(lp, toks, spans, [P.IDX[r["expected"]] for r in f], subs,
+                            candidates(vocab), blank, lp39)
+    for r, sg in zip(f, rows):
+        r["seg"] = {"deletion_delta": sg[0], "sub_delta": sg[1],
+                    "sub_best": P.ALL[int(sg[2])] if int(sg[2]) != P.NONE_ID else None,
+                    "blank_mean": sg[4], "window_expected_peak": sg[5]}
 
 
 # ---------------------------------------------------------------- model JSON evaluator
@@ -60,7 +76,8 @@ def py_features(lp, phones, vocab, cols, blank):
 class Model:
     def __init__(self, path):
         m = json.loads(Path(path).read_text())
-        assert m["feature_names"] == P.FEATURE_NAMES
+        self.v2 = m["format"].endswith("-v2")
+        assert m["feature_names"] == (P.FEATURE_NAMES_V2 if self.v2 else P.FEATURE_NAMES)
         self.trees = [t["tree_structure"] for t in m["lightgbm"]["tree_info"]]
         self.cx, self.cy = np.array(m["calibration"]["x"]), np.array(m["calibration"]["y"])
         self.thr = m["threshold"]
@@ -100,6 +117,12 @@ class Model:
         x = P.feature_matrix(d["expected"], d["prev"], d["next"], d["gop"], d["mlp"], d["duration_ms"],
                              d["frames"], d["index_in_word"], d["word_len"], d["stress"],
                              self.subs.get(l1, self.subs["*"]))
+        if self.v2:
+            seg = np.array([[r["seg"][k] if k != "sub_best" else
+                             (P.IDX[r["seg"]["sub_best"]] if r["seg"]["sub_best"] else P.NONE_ID)
+                             for k in SEG_KEYS] for r in rows], np.float32)
+            ctx = P.context_features(x, seg, np.array([r["utt"] for r in rows]), d["index_in_word"])
+            x = np.concatenate([x, seg, ctx], 1)
         raw = np.array([sum(self._walk(t, xi) for t in self.trees) for xi in x])
         return np.interp(1 / (1 + np.exp(-raw)), self.cx, self.cy)
 
@@ -109,6 +132,12 @@ def compare(rust, ref, name):
     res = {}
     for key in ["gop", "duration_ms", "frames", "start_frame", "index_in_word", "word_len"]:
         res[key] = float(max(abs(float(a[key]) - float(b[key])) for a, b in zip(rust, ref)))
+    if rust[0].get("seg"):
+        for k in SEG_KEYS:
+            if k == "sub_best":
+                res["sub_best_mismatches"] = sum(a["seg"][k] != b["seg"][k] for a, b in zip(rust, ref))
+            else:
+                res[f"seg_{k}"] = float(np.nanmax([abs(a["seg"][k] - b["seg"][k]) for a, b in zip(rust, ref)]))
     res["mlp"] = float(max(np.abs(np.asarray(a["mlp"], np.float64) - np.asarray(b["mlp"], np.float64)).max()
                            for a, b in zip(rust, ref)))
     for key in ["expected", "prev", "next", "stress"]:
@@ -120,7 +149,7 @@ def compare(rust, ref, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", required=True)
-    ap.add_argument("--model", default=str(Path(__file__).parent / "model/mdd-gbdt-v1.json"))
+    ap.add_argument("--model", default=str(Path(__file__).parent / "model/mdd-gbdt-v2.json"))
     ap.add_argument("--torch", action="store_true", help="also compare with the PyTorch backend")
     ap.add_argument("--l1", default="zh")
     ap.add_argument("--out")
@@ -142,12 +171,21 @@ def main():
         x = proc(wav, sampling_rate=16000, return_tensors="pt").input_values
         lo = torch.log_softmax(torch.from_numpy(sess.run(None, {"input_values": x.numpy()})[0][0]).float(), -1)
         f = py_features(lo, phones, vocab, cols, blank)
+        for r in f:
+            r["utt"] = utt
+        if rr[0].get("seg"):
+            add_segment(f, lo, vocab, cols, blank)
         assert len(f) == len(rr), (utt, len(f), len(rr))
         ref_onnx += f; rust += sorted(rr, key=lambda r: r["pos"])
         if tmodel is not None:
             with torch.inference_mode():
                 lt = torch.log_softmax(tmodel(x).logits[0].float(), -1)
-            ref_torch += py_features(lt, phones, vocab, cols, blank)
+            ft = py_features(lt, phones, vocab, cols, blank)
+            for r in ft:
+                r["utt"] = utt
+            if rr[0].get("seg"):
+                add_segment(ft, lt, vocab, cols, blank)
+            ref_torch += ft
     m = Model(a.model)
     p_rust = np.array([r["p_error"] for r in rust])
     out = {"utterances": len(by_utt), "phones": len(rust)}
@@ -169,6 +207,7 @@ def main():
         Path(a.out).write_text(json.dumps(out, indent=2))
     o = out["onnx"]
     bad = [k for k in ["gop", "mlp", "p_error"] if o[k] > TOL[k]]
+    bad += [k for k in o if k.startswith("seg_") and o[k] > TOL["seg"]]
     bad += [k for k in ["duration_ms", "frames", "start_frame", "index_in_word", "word_len"] if o[k] != 0]
     bad += [k for k in o if k.endswith("_mismatches") and o[k] != 0]
     if out["evaluator_p_error"] > 1e-6:

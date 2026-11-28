@@ -13,7 +13,11 @@ computes, plus context and L1-prior features. The ensemble is exported to one JS
 | `train.py` | Cross-validation, calibration, threshold, final fit, test evaluation, JSON export and the Rust parity fixture. |
 | `mddmetrics.py` | Shared helpers (P/R/F1, threshold search, input matrix). |
 | `hidden_head.py`, `ft_top.py` | Step 3 experiments: an MLP head over pooled wav2vec2 hidden states, and fine-tuning the top 4 layers of model A on MPS (`ft_top.py cache`, then `ft_top.py train`). Neither was adopted. |
-| `model/mdd-gbdt-v1.json` | The exported model (committed; see the report for its size). |
+| `segment.py` | v2 segment features: local variant re-alignment (deletion and every substitution) and blank/peak posteriors per phone, to `out/seg_{train,test}.npz`. Rust: `crates/speech/src/variants.rs`. |
+| `exp_seg.py`, `exp_ctx.py`, `exp_ctx2.py` | Validation-only (train OOF) experiments that chose the v2 feature set. |
+| `rust_parity.py` | Feature and p_error parity between the Rust scoring pipeline (`scoring mdd-eval --dump`) and this Python code on the same ONNX model. |
+| `model/mdd-gbdt-v2.json` | **Shipped model** (v2: 76 columns, 0.8 MB). The scoring service loads it by default. |
+| `model/mdd-gbdt-v1.json` | The first model (57 columns, 1.7 MB), kept for comparison. |
 
 `out/` holds features, runs and candidate models. It is gitignored, and none of it is committed.
 
@@ -36,7 +40,20 @@ $PY check_onnx.py --n 20
 DYLD_LIBRARY_PATH=$($PY -c "import sklearn,os;print(os.path.dirname(sklearn.__file__))")/.dylibs \
   $PY train.py --out out/run1          # writes model/mdd-gbdt-v1.json and crates/mdd/tests/fixtures/parity.json
 $PY hidden_head.py --run out/run1 --layer 18    # optional, step 3
-cd ../.. && cargo test -p clearspeak-mdd        # Rust parity test
+# v2 (shipped): segment features, then train with --v2 (about 25 + 11 min on CPU)
+$PY segment.py --split train --out out/seg_train.npz
+$PY segment.py --split test  --out out/seg_test.npz
+DYLD_LIBRARY_PATH=... $PY train.py --v2 --out out/run2 --model-out model/mdd-gbdt-v2.json \
+  --fixture-out ../../crates/mdd/tests/fixtures/parity_v2.json
+cd ../.. && cargo test -p clearspeak-mdd        # Rust evaluator parity (v1 and v2 fixtures)
+
+# End to end in Rust (the shipped numbers): scoring mdd-eval on all of so762 test
+ML=/Users/richardlan/languageapp-phase0-speech-ai/ml
+MODEL_PATH=$ML/models/A.onnx LEXICON_PATH=$ML/data/cmudict.dict CLEARSPEAK_ML_DIR=$ML \
+  ./target/release/scoring mdd-eval --dump ml/mdd/out/rust_test_v2.jsonl --out ml/mdd/out/rust_test_v2.json
+# Rust vs Python feature parity on 50 clips (also run by the gated test below)
+(cd ml/mdd && $PY rust_parity.py --rows out/rust50v2.jsonl --model model/mdd-gbdt-v2.json --torch)
+CLEARSPEAK_ML_DIR=$ML cargo test -p clearspeak-scoring --release --test real_model -- --nocapture
 ```
 
 Training is deterministic (`deterministic=True`, fixed seeds), so a rerun gives the same model file.
@@ -92,3 +109,42 @@ Rust computes `p_error = isotonic(sigmoid(sum of leaf values))` and flags the ph
 
   This refines the brief's "deletion when the expected posterior is negligible". If a different English phone is clearly present, we call it a substitution. speechocean762 has no labels for the phone actually produced, so diagnosis accuracy cannot be measured here. It needs L2-ARCTIC or benchmark v0.
 * When `frames == 0`, the verdict is a deletion with `p_error = max(p, threshold)`.
+
+## v2 features (shipped model)
+
+The v2 input is the 57 v1 columns, then 5 segment columns, then 14 context columns (`phones.py::FEATURE_NAMES_V2`).
+
+**Segment columns** (`segment.py`, Rust `clearspeak_speech::variants`, `clearspeak_mdd::SegmentFeatures`).
+Each phone `i` has a window: the frames from just after phone `i-2`'s span (0 if `i < 2`) to the start of phone `i+2`'s span (the end of the utterance if there is none).
+Inside it the sequence `[prev, X, next]` is CTC-aligned, with neighbours only where they exist.
+The path score is the sum of the log-probabilities along the Viterbi path.
+
+* `del_delta`: the score with `X` removed, minus the canonical score.
+* `sub_delta`: the best score with `X` replaced by any token of another phone (all 41 tokens; AH and ER have two each), minus the canonical score. Phones are tried in `Phoneme::ALL` order and tokens in `posterior_ids` order, and only a strictly better score replaces the current best.
+* `sub_best`: the phone of that best replacement. It is categorical, and 39 means no replacement fits.
+* Both deltas are clipped to -100..100. A variant that does not fit in the window scores -inf, so its delta clips to -100.
+* `seg_blank`: the mean of `log_softmax[blank]` over the phone's own span.
+* `win_exp_peak`: the maximum over the window frames of the expected phone's 39-column log posterior (logsumexp for AH and ER).
+
+`segment.py` also computes `l1_delta` (the same delta, but only over the L1 profile's substitutes). It is **not used**: on the train out-of-fold (OOF) predictions it lowered average precision.
+
+**Context columns** (`phones.py::context_features`, Rust `context_features` in `crates/mdd/src/lib.rs`). Let `q = (lp_expected, margin, sub_delta, del_delta)`.
+
+* `p1_*` and `n1_*` are `q` for the previous and next phone in the utterance. They are 0 at the utterance edges.
+* The word columns are the word min and mean of `lp_expected`, the word min `margin` and the word max `sub_delta`. A word starts at `index_in_word == 0`.
+* The utterance columns are the utterance means of `lp_expected` and `margin`.
+* Means are sequential float64 sums divided by the count, then cast to float32.
+
+The context columns make the classifier utterance-level. The scoring service calls `Classifier::classify_utterance(phones, Some(segment), l1)`. `classify(f, l1)` on a v2 model treats `f` as a one-phone utterance with no segment features (NaN), so use it only as a fallback.
+
+**Diagnosis with v2:** a flagged phone is a deletion when `deletion_delta > 0` and `deletion_delta >= sub_delta`. It is a substitution of `sub_best` when `sub_delta > 0`. Otherwise the v1 rule applies. Before either of these, the v1 checks still come first: no frames, or negligible posteriors, mean a deletion.
+
+## Rust and Python parity
+
+There are three checks:
+
+1. **Evaluator:** `crates/mdd/tests/parity.rs` feeds the committed fixtures to the Rust model. The v1 fixture has 300 phones; the v2 fixture has 24 whole utterances (469 phones). The test asserts that raw score and p differ by less than 1e-4.
+2. **Features:** `scoring mdd-eval --dump` writes every phone's features as computed by Rust. `rust_parity.py` recomputes them in Python from the same `A.onnx`. It checks the max abs difference of every feature, plus p_error and the flags.
+3. **Gated end-to-end test:** `crates/scoring/tests/real_model.rs::real_model_mdd_feature_parity` runs check 2 on 50 clips, with tolerance 1e-3 for the float features and exact match for the integer and categorical ones.
+
+The measured differences are in `ml/reports/p1-mdd.md`. The Rust side needed no fixes; it already matched the definitions above.

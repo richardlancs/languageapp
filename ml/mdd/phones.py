@@ -131,3 +131,53 @@ def feature_matrix(expected, prev, nxt, gop, mlp, duration_ms, frames, index_in_
         duration_ms, frames, iw, wl, stress, lp_exp, best, lp_best, margin, rank, l1_prior,
         sub_margin, (iw == 0), (iw == wl - 1)]
     return np.stack([np.asarray(c).astype(np.float32) for c in cols], 1)
+
+
+# ---------------------------------------------------------------- v2: segment + context
+
+# Columns taken from ml/mdd/segment.py output (`l1_delta` is not used: it did not help).
+SEG_USED = ["del_delta", "sub_delta", "sub_best", "seg_blank", "win_exp_peak"]
+CTX_NAMES = ([f"{t}_{q}" for t in ("p1", "n1") for q in ("lpe", "mar", "subd", "deld")]
+             + ["w_min_lpe", "w_mean_lpe", "w_min_mar", "w_max_subd", "u_mean_lpe", "u_mean_mar"])
+FEATURE_NAMES_V2 = FEATURE_NAMES + SEG_USED + CTX_NAMES
+CATEGORICAL_V2 = CATEGORICAL + ["sub_best"]
+
+
+def context_features(x, seg, utt, index_in_word):
+    """The 14 CTX_NAMES columns (float32) for rows in utterance order.
+
+    x: the 57-column v1 matrix; seg: (n, 5) SEG_USED columns; utt: utterance id per row;
+    index_in_word: a word starts where it is 0. Per phone q = (lpe, mar, subd, deld) =
+    (lp_expected, margin, sub_delta, del_delta).
+      p1_* / n1_*   q of the previous / next phone in the same utterance (0 if none)
+      w_*           min / mean / max over the phones of the same word
+      u_mean_*      mean over the utterance
+    Means are sequential float64 sums divided by the count, then cast to float32.
+    """
+    n = len(x)
+    q = np.stack([x[:, FEATURE_NAMES.index("lp_expected")], x[:, FEATURE_NAMES.index("margin")],
+                  seg[:, SEG_USED.index("sub_delta")], seg[:, SEG_USED.index("del_delta")]], 1).astype(np.float32)
+    out = np.zeros((n, len(CTX_NAMES)), np.float32)
+    starts = [0] + [i for i in range(1, n) if utt[i] != utt[i - 1]] + [n]
+    for a, b in zip(starts[:-1], starts[1:]):
+        for i in range(a, b):
+            if i > a:
+                out[i, 0:4] = q[i - 1]
+            if i + 1 < b:
+                out[i, 4:8] = q[i + 1]
+        ws = [i for i in range(a, b) if index_in_word[i] == 0 or i == a] + [b]
+        for c, e in zip(ws[:-1], ws[1:]):
+            out[c:e, 8] = q[c:e, 0].min()
+            out[c:e, 9] = np.float32(_mean64(q[c:e, 0]))
+            out[c:e, 10] = q[c:e, 1].min()
+            out[c:e, 11] = q[c:e, 2].max()
+        out[a:b, 12] = np.float32(_mean64(q[a:b, 0]))
+        out[a:b, 13] = np.float32(_mean64(q[a:b, 1]))
+    return out
+
+
+def _mean64(v):
+    s = 0.0
+    for t in v:
+        s += float(t)
+    return s / len(v)

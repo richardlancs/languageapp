@@ -46,6 +46,8 @@ pub struct PhoneRow {
     pub word_len: u8,
     /// Lexical stress.
     pub stress: Option<u8>,
+    /// Segment features (v2 models only).
+    pub seg: Option<SegRow>,
     /// Classifier p_error.
     pub p_error: f32,
     /// Classifier verdict.
@@ -74,6 +76,7 @@ impl PhoneRow {
             index_in_word: f.index_in_word,
             word_len: f.word_len,
             stress: f.stress,
+            seg: None,
             p_error: 0.0,
             error: None,
             recognized: None,
@@ -81,6 +84,21 @@ impl PhoneRow {
             label: acc < so762::WRONG_BELOW,
         }
     }
+}
+
+/// [`clearspeak_mdd::SegmentFeatures`] as dumped.
+#[derive(Debug, Clone, Serialize)]
+pub struct SegRow {
+    /// Deletion delta.
+    pub deletion_delta: f32,
+    /// Best substitution delta.
+    pub sub_delta: f32,
+    /// Best substitute.
+    pub sub_best: Option<Phoneme>,
+    /// Mean blank log posterior over the span.
+    pub blank_mean: f32,
+    /// Peak expected log posterior in the window.
+    pub window_expected_peak: f32,
 }
 
 /// Rows plus per-utterance timing.
@@ -132,9 +150,14 @@ pub fn run(scorer: &Scorer, utts: &[Utterance], l1: Option<&str>) -> Result<Eval
         let scored = d.result.words.iter().flat_map(|w| &w.phones);
         for (i, (p, s)) in d.phones.iter().zip(scored).enumerate() {
             let mut row = PhoneRow::new(&u.id, i, &p.features, p.start_frame, u.phone_accuracy[i]);
-            // ScoringResult has the verdict; p_error is recomputed for its full precision.
-            let v = scorer.classifier().classify(&p.features, l1);
-            row.p_error = v.p_error;
+            row.p_error = d.verdicts[i].p_error;
+            row.seg = d.segment.get(i).map(|g| SegRow {
+                deletion_delta: g.deletion_delta,
+                sub_delta: g.sub_delta,
+                sub_best: g.sub_best,
+                blank_mean: g.blank_mean,
+                window_expected_peak: g.window_expected_peak,
+            });
             row.error = s.error;
             row.recognized = s.recognized;
             out.rows.push(row);
