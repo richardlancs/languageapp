@@ -15,12 +15,68 @@
 
 #![forbid(unsafe_code)]
 
+pub mod eval;
+pub mod guard;
+mod llm;
+mod ollama;
+pub mod prompt;
+pub mod turn;
+
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
+use std::time::Instant;
 
 use clearspeak_domain::{CefrLevel, Recast, Scenario};
 pub use clearspeak_llm::LlmError;
 use serde::{Deserialize, Serialize};
+
+pub use guard::{check_reply_with, check_sentence};
+pub use llm::{LlmPartner, PartnerConfig};
+pub use ollama::{OllamaPartner, TextFieldStream};
+pub use turn::{SpokenTurn, TurnVoice, speak_reply};
+
+/// Where streamed sentences go, in order, as soon as each passes the
+/// per-sentence guardrails ([`check_sentence`]).
+pub type SentenceSink = tokio::sync::mpsc::UnboundedSender<String>;
+
+/// How a reply was produced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReplySource {
+    /// The model's first answer.
+    Llm,
+    /// The model's answer after one guardrail retry.
+    Retry,
+    /// The scenario's scripted line.
+    Fallback,
+    /// A deterministic fake.
+    Fake,
+}
+
+/// A reply plus provenance and timing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartnerOutcome {
+    /// The reply (always passes the per-sentence guardrails).
+    pub reply: PartnerReply,
+    /// How it was produced.
+    pub source: ReplySource,
+    /// Provider calls made.
+    pub attempts: u32,
+    /// Request start to first sentence sent to the sink, milliseconds.
+    pub first_sentence_ms: Option<u64>,
+    /// Request start to the full reply, milliseconds.
+    pub total_ms: u64,
+    /// Guardrail findings on the final text that could not be undone because
+    /// sentences had already been streamed (normally empty).
+    pub late_violations: Vec<String>,
+    /// Why earlier attempts were rejected.
+    pub rejected: Vec<String>,
+}
+
+pub(crate) fn elapsed_ms(t: Instant) -> u64 {
+    u64::try_from(t.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
 
 /// Turn latency target: learner end-of-speech to first partner audio, p50, ms.
 pub const TURN_LATENCY_TARGET_MS: u32 = 2_500;
@@ -90,10 +146,50 @@ pub trait ConversationProvider: Send + Sync + 'static {
     fn is_paid(&self) -> bool;
     /// The next partner line (already validated with [`check_reply`] by implementations).
     async fn reply(&self, request: &PartnerRequest) -> Result<PartnerReply, LlmError>;
+
+    /// The next partner line, sending each sentence to `sink` as soon as it is
+    /// ready (for TTS). The default asks [`ConversationProvider::reply`] and then
+    /// sends the sentences of the whole reply; streaming providers override it.
+    async fn reply_streaming(
+        &self,
+        request: &PartnerRequest,
+        sink: &SentenceSink,
+    ) -> Result<PartnerOutcome, LlmError> {
+        let t = Instant::now();
+        let reply = self.reply(request).await?;
+        let total_ms = elapsed_ms(t);
+        for sentence in split_sentences(&reply.text) {
+            let _ = sink.send(sentence);
+        }
+        Ok(PartnerOutcome {
+            reply,
+            source: if self.name() == "fake" {
+                ReplySource::Fake
+            } else {
+                ReplySource::Llm
+            },
+            attempts: 1,
+            first_sentence_ms: Some(total_ms),
+            total_ms,
+            late_violations: Vec::new(),
+            rejected: Vec::new(),
+        })
+    }
 }
 
 /// Guardrails every reply must pass; failures fall back to a scripted line.
+///
+/// Besides the basic checks (non-empty, length cap, at most one recast, a
+/// recast word in both the learner turn and the reply) this runs the
+/// on-scenario checks of [`guard`] with the anchors derived from the scenario
+/// itself; [`check_reply_with`] adds a scenario's extra topic words.
 pub fn check_reply(request: &PartnerRequest, reply: &PartnerReply) -> Result<(), LlmError> {
+    check_reply_basic(request, reply)?;
+    guard::check_on_scenario(request, reply, None)
+}
+
+/// The basic reply checks (no on-scenario check).
+pub fn check_reply_basic(request: &PartnerRequest, reply: &PartnerReply) -> Result<(), LlmError> {
     let text = reply.text.trim();
     if text.is_empty() {
         return Err(LlmError::Guardrail("empty reply".into()));
@@ -118,7 +214,7 @@ pub fn check_reply(request: &PartnerRequest, reply: &PartnerReply) -> Result<(),
     Ok(())
 }
 
-fn words(s: &str) -> Vec<String> {
+pub(crate) fn words(s: &str) -> Vec<String> {
     s.split(|c: char| !(c.is_alphanumeric() || c == '\''))
         .filter(|w| !w.is_empty())
         .map(str::to_lowercase)
@@ -146,6 +242,36 @@ pub fn split_sentences(text: &str) -> Vec<String> {
     out
 }
 
+/// The partner chosen by `LLM_PROVIDER` (same variables as the coach):
+/// `off` -> `None`; `fake` -> [`FakePartner`]; `claude` with `LLM_API_KEY` and
+/// `LLM_MODEL` -> [`LlmPartner`] over `ClaudeProvider` (paid: only with
+/// Richard's approval; never selected without both variables); anything else
+/// (the default) -> [`OllamaPartner`] on `OLLAMA_URL` / `OLLAMA_MODEL`
+/// (`qwen2.5:3b`).
+pub fn partner_from_env(bank: Arc<ScenarioBank>) -> Option<Arc<dyn ConversationProvider>> {
+    use clearspeak_llm::{
+        ClaudeProvider, DEFAULT_OLLAMA_MODEL, DEFAULT_OLLAMA_URL, ENV_API_KEY, ENV_EFFORT,
+        ENV_MODEL, ENV_OLLAMA_MODEL, ENV_OLLAMA_URL, ENV_PROVIDER,
+    };
+    let get = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+    match get(ENV_PROVIDER).as_deref().unwrap_or("ollama") {
+        "off" | "none" => None,
+        "fake" => Some(Arc::new(FakePartner)),
+        "claude" => match (get(ENV_API_KEY), get(ENV_MODEL)) {
+            (Some(key), Some(model)) => Some(Arc::new(LlmPartner::new(
+                Arc::new(ClaudeProvider::new(key, model).with_effort(get(ENV_EFFORT))),
+                bank,
+            ))),
+            _ => None,
+        },
+        _ => Some(Arc::new(OllamaPartner::new(
+            get(ENV_OLLAMA_URL).unwrap_or_else(|| DEFAULT_OLLAMA_URL.to_owned()),
+            get(ENV_OLLAMA_MODEL).unwrap_or_else(|| DEFAULT_OLLAMA_MODEL.to_owned()),
+            bank,
+        ))),
+    }
+}
+
 /// Scenario load failures.
 #[derive(Debug, thiserror::Error)]
 pub enum ScenarioError {
@@ -167,10 +293,90 @@ pub enum ScenarioError {
     },
 }
 
+/// The partner persona.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Persona {
+    /// First name.
+    pub name: String,
+    /// Character and speaking style.
+    pub description: String,
+}
+
+/// Scenario fields only the conversation partner reads (the second block of a
+/// `content/scenarios/*.yaml`; see its README). All optional.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ScenarioExtras {
+    /// Who the partner is.
+    #[serde(default)]
+    pub persona: Persona,
+    /// One line of scene.
+    #[serde(default)]
+    pub setting: String,
+    /// Steps the partner moves through.
+    #[serde(default)]
+    pub goals: Vec<String>,
+    /// The partner does not close before this many learner turns.
+    #[serde(default)]
+    pub min_learner_turns: u8,
+    /// Target words per CEFR level (`a1` .. `c2`).
+    #[serde(default)]
+    pub vocabulary: BTreeMap<String, Vec<String>>,
+    /// Anchor words for the on-scenario check.
+    #[serde(default)]
+    pub topic_words: Vec<String>,
+    /// Scripted lines for guardrail fallbacks.
+    #[serde(default)]
+    pub fallback_lines: Vec<String>,
+    /// Scripted closing line.
+    #[serde(default)]
+    pub closing_line: String,
+}
+
+impl ScenarioExtras {
+    /// Target words for `level`: that level's list, else the nearest listed
+    /// level (lower first), else `fallback`.
+    pub fn vocabulary_for(&self, level: CefrLevel, fallback: &[String]) -> Vec<String> {
+        const ORDER: [CefrLevel; 6] = [
+            CefrLevel::A1,
+            CefrLevel::A2,
+            CefrLevel::B1,
+            CefrLevel::B2,
+            CefrLevel::C1,
+            CefrLevel::C2,
+        ];
+        let idx = ORDER.iter().position(|l| *l == level).unwrap_or(2);
+        let mut order: Vec<usize> = vec![idx];
+        for d in 1..ORDER.len() {
+            if idx >= d {
+                order.push(idx - d);
+            }
+            if idx + d < ORDER.len() {
+                order.push(idx + d);
+            }
+        }
+        for i in order {
+            if let Some(v) = self
+                .vocabulary
+                .get(&level_key(ORDER[i]))
+                .filter(|v| !v.is_empty())
+            {
+                return v.clone();
+            }
+        }
+        fallback.to_vec()
+    }
+}
+
+/// `a1` .. `c2`.
+pub fn level_key(level: CefrLevel) -> String {
+    format!("{level:?}").to_lowercase()
+}
+
 /// Scenarios from `content/scenarios/*.yaml`, keyed by ID.
 #[derive(Debug, Clone, Default)]
 pub struct ScenarioBank {
     scenarios: BTreeMap<String, Scenario>,
+    extras: BTreeMap<String, Arc<ScenarioExtras>>,
 }
 
 impl ScenarioBank {
@@ -178,7 +384,19 @@ impl ScenarioBank {
     pub fn new(scenarios: impl IntoIterator<Item = Scenario>) -> Self {
         Self {
             scenarios: scenarios.into_iter().map(|s| (s.id.clone(), s)).collect(),
+            extras: BTreeMap::new(),
         }
+    }
+
+    /// Add or replace a scenario's extras.
+    pub fn with_extras(mut self, id: &str, extras: ScenarioExtras) -> Self {
+        self.extras.insert(id.to_owned(), Arc::new(extras));
+        self
+    }
+
+    /// The conversation-only fields of a scenario (default if none).
+    pub fn extras(&self, id: &str) -> Arc<ScenarioExtras> {
+        self.extras.get(id).cloned().unwrap_or_default()
     }
 
     /// Load every `*.yaml` in `dir` (a missing directory is an empty bank).
@@ -191,6 +409,7 @@ impl ScenarioBank {
             return Ok(Self::default());
         }
         let mut out = Vec::new();
+        let mut extras = BTreeMap::new();
         for entry in std::fs::read_dir(dir).map_err(io(dir))? {
             let path = entry.map_err(io(dir))?.path();
             if path.extension().is_some_and(|e| e == "yaml") {
@@ -200,10 +419,18 @@ impl ScenarioBank {
                         path: path.display().to_string(),
                         source,
                     })?;
+                let x: ScenarioExtras =
+                    serde_yaml::from_str(&text).map_err(|source| ScenarioError::Parse {
+                        path: path.display().to_string(),
+                        source,
+                    })?;
+                extras.insert(s.id.clone(), Arc::new(x));
                 out.push(s);
             }
         }
-        Ok(Self::new(out))
+        let mut bank = Self::new(out);
+        bank.extras = extras;
+        Ok(bank)
     }
 
     /// One scenario.
@@ -238,7 +465,7 @@ impl ConversationProvider for FakePartner {
 
     async fn reply(&self, request: &PartnerRequest) -> Result<PartnerReply, LlmError> {
         let wrap_up = request.learner_turns_left == 0;
-        let recast = request.weak_words.first().map(|w| Recast {
+        let recast = prompt::recast_candidate(request).map(|w| Recast {
             word: w.word.to_lowercase(),
             skill_id: w.skill_id.clone(),
         });
@@ -246,11 +473,31 @@ impl ConversationProvider for FakePartner {
             Some(r) => format!("I see, {}. ", r.word),
             None => "I see. ".to_string(),
         };
-        text.push_str(if wrap_up {
-            "Thank you, that is all for today."
+        if wrap_up {
+            text.push_str("Thank you, that is all for today.");
         } else {
-            "Could you tell me a little more?"
-        });
+            // Rotate through the target words by the learner's text, skipping
+            // questions already asked.
+            let anchors = guard::anchors(request, None);
+            let mut tw: Vec<String> = request
+                .scenario
+                .target_words
+                .iter()
+                .filter(|w| anchors.contains(&w.to_lowercase()))
+                .cloned()
+                .collect();
+            if tw.is_empty() {
+                tw = anchors;
+            }
+            let start = request.learner_text.bytes().map(usize::from).sum::<usize>();
+            let ask = |w: &str| format!("Could you tell me a little more about the {w}?");
+            let n = tw.len().max(1);
+            let q = (0..tw.len())
+                .map(|k| ask(&tw[(start + k) % n]))
+                .find(|q| !request.history.iter().any(|t| t.text.contains(q.as_str())))
+                .unwrap_or_else(|| ask("plan"));
+            text.push_str(&q);
+        }
         let reply = PartnerReply {
             text,
             recasts: recast.into_iter().collect(),
