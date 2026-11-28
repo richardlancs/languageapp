@@ -22,6 +22,63 @@ body {
 :lang(ko) {
   line-height: var(--line-height-cjk);
 }
+/* Per-locale font stacks: the locale's own CJK face first, so shared Han characters use the right
+   regional glyphs. Latin text still uses Inter (first in each stack). */
+:lang(zh-Hans) {
+  font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans", system-ui, sans-serif;
+}
+:lang(zh-Hant) {
+  font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans HK", "Noto Sans", system-ui, sans-serif;
+}
+:lang(ja) {
+  font-family: Inter, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans", system-ui, sans-serif;
+}
+:lang(ko) {
+  font-family: Inter, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans", system-ui, sans-serif;
+}
+:lang(hi) {
+  font-family: Inter, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Sans", system-ui, sans-serif;
+  line-height: 1.75;
+}
+/* Line breaking: strict kinsoku for Chinese and Japanese, whole-word breaks for Korean. English
+   targets inside (lang="en") keep normal word breaking. */
+:lang(zh),
+:lang(ja) {
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+:lang(en) {
+  line-break: auto;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.locale-switch {
+  display: grid;
+  gap: var(--space-1);
+}
+.locale-switch select,
+select,
+input[type='number'],
+input[type='password'] {
+  min-height: var(--size-tap-min);
+  font: inherit;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  max-width: 100%;
+}
+.locale-switch.compact select {
+  min-height: 36px;
+  font-size: var(--font-size-sm);
+  max-width: 11rem;
+}
 a {
   color: var(--color-brand-strong);
 }

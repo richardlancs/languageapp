@@ -28,7 +28,7 @@ export function goalText(g: Pick<WeeklyGoal, 'kind' | 'target' | 'skill_id'>): s
 
 export function GoalCard({ goal }: { goal: WeeklyGoal }) {
   const { t: tt } = useT();
-  const value = goal.target > 0 ? Math.min(100, Math.round((goal.progress / goal.target) * 100)) : 0;
+  const value = goal.target > 0 ? Math.min(1, goal.progress / goal.target) : 0;
   return (
     <div className="card">
       <p style={{ marginTop: 0 }}>

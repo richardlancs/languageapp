@@ -223,7 +223,7 @@ export function BillingPage() {
             </p>
           ) : (
             <ProgressBar
-              value={u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 100}
+              value={u.limit ? Math.min(1, u.used / u.limit) : 1}
               label={tt(`billing.usage.${u.kind}`)}
               text={tt('billing.usage.text', { used: u.used, limit: u.limit })}
             />
