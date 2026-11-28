@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FeedbackTip, Item, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { ClipPlayer } from './playback';
 import { firstWordToOpen, phoneDetail, phoneVerdict, sortTips, summarize, VERDICT_META, wordVerdict, type Verdict } from './verdict';
@@ -14,6 +14,11 @@ export interface ResultsViewProps {
   onTryAgain: () => void;
   onNext: () => void;
   player?: Pick<ClipPlayer, 'playBlob' | 'playUrl' | 'stop' | 'close'>;
+  /** Phase 2: streamed coach text, shown under the scores (never blocks them). */
+  coach?: ReactNode;
+  /** Phase 2: stress dots and pitch contour. */
+  prosody?: ReactNode;
+  nextLabel?: string;
 }
 
 function VerdictIcon({ v }: { v: Verdict }) {
@@ -44,7 +49,7 @@ function correctionText(p: PhoneScore, v: Verdict): string {
 
 const SEVERITY_LABEL: Record<FeedbackTip['severity'], string> = { major: 'Main tip', minor: 'Also', info: 'Note' };
 
-export function ResultsView({ result, feedback, recording, item, accent, onTryAgain, onNext, player: injected }: ResultsViewProps) {
+export function ResultsView({ result, feedback, recording, item, accent, onTryAgain, onNext, player: injected, coach, prosody, nextLabel = 'Next' }: ResultsViewProps) {
   const [player] = useState(() => injected ?? new ClipPlayer());
   useEffect(() => () => player.close(), [player]);
   const summary = useMemo(() => summarize(result), [result]);
@@ -212,6 +217,9 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
         </div>
       ) : null}
 
+      {coach}
+      {prosody}
+
       {tips.length > 0 ? (
         <>
           <h2>{tips.length === 1 ? 'Your tip' : 'Your tips'}</h2>
@@ -250,7 +258,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
           Try again
         </button>
         <button type="button" className="btn primary" onClick={onNext}>
-          Next
+          {nextLabel}
         </button>
       </div>
     </section>

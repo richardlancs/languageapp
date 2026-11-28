@@ -29,6 +29,9 @@ test('register -> onboarding -> drill -> record -> real result', async ({ page }
   await page.getByRole('button', { name: 'Start mic check' }).click();
   await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
   await page.getByRole('button', { name: /Start practising|Skip for now/ }).first().click();
+  // Phase 2: onboarding lands on Today; the item list is under Practice.
+  await expect(page).toHaveURL(/\/today$/);
+  await page.goto('/practice');
 
   // Real item list from the seeded bank
   await expect(page.getByRole('list', { name: 'Practice items' }).getByRole('link').first()).toBeVisible();

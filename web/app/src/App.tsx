@@ -14,7 +14,12 @@ import { MicCheckStep } from './onboarding/MicCheckStep';
 import { useOnboarding } from './onboarding/OnboardingContext';
 import { Drill } from './practice/Drill';
 import { PracticeList } from './practice/PracticeList';
+import { Progress } from './progress/Progress';
 import { Results } from './results/Results';
+import { Placement } from './session/Placement';
+import { SessionPage } from './session/SessionPage';
+import { SessionSummaryPage } from './session/SessionSummaryPage';
+import { Today } from './session/Today';
 
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
   return (
@@ -29,9 +34,11 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       </header>
       {nav ? (
         <nav className="nav" aria-label="Main">
+          <NavLink to="/today">Today</NavLink>
           <NavLink to="/practice" end>
             Practice
           </NavLink>
+          <NavLink to="/progress">Progress</NavLink>
           <NavLink to="/account">Account</NavLink>
         </nav>
       ) : null}
@@ -54,7 +61,7 @@ function Loading() {
 function GuestOnly({ children }: { children: ReactNode }) {
   const { me } = useAuth();
   if (me === undefined) return <Loading />;
-  if (me) return <Navigate to={isOnboarded(me) ? '/practice' : '/onboarding/language'} replace />;
+  if (me) return <Navigate to={isOnboarded(me) ? '/today' : '/onboarding/language'} replace />;
   return children;
 }
 
@@ -80,7 +87,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const { me } = useAuth();
   const { finishing } = useOnboarding();
   if (me === undefined) return <Loading />;
-  if (me && isOnboarded(me) && !finishing) return <Navigate to="/practice" replace />;
+  if (me && isOnboarded(me) && !finishing) return <Navigate to="/today" replace />;
   return children;
 }
 
@@ -88,7 +95,7 @@ function Home() {
   const { me } = useAuth();
   if (me === undefined) return <Loading />;
   if (!me) return <Navigate to="/welcome" replace />;
-  return <Navigate to={isOnboarded(me) ? '/practice' : '/onboarding/language'} replace />;
+  return <Navigate to={isOnboarded(me) ? '/today' : '/onboarding/language'} replace />;
 }
 
 export function App() {
@@ -108,9 +115,14 @@ export function App() {
       <Route element={<Shell nav={false} focus />}>
         <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
         <Route path="practice/:itemId/result/:attemptId" element={<RequireReady><Results /></RequireReady>} />
+        <Route path="placement" element={<RequireReady><Placement /></RequireReady>} />
+        <Route path="session/:sessionId" element={<RequireReady><SessionPage /></RequireReady>} />
+        <Route path="session/:sessionId/summary" element={<RequireReady><SessionSummaryPage /></RequireReady>} />
       </Route>
       <Route element={<Shell nav />}>
+        <Route path="today" element={<RequireReady><Today /></RequireReady>} />
         <Route path="practice" element={<RequireReady><PracticeList /></RequireReady>} />
+        <Route path="progress" element={<RequireReady><Progress /></RequireReady>} />
         <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="*" element={<section><h1>Page not found</h1><p className="lead"><a href="/">Go to the start</a></p></section>} />
       </Route>

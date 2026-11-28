@@ -83,7 +83,7 @@ export function MicCheckStep() {
     } catch {
       // ignore
     }
-    nav('/practice');
+    nav('/today');
   }
 
   const hint = HINTS[quality];

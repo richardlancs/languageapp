@@ -28,5 +28,26 @@ export type WsServerMessage =
   | WsEnvelope<'attempt.status', { attempt_id: string; status: AttemptStatus; failure: AttemptFailure | null }>
   | WsEnvelope<'attempt.result', { attempt_id: string; result: ScoringResult; feedback: FeedbackTip[] }>
   | WsEnvelope<'coach.delta', { attempt_id: string; seq: number; text_delta: string; done: boolean }>
+  | WsEnvelope<'coach.done', S['CoachMessage']>
   | WsEnvelope<'error', { code: ErrorCode; detail: string; in_reply_to?: string | null }>
   | WsEnvelope<'pong', { in_reply_to: string }>;
+
+// Phase 2 (OpenAPI 1.1.0-draft.1)
+export type SkillId = S['SkillId'];
+export type Session = S['Session'];
+export type SessionNext = S['SessionNext'];
+export type SessionSummary = S['SessionSummary'];
+export type ItemChoice = S['ItemChoice'];
+export type ChoiceReason = S['ChoiceReason'];
+export type PlacementStep = S['PlacementStep'];
+export type PlacementResult = S['PlacementResult'];
+export type ProgressSummary = S['ProgressSummary'];
+export type SkillProgress = S['SkillProgress'];
+export type SkillHistory = S['SkillHistory'];
+export type Activity = S['Activity'];
+export type Streak = S['Streak'];
+export type ProsodyDetail = S['ProsodyDetail'];
+export type SyllableProsody = S['SyllableProsody'];
+export type StressScore = S['StressScore'];
+export type ProsodyScore = S['ProsodyScore'];
+export type CoachMessage = S['CoachMessage'];

@@ -19,7 +19,7 @@ export function LogIn() {
     setError(null);
     try {
       const me = await login(email.trim(), password);
-      nav(isOnboarded(me) ? '/practice' : '/onboarding/language', { replace: true });
+      nav(isOnboarded(me) ? '/today' : '/onboarding/language', { replace: true });
     } catch (err) {
       const a = toApiError(err);
       setError({ code: a.code, detail: a.code === 'invalid_credentials' ? null : (a.problem?.detail ?? null) });

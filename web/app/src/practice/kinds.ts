@@ -26,6 +26,8 @@ export function skillLabel(skill: string | null): string | null {
     const [p, ctx] = rest.split('@');
     return ctx ? `${p} (${ctx.replace(/_/g, ' ')})` : p;
   }
+  if (kind === 'stress') return rest === 'lexical' ? 'Word stress' : rest === 'sentence' ? 'Sentence stress' : `Stress (${rest.replace(/_/g, ' ')})`;
+  if (kind === 'rhythm') return `Rhythm (${rest.replace(/_/g, ' ')})`;
   return rest.replace(/_/g, ' ');
 }
 

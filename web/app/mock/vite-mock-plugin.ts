@@ -5,8 +5,11 @@
  * - This plugin adds what Prism cannot do: session and CSRF cookies on register/login/logout,
  *   the X-CSRF-Token double-submit check, `Prefer: code=202` for multipart attempts, and a
  *   WebSocket stub on /v1/ws that replays the examples in openapi/ws-messages.schema.json.
- * - POST /__mock/scenario {"scenario": "scored" | "scoring_timeout" | "ws_silent"} switches what
- *   the WebSocket sends for the next attempts (used by the e2e tests).
+ * - POST /__mock/scenario {"scenario": "scored" | "scoring_timeout" | "ws_silent" | "coach_off"} switches
+ *   what the WebSocket sends for the next attempts (used by the e2e tests).
+ * - Phase 2: `phase2-mock.ts` answers sessions, placement, progress, prosody and coach, and takes the
+ *   multipart attempts for its item bank (unique attempt IDs, results per item, coach.delta/coach.done
+ *   after attempt.result). POST /__mock/clock {"advance_s": 540} moves its clock forward.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -14,8 +17,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin, ProxyOptions } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
+import { createPhase2Mock, type Scenario } from './phase2-mock.ts';
 
-type Scenario = 'scored' | 'scoring_timeout' | 'ws_silent';
 type WsExample = { type: string; id: string; ts: string; payload: Record<string, unknown> };
 
 const schemaPath = fileURLToPath(new URL('../../../openapi/ws-messages.schema.json', import.meta.url));
@@ -76,6 +79,14 @@ export function createMock(prismUrl: string) {
     for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(frame);
   }
 
+  const phase2 = createPhase2Mock({
+    examples: loadExamples,
+    broadcast: (frame) => {
+      const data = JSON.stringify(frame);
+      for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.send(data);
+    },
+  });
+
   function onAttemptCreated() {
     if (scenario === 'ws_silent') return;
     const ex = loadExamples();
@@ -99,6 +110,7 @@ export function createMock(prismUrl: string) {
         const ok = status >= 200 && status < 300;
         const path = (req.url ?? '').split('?')[0];
         if (ok && req.method === 'POST' && PRE_SESSION.has(path)) {
+          phase2.reset();
           const csrf = randomBytes(16).toString('hex');
           proxyRes.headers['set-cookie'] = [
             'cs_session=mock-session; Path=/; HttpOnly; SameSite=Lax',
@@ -121,6 +133,7 @@ export function createMock(prismUrl: string) {
       req.on('end', () => {
         try {
           scenario = (JSON.parse(body) as { scenario: Scenario }).scenario;
+          phase2.setScenario(scenario);
           res.statusCode = 204;
           res.end();
         } catch {
@@ -131,14 +144,19 @@ export function createMock(prismUrl: string) {
       return;
     }
     const path = url.split('?')[0];
+    const cookies = parseCookies(req.headers.cookie);
     if (path.startsWith('/v1/') && UNSAFE.has(req.method ?? '') && !PRE_SESSION.has(path)) {
-      const cookies = parseCookies(req.headers.cookie);
       if (cookies.cs_session && (!cookies.cs_csrf || req.headers['x-csrf-token'] !== cookies.cs_csrf)) {
         problem(res, 403, 'forbidden', 'CSRF check failed', 'Missing or wrong X-CSRF-Token header.');
         return;
       }
     }
-    next();
+    phase2
+      .handle(req, res, !!cookies.cs_session)
+      .then((handled) => {
+        if (!handled) next();
+      })
+      .catch(() => problem(res, 500, 'internal', 'Mock error', null));
   }
 
   const plugin: Plugin = {

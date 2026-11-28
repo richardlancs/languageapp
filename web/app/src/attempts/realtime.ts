@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react';
 import type { WsServerMessage } from '../api/types';
 
 type Handler = (m: WsServerMessage) => void;
@@ -99,4 +100,20 @@ export class Realtime implements RealtimeLike {
     this.ws?.close();
     this.ws = null;
   }
+}
+
+/**
+ * One /v1/ws connection for the lifetime of a screen. Returns a stable getter (the socket is
+ * created in an effect, so StrictMode's mount/unmount/mount gets a fresh one).
+ */
+export function useRealtime(): () => Realtime | null {
+  const ref = useRef<Realtime | null>(null);
+  useEffect(() => {
+    ref.current = new Realtime();
+    return () => {
+      ref.current?.close();
+      ref.current = null;
+    };
+  }, []);
+  return useCallback(() => ref.current, []);
 }

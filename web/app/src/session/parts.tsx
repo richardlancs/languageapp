@@ -1,0 +1,58 @@
+import type { ChoiceReason, ItemChoice } from '../api/types';
+
+const REASON: Record<ChoiceReason, { icon: string; label: string }> = {
+  focus: { icon: '🎯', label: 'Focus sound' },
+  review: { icon: '🔁', label: 'Review' },
+  progression: { icon: '⬆', label: 'Next step' },
+  retry: { icon: '↺', label: 'Try again' },
+  placement: { icon: '🧭', label: 'Finding your level' },
+  explore: { icon: '✨', label: 'Something new' },
+};
+
+/** "Why this exercise": the engine's reason (icon + label) and its one-sentence `why`. */
+export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'why'> }) {
+  const r = REASON[choice.reason] ?? REASON.explore;
+  return (
+    <p className="why-chip" data-reason={choice.reason}>
+      <span className="why-reason">
+        <span aria-hidden="true">{r.icon}</span> {r.label}
+        <span className="visually-hidden">:</span>
+      </span>{' '}
+      <span>{choice.why}</span>
+    </p>
+  );
+}
+
+/** Seconds left, given the server's elapsed time at `at` (ms epoch) and the time now. */
+export function secondsLeft(budgetS: number, elapsedS: number, at: number, now: number): number {
+  return Math.max(0, Math.round(budgetS - elapsedS - (now - at) / 1000));
+}
+
+export function timeLeftText(left: number): string {
+  if (left <= 0) return "time's up after this one";
+  if (left < 60) return 'under a minute left';
+  const m = Math.ceil(left / 60);
+  return `about ${m} minute${m === 1 ? '' : 's'} left`;
+}
+
+export function ProgressBar({ value, label, text }: { value: number; label: string; text: string }) {
+  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  return (
+    <div className="pbar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={text}>
+      <i style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** "4 of 20 · about 6 minutes left" plus a time bar (the session ends on time or items, whichever is first). */
+export function SessionProgress({ step, target, left, budget }: { step: number; target: number; left: number; budget: number }) {
+  const text = `${step} of ${target} · ${timeLeftText(left)}`;
+  return (
+    <div className="session-progress">
+      <p className="muted" style={{ margin: 0 }} data-testid="session-progress">
+        {text}
+      </p>
+      <ProgressBar value={budget > 0 ? 1 - left / budget : 0} label="Session progress" text={text} />
+    </div>
+  );
+}

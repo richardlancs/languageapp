@@ -13,13 +13,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * POST /v1/attempts (multipart). Retries network errors and 5xx with the same Idempotency-Key, so a
  * retry never creates a second attempt. If the server answers 201 with a presigned target instead,
- * the audio is PUT there and upload-complete is called.
+ * the audio is PUT there and upload-complete is called. `sessionId` ties the attempt to an engine
+ * session or a placement (placement_id).
  */
 export async function uploadAttempt(
   itemId: string,
   audio: Blob,
   contentType: UploadContentType,
-  { retries = 2, backoffMs = 600 }: { retries?: number; backoffMs?: number } = {},
+  { retries = 2, backoffMs = 600, sessionId = null }: { retries?: number; backoffMs?: number; sessionId?: string | null } = {},
 ): Promise<AttemptCreated> {
   const key = crypto.randomUUID();
   const file = new Blob([audio], { type: contentType });
@@ -28,6 +29,7 @@ export async function uploadAttempt(
     try {
       const fd = new FormData();
       fd.append('item_id', itemId);
+      if (sessionId) fd.append('session_id', sessionId);
       fd.append('audio', file, `attempt.${EXT[contentType]}`);
       const created = await call(
         api.POST('/v1/attempts', {
