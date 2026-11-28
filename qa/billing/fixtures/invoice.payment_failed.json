@@ -1,0 +1,2 @@
+{"id":"{{EVENT_ID}}","object":"event","type":"invoice.payment_failed","created":{{CREATED}},"livemode":false,
+ "data":{"object":{"id":"in_test_{{EVENT_ID}}","object":"invoice","customer":"{{CUSTOMER}}","subscription":"{{SUB}}"}}}

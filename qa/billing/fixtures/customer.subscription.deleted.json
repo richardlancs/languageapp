@@ -1,0 +1,5 @@
+{"id":"{{EVENT_ID}}","object":"event","type":"customer.subscription.deleted","created":{{CREATED}},"livemode":false,
+ "data":{"object":{"id":"{{SUB}}","object":"subscription","customer":"{{CUSTOMER}}","status":"{{STATUS}}",
+  "cancel_at_period_end":{{CANCEL_AT_PERIOD_END}},"current_period_end":{{PERIOD_END}},
+  "items":{"data":[{"price":{"id":"{{PRICE}}","recurring":{"interval":"{{INTERVAL}}"}}}]},
+  "metadata":{"plan_id":"plus","interval":"{{INTERVAL}}"}}}}

@@ -16,6 +16,16 @@
 
 #![forbid(unsafe_code)]
 
+pub mod http;
+pub mod repo;
+pub mod service;
+pub mod stripe;
+pub mod webhook;
+
+pub use service::{BillingService, QuotaError, UsageDecision, WebhookOutcome};
+pub use stripe::StripeProvider;
+pub use webhook::{sign_webhook, verify_webhook};
+
 use clearspeak_domain::{
     BillingInterval, Entitlements, Plan, PlanId, PlanPrice, Subscription, UsageKind,
 };
@@ -48,6 +58,15 @@ pub enum BillingError {
     /// Unknown plan, price or region.
     #[error("unknown plan or price: {0}")]
     UnknownPlan(String),
+    /// The learner has no provider customer yet (never checked out).
+    #[error("no billing account for this learner")]
+    NoCustomer,
+    /// Database failure (message only; no SQL or connection details).
+    #[error("billing storage error: {0}")]
+    Storage(String),
+    /// The webhook body is not a usable Stripe event.
+    #[error("malformed webhook event: {0}")]
+    BadEvent(String),
 }
 
 /// Refuse anything but a test-mode key.
@@ -91,6 +110,51 @@ pub fn catalogue() -> Vec<Plan> {
     ]
 }
 
+/// Catalogue with Stripe price IDs read from the environment:
+/// `STRIPE_PRICE_<PLAN>_<INTERVAL>_<REGION>` (for example
+/// `STRIPE_PRICE_PLUS_MONTH_DEFAULT`, `STRIPE_PRICE_PLUS_MONTH_JP`). Prices
+/// without a variable use inline `price_data` at checkout.
+pub fn catalogue_from_env() -> Vec<Plan> {
+    let mut plans = catalogue();
+    for plan in &mut plans {
+        let plan_id = plan.id;
+        for p in &mut plan.prices {
+            let interval = match p.interval {
+                BillingInterval::Month => "MONTH",
+                BillingInterval::Year => "YEAR",
+            };
+            let var = format!(
+                "STRIPE_PRICE_{}_{interval}_{}",
+                plan_id.as_str().to_uppercase(),
+                p.region.to_uppercase()
+            );
+            p.provider_price_id = std::env::var(var).ok().filter(|v| v.starts_with("price_"));
+        }
+    }
+    plans
+}
+
+/// Find the price for a plan, interval and region (falls back to `default`).
+pub fn resolve_price<'a>(
+    plans: &'a [Plan],
+    plan_id: PlanId,
+    interval: BillingInterval,
+    region: &str,
+) -> Result<&'a PlanPrice, BillingError> {
+    let plan = plans
+        .iter()
+        .find(|p| p.id == plan_id)
+        .ok_or_else(|| BillingError::UnknownPlan(plan_id.as_str().into()))?;
+    let pick = |r: &str| {
+        plan.prices
+            .iter()
+            .find(|p| p.interval == interval && p.region.eq_ignore_ascii_case(r))
+    };
+    pick(region)
+        .or_else(|| pick("default"))
+        .ok_or_else(|| BillingError::UnknownPlan(format!("{}/{region}", plan_id.as_str())))
+}
+
 /// Effective plan for a subscription (free unless it grants paid access).
 pub fn effective_plan(subscription: Option<&Subscription>) -> (PlanId, Entitlements) {
     match subscription {
@@ -120,6 +184,9 @@ pub struct CheckoutRequest {
     pub success_url: String,
     /// Redirect after cancel.
     pub cancel_url: String,
+    /// Existing provider customer (so an upgrade reuses it); `None` for a first purchase.
+    #[serde(default)]
+    pub customer_id: Option<String>,
 }
 
 /// A hosted checkout session.
@@ -211,5 +278,15 @@ mod tests {
         assert!(!allows(&Entitlements::FREE, UsageKind::Attempts, 30, 1));
         assert!(allows(&Entitlements::PLUS, UsageKind::Attempts, 10_000, 1));
         assert_eq!(catalogue().len(), 2);
+    }
+
+    #[test]
+    fn regional_price_falls_back_to_default() {
+        let c = catalogue();
+        let jp = resolve_price(&c, PlanId::Plus, BillingInterval::Month, "jp").unwrap();
+        assert_eq!(jp.currency, "jpy");
+        let kr = resolve_price(&c, PlanId::Plus, BillingInterval::Month, "KR").unwrap();
+        assert_eq!(kr.currency, "usd");
+        assert!(resolve_price(&c, PlanId::Free, BillingInterval::Month, "KR").is_err());
     }
 }
