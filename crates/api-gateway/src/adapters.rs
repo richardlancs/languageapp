@@ -260,7 +260,9 @@ fn parse_wav(b: &[u8]) -> Option<(Vec<f32>, u32)> {
         .chunks_exact(2 * ch)
         .map(|frame| {
             let sum: f32 = frame
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|s| f32::from(i16::from_le_bytes([s[0], s[1]])) / 32768.0)
                 .sum();
             sum / ch as f32

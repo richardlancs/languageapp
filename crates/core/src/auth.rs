@@ -143,14 +143,14 @@ impl Core {
         } else if pw_len > 256 {
             v.push("/password", "too_long", "Must be at most 256 characters.");
         }
-        if let Some(d) = &req.display_name {
-            if !validate::is_display_name(d) {
-                v.push(
-                    "/display_name",
-                    "invalid_length",
-                    "Must be 1 to 80 characters.",
-                );
-            }
+        if let Some(d) = &req.display_name
+            && !validate::is_display_name(d)
+        {
+            v.push(
+                "/display_name",
+                "invalid_length",
+                "Must be 1 to 80 characters.",
+            );
         }
         if !validate::is_l1(&req.l1) {
             v.push("/l1", "invalid_format", "Must be a lowercase ISO 639 code.");
@@ -159,14 +159,14 @@ impl Core {
         if !validate::is_accent(&accent) {
             v.push("/target_accent", "invalid_value", "Must be us or uk.");
         }
-        if let Some(c) = &req.country_code {
-            if !validate::is_country(c) {
-                v.push(
-                    "/country_code",
-                    "invalid_format",
-                    "Must be an ISO 3166-1 alpha-2 code.",
-                );
-            }
+        if let Some(c) = &req.country_code
+            && !validate::is_country(c)
+        {
+            v.push(
+                "/country_code",
+                "invalid_format",
+                "Must be an ISO 3166-1 alpha-2 code.",
+            );
         }
         if !req.age_confirmed {
             v.push(

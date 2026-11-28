@@ -72,10 +72,10 @@ impl IntoResponse for ApiError {
             errors: e.errors,
         };
         let mut res = render(&problem);
-        if let Some(secs) = e.retry_after_secs {
-            if let Ok(v) = HeaderValue::from_str(&secs.to_string()) {
-                res.headers_mut().insert(header::RETRY_AFTER, v);
-            }
+        if let Some(secs) = e.retry_after_secs
+            && let Ok(v) = HeaderValue::from_str(&secs.to_string())
+        {
+            res.headers_mut().insert(header::RETRY_AFTER, v);
         }
         res.extensions_mut().insert(problem);
         res

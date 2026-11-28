@@ -196,9 +196,8 @@ async fn serve(socket: WebSocket, state: AppState, user_id: Uuid, tok: String) {
             },
             incoming = stream.next() => match incoming {
                 Some(Ok(Message::Text(t))) => {
-                    if let Some(reply) = client_reply(t.as_str()) {
-                        if sink.send(Message::Text(reply.into())).await.is_err() { break; }
-                    }
+                    if let Some(reply) = client_reply(t.as_str())
+                        && sink.send(Message::Text(reply.into())).await.is_err() { break; }
                 }
                 Some(Ok(Message::Binary(_))) => {
                     let reply = envelope("error", json!({ "code": "bad_request", "detail": "Binary frames are not accepted yet.", "in_reply_to": null }));

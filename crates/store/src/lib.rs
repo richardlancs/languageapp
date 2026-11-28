@@ -38,10 +38,10 @@ pub enum StoreError {
 
 impl From<sqlx::Error> for StoreError {
     fn from(e: sqlx::Error) -> Self {
-        if let sqlx::Error::Database(db) = &e {
-            if db.code().as_deref() == Some("23505") {
-                return StoreError::UniqueViolation(db.constraint().unwrap_or_default().to_owned());
-            }
+        if let sqlx::Error::Database(db) = &e
+            && db.code().as_deref() == Some("23505")
+        {
+            return StoreError::UniqueViolation(db.constraint().unwrap_or_default().to_owned());
         }
         StoreError::Db(e)
     }

@@ -87,13 +87,14 @@ pub async fn login(
 pub async fn logout(State(st): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
     let (tok, source) =
         token(&headers).ok_or_else(|| ApiError(CoreError::new(ErrorCode::Unauthenticated)))?;
-    if let Some(p) = st.core.authenticate(&tok).await? {
-        if source == TokenSource::Cookie && !csrf_ok(&headers, &p) {
-            return Err(ApiError::new(
-                ErrorCode::Forbidden,
-                "Missing or invalid CSRF token.",
-            ));
-        }
+    if let Some(p) = st.core.authenticate(&tok).await?
+        && source == TokenSource::Cookie
+        && !csrf_ok(&headers, &p)
+    {
+        return Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "Missing or invalid CSRF token.",
+        ));
     }
     st.core.logout(&tok).await?;
     let mut res = StatusCode::NO_CONTENT.into_response();

@@ -156,12 +156,11 @@ impl OidcClient {
     }
 
     async fn jwks(&self, force: bool) -> CoreResult<JwkSet> {
-        if !force {
-            if let Some((set, at)) = self.jwks.read().await.as_ref() {
-                if at.elapsed() < JWKS_MAX_AGE {
-                    return Ok(set.clone());
-                }
-            }
+        if !force
+            && let Some((set, at)) = self.jwks.read().await.as_ref()
+            && at.elapsed() < JWKS_MAX_AGE
+        {
+            return Ok(set.clone());
         }
         let d = self.discovery().await?;
         let set: JwkSet = self

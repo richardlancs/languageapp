@@ -120,13 +120,13 @@ impl Core {
             Some(i) if repo::items::is_active(&self.pool, item_id).await? => i,
             _ => return Err(CoreError::with_detail(ErrorCode::NotFound, "No such item.")),
         };
-        if let Some(s) = session_id {
-            if !repo::attempts::session_owned(&self.pool, s, user_id).await? {
-                return Err(CoreError::with_detail(
-                    ErrorCode::NotFound,
-                    "No such session.",
-                ));
-            }
+        if let Some(s) = session_id
+            && !repo::attempts::session_owned(&self.pool, s, user_id).await?
+        {
+            return Err(CoreError::with_detail(
+                ErrorCode::NotFound,
+                "No such session.",
+            ));
         }
         Ok((gate, item, mime))
     }
