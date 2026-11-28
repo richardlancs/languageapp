@@ -10,8 +10,30 @@
 
 #![forbid(unsafe_code)]
 
-use clearspeak_domain::{CoachSource, UiLocale, WeeklyReport};
+mod compute;
+mod email;
+mod goals;
+mod source;
+mod templates;
+mod writer;
+
+pub use compute::*;
+pub use email::*;
+pub use goals::*;
+pub use source::*;
+pub use templates::{
+    fill, goal_text, goal_value, keys as locale_keys, skill_label, template_narrative,
+    text as locale_text,
+};
+pub use writer::*;
+
+use clearspeak_domain::{CoachSource, GoalKind, UiLocale, WeeklyReport};
 use time::OffsetDateTime;
+
+/// A 0..1 probability as a whole percent (round half away from zero).
+pub fn pct(p: f32) -> i32 {
+    (f64::from(p) * 100.0).round() as i32
+}
 
 /// ISO week label (`2026-W48`) of a time, in that time's offset.
 pub fn iso_week(at: OffsetDateTime) -> String {
@@ -43,9 +65,23 @@ pub fn report_numbers(r: &WeeklyReport) -> Vec<f64> {
             v.push((f64::from(d.p_end - s) * 100.0).round());
         }
     }
+    if !r.intelligibility.is_empty() {
+        let (mut sum, mut n) = (0u64, 0u64);
+        for p in &r.intelligibility {
+            sum += u64::from(p.score_0_100) * u64::from(p.answers);
+            n += u64::from(p.answers);
+        }
+        if n > 0 {
+            v.push((sum as f64 / n as f64).round());
+        }
+    }
     for g in r.goal.iter().chain(r.next_goal.iter()) {
         v.push(f64::from(g.target));
         v.push(f64::from(g.progress));
+        if g.kind == GoalKind::SkillMastery {
+            v.push(f64::from(pct(g.target)));
+            v.push(f64::from(pct(g.progress)));
+        }
     }
     v
 }
