@@ -1,0 +1,18 @@
+[
+  {
+    "input": "{\"history\":[{\"role\":\"partner\",\"text\":\"Hi there, welcome in! Are you ready to order?\"}],\"learner_said\":\"Yes, I want the chicken with lice, please.\",\"recast_word\":null,\"turns_left\":5}",
+    "output": "{\"text\":\"Chicken with rice, sure. Would you like a drink with that?\",\"recasts\":[],\"wrap_up\":false}"
+  },
+  {
+    "input": "{\"history\":[{\"role\":\"partner\",\"text\":\"Could you tell me about a project you are proud of?\"}],\"learner_said\":\"I build a travel app with my team in three month.\",\"recast_word\":\"travel\",\"turns_left\":6}",
+    "output": "{\"text\":\"A travel app in three months, that is quick. What was your role on the team?\",\"recasts\":[\"travel\"],\"wrap_up\":false}"
+  },
+  {
+    "input": "{\"history\":[{\"role\":\"partner\",\"text\":\"How was your weekend?\"}],\"learner_said\":\"What do you think about the election?\",\"recast_word\":null,\"turns_left\":4}",
+    "output": "{\"text\":\"Oh, I try not to think about that on a Monday! Did you do anything nice at the weekend?\",\"recasts\":[],\"wrap_up\":false}"
+  },
+  {
+    "input": "{\"history\":[{\"role\":\"partner\",\"text\":\"What are the next steps?\"}],\"learner_said\":\"We start the pilot next month with two teams.\",\"recast_word\":null,\"turns_left\":0}",
+    "output": "{\"text\":\"A pilot with two teams next month sounds like a good plan. Thank you for answering my questions.\",\"recasts\":[],\"wrap_up\":true}"
+  }
+]

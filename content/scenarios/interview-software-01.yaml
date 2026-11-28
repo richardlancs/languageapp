@@ -1,0 +1,43 @@
+id: interview-software-01
+kind: job_interview
+title: Job interview for a software role
+description: >-
+  You are interviewing for a junior software developer job. The hiring manager
+  will ask about your experience, a project you are proud of and how you work
+  in a team. Answer in full sentences and ask one question at the end.
+level: B1
+partner_role: Hiring manager at a software company
+learner_role: Candidate for a junior developer role
+goal: Describe your experience, one past project and how you work with a team.
+opening_line: Thanks for coming in today. Could you start by telling me a little about yourself?
+target_words: [really, role, team, project, three, think, through, rely, solve, travel, problem, feedback]
+target_skills: ["contrast:L-R", "contrast:TH-S", "phone:V", "phone:T@coda"]
+max_learner_turns: 10
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Laura
+  description: >-
+    A friendly, organised engineering manager. She asks one clear question at a
+    time, reacts briefly to each answer, and keeps the interview moving.
+setting: A first-round interview on a video call for a junior developer job.
+goals:
+  - Ask the candidate to introduce themselves.
+  - Ask about their work or study experience.
+  - Ask about one project they are proud of, and their role in it.
+  - Ask how they work in a team and handle feedback or problems.
+  - Ask if they have any questions about the role, answer briefly, then close.
+min_learner_turns: 4
+vocabulary:
+  a2: [work, team, job, like, learn, help, code, computer, friendly, problem]
+  b1: [really, role, team, project, three, think, through, rely, solve, travel, problem, feedback]
+  b2: [responsibility, deliver, collaborate, deadline, reliable, release, priority, thorough]
+  c1: [trade-off, leadership, rigorous, deliberately, ownership, resilience]
+topic_words: [interview, job, role, work, worked, working, experience, project, team, company, skill, skills, code, coding, software, developer, engineer, learn, learned, study, studied, university, career, feedback, problem, problems, task, tasks, manager, position, question, questions, strength, strengths, goal, goals, challenge, colleague, colleagues, product, customer, test, testing, bug, language, python, java, tool, tools, salary, start, remote, office, meeting, meetings, prepare, plan, plans, future, years, senior, lead, day, learn, learning]
+fallback_lines:
+  - That is interesting. Could you tell me about a project you worked on?
+  - Thank you. How do you usually work with your team?
+  - I see. What did you learn from that experience?
+  - Good. What kind of role are you looking for next?
+closing_line: Thank you for your time today. We will be in touch soon about the next step.

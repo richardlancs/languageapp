@@ -1,0 +1,44 @@
+id: presentation-qa-01
+kind: presentation_qa
+title: Questions after your presentation
+description: >-
+  You have just given a short presentation at work about a new plan to improve
+  how your team works. A colleague in the audience will ask you questions.
+  Explain your plan clearly and answer each question.
+level: B2
+partner_role: Colleague asking questions after a presentation
+learner_role: Presenter who proposed a new team plan
+goal: Answer questions about your plan, its benefits, its risks and the next steps.
+opening_line: Thank you, that was a clear presentation. Could you say a little more about the main problem your plan solves?
+target_words: [growth, clearly, three, really, results, value, believe, rather, strategy, thorough, revenue, approach]
+target_skills: ["contrast:L-R", "contrast:TH-S", "contrast:TH-T", "phone:V"]
+max_learner_turns: 10
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Daniel
+  description: >-
+    A curious, polite colleague from another department. He asks one focused
+    question at a time about the plan, sometimes asks for an example or a
+    number, and thanks the presenter at the end.
+setting: A meeting room right after a ten-minute presentation to two teams.
+goals:
+  - Ask what problem the plan solves.
+  - Ask about the main benefits and how they will be measured.
+  - Ask about costs, risks or what could go wrong.
+  - Ask about the timeline and who will do the work.
+  - Ask about the next steps, then thank the presenter and close.
+min_learner_turns: 4
+vocabulary:
+  a2: [plan, team, work, better, time, money, help, problem, idea, next]
+  b1: [results, clearly, three, really, value, believe, rather, improve, measure, timeline]
+  b2: [growth, clearly, three, really, results, value, believe, rather, strategy, thorough, revenue, approach]
+  c1: [stakeholders, feasibility, leverage, mitigate, roadmap, sustainable]
+topic_words: [plan, plans, presentation, slide, slides, problem, solve, solution, idea, team, teams, benefit, benefits, result, results, measure, data, number, numbers, cost, costs, budget, risk, risks, time, timeline, month, months, week, weeks, next, step, steps, goal, goals, project, customer, customers, process, change, changes, value, growth, revenue, strategy, approach, example, people, work, meeting, question, questions, improve, start, test, tests, testing, review, security, approval, manager, managers, pilot, tool, tools, release, releases, bug, bugs, training, habit, habits, platform, product, feature, features, business]
+fallback_lines:
+  - Thank you. How will you measure whether the plan works?
+  - I see. What is the biggest risk with this plan?
+  - That makes sense. What is the timeline for the first step?
+  - Good point. Who will do most of the work on this?
+closing_line: Thank you, that answers my questions. I am looking forward to seeing the results.

@@ -1,0 +1,43 @@
+id: ordering-food-cafe-01
+kind: ordering_food
+title: Ordering lunch at a cafe
+description: >-
+  You are at a busy cafe at lunchtime. The server will take your order. Order a
+  meal and a drink, ask about one dish, mention any food you cannot eat and
+  ask for the bill.
+level: A2
+partner_role: Server at a cafe
+learner_role: Customer ordering lunch
+goal: Order a meal and a drink, ask one question about the menu and pay.
+opening_line: Hi there, welcome in! Are you ready to order, or would you like a minute with the menu?
+target_words: [rice, salad, fresh, three, light, right, water, vegetable, very, glass, bread, fries]
+target_skills: ["contrast:L-R", "phone:V", "contrast:TH-S", "phone:S@cluster"]
+max_learner_turns: 8
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Sam
+  description: >-
+    A cheerful, quick cafe server. Uses short, simple sentences, suggests one
+    dish when asked, and checks the order back with the customer.
+setting: A busy cafe at lunchtime; the customer is seated with a menu.
+goals:
+  - Take the main dish order.
+  - Answer one question about a dish (what is in it, size, spicy or not).
+  - Ask about a drink and any allergies or food the customer does not eat.
+  - Read the order back and ask if there is anything else.
+  - Bring the bill, say how to pay, and say goodbye.
+min_learner_turns: 3
+vocabulary:
+  a1: [rice, tea, water, bread, soup, please, thank, coffee, milk, egg]
+  a2: [rice, salad, fresh, three, light, right, water, vegetable, very, glass, bread, fries]
+  b1: [recommend, allergic, vegetarian, portion, reservation, delicious, grilled, receipt]
+  b2: [ingredients, gluten, seasonal, substitute, generous, lactose]
+topic_words: [order, menu, food, eat, dish, dishes, meal, lunch, drink, drinks, coffee, tea, water, juice, soup, salad, rice, bread, chicken, fish, beef, pasta, sandwich, burger, fries, vegetable, vegetables, vegetarian, spicy, sweet, cake, dessert, size, small, large, sauce, side, allergy, allergic, bill, pay, card, cash, price, table, kitchen, special, fresh, hungry, enjoy, plate, glass, cup, ready, else, anything]
+fallback_lines:
+  - Sure. What would you like to eat today?
+  - Of course. Would you like a drink with that?
+  - No problem. Is there anything else I can get you?
+  - Great choice. Would you like a side with your meal?
+closing_line: Here is your bill. You can pay by card or cash at the counter. Enjoy the rest of your day!

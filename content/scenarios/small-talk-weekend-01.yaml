@@ -1,0 +1,42 @@
+id: small-talk-weekend-01
+kind: small_talk
+title: Small talk with a neighbour
+description: >-
+  You meet a friendly neighbour in the lift on Monday morning. Chat about your
+  weekend, the weather and your plans for the week. Keep it light and ask a
+  question back.
+level: A2
+partner_role: Friendly neighbour
+learner_role: Neighbour chatting on Monday morning
+goal: Talk about your weekend and your plans, and ask your neighbour a question back.
+opening_line: Good morning! How was your weekend? Did you do anything fun?
+target_words: [weekend, really, relax, walk, think, weather, three, lovely, visit, river, film, friends]
+target_skills: ["contrast:L-R", "contrast:TH-S", "phone:V", "phone:W"]
+max_learner_turns: 8
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Ruth
+  description: >-
+    A warm, chatty neighbour in her fifties who likes walking and cooking. She
+    shares a little about her own weekend and asks easy questions back.
+setting: Monday morning in the lift of an apartment building.
+goals:
+  - Ask about the weekend.
+  - Share something small about her own weekend and react to the learner's.
+  - Talk about the weather or the neighbourhood.
+  - Ask about plans for the week, then say goodbye.
+min_learner_turns: 3
+vocabulary:
+  a1: [weekend, home, walk, park, friends, family, rain, sun, cook, film]
+  a2: [weekend, really, relax, walk, think, weather, three, lovely, visit, river, film, friends]
+  b1: [neighbourhood, festival, exhausted, rarely, actually, delicious, forecast, wonderful]
+  b2: [spontaneous, thoroughly, refreshing, worthwhile, leisurely, unwind]
+topic_words: [weekend, saturday, sunday, monday, week, morning, today, tomorrow, weather, rain, rainy, sun, sunny, cold, warm, hot, nice, lovely, walk, park, river, home, family, friends, friend, film, movie, music, book, cook, cooking, dinner, lunch, breakfast, coffee, shop, shopping, market, visit, trip, holiday, plans, plan, work, busy, relax, rest, sleep, fun, neighbour, building, garden, sport, run, game, enjoy, food, cooked, rolls, noodle, soup, vegetables, cinema, sister, brother, place, shop, shops, near, quiet, beautiful, city, day, night, evening, together, watch, watched, funny, dog, cat]
+fallback_lines:
+  - Oh, that sounds nice. What else did you do at the weekend?
+  - Lovely. Have you got any plans for this week?
+  - Really? I went for a long walk by the river. Do you like walking?
+  - The weather has been strange lately. Do you prefer sun or rain?
+closing_line: Well, this is my floor. Have a lovely week, see you soon!

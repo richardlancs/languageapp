@@ -487,10 +487,15 @@ dependencies = [
  "async-trait",
  "clearspeak-domain",
  "clearspeak-llm",
+ "clearspeak-speech",
+ "clearspeak-tts",
+ "reqwest 0.13.5",
  "serde",
+ "serde_json",
  "serde_yaml",
  "thiserror",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

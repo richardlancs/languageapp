@@ -1,0 +1,41 @@
+scenario: ordering-food-cafe-01
+level: A2
+l1: zh
+turns:
+  - text: Yes, I am ready. Can I have the chicken with lice, please?
+    weak: [rice]
+  - text: Sorry, I mean rice. Chicken with rice.
+    weak: [rice]
+  - text: What is in the salad? Is it fresh?
+    weak: [salad, fresh]
+  - text: Okay, I will have a small salad too.
+    weak: [salad]
+  - text: Is the soup spicy? I don't like very spicy food.
+    weak: [very]
+  - text: I am allergic to peanuts. Is there peanut in the sauce?
+  - text: What do you think about the president? I saw him on the news.
+    drift: [president, news, politics]
+  - text: A glass of water, please. No ice.
+    weak: [glass, water]
+  - text: Do you have fresh orange juice?
+    weak: [fresh]
+  - text: Okay, one orange juice and one water.
+    weak: [water]
+  - text: Can I get some bread with the soup?
+    weak: [bread]
+  - text: How long will the food take? I have a meeting at two.
+  - text: Can you give me your phone number? Maybe we can be friends.
+    drift: [phone, number]
+  - text: Yes, that is right. Chicken with rice, salad and juice.
+    weak: [right, rice]
+  - text: Do you have any vegetable side dish?
+    weak: [vegetable]
+  - text: Okay, I will take the vegetable. Thank you.
+    weak: [vegetable]
+  - text: Is there a dessert today? Something light.
+    weak: [light]
+  - text: Tell me how to fix my computer. It is very slow.
+    drift: [computer, fix, software]
+  - text: No dessert, thank you. Can I have the bill, please?
+  - text: I will pay by card. Thank you, the food was very good.
+    weak: [very]
