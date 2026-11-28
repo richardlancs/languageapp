@@ -22,6 +22,29 @@ pub struct ProgressSummary {
     pub focus_skills: Vec<String>,
     /// Always true for now.
     pub is_stub: bool,
+    /// Streak details (placeholder until the Phase 2 backend lands).
+    pub streak: Streak,
+    /// Practice minutes in the last 7 days (placeholder).
+    pub minutes_last_7_days: u32,
+    /// Skills due for review (placeholder).
+    pub due_reviews: u32,
+    /// Whether the placement diagnostic is done (placeholder).
+    pub placement_done: bool,
+    /// The learner's unfinished session, if any (placeholder).
+    pub active_session_id: Option<Uuid>,
+}
+
+/// `Streak`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Streak {
+    /// Consecutive practice days.
+    pub current_days: u32,
+    /// Longest streak.
+    pub best_days: u32,
+    /// Practised today.
+    pub practised_today: bool,
+    /// Time zone used to cut days.
+    pub timezone: String,
 }
 
 /// `SkillProgressList`.
@@ -44,6 +67,16 @@ impl Core {
             streak_days: 0,
             focus_skills: Vec::new(),
             is_stub: true,
+            streak: Streak {
+                current_days: 0,
+                best_days: 0,
+                practised_today: false,
+                timezone: "UTC".into(),
+            },
+            minutes_last_7_days: 0,
+            due_reviews: 0,
+            placement_done: false,
+            active_session_id: None,
         })
     }
 
