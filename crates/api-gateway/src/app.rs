@@ -111,8 +111,41 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/attempts/{attempt_id}/upload-complete",
             post(routes::attempts::upload_complete),
         )
+        .route(
+            "/v1/attempts/{attempt_id}/prosody",
+            get(routes::attempts::prosody),
+        )
+        .route(
+            "/v1/attempts/{attempt_id}/coach",
+            get(routes::attempts::coach),
+        )
+        .route("/v1/sessions", post(routes::sessions::start))
+        .route("/v1/sessions/{session_id}", get(routes::sessions::get_one))
+        .route(
+            "/v1/sessions/{session_id}/next",
+            get(routes::sessions::next),
+        )
+        .route(
+            "/v1/sessions/{session_id}/skip",
+            post(routes::sessions::skip),
+        )
+        .route("/v1/sessions/{session_id}/end", post(routes::sessions::end))
+        .route("/v1/placement", post(routes::placement::start))
+        .route(
+            "/v1/placement/{placement_id}",
+            get(routes::placement::get_one),
+        )
+        .route(
+            "/v1/placement/{placement_id}/answers",
+            post(routes::placement::answer),
+        )
         .route("/v1/progress/summary", get(routes::progress::summary))
         .route("/v1/progress/skills", get(routes::progress::skills))
+        .route(
+            "/v1/progress/skills/{skill_id}/history",
+            get(routes::progress::history),
+        )
+        .route("/v1/progress/activity", get(routes::progress::activity))
         .route("/v1/ws", get(ws::upgrade));
     if state.dev_blobs.is_some() {
         router = router.route("/_dev/blobs/{token}", put(routes::dev_blob_put));

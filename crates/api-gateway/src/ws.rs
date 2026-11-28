@@ -1,7 +1,8 @@
 //! `GET /v1/ws`: the per-user WebSocket hub (`openapi/ws-messages.schema.json`).
 //!
 //! Each connection subscribes to its user's broadcast channel; core pushes
-//! `attempt.status` / `attempt.result` through [`WsHub`] (an `AttemptNotifier`).
+//! `attempt.status` / `attempt.result` and then `coach.delta` / `coach.done`
+//! through [`WsHub`] (an `AttemptNotifier`).
 //! A user only ever receives their own events. Cookie-authenticated upgrades
 //! must come from an allowed `Origin` (cross-site WebSocket hijacking guard).
 //! The session is re-checked every minute; a revoked session closes the socket.
@@ -71,6 +72,13 @@ pub fn update_message(update: &AttemptUpdate) -> String {
             "attempt.result",
             json!({ "attempt_id": attempt_id, "result": result, "feedback": feedback }),
         ),
+        AttemptUpdate::CoachDelta(d) => envelope(
+            "coach.delta",
+            serde_json::to_value(d).unwrap_or(Value::Null),
+        ),
+        AttemptUpdate::CoachDone(m) => {
+            envelope("coach.done", serde_json::to_value(m).unwrap_or(Value::Null))
+        }
     }
 }
 

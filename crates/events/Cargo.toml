@@ -20,3 +20,10 @@ time.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+async-nats.workspace = true
+bytes.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+uuid = { workspace = true, features = ["v4"] }
+tokio = { workspace = true }

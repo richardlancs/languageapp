@@ -3,10 +3,16 @@
 //! Subjects and JetStream layout are in [`subjects`] and [`jetstream`]. A
 //! message body is the JSON of [`Event`] (`{"subject": ..., "data": {...}}`),
 //! with header `Nats-Msg-Id` set to [`Event::dedupe_key`]. Delivery is
-//! at-least-once; handlers must be idempotent on the dedupe key. Without
-//! `NATS_URL` the gateway uses [`LogPublisher`].
+//! at-least-once; handlers must be idempotent on the dedupe key.
+//!
+//! Transports: [`nats::NatsBus`] (JetStream publisher and durable pull consumers)
+//! when `NATS_URL` is set, else [`bus::InProcessBus`] (same contract, in memory).
+//! [`LogPublisher`] and [`MemoryPublisher`] remain for tools and tests.
 
 #![forbid(unsafe_code)]
+
+pub mod bus;
+pub mod nats;
 
 use std::sync::Mutex;
 

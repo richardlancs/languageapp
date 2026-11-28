@@ -320,6 +320,15 @@ impl Scorer for FakeScorer {
             }
         }
     }
+
+    async fn score_detailed(
+        &self,
+        input: ScoreInput,
+    ) -> Result<(ScoringResult, Option<clearspeak_domain::ProsodyDetail>), ScoringFailure> {
+        let id = input.attempt_id;
+        let r = self.score(input).await?;
+        Ok((r, Some(sample_prosody(id))))
+    }
 }
 
 /// A minimal rule-based composer: one tip per confident error, at most three.
@@ -408,5 +417,388 @@ impl AttemptNotifier for RecordingNotifier {
             l.push((user_id, update.clone()));
         }
         let _ = self.tx.send((user_id, update));
+    }
+}
+
+/// A small prosody detail for an attempt (what a prosody-capable scorer returns).
+pub fn sample_prosody(attempt_id: Uuid) -> clearspeak_domain::ProsodyDetail {
+    clearspeak_domain::ProsodyDetail {
+        attempt_id,
+        model_version: "fake-prosody-0".into(),
+        frame_ms: 10,
+        learner_f0_hz: vec![None, Some(180.0), Some(185.5), Some(178.0), None],
+        reference_f0_hz: None,
+        syllables: vec![clearspeak_domain::SyllableProsody {
+            word_index: 0,
+            syllable_index: 0,
+            start_ms: 0,
+            end_ms: 400,
+            expected_stress: clearspeak_domain::Stress::Primary,
+            prominence: 1.0,
+            detected_primary: true,
+        }],
+        nuclear_stress: None,
+    }
+}
+
+/// A deterministic engine for tests, independent of the real engine's maths.
+///
+/// Skills `phone:TH`, `contrast:TH-S`, `phone:IH`. Evidence: one per item skill
+/// with `success = overall / 100`. Model: Beta(1, 1) counts, due one day after
+/// practice. Sessions serve unserved bank items in order (target 3 items);
+/// placements probe unserved items in order (2 to 3 answers).
+#[derive(Debug, Clone)]
+pub struct FakeEngine {
+    skills: clearspeak_engine::skills::SkillTable,
+    config: clearspeak_engine::EngineConfig,
+}
+
+impl Default for FakeEngine {
+    fn default() -> Self {
+        use clearspeak_engine::skills::{SkillInfo, SkillTable};
+        let skill = |id: &str, name: &str| SkillInfo {
+            id: id.parse().expect("skill id"),
+            display_name: name.to_owned(),
+            functional_load: 3,
+            prerequisites: Vec::new(),
+            l1_priors: BTreeMap::new(),
+        };
+        let mut config = clearspeak_engine::EngineConfig::default();
+        config.selector.target_items = 3;
+        config.placement.min_items = 2;
+        config.placement.max_items = 3;
+        Self {
+            skills: SkillTable::new(vec![
+                skill("phone:TH", "The TH sound"),
+                skill("contrast:TH-S", "TH versus S"),
+                skill("phone:IH", "The IH vowel"),
+            ]),
+            config,
+        }
+    }
+}
+
+impl FakeEngine {
+    fn choice(
+        item: &clearspeak_domain::Item,
+        reason: clearspeak_domain::ChoiceReason,
+    ) -> Option<clearspeak_domain::ItemChoice> {
+        let skill_id = item
+            .primary_skill
+            .clone()
+            .or_else(|| item.skills.first().cloned())?;
+        Some(clearspeak_domain::ItemChoice {
+            item_id: item.id,
+            content_id: item.content_id.clone(),
+            skill_id,
+            reason,
+            why: "Practice this one next.".into(),
+            expected_success: 0.75,
+            gain: 0.1,
+        })
+    }
+
+    fn fold(
+        state: &mut clearspeak_domain::LearnerState,
+        ev: &clearspeak_domain::SkillEvidence,
+    ) -> clearspeak_domain::MasteryState {
+        let prev = state.skills.get(&ev.skill_id).cloned().unwrap_or_else(|| {
+            clearspeak_domain::MasteryState {
+                user_id: state.user_id,
+                skill_id: ev.skill_id.clone(),
+                p_mastery: 0.5,
+                uncertainty: 0.5,
+                stability: 0.0,
+                difficulty: 0.0,
+                attempts: 0,
+                last_practiced_at: None,
+                due_at: None,
+                alpha: 1.0,
+                beta: 1.0,
+                reps: 0,
+                lapses: 0,
+                trend: None,
+            }
+        });
+        let mut s = prev;
+        s.alpha += ev.success * ev.weight;
+        s.beta += (1.0 - ev.success) * ev.weight;
+        let n = s.alpha + s.beta;
+        s.p_mastery = s.alpha / n;
+        s.uncertainty = ((s.alpha * s.beta) / (n * n * (n + 1.0))).sqrt();
+        s.attempts += 1;
+        s.reps += 1;
+        s.stability = 1.0;
+        s.difficulty = 5.0;
+        s.last_practiced_at = Some(ev.observed_at);
+        s.due_at = Some(ev.observed_at + time::Duration::days(1));
+        state.skills.insert(ev.skill_id.clone(), s.clone());
+        s
+    }
+}
+
+impl crate::engine::Engine for FakeEngine {
+    fn skills(&self) -> &clearspeak_engine::skills::SkillTable {
+        &self.skills
+    }
+    fn config(&self) -> &clearspeak_engine::EngineConfig {
+        &self.config
+    }
+
+    fn extract_evidence(
+        &self,
+        item: &clearspeak_domain::Item,
+        result: &ScoringResult,
+        source: clearspeak_domain::EvidenceSource,
+        observed_at: OffsetDateTime,
+    ) -> Vec<clearspeak_domain::SkillEvidence> {
+        item.skills
+            .iter()
+            .map(|s| clearspeak_domain::SkillEvidence {
+                attempt_id: result.attempt_id,
+                item_id: item.id,
+                skill_id: s.clone(),
+                success: f32::from(result.overall_0_100) / 100.0,
+                weight: 1.0,
+                source,
+                observed_at,
+            })
+            .collect()
+    }
+
+    fn apply_evidence(
+        &self,
+        state: &mut clearspeak_domain::LearnerState,
+        evidence: &[clearspeak_domain::SkillEvidence],
+    ) -> Vec<clearspeak_domain::MasteryState> {
+        let mut out: Vec<clearspeak_domain::MasteryState> = Vec::new();
+        for ev in evidence {
+            let s = Self::fold(state, ev);
+            out.retain(|o| o.skill_id != s.skill_id);
+            out.push(s);
+        }
+        out
+    }
+
+    fn plan_session(
+        &self,
+        state: &clearspeak_domain::LearnerState,
+        kind: clearspeak_domain::SessionKind,
+        session_id: Uuid,
+        now: OffsetDateTime,
+    ) -> clearspeak_domain::SessionPlan {
+        clearspeak_domain::SessionPlan {
+            session_id,
+            user_id: state.user_id,
+            kind,
+            status: clearspeak_domain::SessionStatus::Active,
+            time_budget_s: 600,
+            target_items: self.config.selector.target_items,
+            focus_skills: self.focus_skills(state, 3),
+            review_skills: self.due_skills(state, now),
+            steps: Vec::new(),
+            started_at: now,
+            ended_at: None,
+        }
+    }
+
+    fn next_item(
+        &self,
+        _state: &clearspeak_domain::LearnerState,
+        session: &clearspeak_domain::SessionPlan,
+        bank: &clearspeak_engine::bank::ItemBank,
+        _ui_lang: &str,
+    ) -> Option<clearspeak_domain::ItemChoice> {
+        if session.steps.len() >= usize::from(session.target_items) {
+            return None;
+        }
+        bank.items()
+            .iter()
+            .filter(|i| session.steps.iter().all(|s| s.item_id != i.id))
+            .find_map(|i| Self::choice(i, clearspeak_domain::ChoiceReason::Explore))
+    }
+
+    fn summarize(
+        &self,
+        session: &clearspeak_domain::SessionPlan,
+        before: &clearspeak_domain::LearnerState,
+        after: &clearspeak_domain::LearnerState,
+        now: OffsetDateTime,
+    ) -> clearspeak_domain::SessionSummary {
+        let scored: Vec<u8> = session
+            .steps
+            .iter()
+            .filter_map(|s| s.overall_0_100)
+            .collect();
+        let mut skills: Vec<clearspeak_domain::SkillId> = Vec::new();
+        for s in session.steps.iter().filter(|s| s.attempt_id.is_some()) {
+            if !skills.contains(&s.skill_id) {
+                skills.push(s.skill_id.clone());
+            }
+        }
+        let changes = after
+            .skills
+            .values()
+            .filter_map(|m| {
+                let p_before = before
+                    .skills
+                    .get(&m.skill_id)
+                    .map(|b| b.p_mastery)
+                    .unwrap_or(0.5);
+                ((m.p_mastery - p_before).abs() > f32::EPSILON).then(|| {
+                    clearspeak_domain::MasteryChange {
+                        skill_id: m.skill_id.clone(),
+                        p_before,
+                        p_after: m.p_mastery,
+                    }
+                })
+            })
+            .collect();
+        let end = session.ended_at.unwrap_or(now);
+        clearspeak_domain::SessionSummary {
+            session_id: session.session_id,
+            kind: session.kind,
+            items_completed: u32::try_from(scored.len()).unwrap_or(u32::MAX),
+            duration_s: u32::try_from((end - session.started_at).whole_seconds().max(0))
+                .unwrap_or(0),
+            average_overall_0_100: (!scored.is_empty()).then(|| {
+                u8::try_from(
+                    scored.iter().map(|&x| u32::from(x)).sum::<u32>() / scored.len() as u32,
+                )
+                .unwrap_or(100)
+            }),
+            skills_practised: skills,
+            mastery_changes: changes,
+        }
+    }
+
+    fn placement_start(
+        &self,
+        learner: clearspeak_domain::LearnerState,
+        placement_id: Uuid,
+        now: OffsetDateTime,
+    ) -> clearspeak_domain::PlacementState {
+        clearspeak_domain::PlacementState {
+            placement_id,
+            learner,
+            probe_skills: self.skills.iter().map(|s| s.id.clone()).collect(),
+            served: Vec::new(),
+            answers: Vec::new(),
+            min_items: self.config.placement.min_items,
+            max_items: self.config.placement.max_items,
+            started_at: now,
+        }
+    }
+
+    fn placement_next(
+        &self,
+        state: &mut clearspeak_domain::PlacementState,
+        bank: &clearspeak_engine::bank::ItemBank,
+        _ui_lang: &str,
+    ) -> clearspeak_domain::PlacementNext {
+        let done = |state: &clearspeak_domain::PlacementState, me: &Self| {
+            clearspeak_domain::PlacementNext::Done {
+                result: clearspeak_domain::PlacementResult {
+                    focus_skills: me.focus_skills(&state.learner, 3),
+                    level_estimate: None,
+                    items_answered: u8::try_from(state.answers.len()).unwrap_or(u8::MAX),
+                    converged: false,
+                },
+            }
+        };
+        if state.answers.len() >= usize::from(state.max_items) {
+            return done(state, self);
+        }
+        let pending = state
+            .served
+            .iter()
+            .copied()
+            .find(|id| state.answers.iter().all(|a| a.item_id != *id));
+        let item = match pending {
+            Some(id) => bank.get(id),
+            None => bank.items().iter().find(|i| !state.served.contains(&i.id)),
+        };
+        match item.and_then(|i| Self::choice(i, clearspeak_domain::ChoiceReason::Placement)) {
+            Some(choice) => {
+                if !state.served.contains(&choice.item_id) {
+                    state.served.push(choice.item_id);
+                }
+                clearspeak_domain::PlacementNext::Item { choice }
+            }
+            None => done(state, self),
+        }
+    }
+
+    fn placement_answer(
+        &self,
+        state: &mut clearspeak_domain::PlacementState,
+        item: &clearspeak_domain::Item,
+        result: &ScoringResult,
+        now: OffsetDateTime,
+    ) -> bool {
+        if state
+            .answers
+            .iter()
+            .any(|a| a.attempt_id == result.attempt_id)
+        {
+            return false;
+        }
+        state.answers.push(clearspeak_domain::PlacementAnswer {
+            item_id: item.id,
+            attempt_id: result.attempt_id,
+            skills: item.skills.clone(),
+            overall_0_100: result.overall_0_100,
+            answered_at: now,
+        });
+        let ev = self.extract_evidence(
+            item,
+            result,
+            clearspeak_domain::EvidenceSource::Placement,
+            now,
+        );
+        for e in &ev {
+            Self::fold(&mut state.learner, e);
+        }
+        true
+    }
+
+    fn focus_skills(
+        &self,
+        state: &clearspeak_domain::LearnerState,
+        n: usize,
+    ) -> Vec<clearspeak_domain::SkillId> {
+        let mut v: Vec<(f32, clearspeak_domain::SkillId)> = self
+            .skills
+            .iter()
+            .map(|s| {
+                (
+                    state.skills.get(&s.id).map(|m| m.p_mastery).unwrap_or(0.5),
+                    s.id.clone(),
+                )
+            })
+            .collect();
+        v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        v.into_iter().take(n).map(|x| x.1).collect()
+    }
+
+    fn trend(
+        &self,
+        _history: &[(OffsetDateTime, f32)],
+        _now: OffsetDateTime,
+    ) -> Option<clearspeak_domain::Trend> {
+        None
+    }
+
+    fn due_skills(
+        &self,
+        state: &clearspeak_domain::LearnerState,
+        now: OffsetDateTime,
+    ) -> Vec<clearspeak_domain::SkillId> {
+        state
+            .skills
+            .values()
+            .filter(|m| m.due_at.is_some_and(|d| d <= now))
+            .map(|m| m.skill_id.clone())
+            .collect()
     }
 }

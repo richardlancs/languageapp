@@ -141,3 +141,29 @@ pub async fn get_one(
             .await?,
     ))
 }
+
+/// `GET /v1/attempts/{attempt_id}/prosody`.
+pub async fn prosody(
+    State(st): State<AppState>,
+    auth: Authed,
+    id: Result<Path<String>, PathRejection>,
+) -> Result<Json<clearspeak_domain::ProsodyDetail>, ApiError> {
+    Ok(Json(
+        st.core
+            .get_prosody(auth.principal.user_id, path_uuid(id)?)
+            .await?,
+    ))
+}
+
+/// `GET /v1/attempts/{attempt_id}/coach`.
+pub async fn coach(
+    State(st): State<AppState>,
+    auth: Authed,
+    id: Result<Path<String>, PathRejection>,
+) -> Result<Json<clearspeak_domain::CoachMessage>, ApiError> {
+    Ok(Json(
+        st.core
+            .get_coach(auth.principal.user_id, path_uuid(id)?)
+            .await?,
+    ))
+}

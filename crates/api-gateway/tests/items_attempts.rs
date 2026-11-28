@@ -206,6 +206,7 @@ async fn multipart_attempt_is_scored_pushed_persisted_and_audio_deleted(pool: Pg
     assert!(deleted);
     assert!(retain.unwrap() < time::OffsetDateTime::now_utc() + time::Duration::days(31));
     assert!(t.blobs.is_empty());
+    t.settle().await;
     assert!(
         t.events
             .events()
@@ -550,7 +551,7 @@ async fn audio_storage_consent_keeps_audio(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
-async fn progress_stubs_count_attempts(pool: PgPool) {
+async fn progress_counts_attempts(pool: PgPool) {
     let (t, s, item) = setup(&pool, Opts::default()).await;
     t.json(
         Method::POST,
@@ -562,7 +563,7 @@ async fn progress_stubs_count_attempts(pool: PgPool) {
     let p = t.get("/v1/progress/summary", &s).await;
     contract().assert_schema("ProgressSummary", &p.body);
     assert_eq!(p.body["attempts_total"], 1);
-    assert_eq!(p.body["is_stub"], true);
+    assert_eq!(p.body["is_stub"], false);
     let k = t.get("/v1/progress/skills", &s).await;
     contract().assert_schema("SkillProgressList", &k.body);
 }

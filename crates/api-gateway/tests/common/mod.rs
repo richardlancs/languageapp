@@ -13,13 +13,15 @@ use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use clearspeak_api_gateway::ws::WsHub;
 use clearspeak_api_gateway::{AppState, GatewayConfig, build_router};
 use clearspeak_core::fakes::{
-    FakeScorer, FakeScorerMode, MemoryBlobStore, PassthroughAudio, RuleFeedback,
+    FakeEngine, FakeScorer, FakeScorerMode, MemoryBlobStore, PassthroughAudio, RuleFeedback,
 };
 use clearspeak_core::oidc::OidcClient;
+use clearspeak_core::pipeline::{AnalyticsSink, LearnerConsumer};
 use clearspeak_core::ports::{AudioNormaliser, Scorer};
 use clearspeak_core::ratelimit::RateLimiter;
 use clearspeak_core::{Core, CoreConfig, CoreDeps, Limiters};
-use clearspeak_events::MemoryPublisher;
+use clearspeak_events::bus::InProcessBus;
+use clearspeak_llm::{Coach, CoachConfig, CoachProvider, FakeProvider};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -98,6 +100,12 @@ pub struct Opts {
     pub scoring_timeout: Duration,
     pub limiters: Limiters,
     pub oidc: HashMap<String, OidcClient>,
+    /// Coach provider (`None` = coach off).
+    pub coach: Option<Arc<dyn CoachProvider>>,
+    /// Register the pipeline consumers on the in-process bus.
+    pub consumers: bool,
+    /// Publish to this instead of the in-process bus (handlers still go on the bus).
+    pub publisher: Option<Arc<dyn clearspeak_events::EventPublisher>>,
 }
 
 impl Default for Opts {
@@ -108,6 +116,9 @@ impl Default for Opts {
             scoring_timeout: Duration::from_millis(1500),
             limiters: relaxed_limiters(),
             oidc: HashMap::new(),
+            coach: Some(Arc::new(FakeProvider::default())),
+            consumers: true,
+            publisher: None,
         }
     }
 }
@@ -126,14 +137,14 @@ pub struct TestApp {
     pub router: Router,
     pub state: AppState,
     pub blobs: Arc<MemoryBlobStore>,
-    pub events: Arc<MemoryPublisher>,
+    pub events: InProcessBus,
     pub pool: PgPool,
 }
 
 pub fn app(pool: PgPool, opts: Opts) -> TestApp {
     let hub = Arc::new(WsHub::default());
     let blobs = Arc::new(MemoryBlobStore::new("http://127.0.0.1:8080"));
-    let events = Arc::new(MemoryPublisher::default());
+    let events = InProcessBus::default();
     let core = Core::new(CoreDeps {
         pool: pool.clone(),
         blobs: blobs.clone(),
@@ -142,7 +153,14 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
         scorer: opts.scorer,
         feedback: Arc::new(RuleFeedback),
         notifier: hub.clone(),
-        events: events.clone(),
+        events: opts
+            .publisher
+            .clone()
+            .unwrap_or_else(|| Arc::new(events.clone())),
+        engine: Arc::new(FakeEngine::default()),
+        coach: opts
+            .coach
+            .map(|p| Arc::new(Coach::new(Some(p), CoachConfig::default()))),
         oidc: opts.oidc,
         config: CoreConfig {
             scoring_timeout: opts.scoring_timeout,
@@ -150,6 +168,10 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
         },
         limiters: opts.limiters,
     });
+    if opts.consumers {
+        events.register(LearnerConsumer::new(&core));
+        events.register(AnalyticsSink::new(&core));
+    }
     let cfg = GatewayConfig::for_tests("postgres://unused");
     let state = AppState {
         core,
@@ -216,6 +238,23 @@ pub struct Session {
 }
 
 impl TestApp {
+    /// Publish the outbox and wait for every consumer (including cascades).
+    pub async fn settle(&self) {
+        for _ in 0..100 {
+            let _ = self.state.core.flush_outbox().await;
+            self.events.drain().await;
+            if self.state.core.outbox_pending().await.unwrap() == 0 {
+                let _ = self.state.core.flush_outbox().await;
+                self.events.drain().await;
+                if self.state.core.outbox_pending().await.unwrap() == 0 {
+                    return;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("outbox did not settle");
+    }
+
     pub async fn send(&self, req: Request<Body>) -> Resp {
         let res = self.router.clone().oneshot(req).await.expect("router");
         let status = res.status();
