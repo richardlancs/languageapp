@@ -2,7 +2,7 @@
 
 **Owner:** backend lead. Source of truth: `crates/store/migrations/*.sql` (sqlx, applied in filename order). This page is the picture; if they disagree, the migrations win and this page is a bug.
 
-Apply locally: `sqlx migrate run --source crates/store/migrations` (needs `DATABASE_URL`, PostgreSQL 16+).
+Apply locally: `cargo run -p clearspeak-api-gateway -- migrate` (needs `DATABASE_URL`, PostgreSQL 16+). The gateway also applies them on start; `sqlx migrate run --source crates/store/migrations` uses the same `_sqlx_migrations` bookkeeping.
 
 ```mermaid
 erDiagram
@@ -11,6 +11,9 @@ erDiagram
     users ||--o{ sessions : "runs"
     users ||--o{ attempts : "makes"
     users ||--o{ phone_results : "owns (denormalised)"
+    users ||--o{ auth_sessions : "signs in"
+    users ||--o{ oauth_identities : "links"
+    users ||--o{ idempotency_keys : "retries"
     items ||--o{ item_audio : "reference audio"
     items ||--o{ attempts : "practised in"
     sessions |o--o{ attempts : "groups"
@@ -31,7 +34,7 @@ erDiagram
     user_profiles {
         uuid user_id PK, FK
         text display_name
-        l1_code l1 "zh, yue, ja, ko, vi, hi, ..."
+        l1_code l1 "null only before OAuth onboarding"
         accent target_accent "us | uk"
         cefr_level level "A1..C2"
         text_array goals
@@ -53,13 +56,45 @@ erDiagram
         text content_id UK "mp-th-s-0001"
         text kind "minimal_pair | word | phrase | sentence | prompt | perception"
         text text
-        text phones "ARPAbet with stress digits"
+        text phones "US ARPAbet with stress digits"
+        text phones_uk "RP, empty when unknown"
+        jsonb meta "target_phonemes, contrast, uk_needs_review, words"
         skill_id_array skills "GIN"
         skill_id primary_skill "must be in skills"
         cefr_level level
         l1_code_array l1_tags "GIN"
         jsonb stress_marks "Phase 2"
         timestamptz retired_at
+    }
+    auth_sessions {
+        uuid id PK
+        uuid user_id FK
+        bytea token_hash UK "sha256 of cs_session token"
+        bytea csrf_hash "sha256 of cs_csrf token"
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    oauth_identities {
+        uuid id PK
+        uuid user_id FK
+        text provider "google, apple"
+        text subject "unique per provider"
+    }
+    oauth_login_states {
+        bytea state_hash PK
+        text provider
+        text pkce_verifier
+        text nonce
+        text return_to
+        timestamptz expires_at "10 min, single use"
+    }
+    idempotency_keys {
+        uuid user_id PK, FK
+        text key PK
+        bytea request_hash
+        uuid attempt_id
+        smallint response_status "null while in progress"
+        jsonb response_body
     }
     item_audio {
         uuid id PK
@@ -154,9 +189,12 @@ erDiagram
 - **Deleting a user** cascades to profile, consents, sessions, attempts, results and phone rows. Audio objects in storage are deleted by the erasure job first (`audio_deleted_at` records it).
 - **Items are never deleted** once attempted (`ON DELETE RESTRICT`); set `retired_at` instead.
 
+## Phase 1 additions
+
+- **Migration 0005 (P1-BE-1, P1-BE-3):** `auth_sessions` (opaque tokens stored only as SHA-256 hashes, in Postgres rather than Redis so revocation survives restarts; the CSRF token hash is bound to the session), `oauth_identities`, `oauth_login_states` (OIDC state, PKCE verifier and nonce, single use, 10 minutes), `idempotency_keys` (24 h replay window for `POST /v1/attempts`), `attempt_results.feedback` (jsonb array of tips), and `user_profiles.l1` becomes nullable for OAuth sign-ups before onboarding.
+- **Migration 0006:** `items.phones_uk` (RP transcription) and `items.meta` (jsonb: `target_phonemes`, `contrast` for minimal pairs, `uk_needs_review`, `words` with per-word US/UK phones). Written by `clearspeak-seed`; `words` is also sent to scoring as expected pronunciations.
+
 ## Not in v1 (by design)
 
-- Auth sessions and refresh tokens: Redis (P1-BE-1).
-- OAuth identities table: added with P1-BE-1.
 - Mastery state, `training_exports`, billing tables: Phase 2 / Phase 3 migrations.
 - Enforcing `age_confirmed_at IS NOT NULL` before attempts: application rule in `core`.

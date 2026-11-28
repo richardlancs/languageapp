@@ -45,7 +45,6 @@ ensure_env() {
   set_blank POSTGRES_PASSWORD "$(rand_hex 16)"
   set_blank S3_ACCESS_KEY_ID "dev$(rand_hex 6)"
   set_blank S3_SECRET_ACCESS_KEY "$(rand_hex 20)"
-  set_blank JWT_SIGNING_KEY "$(rand_hex 32)"
   set_blank S3_REGION us-east-1
   set_blank S3_BUCKET_AUDIO clearspeak-audio
   set_blank S3_BUCKET_REFERENCE clearspeak-reference
@@ -68,6 +67,9 @@ ensure_env() {
     set_blank MODEL_PATH "$p0/ml/models/A.onnx"
     set_blank CLEARSPEAK_ML_DIR "$p0/ml"
   fi
+  if [ -f "$p0/ml/data/cmudict.dict" ]; then
+    set_blank LEXICON_PATH "$p0/ml/data/cmudict.dict"
+  fi
 }
 
 # Export everything in .env into this shell.
@@ -89,30 +91,12 @@ need_docker() {
   docker info >/dev/null 2>&1 || die "the Docker daemon is not running. Start Docker Desktop."
 }
 
-# Apply crates/store/migrations to the compose Postgres. Uses sqlx-cli when installed (so the
-# backend's own _sqlx_migrations bookkeeping stays authoritative); otherwise psql inside the
-# container with a small tracking table, so no host psql is needed.
+# Apply crates/store/migrations with the gateway's embedded migrator, the same one it runs on
+# start, so there is a single bookkeeping table (_sqlx_migrations).
 apply_migrations() {
-  local dir="$ROOT/crates/store/migrations"
-  [ -d "$dir" ] || { warn "no $dir yet; skipping migrations"; return 0; }
-  if command -v sqlx >/dev/null 2>&1; then
-    log "migrations via sqlx-cli"
-    DATABASE_URL="$DATABASE_URL" sqlx migrate run --source "$dir"
-    return
-  fi
-  log "migrations via psql in the postgres container"
-  local psql=(compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB")
-  "${psql[@]}" -c "CREATE TABLE IF NOT EXISTS _cs_dev_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
-  local f name applied
-  for f in "$dir"/*.sql; do
-    [ -e "$f" ] || continue
-    name="$(basename "$f")"
-    applied="$("${psql[@]}" -tA -c "SELECT 1 FROM _cs_dev_migrations WHERE name = '$name'")"
-    if [ "$applied" = "1" ]; then continue; fi
-    echo "  applying $name"
-    "${psql[@]}" -1 <"$f"
-    "${psql[@]}" -c "INSERT INTO _cs_dev_migrations (name) VALUES ('$name')"
-  done
+  need cargo "Install Rust (rustup) and add ~/.cargo/bin to PATH."
+  log "migrations via api-gateway migrate (sqlx bookkeeping in _sqlx_migrations)"
+  (cd "$ROOT" && DATABASE_URL="$DATABASE_URL" cargo run -q -p clearspeak-api-gateway -- migrate)
 }
 
 # Run the seed binary (clearspeak-seed) against the current DATABASE_URL / S3_* environment.
@@ -120,7 +104,13 @@ run_seed() {
   [ -f "$ROOT/crates/seed/src/main.rs" ] || { warn "crates/seed not present; skipping seed"; return 0; }
   [ -d "$ROOT/content/bank" ] || { warn "content/bank not present yet; skipping seed"; return 0; }
   need cargo "Install Rust (rustup) and add ~/.cargo/bin to PATH."
-  (cd "$ROOT" && cargo run -q -p clearspeak-seed -- --database-url "$DATABASE_URL" --content content/bank)
+  local manifest="$ROOT/ml/tts/out/manifest.json" extra=()
+  if [ -f "$manifest" ]; then
+    extra=(--audio-manifest "$manifest" --s3)
+  else
+    warn "no ml/tts/out/manifest.json: seeding items without reference audio"
+  fi
+  (cd "$ROOT" && cargo run -q -p clearspeak-seed -- --database-url "$DATABASE_URL" --bank content/bank "${extra[@]}")
 }
 
 # Kill a process and all its descendants.

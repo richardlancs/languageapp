@@ -7,7 +7,7 @@ Everything runs on this Mac. No cloud, no deploys, no paid services.
 - Docker Desktop (running) with the Compose plugin.
 - Rust via rustup (`export PATH=$HOME/.cargo/bin:$PATH`; the scripts do this themselves).
 - pnpm 10 and Node 22 for the web app (`brew install pnpm`).
-- `openssl` (ships with macOS). Optional: `sqlx-cli` (migrations use it when installed, otherwise psql inside the Postgres container).
+- `openssl` (ships with macOS). Migrations run through `cargo run -p clearspeak-api-gateway -- migrate` (no sqlx-cli or psql needed).
 
 Host ports are chosen not to collide with services already on this machine
 (Homebrew Postgres on 5432, the `cs-dev-s3` SeaweedFS on 8333). The scripts never stop or touch those.
@@ -34,7 +34,19 @@ SeaweedFS plus the two buckets, Redis, NATS), applies `crates/store/migrations`,
 `scoring`, `api-gateway` and the Vite dev server natively. Any component that does not exist yet (no
 `main.rs`, no `web/app/package.json`) is skipped with a warning.
 
-Load the seed content once the content branch has landed: `scripts/dev.sh seed`.
+Load the seed content: `scripts/dev.sh seed`. It runs
+`clearspeak-seed --bank content/bank`, and adds `--audio-manifest ml/tts/out/manifest.json --s3`
+(uploads reference audio to `S3_BUCKET_REFERENCE`) when that manifest exists. `ml/tts/out/` is
+git-ignored; copy it from the content worktree or regenerate it with `ml/tts/` first.
+
+### Gateway settings
+
+`api-gateway` reads `DATABASE_URL`, `API_BIND_ADDR`, `SCORING_GRPC_ADDR`, `SCORING_TIMEOUT_MS`,
+`S3_ENDPOINT` + `S3_*` (recordings in `S3_BUCKET_AUDIO`, reference audio in `S3_BUCKET_REFERENCE`;
+without `S3_ENDPOINT` it falls back to an in-memory store), `CONTENT_DIR` (feedback templates, default
+`./content`), `CORS_ALLOWED_ORIGINS`, `WEB_BASE_URL`, `SESSION_COOKIE_SECURE` and the optional
+`OAUTH_GOOGLE_*`. It applies migrations on start; `api-gateway migrate` applies them and exits.
+Scoring also needs `LEXICON_PATH` (CMUdict) besides `MODEL_PATH`.
 
 ### Pointing at the model
 
@@ -92,6 +104,6 @@ the web `package.json` must define `typecheck`, `lint`, `test` and `build` scrip
 - **scoring exits immediately**: read `.dev/logs/scoring.log`; usually `MODEL_PATH` is empty or wrong.
 - **Postgres password changed in `.env` but login fails**: the volume keeps the old password. `scripts/dev.sh reset`.
 - **Buckets missing**: `docker compose --env-file .env -f infra/docker-compose.yml --profile deps up s3-init`.
-- **Migrations fail halfway**: each file runs in one transaction and is recorded only after it succeeds; fix and rerun `scripts/dev.sh seed`. If you later switch to `sqlx-cli`, run `scripts/dev.sh reset` first so its bookkeeping starts clean.
+- **Migrations fail halfway**: each file runs in one transaction and is recorded in `_sqlx_migrations` only after it succeeds; fix and rerun `scripts/dev.sh seed`. A database migrated by the old psql fallback (`_cs_dev_migrations` table) needs `scripts/dev.sh reset` once.
 - **ONNX Runtime library not found in the scoring image**: the Dockerfile copies any `libonnxruntime*.so*` the `ort` build downloaded into `/usr/local/lib`; check `docker build` output for the `ls -la /ort-libs` listing.
 - **Stale native process**: `scripts/dev.sh down` clears pid files; `lsof -i :8080` to find an orphan.
