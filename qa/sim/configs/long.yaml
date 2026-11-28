@@ -1,0 +1,5 @@
+# Longer horizon: forgetting and spaced review matter more after a month.
+seed: 42
+learners: 200
+days: 56
+minutes_per_day: 10

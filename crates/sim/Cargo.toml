@@ -17,3 +17,6 @@ clearspeak-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
+serde_yaml.workspace = true
+time.workspace = true
+thiserror.workspace = true
