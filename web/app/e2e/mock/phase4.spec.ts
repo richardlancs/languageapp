@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { noHScroll, signUpAndOnboard, speak } from './helpers';
 
 /** Phase 4: installable PWA, offline drills with a queue, reminders. Runs against the mocks. */
@@ -85,24 +86,28 @@ test('reminders: opt in, register a Web Push device, change the time, opt out', 
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   const devices = async () => (await (await page.request.get('/__mock/devices')).json()) as Record<string, unknown>[];
 
+  const reminders = async () => (await page.request.get('/__mock/reminders')).json() as Promise<{ enabled: boolean; local_time: string }>;
+
   const register = page.waitForRequest((r) => r.url().endsWith('/v1/devices') && r.method() === 'POST');
   await toggle.click();
   const body = (await register).postDataJSON();
-  expect(body).toMatchObject({ platform: 'web', reminder_time: '19:00', web_push_subscription: { endpoint: 'https://push.example.test/abc' } });
+  expect(body).toMatchObject({ platform: 'web', web_push_subscription: { endpoint: 'https://push.example.test/abc' } });
   expect(body.time_zone).toBeTruthy();
   expect(body.locale).toBe('en');
   await expect(page.getByText('Reminders are on.')).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   expect(await devices()).toHaveLength(1);
+  expect(await reminders()).toEqual({ enabled: true, local_time: '19:00' });
 
   const time = page.getByLabel('Reminder time');
   await time.fill('07:30');
   await time.blur();
-  await expect.poll(async () => (await devices())[0]?.reminder_time).toBe('07:30');
+  await expect.poll(async () => (await reminders()).local_time).toBe('07:30');
   expect(await devices()).toHaveLength(1);
   await noHScroll(page);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect.poll(async () => (await devices()).length).toBe(0);
+  expect((await reminders()).enabled).toBe(false);
 });

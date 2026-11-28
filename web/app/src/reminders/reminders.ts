@@ -47,12 +47,11 @@ function b64ToBytes(s: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** Web Push VAPID public key from the public config (`push.web_public_key`); null when push is not configured. */
 async function vapidKey(): Promise<string | null> {
-  const fromEnv = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
-  if (fromEnv) return fromEnv;
   try {
-    const c = (await (await fetch('/v1/config')).json()) as { web_push_vapid_public_key?: string };
-    return c.web_push_vapid_public_key ?? null;
+    const c = (await (await fetch('/v1/config')).json()) as { push?: { web_public_key?: string | null } };
+    return c.push?.web_public_key ?? null;
   } catch {
     return null;
   }
@@ -68,11 +67,20 @@ async function post(path: string, method: string, body?: unknown): Promise<Respo
   });
 }
 
+/** PUT /v1/me/reminders: the opt-in and the local time of day, "HH:MM". */
+async function putReminders(enabled: boolean, localTime: string): Promise<boolean> {
+  try {
+    return (await post('/v1/me/reminders', 'PUT', { enabled, local_time: localTime })).ok;
+  } catch {
+    return false;
+  }
+}
+
 export type EnableResult = 'ok' | 'denied' | 'unsupported' | 'error';
 
 /**
  * Opt in: ask permission, subscribe (Web Push, or the native local-notification plugin), register the
- * device with POST /v1/devices. `time` is the learner's local reminder time, "HH:MM".
+ * device with POST /v1/devices, then store the opt-in with PUT /v1/me/reminders. `time` is the learner's local reminder time, "HH:MM".
  */
 export async function enableReminders(time: string, locale: string): Promise<EnableResult> {
   if (!pushSupported()) return 'unsupported';
@@ -86,7 +94,7 @@ export async function enableReminders(time: string, locale: string): Promise<Ena
       // Local daily notification now; the server token (APNs/FCM) is added when those senders exist.
       const [h, m] = time.split(':').map(Number);
       await ln.schedule({ notifications: [{ id: 1, title: 'Clearspeak', body: 'You have reviews due today.', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }] });
-      body = { platform, token: `local-${crypto.randomUUID()}`, locale, time_zone, reminder_time: time };
+      body = { platform, token: `local-${crypto.randomUUID()}`, locale, time_zone };
     } else {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') return 'denied';
@@ -94,10 +102,11 @@ export async function enableReminders(time: string, locale: string): Promise<Ena
       const key = await vapidKey();
       if (!key) return 'error';
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }));
-      body = { platform: 'web', web_push_subscription: sub.toJSON(), locale, time_zone, reminder_time: time };
+      body = { platform: 'web', web_push_subscription: sub.toJSON(), locale, time_zone };
     }
     const res = await post('/v1/devices', 'POST', body);
     if (!res.ok) return 'error';
+    if (!(await putReminders(true, time))) return 'error';
     const dev = (await res.json()) as { id?: string; device_id?: string };
     savePrefs({ deviceId: dev.id ?? dev.device_id ?? '', time });
     return 'ok';
@@ -108,6 +117,7 @@ export async function enableReminders(time: string, locale: string): Promise<Ena
 
 export async function disableReminders(): Promise<void> {
   const p = loadPrefs();
+  await putReminders(false, p?.time ?? '19:00');
   if (p?.deviceId) await post(`/v1/devices/${p.deviceId}`, 'DELETE').catch(() => undefined);
   const ln = cap()?.Plugins?.LocalNotifications;
   if (isNative() && ln) await ln.cancel({ notifications: [{ id: 1 }] }).catch(() => undefined);
@@ -118,7 +128,16 @@ export async function disableReminders(): Promise<void> {
   savePrefs(null);
 }
 
+/** Change the reminder time: only the preference changes, the device stays registered. */
 export async function changeTime(time: string, locale: string): Promise<EnableResult> {
-  await disableReminders();
-  return enableReminders(time, locale);
+  const p = loadPrefs();
+  if (!p) return enableReminders(time, locale);
+  if (!(await putReminders(true, time))) return 'error';
+  savePrefs({ ...p, time });
+  const ln = cap()?.Plugins?.LocalNotifications;
+  if (isNative() && ln) {
+    const [h, m] = time.split(':').map(Number);
+    await ln.schedule({ notifications: [{ id: 1, title: 'Clearspeak', body: 'You have reviews due today.', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }] }).catch(() => undefined);
+  }
+  return 'ok';
 }

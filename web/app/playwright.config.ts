@@ -17,7 +17,7 @@ const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
 const phone = { width: 360, height: 780 };
 const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } };
 // Firefox and WebKit run the same mock specs at desktop size and at 360 px. WebKit has no fake
-// microphone switch: e2e/mock/helpers.ts stubs getUserMedia there (see fakeMicInit).
+// microphone switch: e2e/mock/fixtures.ts stubs getUserMedia on every non-Chromium page.
 const engines: PlaywrightTestConfig['projects'] = [
   { name: 'firefox', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), launchOptions: firefoxMic } },
   { name: 'firefox-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), viewport: phone, launchOptions: firefoxMic } },
@@ -83,8 +83,6 @@ export default defineConfig({
             MOCK: '1',
             MOCK_PRISM_URL: `http://127.0.0.1:${PRISM_PORT}`,
             VITE_ENABLE_SW: '1',
-            // The public sample key from the Web Push docs; the mock never sends a push.
-            VITE_VAPID_PUBLIC_KEY: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U',
           },
           reuseExistingServer: !process.env.CI,
           gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },

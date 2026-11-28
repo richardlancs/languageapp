@@ -2,7 +2,8 @@
  * Stand-in for the Phase 4 backend (interfaces 1-3 of docs/phase4-plan.md), used when MOCK=1:
  * GET /v1/drill-packs (items + reference audio from the Phase 2 bank, sha256 per file, immutable per
  * version), POST /v1/attempts/batch (idempotent on client_attempt_id, scores 1.5 s after upload),
- * GET /v1/attempts/{id} for those attempts, and POST/DELETE /v1/devices (Web Push subscriptions).
+ * GET /v1/attempts/{id} for those attempts, POST/DELETE /v1/devices (Web Push subscriptions), GET /v1/config (push.web_public_key) and
+ * GET/PUT /v1/me/reminders ({enabled, local_time}). GET /__mock/reminders shows the stored preference.
  * Test hooks: POST /__mock/pack-version bumps the pack version; GET /__mock/devices and
  * GET /__mock/batches show what the server received. State resets on register/login.
  */
@@ -14,6 +15,8 @@ import { toneWav } from './phase3-mock.ts';
 
 type S = components['schemas'];
 const PACK_ITEMS = BANK.slice(0, 3);
+// The public sample key from the Web Push docs; the mock never sends a push.
+const VAPID_PUBLIC_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
 const SCORE_DELAY_MS = 1500;
 
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -49,6 +52,7 @@ export function createPhase4Mock() {
   let devices = new Map<string, Record<string, unknown>>();
   let batches: { size: number; audio_parts: string[] }[] = [];
   let n = 100;
+  let reminders = { enabled: false, local_time: '19:00' };
 
   const wav = (itemId: string) => toneWav(500, 300 + (PACK_ITEMS.findIndex((i) => i.id === itemId) + 1) * 60);
 
@@ -56,6 +60,7 @@ export function createPhase4Mock() {
     attempts = new Map();
     byAttempt = new Map();
     devices = new Map();
+    reminders = { enabled: false, local_time: '19:00' };
     batches = [];
   }
 
@@ -69,6 +74,10 @@ export function createPhase4Mock() {
       version++;
       res.statusCode = 204;
       res.end();
+      return true;
+    }
+    if (path === '/__mock/reminders') {
+      send(res, 200, reminders);
       return true;
     }
     if (path === '/__mock/devices') {
@@ -89,8 +98,13 @@ export function createPhase4Mock() {
       path === '/v1/drill-packs' ||
       path === '/v1/attempts/batch' ||
       path === '/v1/devices' ||
+      path === '/v1/me/reminders' ||
       /^\/v1\/devices\/[^/]+$/.test(path) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && byAttempt.has(path.split('/')[3]));
+    if (path === '/v1/config' && m === 'GET') {
+      send(res, 200, { oauth: { google: false, apple: false }, push: { web_public_key: VAPID_PUBLIC_KEY } });
+      return true;
+    }
     if (!mine) return false;
     if (!authed) {
       problem(res, 401, 'unauthenticated', 'Sign in required');
@@ -169,6 +183,31 @@ export function createPhase4Mock() {
       return true;
     }
 
+    if (path === '/v1/me/reminders') {
+      if (!authed) {
+        problem(res, 401, 'unauthenticated', 'Sign in first');
+        return true;
+      }
+      if (m === 'GET') {
+        send(res, 200, reminders);
+        return true;
+      }
+      if (m === 'PUT') {
+        let body: { enabled?: unknown; local_time?: unknown } = {};
+        try {
+          body = JSON.parse((await readBody(req)).toString() || '{}');
+        } catch {
+          /* empty */
+        }
+        if (typeof body.enabled !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.local_time))) {
+          problem(res, 422, 'validation_failed', 'enabled (boolean) and local_time (HH:MM) are required');
+          return true;
+        }
+        reminders = { enabled: body.enabled, local_time: String(body.local_time) };
+        send(res, 200, reminders);
+        return true;
+      }
+    }
     if (path === '/v1/devices' && m === 'POST') {
       let body: Record<string, unknown> = {};
       try {
