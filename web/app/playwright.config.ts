@@ -21,8 +21,8 @@ const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, '
 const engines: PlaywrightTestConfig['projects'] = [
   { name: 'firefox', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), launchOptions: firefoxMic } },
   { name: 'firefox-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Firefox'], ...mockUse(MOCK_PORT), viewport: phone, launchOptions: firefoxMic } },
-  { name: 'webkit', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT) } },
-  { name: 'webkit-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT), viewport: phone } },
+  { name: 'webkit', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT), permissions: ['microphone'] } },
+  { name: 'webkit-mobile', testDir: './e2e/mock', use: { ...devices['Desktop Safari'], ...mockUse(MOCK_PORT), viewport: phone, permissions: ['microphone'] } },
 ];
 
 export default defineConfig({
@@ -32,7 +32,8 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   globalSetup: './e2e/real/global-setup.ts',
-  use: { trace: 'off', permissions: ['microphone'] },
+  // Firefox rejects the 'microphone' permission name, so it is granted per project (Chromium, WebKit).
+  use: { trace: 'off' },
   projects: REAL
     ? [
         {
@@ -41,17 +42,18 @@ export default defineConfig({
           use: {
             ...devices['Desktop Chrome'],
             channel: 'chrome',
+            permissions: ['microphone'],
             baseURL: `http://localhost:${REAL_PORT}`,
             launchOptions: { args: [...fakeMedia, `--use-file-for-fake-audio-capture=${TAKE_WAV}`] },
           },
         },
       ]
     : [
-        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', launchOptions: { args: fakeMedia } } },
+        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], launchOptions: { args: fakeMedia } } },
         {
           name: 'chrome-mobile',
           testDir: './e2e/mock',
-          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
+          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
         },
         ...engines,
       ],

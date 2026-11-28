@@ -238,10 +238,11 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run test
       - run: pnpm run build
-      - name: Install Chrome, Firefox and WebKit for Playwright (Chrome projects use channel "chrome")
-        run: pnpm exec playwright install --with-deps chrome firefox webkit
+      - name: Install Chrome for Playwright (projects use channel "chrome")
+        run: pnpm exec playwright install --with-deps chrome
       - name: Mock e2e (Playwright, Chromium, mocked API)
-        run: pnpm run e2e
+        # Firefox/WebKit projects are a local macOS check: Linux WebKit cannot record with the fake mic.
+        run: pnpm run e2e -- --project=chrome --project=chrome-mobile
 
   contract:
     needs: detect

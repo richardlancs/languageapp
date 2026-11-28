@@ -2577,10 +2577,10 @@ components:
       required: [platform]
       properties:
         platform: { type: string, enum: [web, ios, android] }
-        token: { type: string, minLength: 1, maxLength: 4096, description: 'APNs or FCM token (ios, android).' }
+        token: { type: [string, 'null'], minLength: 1, maxLength: 4096, description: 'APNs or FCM token (ios, android).' }
         web_push_subscription:
-          type: object
-          description: 'A `PushSubscription.toJSON()` (platform web).'
+          type: [object, 'null']
+          description: 'A `PushSubscription.toJSON()` (platform web); null or absent for ios and android.'
           required: [endpoint, keys]
           properties:
             endpoint: { type: string, format: uri, maxLength: 2048 }
