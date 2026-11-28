@@ -85,7 +85,12 @@ pub(crate) fn vad(samples: &[f32]) -> Result<Vad, AudioError> {
     if n_frames == 0 {
         return Err(AudioError::Silent);
     }
-    let db: Vec<f32> = samples.chunks_exact(FRAME).map(frame_db).collect();
+    let db: Vec<f32> = samples
+        .as_chunks::<FRAME>()
+        .0
+        .iter()
+        .map(|f| frame_db(f))
+        .collect();
     let peak_db = db.iter().copied().fold(f32::MIN, f32::max);
     if peak_db < ABS_FLOOR_DB {
         return Err(AudioError::Silent);
@@ -143,10 +148,10 @@ fn bridge_gaps(mask: &mut [bool]) {
     let mut last_speech: Option<usize> = None;
     while i < mask.len() {
         if mask[i] {
-            if let Some(l) = last_speech {
-                if i - l - 1 <= BRIDGE {
-                    mask[l + 1..i].fill(true);
-                }
+            if let Some(l) = last_speech
+                && i - l - 1 <= BRIDGE
+            {
+                mask[l + 1..i].fill(true);
             }
             last_speech = Some(i);
         }

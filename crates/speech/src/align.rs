@@ -70,7 +70,13 @@ pub fn ctc_align(
         });
     }
     let s_len = 2 * targets.len() + 1;
-    let lab = |s: usize| if s % 2 == 0 { blank } else { targets[s / 2] };
+    let lab = |s: usize| {
+        if s.is_multiple_of(2) {
+            blank
+        } else {
+            targets[s / 2]
+        }
+    };
     // Skip from s-2 to s is allowed for a label state whose label differs from
     // the previous label.
     let can_skip = |s: usize| s % 2 == 1 && s >= 3 && targets[s / 2] != targets[s / 2 - 1];

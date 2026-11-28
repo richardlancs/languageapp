@@ -17,6 +17,7 @@ clearspeak-speech.workspace = true
 clearspeak-inference.workspace = true
 clearspeak-mdd.workspace = true
 clearspeak-proto.workspace = true
+clearspeak-blobstore.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 serde.workspace = true

@@ -14,13 +14,15 @@ pub const SAMPLE_RATE: u32 = 16_000;
 
 /// Decode raw little-endian 16-bit mono PCM.
 pub fn decode_pcm16_le(bytes: &[u8]) -> Result<Vec<f32>, SpeechError> {
-    if bytes.len() % 2 != 0 {
+    if !bytes.len().is_multiple_of(2) {
         return Err(SpeechError::Audio(
             "pcm16 payload has an odd number of bytes".into(),
         ));
     }
     Ok(bytes
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
         .collect())
 }

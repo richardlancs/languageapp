@@ -70,6 +70,34 @@ impl AudioSource for FsAudioSource {
     }
 }
 
+/// Serves keys from an object store bucket (S3 / SeaweedFS in local dev).
+pub struct BlobAudioSource {
+    store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>,
+}
+
+impl BlobAudioSource {
+    /// Serve keys from `store`.
+    pub fn new(store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>) -> Self {
+        Self { store }
+    }
+}
+
+#[async_trait::async_trait]
+impl AudioSource for BlobAudioSource {
+    async fn fetch(&self, key: &str) -> Result<Vec<u8>, AudioSourceError> {
+        use clearspeak_blobstore::BlobError;
+        if key.is_empty() || key.contains("..") {
+            return Err(AudioSourceError::InvalidKey(key.to_owned()));
+        }
+        match self.store.get(key).await {
+            Ok(b) => Ok(b.to_vec()),
+            Err(BlobError::NotFound(_)) => Err(AudioSourceError::NotFound(key.to_owned())),
+            Err(BlobError::Invalid(m)) => Err(AudioSourceError::InvalidKey(m)),
+            Err(e) => Err(AudioSourceError::Unavailable(e.to_string())),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

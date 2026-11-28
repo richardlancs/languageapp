@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use clearspeak_scoring::audio_source::{AudioSource, FsAudioSource};
+use clearspeak_scoring::audio_source::{AudioSource, BlobAudioSource, FsAudioSource};
 use clearspeak_scoring::config::Config;
 use clearspeak_scoring::{ExpectedPhones, ScoreInput, ScoringService, so762};
 use clearspeak_speech::audio;
@@ -70,10 +70,22 @@ fn main() -> Result<()> {
 fn serve() -> Result<()> {
     let cfg = Config::from_env()?;
     let scorer = Arc::new(cfg.build_scorer()?);
-    let audio: Option<Arc<dyn AudioSource>> = cfg
-        .audio_dir
-        .as_ref()
-        .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>);
+    // Prefer the object store when it is configured; fall back to a local directory.
+    let audio: Option<Arc<dyn AudioSource>> = match (
+        std::env::var("S3_ENDPOINT").ok().filter(|v| !v.is_empty()),
+        std::env::var("S3_BUCKET_AUDIO")
+            .ok()
+            .filter(|v| !v.is_empty()),
+    ) {
+        (Some(_), Some(bucket)) => {
+            let store = clearspeak_blobstore::S3BlobStore::from_env(&bucket)?;
+            Some(Arc::new(BlobAudioSource::new(Arc::new(store))) as Arc<dyn AudioSource>)
+        }
+        _ => cfg
+            .audio_dir
+            .as_ref()
+            .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>),
+    };
     let svc = ScoringService::new(scorer, audio);
     let rt = tokio::runtime::Runtime::new()?;
     rt.block_on(async move {
