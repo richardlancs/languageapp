@@ -1,0 +1,4 @@
+{"id":"{{EVENT_ID}}","object":"event","type":"checkout.session.completed","created":{{CREATED}},"livemode":false,
+ "data":{"object":{"id":"cs_test_{{SUB}}","object":"checkout.session","mode":"subscription","payment_status":"paid",
+  "client_reference_id":"{{USER_ID}}","customer":"{{CUSTOMER}}","subscription":"{{SUB}}",
+  "metadata":{"plan_id":"plus","interval":"{{INTERVAL}}"}}}}
