@@ -1,0 +1,86 @@
+{
+  "by_ui_lang": {
+    "en": {
+      "fallback_pct": 3.930131004366812,
+      "p50_ms": 2959,
+      "p95_ms": 5234,
+      "samples": 229
+    },
+    "hi": {
+      "fallback_pct": 53.84615384615385,
+      "p50_ms": 8943,
+      "p95_ms": 14772,
+      "samples": 39
+    },
+    "ja": {
+      "fallback_pct": 55.10204081632653,
+      "p50_ms": 3301,
+      "p95_ms": 9250,
+      "samples": 49
+    },
+    "ko": {
+      "fallback_pct": 20.833333333333332,
+      "p50_ms": 3749,
+      "p95_ms": 7071,
+      "samples": 48
+    },
+    "vi": {
+      "fallback_pct": 11.627906976744185,
+      "p50_ms": 2898,
+      "p95_ms": 4583,
+      "samples": 43
+    },
+    "zh": {
+      "fallback_pct": 13.043478260869565,
+      "p50_ms": 2368,
+      "p95_ms": 4449,
+      "samples": 46
+    },
+    "zh-Hant": {
+      "fallback_pct": 10.869565217391305,
+      "p50_ms": 2683,
+      "p95_ms": 4020,
+      "samples": 46
+    }
+  },
+  "cache": {
+    "distinct_keys": 493,
+    "key_hit_rate_upper_bound_pct": 1.4
+  },
+  "delivered": {
+    "fallback_pct": 16.6,
+    "hallucinations_in_llm_messages": 0,
+    "llm": 417,
+    "llm_messages_quoting_non_finding_words": 5,
+    "template_fallback": 83
+  },
+  "fallback_reasons": {
+    "guardrail: ungrounded mention": 59,
+    "guardrail: wrong language": 3,
+    "other": 20,
+    "unavailable": 1
+  },
+  "guardrail_rejections_without_audit_issue": 2,
+  "latency_ms": {
+    "max": 16508,
+    "mean": 3643.0,
+    "p50": 3069,
+    "p90": 6269,
+    "p95": 8277,
+    "p99": 13370
+  },
+  "model": "qwen2.5:3b",
+  "output_tokens_p50": 93,
+  "provider": "ollama",
+  "provider_calls": 500,
+  "provider_outputs_parsed": 479,
+  "raw_hallucination": {
+    "count": 60,
+    "pct_of_parsed_outputs": 12.526096033402922,
+    "rejected_by_guardrail": 60
+  },
+  "samples": 500,
+  "seed": 7,
+  "timeout_ms": 20000,
+  "wall_s": 1822
+}

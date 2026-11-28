@@ -14,10 +14,19 @@ workspace = true
 [dependencies]
 clearspeak-domain.workspace = true
 async-trait.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
+clearspeak-engine.workspace = true
+serde_yaml.workspace = true
 tokio.workspace = true
 uuid.workspace = true
+
+[[example]]
+name = "coach_audit"
+path = "examples/coach_audit.rs"
