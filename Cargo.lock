@@ -603,7 +603,10 @@ dependencies = [
 name = "clearspeak-intelligibility"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "clearspeak-domain",
+ "clearspeak-scoring",
+ "clearspeak-speech",
  "serde",
  "serde_json",
  "thiserror",
