@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.0.0-draft.1
+  version: 1.0.0-draft.2
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -21,6 +21,11 @@ info:
       cookie-authenticated requests must also send the `X-CSRF-Token` header, echoing
       the `cs_csrf` cookie (double-submit; final mechanism owned by P0-SEC-1).
     - Native clients: the same opaque token as `Authorization: Bearer <token>`.
+    - A cookie-authenticated unsafe request without a valid `X-CSRF-Token` gets
+      `403 forbidden`. The CSRF token is bound to the session server-side.
+    - OAuth (OIDC authorization code + PKCE): `GET /v1/auth/oauth/{provider}/start`
+      redirects to the provider; its callback sets the session cookies and redirects
+      into the web app. Providers that are not configured answer `404 not_found`.
 
     **Realtime**: `GET /v1/ws` upgrades to a WebSocket. Message shapes are in
     `openapi/ws-messages.schema.json`.
@@ -145,6 +150,68 @@ paths:
               description: Clears `cs_session` (`Max-Age=0`).
               schema: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/auth/oauth/{provider}/start:
+    get:
+      tags: [auth]
+      operationId: oauthStart
+      summary: Start an OAuth / OIDC sign-in
+      description: |
+        Redirects (302) to the provider's authorization endpoint with `state`, `nonce`
+        and a PKCE `S256` challenge, and sets a short-lived `cs_oauth_state` cookie
+        that binds the callback to this browser. Configured per provider through
+        `OAUTH_<PROVIDER>_CLIENT_ID`, `_CLIENT_SECRET` and `_REDIRECT_URL`; an
+        unconfigured provider answers `404 not_found`.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/OAuthProvider'
+        - name: return_to
+          in: query
+          description: In-app path (starting with a single `/`) to land on after sign-in. Default `/`.
+          schema: { type: string, maxLength: 512, pattern: '^/' }
+      responses:
+        '302':
+          description: Redirect to the provider.
+          headers:
+            Location: { description: Provider authorization URL., schema: { type: string, format: uri } }
+            Set-Cookie: { description: '`cs_oauth_state` (HttpOnly, 10 minutes).', schema: { type: string } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/auth/oauth/{provider}/callback:
+    get:
+      tags: [auth]
+      operationId: oauthCallback
+      summary: Finish an OAuth / OIDC sign-in
+      description: |
+        The provider redirects here. The server checks `state` against the stored
+        login and the `cs_oauth_state` cookie, exchanges the code with the PKCE
+        verifier, and validates the ID token (signature, `iss`, `aud`, `exp`, `nonce`).
+        It then signs in the linked account, links the identity to an existing account
+        only when both sides have a verified email, or creates a new account. New OAuth
+        accounts start with `l1: null`, no consents and `age_confirmed: false`; the
+        client completes onboarding with `PATCH /v1/me` before recording.
+        On success it sets the session cookies and redirects to the web app
+        (`WEB_BASE_URL` + `return_to`).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/OAuthProvider'
+        - { name: code, in: query, schema: { type: string, maxLength: 2048 }, description: Authorization code. }
+        - { name: state, in: query, schema: { type: string, maxLength: 128 }, description: State from `start`. }
+        - { name: error, in: query, schema: { type: string }, description: Provider error (for example `access_denied`). }
+      responses:
+        '302':
+          description: Signed in; redirect into the web app.
+          headers:
+            Location: { description: Web app URL., schema: { type: string, format: uri } }
+            Set-Cookie: { $ref: '#/components/headers/SetSessionCookie' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /v1/me:
@@ -172,6 +239,8 @@ paths:
         records a new grant (no-op if an active grant with the same `policy_version`
         exists); `granted: false` revokes the active grant. Revoking a required
         consent is allowed; afterwards attempt endpoints return `consent_required`.
+        `age_confirmed: true` records the 18+ attestation (needed by OAuth sign-ups,
+        which skip the registration form); it cannot be withdrawn here.
       requestBody:
         required: true
         content:
@@ -194,6 +263,7 @@ paths:
                 default: { $ref: '#/components/examples/Me' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -221,6 +291,10 @@ paths:
           in: query
           description: Only items tagged for this L1.
           schema: { $ref: '#/components/schemas/L1Code' }
+        - name: phoneme
+          in: query
+          description: Only items that exercise this phone (`phone:P`, `phone:P@context`, or a contrast involving P).
+          schema: { $ref: '#/components/schemas/Phoneme' }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -373,8 +447,10 @@ paths:
                 default: { $ref: '#/components/examples/AttemptScoring' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/AudioRejected' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -527,6 +603,12 @@ components:
       in: query
       description: Opaque cursor from a previous page's `next_cursor`.
       schema: { type: string, maxLength: 512 }
+    OAuthProvider:
+      name: provider
+      in: path
+      required: true
+      description: OIDC provider. `google` in Phase 1; `apple` later.
+      schema: { type: string, enum: [google, apple] }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -804,7 +886,9 @@ components:
         email: { type: string, format: email }
         email_verified: { type: boolean }
         display_name: { type: [string, 'null'] }
-        l1: { $ref: '#/components/schemas/L1Code' }
+        l1:
+          description: '`null` only for OAuth accounts that have not finished onboarding.'
+          oneOf: [{ $ref: '#/components/schemas/L1Code' }, { type: 'null' }]
         target_accent: { $ref: '#/components/schemas/Accent' }
         level:
           oneOf: [{ $ref: '#/components/schemas/CefrLevel' }, { type: 'null' }]
@@ -837,6 +921,10 @@ components:
           type: array
           maxItems: 6
           items: { $ref: '#/components/schemas/ConsentDecision' }
+        age_confirmed:
+          type: boolean
+          const: true
+          description: The learner confirms they are 18 or older.
 
     ReferenceAudio:
       type: object

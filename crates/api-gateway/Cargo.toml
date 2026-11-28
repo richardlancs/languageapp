@@ -41,7 +41,8 @@ tokio-tungstenite = "0.28"
 tokio-stream = { version = "0.1", features = ["net"] }
 http-body-util = "0.1"
 aws-lc-rs = "1"
-base64 = "0.22"
+jsonwebtoken = { version = "10", default-features = false, features = ["aws_lc_rs"] }
+url = "2"
 
 [[bin]]
 name = "api-gateway"
