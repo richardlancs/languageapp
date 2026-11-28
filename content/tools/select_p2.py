@@ -48,14 +48,14 @@ def build_pool(cmu, relax=False):
         if not re.fullmatch(r"[a-z]{2,11}", w) or w in BLOCK or w in STOP or w in excl or w in LETTERS:
             continue
         z = zipf_frequency(w, "en")
-        if z < (2.6 if relax else 3.0):
+        if z < (2.9 if relax else 3.0):
             continue
         if len({tuple(base(t) for t in p) for p in prons}) > 1:
             continue
         if w in names and w not in web2:
             continue
         if w in web2:
-            if z < (3.0 if relax else 3.5) or (len(w) < 3 and z < 5.0):
+            if z < (3.3 if relax else 3.5) or (len(w) < 3 and z < 5.0) or (len(w) == 3 and z < 3.8):
                 continue
         else:
             stems = [w[:-1], w[:-2], w[:-3], w[:-3] + "e", w[:-2] + "e"]

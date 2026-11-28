@@ -1,103 +1,103 @@
 {
  "min_cell_required": 20,
  "min_cell": 29,
- "total_items": 3157,
+ "total_items": 3156,
  "counts_per_kind": {
-  "minimal_pair": 886,
+  "minimal_pair": 821,
   "word": 898,
   "phrase": 340,
   "sentence": 662,
-  "perception": 371
+  "perception": 435
  },
  "counts_per_level": {
-  "A1": 887,
-  "A2": 857,
-  "B1": 610,
-  "B2": 405,
-  "C1": 398
+  "A1": 899,
+  "A2": 865,
+  "B1": 627,
+  "B2": 422,
+  "C1": 343
  },
  "counts_per_l1": {
   "zh": {
-   "minimal_pair": 430,
+   "minimal_pair": 419,
    "word": 542,
    "phrase": 259,
    "sentence": 548,
-   "perception": 170,
-   "total": 1949
+   "perception": 203,
+   "total": 1971
   },
   "yue": {
-   "minimal_pair": 472,
+   "minimal_pair": 463,
    "word": 647,
    "phrase": 283,
    "sentence": 585,
-   "perception": 170,
-   "total": 2157
+   "perception": 203,
+   "total": 2181
   },
   "ja": {
-   "minimal_pair": 509,
+   "minimal_pair": 456,
    "word": 642,
    "phrase": 278,
    "sentence": 576,
-   "perception": 198,
-   "total": 2203
+   "perception": 229,
+   "total": 2181
   },
   "ko": {
-   "minimal_pair": 525,
+   "minimal_pair": 467,
    "word": 659,
    "phrase": 287,
    "sentence": 590,
-   "perception": 191,
-   "total": 2252
+   "perception": 220,
+   "total": 2223
   },
   "vi": {
-   "minimal_pair": 435,
+   "minimal_pair": 404,
    "word": 536,
    "phrase": 257,
    "sentence": 528,
-   "perception": 170,
+   "perception": 201,
    "total": 1926
   },
   "hi": {
-   "minimal_pair": 257,
+   "minimal_pair": 241,
    "word": 536,
    "phrase": 253,
    "sentence": 518,
-   "perception": 93,
-   "total": 1657
+   "perception": 111,
+   "total": 1659
   }
  },
  "counts_per_target_phoneme": {
   "AA": {
-   "minimal_pair": 55,
+   "minimal_pair": 52,
    "word": 12,
    "phrase": 3,
    "sentence": 8,
-   "perception": 30,
-   "total": 108
+   "perception": 35,
+   "total": 110
   },
   "AE": {
    "minimal_pair": 81,
    "word": 13,
    "phrase": 4,
    "sentence": 17,
-   "perception": 30,
-   "total": 145
+   "perception": 36,
+   "total": 151
   },
   "AH": {
-   "minimal_pair": 52,
+   "minimal_pair": 49,
    "word": 30,
    "phrase": 30,
    "sentence": 61,
-   "perception": 20,
+   "perception": 23,
    "total": 193
   },
   "AO": {
-   "minimal_pair": 40,
+   "minimal_pair": 33,
    "word": 11,
    "phrase": 2,
    "sentence": 5,
-   "perception": 20,
-   "total": 78
+   "perception": 24,
+   "total": 75
   },
   "AW": {
    "minimal_pair": 0,
@@ -116,44 +116,44 @@
    "total": 31
   },
   "B": {
-   "minimal_pair": 58,
+   "minimal_pair": 44,
    "word": 16,
    "phrase": 5,
    "sentence": 13,
-   "perception": 28,
-   "total": 120
+   "perception": 29,
+   "total": 107
   },
   "CH": {
-   "minimal_pair": 24,
+   "minimal_pair": 21,
    "word": 13,
    "phrase": 2,
    "sentence": 6,
-   "perception": 10,
-   "total": 55
+   "perception": 12,
+   "total": 54
   },
   "D": {
-   "minimal_pair": 57,
+   "minimal_pair": 56,
    "word": 35,
    "phrase": 6,
    "sentence": 22,
-   "perception": 20,
-   "total": 140
+   "perception": 24,
+   "total": 143
   },
   "DH": {
-   "minimal_pair": 28,
+   "minimal_pair": 27,
    "word": 14,
    "phrase": 7,
    "sentence": 19,
-   "perception": 20,
-   "total": 88
+   "perception": 24,
+   "total": 91
   },
   "EH": {
    "minimal_pair": 64,
    "word": 13,
    "phrase": 3,
    "sentence": 16,
-   "perception": 20,
-   "total": 116
+   "perception": 24,
+   "total": 120
   },
   "ER": {
    "minimal_pair": 0,
@@ -168,72 +168,72 @@
    "word": 11,
    "phrase": 1,
    "sentence": 5,
-   "perception": 10,
-   "total": 55
+   "perception": 12,
+   "total": 57
   },
   "F": {
    "minimal_pair": 53,
    "word": 12,
    "phrase": 12,
    "sentence": 20,
-   "perception": 30,
-   "total": 127
+   "perception": 35,
+   "total": 132
   },
   "G": {
-   "minimal_pair": 25,
+   "minimal_pair": 9,
    "word": 17,
    "phrase": 7,
    "sentence": 8,
-   "perception": 10,
-   "total": 67
+   "perception": 9,
+   "total": 50
   },
   "HH": {
    "minimal_pair": 20,
    "word": 12,
    "phrase": 4,
    "sentence": 8,
-   "perception": 10,
-   "total": 54
+   "perception": 12,
+   "total": 56
   },
   "IH": {
    "minimal_pair": 38,
    "word": 14,
    "phrase": 2,
    "sentence": 14,
-   "perception": 10,
-   "total": 78
+   "perception": 12,
+   "total": 80
   },
   "IY": {
    "minimal_pair": 38,
    "word": 14,
    "phrase": 2,
    "sentence": 14,
-   "perception": 10,
-   "total": 78
+   "perception": 12,
+   "total": 80
   },
   "JH": {
-   "minimal_pair": 18,
+   "minimal_pair": 16,
    "word": 15,
    "phrase": 0,
    "sentence": 5,
-   "perception": 13,
+   "perception": 15,
    "total": 51
   },
   "K": {
-   "minimal_pair": 36,
+   "minimal_pair": 27,
    "word": 18,
    "phrase": 4,
    "sentence": 8,
-   "perception": 15,
-   "total": 81
+   "perception": 21,
+   "total": 78
   },
   "L": {
    "minimal_pair": 88,
    "word": 38,
    "phrase": 14,
    "sentence": 38,
-   "perception": 30,
-   "total": 208
+   "perception": 36,
+   "total": 214
   },
   "M": {
    "minimal_pair": 0,
@@ -244,28 +244,28 @@
    "total": 29
   },
   "N": {
-   "minimal_pair": 72,
+   "minimal_pair": 69,
    "word": 18,
    "phrase": 6,
    "sentence": 15,
-   "perception": 30,
-   "total": 141
+   "perception": 36,
+   "total": 144
   },
   "NG": {
-   "minimal_pair": 27,
+   "minimal_pair": 24,
    "word": 18,
    "phrase": 4,
    "sentence": 9,
-   "perception": 10,
-   "total": 68
+   "perception": 12,
+   "total": 67
   },
   "OW": {
-   "minimal_pair": 22,
+   "minimal_pair": 15,
    "word": 11,
    "phrase": 1,
    "sentence": 4,
-   "perception": 10,
-   "total": 48
+   "perception": 12,
+   "total": 43
   },
   "OY": {
    "minimal_pair": 0,
@@ -276,84 +276,84 @@
    "total": 34
   },
   "P": {
-   "minimal_pair": 61,
+   "minimal_pair": 59,
    "word": 16,
    "phrase": 7,
    "sentence": 9,
-   "perception": 30,
-   "total": 123
+   "perception": 36,
+   "total": 127
   },
   "R": {
    "minimal_pair": 61,
    "word": 35,
    "phrase": 12,
    "sentence": 33,
-   "perception": 20,
-   "total": 161
+   "perception": 24,
+   "total": 165
   },
   "S": {
-   "minimal_pair": 106,
+   "minimal_pair": 98,
    "word": 34,
    "phrase": 12,
    "sentence": 36,
-   "perception": 40,
+   "perception": 48,
    "total": 228
   },
   "SH": {
-   "minimal_pair": 54,
+   "minimal_pair": 49,
    "word": 15,
    "phrase": 4,
    "sentence": 13,
-   "perception": 20,
-   "total": 106
+   "perception": 24,
+   "total": 105
   },
   "T": {
-   "minimal_pair": 79,
+   "minimal_pair": 74,
    "word": 37,
    "phrase": 8,
    "sentence": 25,
-   "perception": 27,
-   "total": 176
+   "perception": 33,
+   "total": 177
   },
   "TH": {
-   "minimal_pair": 81,
+   "minimal_pair": 70,
    "word": 16,
    "phrase": 13,
    "sentence": 31,
-   "perception": 30,
-   "total": 171
+   "perception": 35,
+   "total": 165
   },
   "UH": {
    "minimal_pair": 12,
    "word": 17,
    "phrase": 10,
    "sentence": 17,
-   "perception": 10,
-   "total": 66
+   "perception": 12,
+   "total": 68
   },
   "UW": {
    "minimal_pair": 12,
    "word": 11,
    "phrase": 10,
    "sentence": 17,
-   "perception": 10,
-   "total": 60
+   "perception": 12,
+   "total": 62
   },
   "V": {
-   "minimal_pair": 46,
+   "minimal_pair": 34,
    "word": 26,
    "phrase": 7,
    "sentence": 23,
-   "perception": 20,
-   "total": 122
+   "perception": 24,
+   "total": 114
   },
   "W": {
-   "minimal_pair": 38,
+   "minimal_pair": 37,
    "word": 11,
    "phrase": 4,
    "sentence": 17,
-   "perception": 20,
-   "total": 90
+   "perception": 24,
+   "total": 93
   },
   "Y": {
    "minimal_pair": 0,
@@ -364,12 +364,12 @@
    "total": 29
   },
   "Z": {
-   "minimal_pair": 66,
+   "minimal_pair": 64,
    "word": 20,
    "phrase": 11,
    "sentence": 26,
-   "perception": 40,
-   "total": 163
+   "perception": 48,
+   "total": 169
   },
   "ZH": {
    "minimal_pair": 3,
@@ -382,36 +382,36 @@
  },
  "coverage_matrix": {
   "AA": {
-   "zh": 108,
-   "yue": 51,
+   "zh": 110,
+   "yue": 53,
    "ja": 80,
-   "ko": 55,
-   "vi": 108,
-   "hi": 51
+   "ko": 53,
+   "vi": 110,
+   "hi": 53
   },
   "AE": {
-   "zh": 80,
-   "yue": 80,
-   "ja": 99,
-   "ko": 80,
-   "vi": 80,
-   "hi": 80
+   "zh": 82,
+   "yue": 82,
+   "ja": 103,
+   "ko": 82,
+   "vi": 82,
+   "hi": 82
   },
   "AH": {
    "zh": 121,
    "yue": 121,
    "ja": 193,
-   "ko": 153,
+   "ko": 151,
    "vi": 193,
    "hi": 121
   },
   "AO": {
-   "zh": 78,
-   "yue": 46,
-   "ja": 50,
-   "ko": 50,
-   "vi": 78,
-   "hi": 78
+   "zh": 75,
+   "yue": 48,
+   "ja": 45,
+   "ko": 45,
+   "vi": 75,
+   "hi": 75
   },
   "AW": {
    "zh": 35,
@@ -430,44 +430,44 @@
    "hi": 31
   },
   "B": {
-   "zh": 120,
-   "yue": 68,
-   "ja": 120,
-   "ko": 86,
-   "vi": 120,
-   "hi": 120
+   "zh": 107,
+   "yue": 70,
+   "ja": 107,
+   "ko": 71,
+   "vi": 107,
+   "hi": 107
   },
   "CH": {
-   "zh": 55,
-   "yue": 55,
-   "ja": 55,
-   "ko": 55,
-   "vi": 55,
-   "hi": 55
+   "zh": 54,
+   "yue": 54,
+   "ja": 54,
+   "ko": 54,
+   "vi": 54,
+   "hi": 54
   },
   "D": {
-   "zh": 140,
-   "yue": 140,
-   "ja": 140,
-   "ko": 140,
-   "vi": 140,
-   "hi": 88
+   "zh": 143,
+   "yue": 143,
+   "ja": 143,
+   "ko": 143,
+   "vi": 143,
+   "hi": 89
   },
   "DH": {
-   "zh": 88,
-   "yue": 65,
-   "ja": 88,
-   "ko": 65,
-   "vi": 88,
-   "hi": 65
+   "zh": 91,
+   "yue": 66,
+   "ja": 91,
+   "ko": 66,
+   "vi": 91,
+   "hi": 66
   },
   "EH": {
-   "zh": 78,
-   "yue": 78,
-   "ja": 116,
-   "ko": 78,
-   "vi": 78,
-   "hi": 116
+   "zh": 80,
+   "yue": 80,
+   "ja": 120,
+   "ko": 80,
+   "vi": 80,
+   "hi": 120
   },
   "ER": {
    "zh": 38,
@@ -478,52 +478,52 @@
    "hi": 38
   },
   "EY": {
-   "zh": 55,
-   "yue": 55,
-   "ja": 55,
-   "ko": 55,
-   "vi": 55,
-   "hi": 55
+   "zh": 57,
+   "yue": 57,
+   "ja": 57,
+   "ko": 57,
+   "vi": 57,
+   "hi": 57
   },
   "F": {
-   "zh": 127,
-   "yue": 127,
-   "ja": 74,
-   "ko": 76,
-   "vi": 127,
-   "hi": 127
+   "zh": 132,
+   "yue": 132,
+   "ja": 76,
+   "ko": 78,
+   "vi": 132,
+   "hi": 132
   },
   "G": {
-   "zh": 67,
+   "zh": 50,
    "yue": 32,
-   "ja": 67,
-   "ko": 67,
-   "vi": 67,
-   "hi": 67
+   "ja": 50,
+   "ko": 50,
+   "vi": 50,
+   "hi": 50
   },
   "HH": {
-   "zh": 54,
-   "yue": 54,
-   "ja": 54,
-   "ko": 54,
-   "vi": 54,
-   "hi": 54
+   "zh": 56,
+   "yue": 56,
+   "ja": 56,
+   "ko": 56,
+   "vi": 56,
+   "hi": 56
   },
   "IH": {
-   "zh": 78,
-   "yue": 78,
-   "ja": 78,
-   "ko": 78,
-   "vi": 78,
-   "hi": 78
+   "zh": 80,
+   "yue": 80,
+   "ja": 80,
+   "ko": 80,
+   "vi": 80,
+   "hi": 80
   },
   "IY": {
-   "zh": 78,
-   "yue": 78,
-   "ja": 78,
-   "ko": 78,
-   "vi": 78,
-   "hi": 78
+   "zh": 80,
+   "yue": 80,
+   "ja": 80,
+   "ko": 80,
+   "vi": 80,
+   "hi": 80
   },
   "JH": {
    "zh": 51,
@@ -534,20 +534,20 @@
    "hi": 51
   },
   "K": {
-   "zh": 58,
-   "yue": 81,
-   "ja": 81,
-   "ko": 81,
-   "vi": 81,
-   "hi": 81
+   "zh": 60,
+   "yue": 78,
+   "ja": 78,
+   "ko": 78,
+   "vi": 78,
+   "hi": 78
   },
   "L": {
-   "zh": 155,
-   "yue": 208,
-   "ja": 143,
-   "ko": 143,
-   "vi": 115,
-   "hi": 208
+   "zh": 159,
+   "yue": 214,
+   "ja": 145,
+   "ko": 145,
+   "vi": 117,
+   "hi": 214
   },
   "M": {
    "zh": 29,
@@ -558,28 +558,28 @@
    "hi": 29
   },
   "N": {
-   "zh": 141,
-   "yue": 79,
-   "ja": 141,
-   "ko": 141,
-   "vi": 141,
-   "hi": 141
+   "zh": 144,
+   "yue": 81,
+   "ja": 144,
+   "ko": 144,
+   "vi": 144,
+   "hi": 144
   },
   "NG": {
-   "zh": 68,
-   "yue": 68,
-   "ja": 68,
-   "ko": 68,
-   "vi": 68,
-   "hi": 68
+   "zh": 67,
+   "yue": 67,
+   "ja": 67,
+   "ko": 67,
+   "vi": 67,
+   "hi": 67
   },
   "OW": {
-   "zh": 48,
-   "yue": 48,
-   "ja": 48,
-   "ko": 48,
-   "vi": 48,
-   "hi": 48
+   "zh": 43,
+   "yue": 43,
+   "ja": 43,
+   "ko": 43,
+   "vi": 43,
+   "hi": 43
   },
   "OY": {
    "zh": 34,
@@ -590,84 +590,84 @@
    "hi": 34
   },
   "P": {
-   "zh": 123,
-   "yue": 123,
-   "ja": 123,
-   "ko": 123,
-   "vi": 91,
-   "hi": 66
+   "zh": 127,
+   "yue": 127,
+   "ja": 127,
+   "ko": 127,
+   "vi": 93,
+   "hi": 68
   },
   "R": {
-   "zh": 161,
-   "yue": 161,
-   "ja": 133,
-   "ko": 133,
-   "vi": 161,
+   "zh": 165,
+   "yue": 165,
+   "ja": 135,
+   "ko": 135,
+   "vi": 165,
    "hi": 80
   },
   "S": {
-   "zh": 163,
-   "yue": 156,
-   "ja": 169,
-   "ko": 169,
-   "vi": 147,
+   "zh": 161,
+   "yue": 158,
+   "ja": 165,
+   "ko": 165,
+   "vi": 149,
    "hi": 228
   },
   "SH": {
-   "zh": 106,
+   "zh": 105,
    "yue": 72,
-   "ja": 106,
-   "ko": 106,
-   "vi": 106,
-   "hi": 106
+   "ja": 105,
+   "ko": 105,
+   "vi": 105,
+   "hi": 105
   },
   "T": {
-   "zh": 133,
-   "yue": 176,
-   "ja": 176,
-   "ko": 176,
-   "vi": 176,
-   "hi": 113
+   "zh": 137,
+   "yue": 177,
+   "ja": 177,
+   "ko": 177,
+   "vi": 177,
+   "hi": 110
   },
   "TH": {
-   "zh": 128,
-   "yue": 124,
-   "ja": 107,
-   "ko": 150,
-   "vi": 103,
-   "hi": 103
+   "zh": 125,
+   "yue": 122,
+   "ja": 103,
+   "ko": 143,
+   "vi": 100,
+   "hi": 100
   },
   "UH": {
-   "zh": 66,
-   "yue": 66,
-   "ja": 66,
-   "ko": 66,
-   "vi": 66,
-   "hi": 66
+   "zh": 68,
+   "yue": 68,
+   "ja": 68,
+   "ko": 68,
+   "vi": 68,
+   "hi": 68
   },
   "UW": {
-   "zh": 60,
-   "yue": 60,
-   "ja": 60,
-   "ko": 60,
-   "vi": 60,
-   "hi": 60
+   "zh": 62,
+   "yue": 62,
+   "ja": 62,
+   "ko": 62,
+   "vi": 62,
+   "hi": 62
   },
   "V": {
-   "zh": 86,
-   "yue": 86,
-   "ja": 92,
-   "ko": 92,
+   "zh": 87,
+   "yue": 87,
+   "ja": 83,
+   "ko": 83,
    "vi": 56,
-   "hi": 86
+   "hi": 87
   },
   "W": {
-   "zh": 90,
-   "yue": 90,
-   "ja": 90,
-   "ko": 90,
-   "vi": 90,
-   "hi": 62
+   "zh": 93,
+   "yue": 93,
+   "ja": 93,
+   "ko": 93,
+   "vi": 93,
+   "hi": 63
   },
   "Y": {
    "zh": 29,
@@ -678,11 +678,11 @@
    "hi": 29
   },
   "Z": {
-   "zh": 138,
-   "yue": 91,
-   "ja": 105,
+   "zh": 144,
+   "yue": 93,
+   "ja": 107,
    "ko": 82,
-   "vi": 129,
+   "vi": 133,
    "hi": 82
   },
   "ZH": {
@@ -697,35 +697,35 @@
  "coverage_matrix_l1_tagged_only": {
   "AA": {
    "zh": 8,
-   "yue": 51,
+   "yue": 53,
    "ja": 80,
-   "ko": 55,
+   "ko": 53,
    "vi": 2,
-   "hi": 51
+   "hi": 53
   },
   "AE": {
-   "zh": 80,
-   "yue": 80,
-   "ja": 99,
-   "ko": 80,
-   "vi": 80,
-   "hi": 80
+   "zh": 82,
+   "yue": 82,
+   "ja": 103,
+   "ko": 82,
+   "vi": 82,
+   "hi": 82
   },
   "AH": {
    "zh": 121,
    "yue": 121,
    "ja": 193,
-   "ko": 153,
+   "ko": 151,
    "vi": 70,
    "hi": 121
   },
   "AO": {
    "zh": 0,
-   "yue": 46,
-   "ja": 50,
-   "ko": 50,
+   "yue": 48,
+   "ja": 45,
+   "ko": 45,
    "vi": 0,
-   "hi": 78
+   "hi": 75
   },
   "AW": {
    "zh": 0,
@@ -745,43 +745,43 @@
   },
   "B": {
    "zh": 10,
-   "yue": 68,
-   "ja": 77,
-   "ko": 86,
-   "vi": 46,
-   "hi": 46
+   "yue": 70,
+   "ja": 62,
+   "ko": 71,
+   "vi": 48,
+   "hi": 48
   },
   "CH": {
    "zh": 0,
    "yue": 7,
    "ja": 21,
    "ko": 0,
-   "vi": 55,
+   "vi": 54,
    "hi": 0
   },
   "D": {
-   "zh": 140,
-   "yue": 140,
-   "ja": 111,
-   "ko": 140,
-   "vi": 140,
-   "hi": 88
+   "zh": 143,
+   "yue": 143,
+   "ja": 114,
+   "ko": 143,
+   "vi": 143,
+   "hi": 89
   },
   "DH": {
-   "zh": 88,
-   "yue": 65,
-   "ja": 88,
-   "ko": 65,
-   "vi": 88,
-   "hi": 65
+   "zh": 91,
+   "yue": 66,
+   "ja": 91,
+   "ko": 66,
+   "vi": 91,
+   "hi": 66
   },
   "EH": {
-   "zh": 78,
-   "yue": 78,
+   "zh": 80,
+   "yue": 80,
    "ja": 13,
-   "ko": 78,
-   "vi": 78,
-   "hi": 116
+   "ko": 80,
+   "vi": 80,
+   "hi": 120
   },
   "ER": {
    "zh": 0,
@@ -797,46 +797,46 @@
    "ja": 0,
    "ko": 5,
    "vi": 5,
-   "hi": 55
+   "hi": 57
   },
   "F": {
-   "zh": 44,
-   "yue": 44,
-   "ja": 74,
-   "ko": 76,
+   "zh": 45,
+   "yue": 45,
+   "ja": 76,
+   "ko": 78,
    "vi": 27,
    "hi": 27
   },
   "G": {
    "zh": 0,
    "yue": 32,
-   "ja": 52,
-   "ko": 67,
-   "vi": 67,
+   "ja": 35,
+   "ko": 50,
+   "vi": 50,
    "hi": 0
   },
   "HH": {
    "zh": 0,
    "yue": 0,
-   "ja": 34,
+   "ja": 36,
    "ko": 4,
    "vi": 0,
    "hi": 0
   },
   "IH": {
-   "zh": 78,
-   "yue": 78,
-   "ja": 78,
-   "ko": 78,
-   "vi": 78,
+   "zh": 80,
+   "yue": 80,
+   "ja": 80,
+   "ko": 80,
+   "vi": 80,
    "hi": 0
   },
   "IY": {
-   "zh": 78,
-   "yue": 78,
-   "ja": 78,
-   "ko": 78,
-   "vi": 78,
+   "zh": 80,
+   "yue": 80,
+   "ja": 80,
+   "ko": 80,
+   "vi": 80,
    "hi": 0
   },
   "JH": {
@@ -848,19 +848,19 @@
    "hi": 35
   },
   "K": {
-   "zh": 58,
+   "zh": 60,
    "yue": 0,
-   "ja": 74,
-   "ko": 74,
-   "vi": 74,
+   "ja": 71,
+   "ko": 71,
+   "vi": 71,
    "hi": 30
   },
   "L": {
-   "zh": 155,
-   "yue": 208,
-   "ja": 143,
-   "ko": 143,
-   "vi": 115,
+   "zh": 159,
+   "yue": 214,
+   "ja": 145,
+   "ko": 145,
+   "vi": 117,
    "hi": 30
   },
   "M": {
@@ -872,15 +872,15 @@
    "hi": 0
   },
   "N": {
-   "zh": 141,
-   "yue": 79,
+   "zh": 144,
+   "yue": 81,
    "ja": 8,
    "ko": 8,
    "vi": 8,
    "hi": 0
   },
   "NG": {
-   "zh": 42,
+   "zh": 41,
    "yue": 5,
    "ja": 0,
    "ko": 0,
@@ -890,10 +890,10 @@
   "OW": {
    "zh": 0,
    "yue": 4,
-   "ja": 48,
-   "ko": 48,
+   "ja": 43,
+   "ko": 43,
    "vi": 0,
-   "hi": 48
+   "hi": 43
   },
   "OY": {
    "zh": 0,
@@ -905,26 +905,26 @@
   },
   "P": {
    "zh": 0,
-   "yue": 36,
+   "yue": 38,
    "ja": 48,
-   "ko": 82,
-   "vi": 91,
-   "hi": 66
+   "ko": 84,
+   "vi": 93,
+   "hi": 68
   },
   "R": {
    "zh": 30,
-   "yue": 161,
-   "ja": 133,
-   "ko": 133,
+   "yue": 165,
+   "ja": 135,
+   "ko": 135,
    "vi": 30,
    "hi": 80
   },
   "S": {
-   "zh": 163,
-   "yue": 156,
-   "ja": 169,
-   "ko": 169,
-   "vi": 147,
+   "zh": 161,
+   "yue": 158,
+   "ja": 165,
+   "ko": 165,
+   "vi": 149,
    "hi": 47
   },
   "SH": {
@@ -932,56 +932,56 @@
    "yue": 72,
    "ja": 56,
    "ko": 49,
-   "vi": 106,
+   "vi": 105,
    "hi": 0
   },
   "T": {
-   "zh": 133,
-   "yue": 176,
-   "ja": 126,
-   "ko": 176,
-   "vi": 176,
-   "hi": 113
+   "zh": 137,
+   "yue": 177,
+   "ja": 130,
+   "ko": 177,
+   "vi": 177,
+   "hi": 110
   },
   "TH": {
-   "zh": 128,
-   "yue": 124,
-   "ja": 107,
-   "ko": 150,
-   "vi": 103,
-   "hi": 103
+   "zh": 125,
+   "yue": 122,
+   "ja": 103,
+   "ko": 143,
+   "vi": 100,
+   "hi": 100
   },
   "UH": {
-   "zh": 66,
-   "yue": 66,
-   "ja": 66,
-   "ko": 66,
+   "zh": 68,
+   "yue": 68,
+   "ja": 68,
+   "ko": 68,
    "vi": 0,
    "hi": 0
   },
   "UW": {
-   "zh": 60,
-   "yue": 60,
-   "ja": 60,
-   "ko": 60,
+   "zh": 62,
+   "yue": 62,
+   "ja": 62,
+   "ko": 62,
    "vi": 0,
    "hi": 0
   },
   "V": {
-   "zh": 86,
-   "yue": 86,
-   "ja": 92,
-   "ko": 92,
+   "zh": 87,
+   "yue": 87,
+   "ja": 83,
+   "ko": 83,
    "vi": 56,
-   "hi": 86
+   "hi": 87
   },
   "W": {
-   "zh": 44,
-   "yue": 78,
+   "zh": 45,
+   "yue": 81,
    "ja": 20,
    "ko": 20,
    "vi": 14,
-   "hi": 62
+   "hi": 63
   },
   "Y": {
    "zh": 0,
@@ -992,11 +992,11 @@
    "hi": 0
   },
   "Z": {
-   "zh": 138,
-   "yue": 91,
-   "ja": 105,
+   "zh": 144,
+   "yue": 93,
+   "ja": 107,
    "ko": 82,
-   "vi": 129,
+   "vi": 133,
    "hi": 82
   },
   "ZH": {
@@ -1138,32 +1138,32 @@
   ]
  },
  "counts_per_primary_skill": {
-  "contrast:AA-AH": 38,
-  "contrast:AA-AO": 30,
-  "contrast:AE-AA": 27,
-  "contrast:AE-AH": 45,
-  "contrast:CH-SH": 41,
-  "contrast:DH-D": 31,
-  "contrast:DH-Z": 38,
-  "contrast:EH-AE": 59,
-  "contrast:EY-EH": 43,
-  "contrast:F-HH": 34,
-  "contrast:F-P": 36,
-  "contrast:IY-IH": 63,
-  "contrast:L-R": 83,
-  "contrast:N-L": 48,
-  "contrast:N-NG": 42,
-  "contrast:OW-AO": 36,
-  "contrast:P-B": 36,
-  "contrast:R-W": 34,
+  "contrast:AA-AH": 36,
+  "contrast:AA-AO": 32,
+  "contrast:AE-AA": 29,
+  "contrast:AE-AH": 47,
+  "contrast:CH-SH": 40,
+  "contrast:DH-D": 32,
+  "contrast:DH-Z": 40,
+  "contrast:EH-AE": 61,
+  "contrast:EY-EH": 45,
+  "contrast:F-HH": 36,
+  "contrast:F-P": 38,
+  "contrast:IY-IH": 65,
+  "contrast:L-R": 85,
+  "contrast:N-L": 50,
+  "contrast:N-NG": 41,
+  "contrast:OW-AO": 31,
+  "contrast:P-B": 38,
+  "contrast:R-W": 36,
   "contrast:S-SH": 49,
-  "contrast:S-Z": 40,
-  "contrast:TH-F": 44,
-  "contrast:TH-S": 60,
-  "contrast:TH-T": 50,
-  "contrast:UW-UH": 48,
-  "contrast:V-B": 46,
-  "contrast:V-W": 44,
+  "contrast:S-Z": 42,
+  "contrast:TH-F": 45,
+  "contrast:TH-S": 56,
+  "contrast:TH-T": 47,
+  "contrast:UW-UH": 50,
+  "contrast:V-B": 37,
+  "contrast:V-W": 45,
   "contrast:Z-JH": 29,
   "contrast:ZH-JH": 6,
   "phone:AA": 13,
@@ -1174,30 +1174,30 @@
   "phone:AW": 35,
   "phone:AY": 31,
   "phone:B": 7,
-  "phone:B@coda": 31,
+  "phone:B@coda": 25,
   "phone:CH": 14,
   "phone:D": 7,
   "phone:D@cluster": 22,
-  "phone:D@coda": 80,
+  "phone:D@coda": 82,
   "phone:DH": 19,
   "phone:EH": 14,
   "phone:ER": 38,
   "phone:EY": 12,
   "phone:F": 13,
   "phone:G": 15,
-  "phone:G@coda": 52,
+  "phone:G@coda": 35,
   "phone:HH": 20,
   "phone:IH": 15,
   "phone:IY": 15,
   "phone:JH": 16,
   "phone:K": 7,
-  "phone:K@coda": 51,
+  "phone:K@coda": 53,
   "phone:L": 7,
-  "phone:L@coda": 50,
+  "phone:L@coda": 52,
   "phone:L@onset": 20,
   "phone:M": 29,
   "phone:N": 7,
-  "phone:N@coda": 44,
+  "phone:N@coda": 46,
   "phone:NG": 7,
   "phone:NG@coda": 19,
   "phone:OW": 12,
@@ -1209,11 +1209,11 @@
   "phone:R@onset": 20,
   "phone:S": 7,
   "phone:S@cluster": 28,
-  "phone:S@coda": 44,
+  "phone:S@coda": 46,
   "phone:SH": 16,
   "phone:T": 7,
   "phone:T@cluster": 24,
-  "phone:T@coda": 62,
+  "phone:T@coda": 64,
   "phone:TH": 17,
   "phone:UH": 18,
   "phone:UW": 12,
@@ -1222,7 +1222,7 @@
   "phone:W": 12,
   "phone:Y": 29,
   "phone:Z": 7,
-  "phone:Z@coda": 49,
+  "phone:Z@coda": 51,
   "phone:ZH": 36,
   "rhythm:sentence": 430,
   "stress:lexical": 225
@@ -1247,13 +1247,14 @@
   "coverage_cells_below_minimum": [],
   "high_likelihood_l1_skills_with_under_3_items": {},
   "minimal_pair_skills_under_8_pairs": [
-   "contrast:ZH-JH: 3"
+   "contrast:ZH-JH: 3",
+   "phone:B@coda: 5"
   ]
  },
  "notes": [
   "UK phones are derived by rule from CMUdict (content/lexicon.md) and every one needs human review.",
   "All Phase 2 items carry meta.review_status=pending: sentences, phrases and connected-speech phones were drafted by an AI and need human review before release.",
-  "Perception items are generated from minimal pairs (up to 10 per contrast skill).",
+  "Perception items are generated from minimal pairs (up to 12 per contrast skill).",
   "L1 tags come from the L1 profiles' high/medium entries, which are pending teacher review.",
   "A cell (phone, L1) counts items that target the phone and either carry the L1 tag or target a phone that no high/medium profile entry flags for that L1 (general practice)."
  ]

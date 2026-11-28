@@ -31,7 +31,7 @@ OUT = os.path.join(CONTENT, "bank")
 # Namespace for stable item IDs: uuid5(NS, content_id). Never change it, or every item gets a new ID.
 NS = uuid.uuid5(uuid.NAMESPACE_DNS, "bank.content.clearspeak.invalid")
 MIN_CELL = 20  # every (phone, L1) cell needs at least this many items
-PERCEPTION_CAP = 10  # perception items per contrast skill
+PERCEPTION_CAP = 12  # perception items per contrast skill
 LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 L1S = ["zh", "yue", "ja", "ko", "vi", "hi"]
 STOPWORDS = set("a an the of to and in on at by for with from is are was were be it its he she we you they i me my your his her our their this that these those do does did have has had not no".split())

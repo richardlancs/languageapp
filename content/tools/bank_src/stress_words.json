@@ -61,6 +61,12 @@
  },
  {
   "skill": "stress:lexical",
+  "word": "larger",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
   "word": "follows",
   "pattern": "10",
   "zipf": 4.81
@@ -127,12 +133,6 @@
  },
  {
   "skill": "stress:lexical",
-  "word": "trouble",
-  "pattern": "10",
-  "zipf": 4.79
- },
- {
-  "skill": "stress:lexical",
   "word": "appears",
   "pattern": "01",
   "zipf": 4.84
@@ -148,6 +148,12 @@
   "word": "estate",
   "pattern": "01",
   "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "apply",
+  "pattern": "01",
+  "zipf": 4.81
  },
  {
   "skill": "stress:lexical",
@@ -307,12 +313,6 @@
  },
  {
   "skill": "stress:lexical",
-  "word": "performed",
-  "pattern": "01",
-  "zipf": 4.68
- },
- {
-  "skill": "stress:lexical",
   "word": "benefit",
   "pattern": "100",
   "zipf": 4.82
@@ -454,6 +454,12 @@
   "word": "becoming",
   "pattern": "010",
   "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "continues",
+  "pattern": "010",
+  "zipf": 4.79
  },
  {
   "skill": "stress:lexical",
@@ -614,12 +620,6 @@
  {
   "skill": "stress:lexical",
   "word": "apartment",
-  "pattern": "010",
-  "zipf": 4.65
- },
- {
-  "skill": "stress:lexical",
-  "word": "committed",
   "pattern": "010",
   "zipf": 4.65
  },
