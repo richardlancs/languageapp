@@ -117,6 +117,11 @@ pub struct ScoreInput {
     pub target_accent: String,
     /// 16 kHz mono PCM16 LE.
     pub pcm16: Vec<u8>,
+    /// Reference-bucket key of the item's recording for the learner's accent
+    /// (`item_audio.storage_key`), for intonation. `None` = no reference.
+    pub reference_audio_key: Option<String>,
+    /// Word indices carrying sentence stress (`items.meta.sentence_stress`).
+    pub sentence_stress: Vec<u32>,
 }
 
 /// Why scoring failed.

@@ -609,6 +609,10 @@ impl Core {
             l1: job.gate.l1.clone(),
             target_accent: job.gate.target_accent.clone(),
             pcm16: job.pcm16,
+            reference_audio_key: self
+                .reference_key(job.item.id, &job.gate.target_accent)
+                .await,
+            sentence_stress: sentence_stress(&job.item.meta),
         };
         let started = Instant::now();
         let outcome =
@@ -775,6 +779,25 @@ impl Core {
         }
     }
 
+    /// The item's reference recording for `accent`: the normal-speed clip
+    /// (`ref/<accent>/...`) when there is one, else any clip of that accent.
+    /// Lookup failures only cost the intonation score, so they are logged.
+    async fn reference_key(&self, item_id: Uuid, accent: &str) -> Option<String> {
+        let rows = match repo::items::audio_for(&self.pool, &[item_id]).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::warn!(%item_id, error = %e, "reference audio lookup failed");
+                return None;
+            }
+        };
+        let normal = format!("ref/{accent}/");
+        let mine: Vec<_> = rows.into_iter().filter(|r| r.accent == accent).collect();
+        mine.iter()
+            .find(|r| r.storage_key.starts_with(&normal))
+            .or_else(|| mine.first())
+            .map(|r| r.storage_key.clone())
+    }
+
     /// Delete the original and normalised audio and record it. Every key is tried;
     /// if any fails the attempt is made due immediately so the retention sweeper
     /// retries it. Returns whether everything was deleted.
@@ -837,6 +860,20 @@ pub struct SweepStats {
     pub deleted: u64,
     /// Attempts left for the next sweep.
     pub failed: u64,
+}
+
+/// Word indices marked with sentence stress in `items.meta.sentence_stress`
+/// (non-negative integers; anything else is ignored).
+pub fn sentence_stress(meta: &serde_json::Value) -> Vec<u32> {
+    meta["sentence_stress"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_u64().and_then(|n| u32::try_from(n).ok()))
+                .take(64)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Per-word expected phones for `accent` from `items.meta.words`.

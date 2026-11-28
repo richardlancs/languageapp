@@ -9,6 +9,8 @@
 //! | `MDD_MODEL_PATH` | `ml/mdd/model/mdd-gbdt-v2.json` if it exists (relative to the working directory, then to this source tree) | Trained classifier (`clearspeak_mdd::Classifier::load`). `baseline` selects the Phase 0 GOP threshold. If the file is not loadable the service logs a warning and uses the baseline |
 //! | `SCORING_GRPC_ADDR` | `127.0.0.1:50051` | gRPC listen address |
 //! | `SCORING_AUDIO_DIR` | unset | Root for `audio_key` lookups ([`crate::audio_source::FsAudioSource`]) |
+//! | `S3_BUCKET_REFERENCE` | unset | With `S3_ENDPOINT`: bucket for `reference_audio_key` (only `ref/<accent>/<backend>/<content_id>.wav` keys) |
+//! | `SCORING_REFERENCE_DIR` | unset | Without S3: local root for `reference_audio_key` lookups (same key check) |
 //! | `INFERENCE_THREADS` | `4` | ONNX Runtime intra-op threads |
 //! | `PROSODY_MODEL_PATH` | the committed `ml/prosody/model/prosody-v1.json` (embedded) | Prosody model file; `off` turns prosody off (no stress, `ProsodyScore` or `ProsodyDetail`) |
 

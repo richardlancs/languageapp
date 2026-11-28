@@ -178,20 +178,16 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
             phones,
         });
     }
-    // Proto fields 1-3 have no presence: 0 means "not scored".
+    // Every prosody sub-score has presence on the wire: absent = not scored.
     let opt = |field: &str, v: Option<u32>| v.map(|v| u8_score(field, v)).transpose();
-    let nonzero = |v: u32| (v != 0).then_some(v);
     let prosody = match r.prosody {
         None => None,
         Some(p) => Some(ProsodyScore {
             score_0_100: u8_score("prosody.score_0_100", p.score_0_100.unwrap_or(0))?,
-            rhythm_npvi: (p.rhythm_npvi != 0.0).then_some(p.rhythm_npvi),
-            intonation_0_100: opt("prosody.intonation_0_100", nonzero(p.intonation_0_100))?,
+            rhythm_npvi: p.rhythm_npvi,
+            intonation_0_100: opt("prosody.intonation_0_100", p.intonation_0_100)?,
             lexical_stress_0_100: opt("prosody.lexical_stress_0_100", p.lexical_stress_0_100)?,
-            sentence_stress_0_100: opt(
-                "prosody.sentence_stress_0_100",
-                nonzero(p.sentence_stress_0_100),
-            )?,
+            sentence_stress_0_100: opt("prosody.sentence_stress_0_100", p.sentence_stress_0_100)?,
             rhythm_0_100: opt("prosody.rhythm_0_100", p.rhythm_0_100)?,
             reference_npvi: p.reference_npvi,
         }),
@@ -263,9 +259,8 @@ pub fn prosody_detail_from_proto(
     })
 }
 
-#[async_trait::async_trait]
-impl Scorer for GrpcScorer {
-    async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure> {
+impl GrpcScorer {
+    async fn call(&self, input: ScoreInput) -> Result<pb::ScoringResult, ScoringFailure> {
         let accent = if input.target_accent == "uk" {
             pb::Accent::Uk
         } else {
@@ -279,6 +274,8 @@ impl Scorer for GrpcScorer {
             l1: input.l1.unwrap_or_default(),
             target_accent: accent as i32,
             audio: Some(pb::score_request::Audio::Pcm16Mono16k(input.pcm16)),
+            reference_audio_key: input.reference_audio_key.unwrap_or_default(),
+            sentence_stress: input.sentence_stress,
         });
         req.set_timeout(self.deadline);
         if let Some(a) = &self.auth {
@@ -286,7 +283,34 @@ impl Scorer for GrpcScorer {
         }
         let mut client = self.client.clone();
         let res = client.score(req).await.map_err(|s| map_status(&s))?;
-        from_proto(res.into_inner())
+        Ok(res.into_inner())
+    }
+}
+
+#[async_trait::async_trait]
+impl Scorer for GrpcScorer {
+    async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure> {
+        from_proto(self.call(input).await?)
+    }
+
+    /// Scores plus `ScoringResult.prosody_detail`. A malformed detail is dropped
+    /// (logged), never failing the scores.
+    async fn score_detailed(
+        &self,
+        input: ScoreInput,
+    ) -> Result<(ScoringResult, Option<ProsodyDetail>), ScoringFailure> {
+        let mut wire = self.call(input).await?;
+        let detail = wire.prosody_detail.take();
+        let result = from_proto(wire)?;
+        let detail = match detail.map(|d| prosody_detail_from_proto(result.attempt_id, d)) {
+            None => None,
+            Some(Ok(d)) => Some(d),
+            Some(Err(e)) => {
+                tracing::warn!(attempt_id = %result.attempt_id, error = ?e, "prosody detail dropped");
+                None
+            }
+        };
+        Ok((result, detail))
     }
 }
 
@@ -521,9 +545,9 @@ mod tests {
                 ..Default::default()
             }],
             prosody: Some(pb::ProsodyScore {
-                rhythm_npvi: 48.5,
-                intonation_0_100: 0,
-                sentence_stress_0_100: 0,
+                rhythm_npvi: Some(48.5),
+                intonation_0_100: None,
+                sentence_stress_0_100: Some(0),
                 score_0_100: Some(64),
                 lexical_stress_0_100: Some(0),
                 rhythm_0_100: Some(77),
@@ -538,8 +562,8 @@ mod tests {
         let p = d.prosody.unwrap();
         assert_eq!(p.score_0_100, 64);
         assert_eq!(p.lexical_stress_0_100, Some(0));
-        assert_eq!(p.intonation_0_100, None, "0 on fields 1-3 means not scored");
-        assert_eq!(p.sentence_stress_0_100, None);
+        assert_eq!(p.intonation_0_100, None, "absent means not scored");
+        assert_eq!(p.sentence_stress_0_100, Some(0), "a real 0 is kept");
         assert_eq!((p.rhythm_npvi, p.reference_npvi), (Some(48.5), Some(55.0)));
 
         let wire = pb::ProsodyDetail {

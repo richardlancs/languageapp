@@ -88,6 +88,7 @@ impl Interceptor for SharedSecretAuth {
 pub struct ScoringService {
     scorer: Arc<Scorer>,
     audio: Option<Arc<dyn AudioSource>>,
+    reference: Option<Arc<dyn AudioSource>>,
 }
 
 impl std::fmt::Debug for ScoringService {
@@ -95,6 +96,7 @@ impl std::fmt::Debug for ScoringService {
         f.debug_struct("ScoringService")
             .field("scorer", &self.scorer)
             .field("audio_source", &self.audio.is_some())
+            .field("reference_source", &self.reference.is_some())
             .finish()
     }
 }
@@ -102,7 +104,57 @@ impl std::fmt::Debug for ScoringService {
 impl ScoringService {
     /// Serve `scorer`, fetching `audio_key` requests from `audio` if given.
     pub fn new(scorer: Arc<Scorer>, audio: Option<Arc<dyn AudioSource>>) -> Self {
-        Self { scorer, audio }
+        Self {
+            scorer,
+            audio,
+            reference: None,
+        }
+    }
+
+    /// Fetch `reference_audio_key` from `reference` (the reference bucket).
+    pub fn with_reference(mut self, reference: Option<Arc<dyn AudioSource>>) -> Self {
+        self.reference = reference;
+        self
+    }
+
+    /// The item's reference samples, if a valid key is given and readable. A key
+    /// outside the reference layout is `INVALID_ARGUMENT`; a missing or unreadable
+    /// reference only costs the intonation score.
+    async fn reference_samples(&self, key: &str) -> Result<Option<Vec<f32>>, Status> {
+        if key.is_empty() {
+            return Ok(None);
+        }
+        if !crate::audio_source::is_reference_audio_key(key) {
+            return Err(Status::invalid_argument(format!(
+                "reference_audio_key {key:?} is not a reference-audio key"
+            )));
+        }
+        let Some(src) = &self.reference else {
+            tracing::debug!(
+                key,
+                "no reference source configured; scoring without reference"
+            );
+            return Ok(None);
+        };
+        let bytes = match src.fetch(key).await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(key, error = %e, "reference audio unavailable");
+                return Ok(None);
+            }
+        };
+        match audio::decode_wav(&bytes) {
+            // Longer than 30 s is not a reference recording of one item.
+            Ok(s) if s.len() <= 30 * 16_000 => Ok(Some(s)),
+            Ok(_) => {
+                tracing::warn!(key, "reference audio too long, ignored");
+                Ok(None)
+            }
+            Err(e) => {
+                tracing::warn!(key, error = %e, "reference audio undecodable, ignored");
+                Ok(None)
+            }
+        }
     }
 
     /// Wrap in the generated tonic server (request size capped at [`MAX_REQUEST_BYTES`]).
@@ -140,6 +192,9 @@ impl ScoringService {
             }
             None => return Err(Status::invalid_argument("no audio in request")),
         };
+        let reference = self.reference_samples(&req.reference_audio_key).await?;
+        let mut sentence_stress = req.sentence_stress;
+        sentence_stress.truncate(64);
         let input = ScoreInput {
             attempt_id,
             samples,
@@ -153,7 +208,8 @@ impl ScoringService {
                 })
                 .collect(),
             l1: Some(req.l1).filter(|s| !s.is_empty()),
-            ..Default::default()
+            reference,
+            sentence_stress,
         };
         // Fail fast on text problems before queueing for the model.
         self.scorer
@@ -278,9 +334,9 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
             })
             .collect(),
         prosody: r.prosody.map(|p| pb::ProsodyScore {
-            rhythm_npvi: p.rhythm_npvi.unwrap_or(0.0),
-            intonation_0_100: p.intonation_0_100.unwrap_or(0) as u32,
-            sentence_stress_0_100: p.sentence_stress_0_100.unwrap_or(0) as u32,
+            rhythm_npvi: p.rhythm_npvi,
+            intonation_0_100: p.intonation_0_100.map(u32::from),
+            sentence_stress_0_100: p.sentence_stress_0_100.map(u32::from),
             score_0_100: Some(p.score_0_100 as u32),
             lexical_stress_0_100: p.lexical_stress_0_100.map(u32::from),
             rhythm_0_100: p.rhythm_0_100.map(u32::from),
@@ -357,12 +413,19 @@ mod tests {
     }
 
     async fn serve(delay: Duration) -> ScoringClient<tonic::transport::Channel> {
+        serve_with(delay, None).await
+    }
+
+    async fn serve_with(
+        delay: Duration,
+        reference: Option<Arc<dyn AudioSource>>,
+    ) -> ScoringClient<tonic::transport::Channel> {
         let mut fake = FakeModel::new(vec![None, Some("k"), Some("æ"), Some("t"), None]);
         fake.delay = delay;
         let scorer = Arc::new(
             Scorer::new(Box::new(fake), lexicon(), Classifier::threshold_baseline()).unwrap(),
         );
-        let svc = ScoringService::new(scorer, None);
+        let svc = ScoringService::new(scorer, None).with_reference(reference);
         let incoming =
             tonic::transport::server::TcpIncoming::bind("127.0.0.1:0".parse().unwrap()).unwrap();
         let addr = incoming.local_addr().unwrap();
@@ -384,7 +447,72 @@ mod tests {
             expected: vec![],
             l1: "ko".into(),
             target_accent: pb::Accent::Us as i32,
+            reference_audio_key: String::new(),
+            sentence_stress: vec![],
         }
+    }
+
+    /// A 16 kHz mono PCM16 WAV file.
+    fn wav(samples: &[f32]) -> Vec<u8> {
+        let data = pcm(samples);
+        let mut w = Vec::with_capacity(44 + data.len());
+        w.extend_from_slice(b"RIFF");
+        w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        w.extend_from_slice(b"WAVEfmt ");
+        w.extend_from_slice(&16u32.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&16_000u32.to_le_bytes());
+        w.extend_from_slice(&32_000u32.to_le_bytes());
+        w.extend_from_slice(&2u16.to_le_bytes());
+        w.extend_from_slice(&16u16.to_le_bytes());
+        w.extend_from_slice(b"data");
+        w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        w.extend_from_slice(&data);
+        w
+    }
+
+    #[tokio::test]
+    async fn reference_audio_by_strict_key() {
+        let dir = std::env::temp_dir().join(format!(
+            "cs-ref-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(dir.join("ref/us/test")).unwrap();
+        std::fs::write(dir.join("ref/us/test/cat.wav"), wav(&speech(0.5))).unwrap();
+        std::fs::write(dir.join("secret.wav"), wav(&speech(0.5))).unwrap();
+        let src: Arc<dyn AudioSource> = Arc::new(crate::audio_source::FsAudioSource::new(&dir));
+        let mut c = serve_with(Duration::ZERO, Some(src)).await;
+
+        let mut r = req("cat");
+        r.reference_audio_key = "ref/us/test/cat.wav".into();
+        r.sentence_stress = vec![0];
+        let out = c.score(r).await.unwrap().into_inner();
+        let d = out.prosody_detail.unwrap();
+        assert_eq!(d.reference_f0_hz.len(), d.learner_f0_hz.len());
+
+        // A missing reference only costs intonation.
+        let mut r = req("cat");
+        r.reference_audio_key = "ref/us/test/dog.wav".into();
+        let out = c.score(r).await.unwrap().into_inner();
+        assert!(out.prosody_detail.unwrap().reference_f0_hz.is_empty());
+
+        // Any other layout is refused, so the bucket cannot be read through this field.
+        for key in [
+            "secret.wav",
+            "ref/us/test/../../secret.wav",
+            "audio/x/y/normalised.wav",
+        ] {
+            let mut r = req("cat");
+            r.reference_audio_key = key.into();
+            assert_eq!(
+                c.score(r).await.unwrap_err().code(),
+                Code::InvalidArgument,
+                "{key}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

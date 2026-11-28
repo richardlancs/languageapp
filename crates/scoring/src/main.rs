@@ -95,13 +95,34 @@ fn serve() -> Result<()> {
             .as_ref()
             .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>),
     };
+    // Reference recordings (intonation): the reference bucket, else SCORING_REFERENCE_DIR.
+    let reference: Option<Arc<dyn AudioSource>> = match (
+        std::env::var("S3_ENDPOINT").ok().filter(|v| !v.is_empty()),
+        std::env::var("S3_BUCKET_REFERENCE")
+            .ok()
+            .filter(|v| !v.is_empty()),
+    ) {
+        (Some(_), Some(bucket)) => {
+            let store = clearspeak_blobstore::S3BlobStore::from_env(&bucket)?;
+            Some(Arc::new(BlobAudioSource::reference(Arc::new(store))) as Arc<dyn AudioSource>)
+        }
+        _ => std::env::var("SCORING_REFERENCE_DIR")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>),
+    };
+    if reference.is_none() {
+        tracing::warn!("no reference audio source: intonation is not scored");
+    }
     let secret = std::env::var("SCORING_SHARED_SECRET")
         .ok()
         .filter(|v| !v.is_empty());
     if secret.is_none() {
         tracing::warn!("SCORING_SHARED_SECRET unset: scoring gRPC accepts unauthenticated calls");
     }
-    let svc = ScoringService::new(scorer, audio).into_authenticated_server(secret);
+    let svc = ScoringService::new(scorer, audio)
+        .with_reference(reference)
+        .into_authenticated_server(secret);
     let rt = tokio::runtime::Runtime::new()?;
     rt.block_on(async move {
         tracing::info!(addr = %cfg.grpc_addr, "scoring gRPC listening");

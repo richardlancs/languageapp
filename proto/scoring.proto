@@ -21,6 +21,12 @@ message ScoreRequest {
   repeated ExpectedWord expected = 5;
   string l1 = 6;                      // zh, yue, ja, ko, vi, hi ... selects L1 variant expansion and priors
   Accent target_accent = 7;
+  // Phase 2 (P2-ML-1): object key of the item's reference recording (16 kHz mono WAV) in the
+  // reference bucket, layout ref/<accent>[-slow]/<backend>/<content_id>.wav. Empty = none
+  // (no intonation score). Scoring refuses any other key layout.
+  string reference_audio_key = 8;
+  // Phase 2: word indices carrying nuclear (sentence) stress, from items.meta.sentence_stress.
+  repeated uint32 sentence_stress = 9;
 }
 
 enum Accent {
@@ -89,9 +95,9 @@ message PhoneScore {
 
 // Fields 1-3 predate presence tracking: 0 means "not scored".
 message ProsodyScore {
-  float rhythm_npvi = 1;
-  uint32 intonation_0_100 = 2;
-  uint32 sentence_stress_0_100 = 3;
+  optional float rhythm_npvi = 1;
+  optional uint32 intonation_0_100 = 2;
+  optional uint32 sentence_stress_0_100 = 3;
   optional uint32 score_0_100 = 4;
   optional uint32 lexical_stress_0_100 = 5;
   optional uint32 rhythm_0_100 = 6;

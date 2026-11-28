@@ -46,43 +46,22 @@ pub trait Engine: Send + Sync + 'static {
         learner::extract_evidence(item, result, source, observed_at, &self.config().learner)
     }
 
-    /// Fold evidence into the learner and schedule each touched skill once
-    /// (rating from the mean success of its evidence, at the newest
-    /// `observed_at`). Returns the final state of each touched skill, in first-seen order.
+    /// Fold evidence into the learner with exactly one FSRS review plus Beta
+    /// update per (attempt, skill): `clearspeak_engine::learner::observe`, which
+    /// dedupes on that key. Returns the final state of each touched skill, in
+    /// first-seen order.
     fn apply_evidence(
         &self,
         state: &mut LearnerState,
         evidence: &[SkillEvidence],
     ) -> Vec<MasteryState> {
-        let cfg = self.config();
-        learner::apply_evidence(state, evidence, self.skills(), &cfg.learner);
-        let mut order: Vec<SkillId> = Vec::new();
-        for ev in evidence {
-            if !order.contains(&ev.skill_id) {
-                order.push(ev.skill_id.clone());
+        let changed = learner::observe(state, evidence, self.skills(), self.config());
+        let mut out: Vec<MasteryState> = Vec::with_capacity(changed.len());
+        for s in changed {
+            if !out.iter().any(|o| o.skill_id == s.skill_id) {
+                let last = state.skills.get(&s.skill_id).cloned().unwrap_or(s);
+                out.push(last);
             }
-        }
-        let mut out = Vec::with_capacity(order.len());
-        for skill in order {
-            let evs: Vec<&SkillEvidence> =
-                evidence.iter().filter(|e| e.skill_id == skill).collect();
-            let success = evs.iter().map(|e| e.success).sum::<f32>() / evs.len().max(1) as f32;
-            let at = evs
-                .iter()
-                .map(|e| e.observed_at)
-                .max()
-                .unwrap_or(state.as_of);
-            if let Some(cur) = state.skills.get(&skill).cloned() {
-                let rating = scheduler::rating_from_success(success, &cfg.scheduler);
-                let next = scheduler::schedule(&cur, rating, at, &cfg.scheduler);
-                state.skills.insert(skill.clone(), next.clone());
-                out.push(next);
-            }
-        }
-        if let Some(t) = evidence.iter().map(|e| e.observed_at).max()
-            && t > state.as_of
-        {
-            state.as_of = t;
         }
         out
     }
@@ -317,5 +296,38 @@ pub fn load_skill_table(content_dir: &std::path::Path) -> SkillTable {
             tracing::warn!(error = %e, "skill table unavailable, using an empty one");
             SkillTable::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_scheduling_step_per_skill_per_attempt() {
+        let engine = RealEngine::new(SkillTable::default(), EngineConfig::default());
+        let user = Uuid::nil();
+        let at = OffsetDateTime::UNIX_EPOCH + time::Duration::days(20_000);
+        let mut state = LearnerState::new(user, Some("ja".into()), None, at);
+        let skill: SkillId = "phone:TH".parse().unwrap();
+        let ev = |attempt: Uuid, success: f32| SkillEvidence {
+            attempt_id: attempt,
+            item_id: Uuid::nil(),
+            skill_id: skill.clone(),
+            success,
+            weight: 1.0,
+            source: EvidenceSource::Practice,
+            observed_at: at,
+        };
+        let a1 = Uuid::from_u128(1);
+        // Two observations of one skill in one attempt: one review.
+        let out = engine.apply_evidence(&mut state, &[ev(a1, 0.9), ev(a1, 0.2)]);
+        assert_eq!(out.len(), 1);
+        assert_eq!(state.skills[&skill].reps, 1);
+        assert!(state.skills[&skill].due_at.is_some());
+        // A second attempt is a second review.
+        engine.apply_evidence(&mut state, &[ev(Uuid::from_u128(2), 0.9)]);
+        assert_eq!(state.skills[&skill].reps, 2);
+        assert_eq!(state.skills[&skill].attempts, 2);
     }
 }

@@ -84,15 +84,73 @@ pub fn is_gateway_audio_key(key: &str) -> bool {
     )
 }
 
+/// Whether `key` has the reference-audio layout the TTS pipeline and seed loader write
+/// (`ml/tts/generate.py`): `ref/<us|uk>[-slow]/<backend>/<content_id>.wav`, where the backend
+/// and content ID are 1 to 64 characters of `[a-z0-9_-]` (no dots, so no `..`). Reference
+/// objects live in the reference bucket and are content, not learner data.
+pub fn is_reference_audio_key(key: &str) -> bool {
+    let name_ok = |s: &str| {
+        (1..=64).contains(&s.len())
+            && s.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+    };
+    let mut parts = key.split('/');
+    match (
+        parts.next(),
+        parts.next(),
+        parts.next(),
+        parts.next(),
+        parts.next(),
+    ) {
+        (Some("ref"), Some(accent), Some(backend), Some(file), None) => {
+            matches!(accent, "us" | "uk" | "us-slow" | "uk-slow")
+                && name_ok(backend)
+                && file.strip_suffix(".wav").is_some_and(name_ok)
+        }
+        _ => false,
+    }
+}
+
+/// Which keys a [`BlobAudioSource`] serves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyPolicy {
+    /// Learner recordings: [`is_gateway_audio_key`] (the audio bucket).
+    LearnerAudio,
+    /// Item reference recordings: [`is_reference_audio_key`] (the reference bucket).
+    Reference,
+}
+
+impl KeyPolicy {
+    /// Whether the policy admits `key`.
+    pub fn allows(self, key: &str) -> bool {
+        match self {
+            KeyPolicy::LearnerAudio => is_gateway_audio_key(key),
+            KeyPolicy::Reference => is_reference_audio_key(key),
+        }
+    }
+}
+
 /// Serves keys from an object store bucket (S3 / SeaweedFS in local dev).
 pub struct BlobAudioSource {
     store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>,
+    policy: KeyPolicy,
 }
 
 impl BlobAudioSource {
-    /// Serve keys from `store`.
+    /// Serve learner-recording keys from `store` (the audio bucket).
     pub fn new(store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>) -> Self {
-        Self { store }
+        Self {
+            store,
+            policy: KeyPolicy::LearnerAudio,
+        }
+    }
+
+    /// Serve reference-recording keys from `store` (the reference bucket).
+    pub fn reference(store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>) -> Self {
+        Self {
+            store,
+            policy: KeyPolicy::Reference,
+        }
     }
 }
 
@@ -100,7 +158,7 @@ impl BlobAudioSource {
 impl AudioSource for BlobAudioSource {
     async fn fetch(&self, key: &str) -> Result<Vec<u8>, AudioSourceError> {
         use clearspeak_blobstore::BlobError;
-        if !is_gateway_audio_key(key) {
+        if !self.policy.allows(key) {
             return Err(AudioSourceError::InvalidKey(key.to_owned()));
         }
         match self.store.get(key).await {
@@ -115,6 +173,33 @@ impl AudioSource for BlobAudioSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reference_keys_are_strict() {
+        for ok in [
+            "ref/us/macos-say/mp-add-odd.wav",
+            "ref/uk-slow/piper_v1/s-84ad6bd7.wav",
+        ] {
+            assert!(is_reference_audio_key(ok), "{ok}");
+            assert!(KeyPolicy::Reference.allows(ok));
+            assert!(!KeyPolicy::LearnerAudio.allows(ok));
+        }
+        for bad in [
+            "",
+            "ref/us/x.wav",
+            "ref/fr/b/x.wav",
+            "ref/us/b/../x.wav",
+            "ref/us/b/x.wav/y",
+            "ref/us/B/x.wav",
+            "ref/us/b/x.mp3",
+            "ref/us/b/.wav",
+            "/ref/us/b/x.wav",
+            "audio/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/normalised.wav",
+            "ref/us/b/x%2e.wav",
+        ] {
+            assert!(!is_reference_audio_key(bad), "{bad}");
+        }
+    }
 
     #[tokio::test]
     async fn fs_source_reads_and_rejects_escapes() {

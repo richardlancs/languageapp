@@ -147,6 +147,8 @@ fn real_model_gop_parity_and_grpc() {
             expected: vec![],
             l1: "zh".into(),
             target_accent: pb::Accent::Us as i32,
+            reference_audio_key: String::new(),
+            sentence_stress: vec![],
         });
         req.set_timeout(std::time::Duration::from_millis(1500));
         let r = client.score(req).await.expect("gRPC Score").into_inner();
