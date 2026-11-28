@@ -44,6 +44,9 @@ change request written into the PR description, and the lead applies it during i
    `PhoneFeatures` holds the expected phone, its neighbours, GOP, duration, the posterior vector
    summary (top-k phones and log-posteriors over the 39 phones) and word position.
    `Classifier::threshold_baseline()` gives the Phase 0 GOP-threshold behaviour with no model file.
+   Added in P1-ML-2: `Classifier::classify_utterance(&[PhoneFeatures], &[SegmentFeatures], l1)` for the
+   utterance-level v2 model (local variant re-alignment features); `MDD_MODEL_PATH` defaults to
+   `ml/mdd/model/mdd-gbdt-v2.json`.
 5. **Feedback composer** (`clearspeak-engine`):
    `FeedbackComposer::load(content_dir) -> Result<Self>`,
    `compose(&ScoringResult, l1: Option<&str>, ui_lang: &str) -> Vec<FeedbackTip>`;
