@@ -305,3 +305,109 @@ async fn idempotency_and_oauth_state_are_single_use(pool: PgPool) {
             .is_err()
     );
 }
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn outbox_claims_skip_locked_rows_and_consumers_dedupe(pool: PgPool) {
+    use clearspeak_store::repo::outbox;
+    let payload = serde_json::json!({"subject": "attempt.scored", "data": {}});
+    assert!(
+        outbox::enqueue(&pool, "k1", "attempt.scored", &payload)
+            .await
+            .unwrap()
+    );
+    assert!(
+        !outbox::enqueue(&pool, "k1", "attempt.scored", &payload)
+            .await
+            .unwrap()
+    );
+    assert!(
+        outbox::enqueue(&pool, "k2", "attempt.scored", &payload)
+            .await
+            .unwrap()
+    );
+    // Two relays: the second sees no rows while the first holds them.
+    let mut a = pool.begin().await.unwrap();
+    let rows = outbox::claim(&mut a, 10).await.unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|r| r.dedupe_key.as_str())
+            .collect::<Vec<_>>(),
+        ["k1", "k2"]
+    );
+    let mut b = pool.begin().await.unwrap();
+    assert!(outbox::claim(&mut b, 10).await.unwrap().is_empty());
+    b.commit().await.unwrap();
+    outbox::mark_published(&mut *a, &[rows[0].id])
+        .await
+        .unwrap();
+    outbox::mark_failed(&mut *a, rows[1].id, "nats down")
+        .await
+        .unwrap();
+    a.commit().await.unwrap();
+    assert_eq!(outbox::pending(&pool).await.unwrap(), 1);
+    // A bad subject is refused by the schema.
+    assert!(
+        outbox::enqueue(&pool, "k3", "nope", &payload)
+            .await
+            .is_err()
+    );
+
+    assert!(
+        outbox::mark_processed(&pool, "engine-learner", "k1")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !outbox::mark_processed(&pool, "engine-learner", "k1")
+            .await
+            .unwrap()
+    );
+    assert!(
+        outbox::mark_processed(&pool, "analytics-sink", "k1")
+            .await
+            .unwrap()
+    );
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn sessions_one_active_per_kind_and_time_zones(pool: PgPool) {
+    use clearspeak_store::repo::{activity, sessions};
+    let uid = user(&pool, "s@example.com").await;
+    let plan = serde_json::json!({"status": "active", "ended_at": null});
+    let now = OffsetDateTime::now_utc();
+    let new = |kind: &'static str| sessions::NewSession {
+        id: Uuid::new_v4(),
+        user_id: uid,
+        kind,
+        plan: &plan,
+        current_choice: None,
+        learner_before: None,
+        started_at: now,
+    };
+    sessions::insert(&pool, &new("practice")).await.unwrap();
+    sessions::insert(&pool, &new("placement")).await.unwrap();
+    assert!(matches!(
+        sessions::insert(&pool, &new("review")).await,
+        Err(StoreError::UniqueViolation(_))
+    ));
+    assert_eq!(
+        sessions::abandon_active(&pool, uid, false, now)
+            .await
+            .unwrap(),
+        1
+    );
+    let s = sessions::insert(&pool, &new("review")).await.unwrap();
+    assert_eq!(sessions::active_id(&pool, uid).await.unwrap(), Some(s.id));
+    let (st, p): (String, serde_json::Value) =
+        sqlx::query_as("SELECT status, plan FROM sessions WHERE status = 'abandoned'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(st, "abandoned");
+    assert_eq!(p["status"], "abandoned");
+    let ended = p["ended_at"].as_str().unwrap();
+    assert!(OffsetDateTime::parse(ended, &time::format_description::well_known::Rfc3339).is_ok());
+
+    assert!(activity::tz_known(&pool, "Asia/Tokyo").await.unwrap());
+    assert!(!activity::tz_known(&pool, "Mars/Olympus").await.unwrap());
+}

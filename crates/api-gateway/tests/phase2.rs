@@ -648,7 +648,20 @@ async fn outbox_keeps_events_until_the_bus_accepts_them(pool: PgPool) {
         .await;
     let id = r.body["attempt_id"].as_str().unwrap().to_owned();
     TestApp::wait_done(&mut rx, &id).await;
-    // Scores reached the learner even though the bus is down.
+    // Scores reached the learner even though the bus is down. Wait for the
+    // scoring task's own flush attempt, then try again ourselves.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let (n,): (i32,) = sqlx::query_as("SELECT attempts FROM event_outbox")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        if n >= 1 {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     assert!(t.state.core.flush_outbox().await.is_err());
     assert_eq!(t.state.core.outbox_pending().await.unwrap(), 1);
     flaky.fail.store(0, std::sync::atomic::Ordering::SeqCst);

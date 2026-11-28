@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Property-based contract test: Schemathesis fuzzes the running api-gateway against
-# openapi/openapi.yaml for auth (register, login), me, items and attempts.
+# openapi/openapi.yaml for auth (register, login), me, items, attempts (incl. prosody and coach),
+# sessions, placement and progress.
 # Backed by Postgres, an in-memory blob store (S3_ENDPOINT unset) and the fake gRPC scorer.
 # See qa/contract/README.md for what is and is not covered.
 #
@@ -35,7 +36,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c 'DROP SCHEMA public CASCADE; CREAT
 wait_port 127.0.0.1 $SPORT scoring "${PIDS[0]}"
 "$BIN_DIR/api-gateway" migrate >"$WORK/migrate.log" 2>&1 || { cat "$WORK/migrate.log"; exit 1; }
 "$BIN_DIR/clearspeak-seed" --database-url "$DATABASE_URL" --bank content/bank >"$WORK/seed.log" 2>&1 || { cat "$WORK/seed.log"; exit 1; }
+# Coach: deterministic fake provider; events: in-process bus (NATS_URL empty).
 API_BIND_ADDR=127.0.0.1:$PORT SCORING_GRPC_ADDR=127.0.0.1:$SPORT CONTENT_DIR=$ROOT/content SESSION_COOKIE_SECURE=false \
+  LLM_PROVIDER=fake NATS_URL= \
   "$BIN_DIR/api-gateway" serve >"$WORK/gateway.log" 2>&1 & PIDS+=($!)
 wait_port 127.0.0.1 $PORT gateway "${PIDS[1]}"
 
@@ -47,12 +50,12 @@ TOKEN=$(curl -fsS -X POST "http://127.0.0.1:$PORT/v1/auth/register" -H 'content-
               {"type":"audio_processing","policy_version":"2026-11-01","granted":true}]}' |
   "$PY" -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 
-# Rate limiting (429) is a documented response; Schemathesis accepts it. Logout, OAuth, ws, progress and
+# Rate limiting (429) is a documented response; Schemathesis accepts it. Logout, OAuth, ws and
 # config are out of scope (see README).
 set +e
 export SCHEMATHESIS_HOOKS="$ROOT/qa/contract/hooks.py"
 $SCHEMATHESIS run "$ROOT/openapi/openapi.yaml" --url "http://127.0.0.1:$PORT" \
-  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts)' \
+  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts|sessions|placement|progress)' \
   -H "Authorization: Bearer $TOKEN" \
   --checks all --exclude-checks ignored_auth,positive_data_acceptance \
   ${BASELINE_UPDATE:+--baseline-update} --baseline "$ROOT/qa/contract/baseline.json" \
