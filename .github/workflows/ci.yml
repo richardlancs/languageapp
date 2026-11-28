@@ -242,7 +242,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chrome
       - name: Mock e2e (Playwright, Chromium, mocked API)
         # Firefox/WebKit projects are a local macOS check: Linux WebKit cannot record with the fake mic.
-        run: pnpm run e2e -- --project=chrome --project=chrome-mobile
+        run: pnpm exec playwright test --trace off --project=chrome --project=chrome-mobile
 
   contract:
     needs: detect
