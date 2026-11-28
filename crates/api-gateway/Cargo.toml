@@ -14,7 +14,34 @@ workspace = true
 [dependencies]
 clearspeak-domain.workspace = true
 clearspeak-core.workspace = true
-clearspeak-engine.workspace = true
+clearspeak-events.workspace = true
+clearspeak-proto.workspace = true
+clearspeak-store.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+bytes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio.workspace = true
+tonic.workspace = true
+tower.workspace = true
+tower-http = { workspace = true, features = ["request-id"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+sqlx.workspace = true
+serde_yaml.workspace = true
+jsonschema = { version = "0.33", default-features = false }
+tokio-tungstenite = "0.28"
+tokio-stream = { version = "0.1", features = ["net"] }
+http-body-util = "0.1"
+aws-lc-rs = "1"
+base64 = "0.22"
 
 [[bin]]
 name = "api-gateway"
