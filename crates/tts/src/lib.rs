@@ -11,7 +11,18 @@
 
 #![forbid(unsafe_code)]
 
+pub mod g2p;
+#[cfg(feature = "kokoro")]
+pub mod kokoro;
+pub mod voices;
+
+use std::sync::Arc;
+
 use clearspeak_domain::Accent;
+use clearspeak_speech::lexicon::Lexicon;
+
+#[cfg(feature = "kokoro")]
+pub use kokoro::{KOKORO_VERSION, KokoroConfig, KokoroTts};
 
 /// Env var choosing the TTS: `kokoro` (default when built with the feature), `fake` or `off`.
 pub const ENV_TTS_PROVIDER: &str = "TTS_PROVIDER";
@@ -68,6 +79,15 @@ impl TtsAudio {
             .unwrap_or(u32::MAX)
     }
 
+    /// The same audio at another sample rate (windowed-sinc interpolation;
+    /// `16_000` gives what the scorer and the free-speech pipeline take).
+    pub fn resample(&self, rate: u32) -> TtsAudio {
+        let mut out = self.clone();
+        out.samples = resample(&self.samples, self.sample_rate, rate);
+        out.sample_rate = rate;
+        out
+    }
+
     /// 16-bit PCM WAV bytes (what `GET .../turns/{index}/audio` serves).
     pub fn to_wav_bytes(&self) -> Vec<u8> {
         let data_len = u32::try_from(self.samples.len() * 2).unwrap_or(u32::MAX);
@@ -90,6 +110,73 @@ impl TtsAudio {
         }
         out
     }
+}
+
+/// Resample mono audio from `from` Hz to `to` Hz with a Hann-windowed sinc
+/// (low-pass at the lower Nyquist rate, 16 taps per side).
+pub fn resample(samples: &[f32], from: u32, to: u32) -> Vec<f32> {
+    if from == to || from == 0 || to == 0 || samples.is_empty() {
+        return samples.to_vec();
+    }
+    const HALF: i64 = 16;
+    let ratio = f64::from(to) / f64::from(from);
+    let cutoff = ratio.min(1.0);
+    let n_out = (samples.len() as f64 * ratio).round() as usize;
+    let mut out = Vec::with_capacity(n_out);
+    for j in 0..n_out {
+        let t = j as f64 / ratio;
+        let centre = t.floor() as i64;
+        let mut acc = 0.0f64;
+        let mut wsum = 0.0f64;
+        for k in (centre - HALF + 1)..=(centre + HALF) {
+            if k < 0 || k as usize >= samples.len() {
+                continue;
+            }
+            let x = (t - k as f64) * cutoff;
+            let sinc = if x.abs() < 1e-9 {
+                1.0
+            } else {
+                (std::f64::consts::PI * x).sin() / (std::f64::consts::PI * x)
+            };
+            let w = 0.5 + 0.5 * (std::f64::consts::PI * (t - k as f64) / HALF as f64).cos();
+            let c = sinc * w;
+            acc += f64::from(samples[k as usize]) * c;
+            wsum += c;
+        }
+        out.push(if wsum.abs() > 1e-9 {
+            (acc / wsum) as f32
+        } else {
+            0.0
+        });
+    }
+    out
+}
+
+/// The TTS chosen by `TTS_PROVIDER`: `off` -> `None`; `fake` -> [`FakeTts`];
+/// `kokoro` (the default) -> `KokoroTts` from `KOKORO_MODEL` / `KOKORO_VOICES`
+/// over `lexicon`, which fails with [`TtsError::NotConfigured`] when the crate
+/// was built without the `kokoro` feature and [`TtsError::ModelMissing`] when
+/// the files are absent.
+pub fn tts_from_env(lexicon: Arc<Lexicon>) -> Result<Option<Arc<dyn Tts>>, TtsError> {
+    let choice = std::env::var(ENV_TTS_PROVIDER).unwrap_or_default();
+    match choice.trim() {
+        "off" | "none" => Ok(None),
+        "fake" => Ok(Some(Arc::new(FakeTts))),
+        _ => kokoro_from_env(lexicon),
+    }
+}
+
+#[cfg(feature = "kokoro")]
+fn kokoro_from_env(lexicon: Arc<Lexicon>) -> Result<Option<Arc<dyn Tts>>, TtsError> {
+    let tts = KokoroTts::load(&kokoro::config_from_env(), lexicon)?;
+    Ok(Some(Arc::new(tts)))
+}
+
+#[cfg(not(feature = "kokoro"))]
+fn kokoro_from_env(_lexicon: Arc<Lexicon>) -> Result<Option<Arc<dyn Tts>>, TtsError> {
+    Err(TtsError::NotConfigured(
+        "built without the `kokoro` feature; set TTS_PROVIDER=fake or rebuild".into(),
+    ))
 }
 
 /// TTS failures.
@@ -194,5 +281,11 @@ mod tests {
         let wav = a.to_wav_bytes();
         assert_eq!(&wav[..4], b"RIFF");
         assert_eq!(wav.len(), 44 + a.samples.len() * 2);
+        let r = a.resample(16_000);
+        assert_eq!(r.sample_rate, 16_000);
+        assert_eq!(r.samples.len(), a.samples.len() * 2 / 3);
+        // A 220 Hz tone survives resampling with its level.
+        let rms = |v: &[f32]| (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt();
+        assert!((rms(&r.samples[100..r.samples.len() - 100]) - rms(&a.samples)).abs() < 0.01);
     }
 }

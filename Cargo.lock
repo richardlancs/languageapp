@@ -752,8 +752,11 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "clearspeak-domain",
+ "clearspeak-speech",
+ "ort",
  "thiserror",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
