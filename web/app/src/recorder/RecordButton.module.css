@@ -1,0 +1,58 @@
+.wrap {
+  display: grid;
+  place-items: center;
+  margin: var(--space-7) 0 var(--space-2);
+}
+.record {
+  width: var(--size-record-button);
+  height: var(--size-record-button);
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-record);
+  color: var(--color-on-record);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  cursor: pointer;
+  /* level ring: grows with the live input level */
+  box-shadow:
+    0 0 0 calc(6px + var(--level, 0) * 14px) rgb(194 65 12 / 0.18),
+    0 0 0 calc(14px + var(--level, 0) * 22px) rgb(194 65 12 / 0.07);
+  transition: box-shadow 60ms linear;
+}
+.record[data-state='recording'] {
+  background: var(--color-text);
+}
+.record:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.record:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 6px;
+}
+.timer {
+  margin: var(--space-5) 0 0;
+  min-height: 1.5em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-record);
+}
+@media (prefers-reduced-motion: reduce) {
+  .record {
+    transition: none;
+  }
+}

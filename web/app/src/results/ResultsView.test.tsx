@@ -1,0 +1,90 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { RESULT, TIPS } from '../test/fixtures';
+import { ResultsView } from './ResultsView';
+
+function setup(recording: Blob | null = new Blob(['x'], { type: 'audio/webm' })) {
+  const player = { playBlob: vi.fn().mockResolvedValue(undefined), playUrl: vi.fn().mockResolvedValue(undefined), stop: vi.fn(), close: vi.fn() };
+  const onTryAgain = vi.fn();
+  render(
+    <ResultsView result={RESULT} feedback={TIPS} recording={recording} item={null} accent="us" onTryAgain={onTryAgain} onNext={vi.fn()} player={player} />,
+  );
+  return { player, onTryAgain };
+}
+
+describe('ResultsView', () => {
+  it('colours each phone with an icon and a text label, not colour alone', () => {
+    setup();
+    const group = screen.getByRole('group', { name: 'Sounds in think' });
+    const chips = within(group).getAllByRole('button');
+    expect(chips.map((c) => c.dataset.verdict)).toEqual(['miss', 'good', 'good', 'missing']);
+    expect(chips[0]).toHaveTextContent('TH✗ said S');
+    expect(chips[1]).toHaveTextContent('IH✓ clear');
+    expect(chips[3]).toHaveTextContent('K– not heard');
+    expect(chips[0]).toHaveAccessibleName('TH: different sound, you said S. Play your TH');
+    for (const c of chips) expect(c.className).toMatch(/v-(good|miss|missing|close|unsure)/);
+  });
+
+  it('shows unsure (no verdict) and close phones in the second word', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'sink: almost' }));
+    const chips = within(screen.getByRole('group', { name: 'Sounds in sink' })).getAllByRole('button');
+    expect(chips.map((c) => c.dataset.verdict)).toEqual(['good', 'close', 'unsure', 'good']);
+    expect(chips[2]).toHaveTextContent('?');
+    expect(chips[2]).toHaveAccessibleName(/not sure, no verdict/);
+  });
+
+  it('words are buttons that expand their sounds', async () => {
+    setup();
+    const think = screen.getByRole('button', { name: 'think: different sound' });
+    expect(think).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'sink: almost' }));
+    expect(think).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('tapping a phone plays that slice of the learner recording', async () => {
+    const { player } = setup();
+    await userEvent.click(screen.getByRole('button', { name: /^IH: clear/ }));
+    expect(player.playBlob).toHaveBeenCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 1);
+    await userEvent.click(screen.getByRole('button', { name: /Yours, slow/ }));
+    expect(player.playBlob).toHaveBeenLastCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 0.75);
+  });
+
+  it('explains when the recording is no longer available', async () => {
+    setup(null);
+    expect(screen.getByRole('button', { name: /^Yours \(TH\)/ })).toBeDisabled();
+    expect(screen.getByText(/kept only while this page is open/)).toBeInTheDocument();
+  });
+
+  it('shows the overall score and announces the result in a live region', async () => {
+    vi.useFakeTimers();
+    setup();
+    expect(screen.getByRole('img', { name: 'Overall score 62 out of 100' })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByRole('status')).toHaveTextContent('Results ready. Overall score 62 out of 100.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    vi.useRealTimers();
+  });
+
+  it('lists at most two tips, major first, and can show all', async () => {
+    setup();
+    let items = screen.getAllByRole('listitem').filter((li) => li.dataset.severity);
+    expect(items.map((li) => li.dataset.severity)).toEqual(['major', 'minor']);
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 3 tips' }));
+    items = screen.getAllByRole('listitem').filter((li) => li.dataset.severity);
+    expect(items).toHaveLength(3);
+  });
+
+  it('"Show me" on a tip selects its word and phone', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Show me in “sink”' }));
+    expect(screen.getByRole('button', { name: /^IH: almost/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('record again', async () => {
+    const { onTryAgain } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onTryAgain).toHaveBeenCalled();
+  });
+});
