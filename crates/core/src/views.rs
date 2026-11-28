@@ -110,8 +110,79 @@ pub struct ItemView {
     pub level: String,
     /// L1 tags.
     pub l1_tags: Vec<String>,
+    /// RP transcription (empty when unknown; see `meta.uk_needs_review`).
+    pub phones_uk: String,
+    /// Content-bank metadata.
+    pub meta: ItemMeta,
+    /// Phones per word, in text order (empty when the bank has no word split).
+    pub words: Vec<ItemWord>,
     /// Reference audio.
     pub reference_audio: Vec<ReferenceAudioView>,
+}
+
+/// `ItemWord`: one word of an item with its phones per accent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ItemWord {
+    /// The word.
+    pub word: String,
+    /// General American phones (ARPAbet with stress digits).
+    pub us: Vec<String>,
+    /// RP phones.
+    pub uk: Vec<String>,
+}
+
+impl ItemWord {
+    /// Read `items.meta.words`.
+    pub fn list_from_db(v: &serde_json::Value) -> Vec<Self> {
+        let split = |s: &serde_json::Value| -> Vec<String> {
+            s.as_str()
+                .map(|p| p.split_whitespace().map(str::to_owned).collect())
+                .unwrap_or_default()
+        };
+        v["words"]
+            .as_array()
+            .map(|ws| {
+                ws.iter()
+                    .filter_map(|w| {
+                        Some(ItemWord {
+                            word: w["word"].as_str()?.to_owned(),
+                            us: split(&w["us"]),
+                            uk: split(&w["uk"]),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
+/// `ItemMeta`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ItemMeta {
+    /// Phones the item drills.
+    pub target_phonemes: Vec<String>,
+    /// Minimal pairs: `{a, b, position}`; `null` otherwise.
+    pub contrast: Option<serde_json::Value>,
+    /// True while the UK transcription is rule-derived and unreviewed.
+    pub uk_needs_review: bool,
+}
+
+impl ItemMeta {
+    /// Read the API fields out of `items.meta`, ignoring anything unexpected.
+    pub fn from_db(v: &serde_json::Value) -> Self {
+        ItemMeta {
+            target_phonemes: v["target_phonemes"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|p| p.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            contrast: v.get("contrast").filter(|c| c.is_object()).cloned(),
+            uk_needs_review: v["uk_needs_review"].as_bool().unwrap_or(false),
+        }
+    }
 }
 
 /// `ItemPage`.

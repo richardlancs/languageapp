@@ -26,6 +26,10 @@ pub struct ItemRow {
     pub level: String,
     /// L1 tags.
     pub l1_tags: Vec<String>,
+    /// RP transcription (empty when unknown).
+    pub phones_uk: String,
+    /// Content-bank metadata (`target_phonemes`, `contrast`, `uk_needs_review`, `words`).
+    pub meta: serde_json::Value,
 }
 
 /// An `item_audio` row.
@@ -63,7 +67,7 @@ pub struct ItemFilter {
 }
 
 const COLS: &str = "id, content_id, kind, text, phones, skills::text[] AS skills, \
-     primary_skill::text AS primary_skill, level::text AS level, l1_tags::text[] AS l1_tags";
+     primary_skill::text AS primary_skill, level::text AS level, l1_tags::text[] AS l1_tags, phones_uk, meta";
 
 /// Non-retired items matching `f`, ordered by `content_id`, at most `limit`.
 pub async fn list(

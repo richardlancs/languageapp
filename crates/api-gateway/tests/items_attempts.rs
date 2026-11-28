@@ -127,6 +127,21 @@ async fn items_list_filter_paginate_and_get(pool: PgPool) {
     let one = t.get(&format!("/v1/items/{item}"), &s).await;
     assert_eq!(one.status, StatusCode::OK);
     contract().assert_schema("Item", &one.body);
+    assert_eq!(one.body["words"][0]["us"], json!(["TH", "IH1", "NG", "K"]));
+    assert_eq!(one.body["meta"]["contrast"]["a"], "TH");
+    assert_eq!(one.body["meta"]["uk_needs_review"], true);
+    assert_eq!(one.body["phones_uk"], "TH IH1 NG K / S IH1 NG K");
+    let cfg = t
+        .send(
+            Request::builder()
+                .uri("/v1/config")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+    assert_eq!(cfg.status, StatusCode::OK);
+    contract().assert_schema("PublicConfig", &cfg.body);
+    assert_eq!(cfg.body["oauth"]["google"], false);
     assert_eq!(one.body["reference_audio"][0]["voice"], "us-a");
     t.get(&format!("/v1/items/{}", Uuid::new_v4()), &s)
         .await

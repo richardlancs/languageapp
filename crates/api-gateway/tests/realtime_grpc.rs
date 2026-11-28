@@ -23,6 +23,7 @@ fn input(text: &str) -> ScoreInput {
         target_text: text.into(),
         item_kind: "word".into(),
         item_phones: "TH IH1 NG K".into(),
+        expected: Vec::new(),
         l1: Some("ja".into()),
         target_accent: "us".into(),
         pcm16: vec![1, 2, 3, 4],

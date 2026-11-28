@@ -1,21 +1,23 @@
 //! Adapters from external crates and services to the `clearspeak-core` ports.
 //!
-//! - [`GrpcScorer`]: the scoring service over gRPC (`clearspeak_proto::scoring::v1`),
+//! - [`GrpcScorer`] calls the scoring service over gRPC (`clearspeak_proto::scoring::v1`),
 //!   with a per-call deadline, mapped to `scoring_timeout` / `scoring_unavailable`.
-//! - [`WavNormaliser`]: TODO(P1-BE-2) replace with an adapter over
-//!   `clearspeak_audio::normalise` (WebM/Opus, Ogg/Opus, WAV; VAD; SNR). Until
-//!   then this accepts PCM16 WAV only, downmixes and resamples to 16 kHz.
-//! - Blob store: TODO(P1-BE-2) adapter over `clearspeak_blobstore::BlobStore`
-//!   (S3 / SeaweedFS); until then `clearspeak_core::fakes::MemoryBlobStore`.
-//! - Feedback: TODO(P1-ENG-1) adapter over `clearspeak_engine::FeedbackComposer`;
-//!   until then `clearspeak_core::fakes::RuleFeedback`.
+//! - [`AudioAdapter`] wraps `clearspeak_audio::normalise` (WebM/Opus, Ogg/Opus, WAV, MP4/AAC).
+//! - [`BlobAdapter`] wraps any `clearspeak_blobstore::BlobStore` (S3 / SeaweedFS, or in memory).
+//! - [`EngineFeedback`] wraps `clearspeak_engine::FeedbackComposer`.
+//!
+//! Audio goes to scoring inline (`pcm16_mono_16k`), not as `audio_key`: the
+//! gateway already holds the normalised samples, so this saves the scoring
+//! service an S3 round trip. The normalised WAV is still stored in
+//! `S3_BUCKET_AUDIO` (retention rules apply).
 
 use std::str::FromStr;
 use std::time::Duration;
 
 use clearspeak_core::ErrorCode;
 use clearspeak_core::ports::{
-    AudioNormaliser, AudioRejection, NormalisedAudio, ScoreInput, Scorer, ScoringFailure,
+    AudioNormaliser, AudioRejection, BlobError, BlobStore, FeedbackComposer, NormalisedAudio,
+    PresignedPut, ScoreInput, Scorer, ScoringFailure,
 };
 use clearspeak_domain::{
     AudioQuality, PhoneError, PhoneScore, Phoneme, ProsodyScore, ScoringResult, StressScore,
@@ -60,9 +62,19 @@ pub fn map_status(s: &tonic::Status) -> ScoringFailure {
     }
 }
 
-/// Expected phones for single-word items (the item transcription is split on
-/// spaces into phones, so word boundaries are only known for one word).
+/// Expected phones: the item's per-word phones from the content bank; failing
+/// that, the item transcription for single-word items.
 fn expected_words(input: &ScoreInput) -> Vec<pb::ExpectedWord> {
+    if !input.expected.is_empty() {
+        return input
+            .expected
+            .iter()
+            .map(|(text, phones)| pb::ExpectedWord {
+                text: text.clone(),
+                phones: phones.clone(),
+            })
+            .collect();
+    }
     let single_word =
         input.item_kind == "word" && !input.target_text.trim().contains(char::is_whitespace);
     if single_word && !input.item_phones.trim().is_empty() && !input.item_phones.contains('/') {
@@ -187,215 +199,161 @@ impl Scorer for GrpcScorer {
     }
 }
 
-/// Stand-in for `clearspeak_audio::normalise` (see module docs).
-#[derive(Debug, Clone, Copy)]
-pub struct WavNormaliser {
-    /// Shortest accepted speech.
-    pub min_ms: u32,
-    /// Longest accepted recording.
-    pub max_ms: u32,
+/// `clearspeak_audio::normalise` behind the core port. `AudioError::code()` is
+/// the OpenAPI `ErrorCode`; its HTTP status (413 / 415 / 422) follows from it.
+#[derive(Debug, Clone, Default)]
+pub struct AudioAdapter {
+    /// Limits (defaults match the spec: 30 s, 2 MiB, 0.3 s of speech).
+    pub limits: clearspeak_audio::Limits,
 }
 
-impl Default for WavNormaliser {
-    fn default() -> Self {
-        WavNormaliser {
-            min_ms: 300,
-            max_ms: 30_000,
-        }
-    }
-}
-
-fn reject(code: ErrorCode) -> AudioRejection {
-    AudioRejection {
-        code,
-        detail: code.learner_detail().to_owned(),
-    }
-}
-
-fn le16(b: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_le_bytes([*b.get(at)?, *b.get(at + 1)?]))
-}
-
-fn le32(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes([
-        *b.get(at)?,
-        *b.get(at + 1)?,
-        *b.get(at + 2)?,
-        *b.get(at + 3)?,
-    ]))
-}
-
-/// Parse a PCM16 WAV into mono f32 samples and its sample rate.
-fn parse_wav(b: &[u8]) -> Option<(Vec<f32>, u32)> {
-    if b.get(0..4)? != b"RIFF" || b.get(8..12)? != b"WAVE" {
-        return None;
-    }
-    let (mut pos, mut fmt, mut data) = (12usize, None, None);
-    while pos + 8 <= b.len() {
-        let id = b.get(pos..pos + 4)?;
-        let len = le32(b, pos + 4)? as usize;
-        let body = pos + 8;
-        let end = body.checked_add(len)?.min(b.len());
-        match id {
-            b"fmt " => {
-                fmt = Some((
-                    le16(b, body)?,
-                    le16(b, body + 2)?,
-                    le32(b, body + 4)?,
-                    le16(b, body + 14)?,
-                ))
-            }
-            b"data" => data = Some(b.get(body..end)?),
-            _ => {}
-        }
-        pos = body.checked_add(len + (len & 1))?;
-    }
-    let (format, channels, rate, bits) = fmt?;
-    let data = data?;
-    if format != 1 || bits != 16 || channels == 0 || rate == 0 {
-        return None;
-    }
-    let ch = usize::from(channels);
-    let samples = data
-        .chunks_exact(2 * ch)
-        .map(|frame| {
-            let sum: f32 = frame
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|s| f32::from(i16::from_le_bytes([s[0], s[1]])) / 32768.0)
-                .sum();
-            sum / ch as f32
-        })
-        .collect();
-    Some((samples, rate))
-}
-
-fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
-    if from == to || x.is_empty() {
-        return x.to_vec();
-    }
-    let n = ((x.len() as u64 * u64::from(to)) / u64::from(from)) as usize;
-    let step = f64::from(from) / f64::from(to);
-    (0..n)
-        .map(|i| {
-            let t = i as f64 * step;
-            let j = t as usize;
-            let f = (t - j as f64) as f32;
-            let a = x[j.min(x.len() - 1)];
-            let b = x[(j + 1).min(x.len() - 1)];
-            a + (b - a) * f
-        })
-        .collect()
-}
-
-fn to_pcm16(x: &[f32]) -> Vec<u8> {
-    x.iter()
-        .flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes())
-        .collect()
-}
-
-fn wav_file(pcm: &[u8]) -> Vec<u8> {
-    let mut w = Vec::with_capacity(44 + pcm.len());
-    let len = u32::try_from(pcm.len()).unwrap_or(u32::MAX);
-    w.extend_from_slice(b"RIFF");
-    w.extend_from_slice(&(36 + len).to_le_bytes());
-    w.extend_from_slice(b"WAVEfmt ");
-    w.extend_from_slice(&16u32.to_le_bytes());
-    w.extend_from_slice(&1u16.to_le_bytes());
-    w.extend_from_slice(&1u16.to_le_bytes());
-    w.extend_from_slice(&16_000u32.to_le_bytes());
-    w.extend_from_slice(&32_000u32.to_le_bytes());
-    w.extend_from_slice(&2u16.to_le_bytes());
-    w.extend_from_slice(&16u16.to_le_bytes());
-    w.extend_from_slice(b"data");
-    w.extend_from_slice(&len.to_le_bytes());
-    w.extend_from_slice(pcm);
-    w
-}
-
-impl AudioNormaliser for WavNormaliser {
+impl AudioNormaliser for AudioAdapter {
     fn normalise(
         &self,
         bytes: &[u8],
         content_type: &str,
     ) -> Result<NormalisedAudio, AudioRejection> {
-        if content_type != "audio/wav" {
-            return Err(AudioRejection {
-                code: ErrorCode::AudioUndecodable,
-                detail: "Only WAV is accepted until the audio decoder is integrated.".to_owned(),
-            });
+        match clearspeak_audio::normalise(bytes, content_type, &self.limits) {
+            Ok(a) => Ok(NormalisedAudio {
+                duration_ms: a.duration_ms,
+                wav: a.to_wav_bytes(),
+                pcm16: a.to_pcm16(),
+            }),
+            Err(e) => {
+                let code = ErrorCode::parse(e.code()).unwrap_or(ErrorCode::AudioUndecodable);
+                debug_assert_eq!(code.http_status(), e.http_status());
+                tracing::info!(code = e.code(), error = %e, "audio rejected");
+                Err(AudioRejection {
+                    code,
+                    detail: code.learner_detail().to_owned(),
+                })
+            }
         }
-        let (samples, rate) =
-            parse_wav(bytes).ok_or_else(|| reject(ErrorCode::AudioUndecodable))?;
-        let mono = resample(&samples, rate, 16_000);
-        let duration_ms = u32::try_from(mono.len() as u64 * 1000 / 16_000).unwrap_or(u32::MAX);
-        if duration_ms > self.max_ms {
-            return Err(reject(ErrorCode::AudioTooLong));
-        }
-        if duration_ms < self.min_ms {
-            return Err(reject(ErrorCode::AudioTooShort));
-        }
-        let peak = mono.iter().fold(0f32, |m, s| m.max(s.abs()));
-        if peak < 0.003 {
-            return Err(reject(ErrorCode::AudioSilent));
-        }
-        let clipped = mono.iter().filter(|s| s.abs() >= 0.999).count();
-        if clipped * 100 > mono.len() {
-            return Err(reject(ErrorCode::AudioClipped));
-        }
-        let pcm16 = to_pcm16(&mono);
-        Ok(NormalisedAudio {
-            duration_ms,
-            wav: wav_file(&pcm16),
-            pcm16,
-        })
     }
 }
 
-/// A PCM16 WAV of a 440 Hz tone (tests and the dev smoke test).
-pub fn tone_wav(ms: u32, rate: u32) -> Vec<u8> {
-    let n = (u64::from(ms) * u64::from(rate) / 1000) as usize;
-    let samples: Vec<f32> = (0..n)
-        .map(|i| 0.3 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / rate as f32).sin())
-        .collect();
-    let pcm = to_pcm16(&samples);
-    let mut w = wav_file(&pcm);
-    w[24..28].copy_from_slice(&rate.to_le_bytes());
-    w[28..32].copy_from_slice(&(rate * 2).to_le_bytes());
-    w
+/// A `clearspeak_blobstore::BlobStore` (S3 or in-memory) behind the core port.
+pub struct BlobAdapter<B>(pub B);
+
+fn blob_err(e: clearspeak_blobstore::BlobError) -> BlobError {
+    BlobError(e.to_string())
+}
+
+#[async_trait::async_trait]
+impl<B: clearspeak_blobstore::BlobStore + 'static> BlobStore for BlobAdapter<B> {
+    async fn put(
+        &self,
+        key: &str,
+        bytes: bytes::Bytes,
+        content_type: &str,
+    ) -> Result<(), BlobError> {
+        self.0.put(key, bytes, content_type).await.map_err(blob_err)
+    }
+
+    async fn get(&self, key: &str) -> Result<Option<bytes::Bytes>, BlobError> {
+        match self.0.get(key).await {
+            Ok(b) => Ok(Some(b)),
+            Err(clearspeak_blobstore::BlobError::NotFound(_)) => Ok(None),
+            Err(e) => Err(blob_err(e)),
+        }
+    }
+
+    /// S3 presigned PUTs cannot cap the size; core re-checks it at upload-complete.
+    async fn presign_put(
+        &self,
+        key: &str,
+        content_type: &str,
+        _max_bytes: u64,
+        ttl: Duration,
+    ) -> Result<PresignedPut, BlobError> {
+        let p = self
+            .0
+            .presign_put(key, content_type, ttl)
+            .await
+            .map_err(blob_err)?;
+        Ok(PresignedPut {
+            url: p.url,
+            headers: p.headers,
+            expires_at: p.expires_at,
+        })
+    }
+
+    async fn presign_get(&self, key: &str, ttl: Duration) -> Result<String, BlobError> {
+        self.0.presign_get(key, ttl).await.map_err(blob_err)
+    }
+
+    async fn delete(&self, key: &str) -> Result<(), BlobError> {
+        self.0.delete(key).await.map_err(blob_err)
+    }
+}
+
+/// `clearspeak_engine::FeedbackComposer` behind the core port.
+pub struct EngineFeedback(pub clearspeak_engine::FeedbackComposer);
+
+impl FeedbackComposer for EngineFeedback {
+    fn compose(
+        &self,
+        result: &ScoringResult,
+        l1: Option<&str>,
+        ui_lang: &str,
+    ) -> Vec<clearspeak_domain::FeedbackTip> {
+        self.0.compose(result, l1, ui_lang)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
+        let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+        let mut w = Vec::new();
+        w.extend_from_slice(b"RIFF");
+        w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        w.extend_from_slice(b"WAVEfmt ");
+        w.extend_from_slice(&16u32.to_le_bytes());
+        for v in [1u16, 1] {
+            w.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in [rate, rate * 2] {
+            w.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in [2u16, 16] {
+            w.extend_from_slice(&v.to_le_bytes());
+        }
+        w.extend_from_slice(b"data");
+        w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        w.extend_from_slice(&data);
+        w
+    }
+
     #[test]
-    fn wav_round_trip_and_rejections() {
-        let n = WavNormaliser::default();
-        let a = n.normalise(&tone_wav(1000, 48_000), "audio/wav").unwrap();
-        assert!((990..=1000).contains(&a.duration_ms), "{}", a.duration_ms);
-        assert_eq!(a.pcm16.len() % 2, 0);
-        assert_eq!(&a.wav[0..4], b"RIFF");
+    fn audio_adapter_maps_real_decoder_results() {
+        let rate = 48_000u32;
+        let mut s = vec![0i16; (rate / 2) as usize];
+        s.extend((0..rate).map(|i| {
+            (8000.0 * (2.0 * std::f32::consts::PI * 220.0 * i as f32 / rate as f32).sin()) as i16
+        }));
+        s.extend(vec![0i16; (rate / 2) as usize]);
+        let a = AudioAdapter::default();
+        let ok = a.normalise(&wav(&s, rate), "audio/wav").unwrap();
+        assert!(ok.duration_ms >= 900, "{}", ok.duration_ms);
+        assert_eq!(ok.pcm16.len() + 44, ok.wav.len());
         assert_eq!(
-            n.normalise(&tone_wav(100, 16_000), "audio/wav")
+            a.normalise(b"not audio at all", "audio/webm")
                 .unwrap_err()
                 .code,
-            ErrorCode::AudioTooShort
-        );
-        assert_eq!(
-            n.normalise(b"garbage", "audio/wav").unwrap_err().code,
             ErrorCode::AudioUndecodable
         );
+        let e = a.normalise(b"x", "audio/mpeg").unwrap_err();
         assert_eq!(
-            n.normalise(b"x", "audio/webm").unwrap_err().code,
-            ErrorCode::AudioUndecodable
+            (e.code, e.code.http_status()),
+            (ErrorCode::UnsupportedMediaType, 415)
         );
-        let silent = wav_file(&vec![0u8; 32_000]);
-        assert_eq!(
-            n.normalise(&silent, "audio/wav").unwrap_err().code,
-            ErrorCode::AudioSilent
-        );
+        let silent = a
+            .normalise(&wav(&vec![0i16; rate as usize], rate), "audio/wav")
+            .unwrap_err();
+        assert_eq!(silent.code.http_status(), 422);
     }
 
     #[test]

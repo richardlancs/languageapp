@@ -14,6 +14,9 @@ workspace = true
 [dependencies]
 clearspeak-domain.workspace = true
 clearspeak-core.workspace = true
+clearspeak-audio.workspace = true
+clearspeak-blobstore.workspace = true
+clearspeak-engine.workspace = true
 clearspeak-events.workspace = true
 clearspeak-proto.workspace = true
 clearspeak-store.workspace = true

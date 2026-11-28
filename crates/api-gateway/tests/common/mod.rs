@@ -137,6 +137,7 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
     let core = Core::new(CoreDeps {
         pool: pool.clone(),
         blobs: blobs.clone(),
+        reference_blobs: blobs.clone(),
         audio: opts.audio,
         scorer: opts.scorer,
         feedback: Arc::new(RuleFeedback),
@@ -361,8 +362,12 @@ pub async fn seed_item(
     let skills: Vec<String> = skills.iter().map(|s| (*s).to_owned()).collect();
     let l1: Vec<String> = l1.iter().map(|s| (*s).to_owned()).collect();
     let (id,): (Uuid,) = sqlx::query_as(
-        "INSERT INTO items (content_id, kind, text, phones, skills, primary_skill, level, l1_tags)
-         VALUES ($1, $2, $3, 'TH IH1 NG K / S IH1 NG K', $4::text[]::skill_id[], $5, 'A2', $6::text[]::l1_code[])
+        "INSERT INTO items (content_id, kind, text, phones, skills, primary_skill, level, l1_tags, phones_uk, meta)
+         VALUES ($1, $2, $3, 'TH IH1 NG K / S IH1 NG K', $4::text[]::skill_id[], $5, 'A2', $6::text[]::l1_code[],
+                 'TH IH1 NG K / S IH1 NG K',
+                 '{\"target_phonemes\": [\"TH\", \"S\"], \"uk_needs_review\": true,
+                   \"contrast\": {\"a\": \"TH\", \"b\": \"S\", \"position\": \"onset\"},
+                   \"words\": [{\"word\": \"think\", \"us\": \"TH IH1 NG K\", \"uk\": \"TH IH1 NG K\"}]}')
          RETURNING id",
     )
     .bind(content_id)

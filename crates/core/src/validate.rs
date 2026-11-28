@@ -72,6 +72,7 @@ pub fn audio_content_type(s: &str) -> Option<&'static str> {
         "audio/webm" => Some("audio/webm"),
         "audio/ogg" => Some("audio/ogg"),
         "audio/wav" | "audio/x-wav" | "audio/wave" => Some("audio/wav"),
+        "audio/mp4" => Some("audio/mp4"),
         _ => None,
     }
 }

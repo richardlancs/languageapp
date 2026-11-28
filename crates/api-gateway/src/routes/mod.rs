@@ -68,6 +68,16 @@ pub(crate) fn path_uuid(
         .ok_or_else(|| ApiError::new(ErrorCode::BadRequest, "Path parameter must be a UUID."))
 }
 
+/// `GET /v1/config`: public feature flags (no authentication).
+pub async fn public_config(State(st): State<AppState>) -> Json<serde_json::Value> {
+    Json(json!({
+        "oauth": {
+            "google": st.core.oidc_enabled("google"),
+            "apple": st.core.oidc_enabled("apple"),
+        }
+    }))
+}
+
 /// `GET /healthz`.
 pub async fn health(State(st): State<AppState>) -> Response {
     match sqlx_ping(&st).await {

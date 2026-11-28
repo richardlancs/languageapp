@@ -78,6 +78,16 @@ async fn seeding_is_idempotent() {
                 .await
                 .unwrap();
         assert_eq!(before, after, "updated_at must not move");
+        let (uk, meta): (String, serde_json::Value) = sqlx::query_as(
+            "SELECT phones_uk, meta FROM items WHERE kind = 'minimal_pair' ORDER BY content_id LIMIT 1",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!(!uk.is_empty());
+        assert!(meta["contrast"]["a"].is_string(), "{meta}");
+        assert!(meta["target_phonemes"].as_array().is_some_and(|a| !a.is_empty()));
+        assert!(meta["words"][0]["us"].is_string());
 
         // a changed field is picked up
         let mut changed = items.clone();

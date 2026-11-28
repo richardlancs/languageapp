@@ -105,8 +105,10 @@ impl Default for Limiters {
 pub struct CoreDeps {
     /// Postgres.
     pub pool: PgPool,
-    /// Object storage.
+    /// Object storage for learner recordings (`S3_BUCKET_AUDIO`).
     pub blobs: Arc<dyn BlobStore>,
+    /// Object storage for reference audio (`S3_BUCKET_REFERENCE`).
+    pub reference_blobs: Arc<dyn BlobStore>,
     /// Audio decode + normalise.
     pub audio: Arc<dyn AudioNormaliser>,
     /// Scoring service.
@@ -129,6 +131,7 @@ pub struct CoreDeps {
 pub struct Core {
     pub(crate) pool: PgPool,
     pub(crate) blobs: Arc<dyn BlobStore>,
+    pub(crate) reference_blobs: Arc<dyn BlobStore>,
     pub(crate) audio: Arc<dyn AudioNormaliser>,
     pub(crate) scorer: Arc<dyn Scorer>,
     pub(crate) feedback: Arc<dyn FeedbackComposer>,
@@ -145,6 +148,7 @@ impl Core {
         Arc::new(Core {
             pool: d.pool,
             blobs: d.blobs,
+            reference_blobs: d.reference_blobs,
             audio: d.audio,
             scorer: d.scorer,
             feedback: d.feedback,

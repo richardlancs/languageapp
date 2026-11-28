@@ -560,6 +560,7 @@ impl Core {
             target_text: job.item.text.clone(),
             item_kind: job.item.kind.clone(),
             item_phones: job.item.phones.clone(),
+            expected: expected_words(&job.item.meta, &job.gate.target_accent),
             l1: job.gate.l1.clone(),
             target_accent: job.gate.target_accent.clone(),
             pcm16: job.pcm16,
@@ -712,6 +713,25 @@ impl Core {
             tracing::warn!(attempt_id = %attempt.id, error = %e, "could not record audio deletion");
         }
     }
+}
+
+/// Per-word expected phones for `accent` from `items.meta.words`.
+pub fn expected_words(meta: &serde_json::Value, accent: &str) -> Vec<(String, Vec<String>)> {
+    let key = if accent == "uk" { "uk" } else { "us" };
+    meta["words"]
+        .as_array()
+        .map(|ws| {
+            ws.iter()
+                .filter_map(|w| {
+                    let word = w["word"].as_str()?;
+                    let phones = w[key].as_str().or_else(|| w["us"].as_str())?;
+                    let phones: Vec<String> =
+                        phones.split_whitespace().map(str::to_owned).collect();
+                    (!word.is_empty() && !phones.is_empty()).then(|| (word.to_owned(), phones))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// One `phone_results` row per (phone, skill): `phone:<P>` plus the item's

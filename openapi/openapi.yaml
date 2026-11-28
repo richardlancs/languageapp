@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.0.0-draft.2
+  version: 1.0.0-draft.3
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -59,6 +59,25 @@ tags:
     description: WebSocket channel for attempt status, results and coach text.
 
 paths:
+  /v1/config:
+    get:
+      tags: [auth]
+      operationId: getPublicConfig
+      summary: Public feature flags
+      description: Unauthenticated. Lets clients hide sign-in buttons for providers that are not configured.
+      security: []
+      responses:
+        '200':
+          description: Feature flags.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicConfig' }
+              examples:
+                default:
+                  value: { oauth: { google: false, apple: false } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/auth/register:
     post:
       tags: [auth]
@@ -316,6 +335,11 @@ paths:
                         primary_skill: contrast:TH-S
                         level: A2
                         l1_tags: [zh, yue, ja, ko, vi]
+                        phones_uk: TH IH1 NG K / S IH1 NG K
+                        words:
+                          - { word: think, us: [TH, IH1, NG, K], uk: [TH, IH1, NG, K] }
+                          - { word: sink, us: [S, IH1, NG, K], uk: [S, IH1, NG, K] }
+                        meta: { target_phonemes: [TH, S], contrast: { a: TH, b: S, position: onset }, uk_needs_review: true }
                         reference_audio: []
                     next_cursor: null
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -361,7 +385,7 @@ paths:
         (`attempt.status`, `attempt.result`) and are also readable via
         `GET /v1/attempts/{attempt_id}`.
 
-        Accepted audio: WebM/Opus, Ogg/Opus or WAV, at most 30 s and 2 MiB.
+        Accepted audio: WebM/Opus, Ogg/Opus, WAV or MP4/AAC-LC (Safari), at most 30 s and 2 MiB.
         Requires active `audio_processing` consent and a confirmed age, otherwise `403`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -380,7 +404,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateAttemptMultipart' }
             encoding:
               audio:
-                contentType: audio/webm, audio/ogg, audio/wav
+                contentType: audio/webm, audio/ogg, audio/wav, audio/mp4
       responses:
         '201':
           description: Attempt created; upload the audio to `upload.url`.
@@ -813,7 +837,7 @@ components:
       enum: [created, uploaded, scoring, scored, failed]
     AudioContentType:
       type: string
-      enum: [audio/webm, audio/ogg, audio/wav]
+      enum: [audio/webm, audio/ogg, audio/wav, audio/mp4]
 
     ConsentDecision:
       type: object
@@ -941,7 +965,7 @@ components:
         expires_at: { $ref: '#/components/schemas/Timestamp' }
     Item:
       type: object
-      required: [id, content_id, type, text, phones, skills, primary_skill, level, l1_tags, reference_audio]
+      required: [id, content_id, type, text, phones, phones_uk, words, meta, skills, primary_skill, level, l1_tags, reference_audio]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         content_id:
@@ -951,7 +975,17 @@ components:
         text: { type: string }
         phones:
           type: string
-          description: ARPAbet with stress digits; words separated by spaces, minimal-pair halves by ` / `.
+          description: |
+            General American ARPAbet with stress digits. Phones are separated by single spaces and word
+            boundaries are not marked; minimal-pair halves are separated by ` / `. Use `words` for phones per word.
+        phones_uk:
+          type: string
+          description: RP transcription in the same format as `phones`; empty when unknown. Rule-derived while `meta.uk_needs_review`.
+        words:
+          type: array
+          description: Phones per word, in text order. Empty when the bank has no word split.
+          items: { $ref: '#/components/schemas/ItemWord' }
+        meta: { $ref: '#/components/schemas/ItemMeta' }
         skills:
           type: array
           items: { $ref: '#/components/schemas/SkillId' }
@@ -964,6 +998,49 @@ components:
         reference_audio:
           type: array
           items: { $ref: '#/components/schemas/ReferenceAudio' }
+    ItemWord:
+      type: object
+      required: [word, us, uk]
+      properties:
+        word: { type: string }
+        us:
+          type: array
+          description: General American phones (ARPAbet, vowels with stress digits).
+          items: { type: string }
+        uk:
+          type: array
+          description: RP phones.
+          items: { type: string }
+    ItemMeta:
+      type: object
+      required: [target_phonemes, contrast, uk_needs_review]
+      properties:
+        target_phonemes:
+          type: array
+          items: { $ref: '#/components/schemas/Phoneme' }
+        contrast:
+          description: Minimal pairs only; `null` otherwise.
+          oneOf:
+            - type: object
+              required: [a, b]
+              properties:
+                a: { $ref: '#/components/schemas/Phoneme' }
+                b: { $ref: '#/components/schemas/Phoneme' }
+                position: { type: string }
+            - type: 'null'
+        uk_needs_review:
+          type: boolean
+          description: True while the UK transcription is rule-derived and unreviewed.
+    PublicConfig:
+      type: object
+      required: [oauth]
+      properties:
+        oauth:
+          type: object
+          required: [google, apple]
+          properties:
+            google: { type: boolean }
+            apple: { type: boolean }
     ItemPage:
       type: object
       required: [items, next_cursor]
@@ -1002,7 +1079,7 @@ components:
         audio:
           type: string
           contentMediaType: application/octet-stream
-          description: The recording (WebM/Opus, Ogg/Opus or WAV).
+          description: The recording (WebM/Opus, Ogg/Opus, WAV or MP4/AAC).
     UploadTarget:
       type: object
       required: [method, url, headers, expires_at]
@@ -1251,6 +1328,11 @@ components:
         primary_skill: contrast:TH-S
         level: A2
         l1_tags: [zh, yue, ja, ko, vi]
+        phones_uk: TH IH1 NG K / S IH1 NG K
+        words:
+          - { word: think, us: [TH, IH1, NG, K], uk: [TH, IH1, NG, K] }
+          - { word: sink, us: [S, IH1, NG, K], uk: [S, IH1, NG, K] }
+        meta: { target_phonemes: [TH, S], contrast: { a: TH, b: S, position: onset }, uk_needs_review: true }
         reference_audio:
           - accent: us
             voice: us-a

@@ -28,6 +28,52 @@ pub struct BankItem {
     pub l1_tags: Vec<String>,
     /// CEFR level.
     pub level: String,
+    /// Per-word transcriptions.
+    #[serde(default)]
+    pub words: Vec<BankWord>,
+    /// Phones the item drills.
+    #[serde(default)]
+    pub target_phonemes: Vec<String>,
+    /// Minimal pairs: `{words, contrast: {a, b, position}}`.
+    #[serde(default)]
+    pub pair: Option<BankPair>,
+}
+
+/// One word of an item with its transcriptions.
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
+pub struct BankWord {
+    /// The word.
+    pub word: String,
+    /// US phones.
+    pub us: String,
+    /// UK phones.
+    pub uk: String,
+    /// Whether the UK phones are rule-derived and unreviewed.
+    #[serde(default)]
+    pub uk_needs_review: bool,
+}
+
+/// Minimal-pair details.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BankPair {
+    /// The contrast, for example `{"a": "TH", "b": "S", "position": "onset"}`.
+    pub contrast: serde_json::Value,
+}
+
+impl BankItem {
+    /// The `items.meta` document: `target_phonemes`, `contrast` (pairs only),
+    /// `uk_needs_review` and per-word `words`.
+    pub fn meta(&self) -> serde_json::Value {
+        let mut m = serde_json::json!({
+            "target_phonemes": self.target_phonemes,
+            "uk_needs_review": self.words.iter().any(|w| w.uk_needs_review),
+            "words": self.words.iter().map(|w| serde_json::json!({"word": w.word, "us": w.us, "uk": w.uk})).collect::<Vec<_>>(),
+        });
+        if let Some(p) = &self.pair {
+            m["contrast"] = p.contrast.clone();
+        }
+        m
+    }
 }
 
 /// Transcriptions per accent.
@@ -214,7 +260,29 @@ mod tests {
             skills: vec!["contrast:TH-S".into(), "phone:TH".into()],
             l1_tags: vec!["zh".into()],
             level: "A2".into(),
+            words: vec![],
+            target_phonemes: vec!["TH".into(), "S".into()],
+            pair: None,
         }
+    }
+
+    #[test]
+    fn meta_carries_targets_contrast_and_review_flag() {
+        let mut it = item("TH IH1 NG K / S IH1 NG K");
+        it.words = vec![BankWord {
+            word: "think".into(),
+            us: "TH IH1 NG K".into(),
+            uk: "TH IH1 NG K".into(),
+            uk_needs_review: true,
+        }];
+        it.pair = Some(BankPair {
+            contrast: serde_json::json!({"a": "TH", "b": "S", "position": "onset"}),
+        });
+        let m = it.meta();
+        assert_eq!(m["target_phonemes"], serde_json::json!(["TH", "S"]));
+        assert_eq!(m["contrast"]["a"], "TH");
+        assert_eq!(m["uk_needs_review"], true);
+        assert_eq!(m["words"][0]["us"], "TH IH1 NG K");
     }
 
     #[test]

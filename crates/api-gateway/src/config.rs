@@ -12,13 +12,18 @@ pub struct GatewayConfig {
     pub database_url: String,
     /// `API_BIND_ADDR` (default `127.0.0.1:8080`).
     pub bind_addr: String,
-    /// `API_PUBLIC_BASE_URL`: how browsers reach this gateway (dev blob URLs).
-    pub public_base_url: String,
+    /// `CONTENT_DIR` (default `./content`): feedback templates and L1 profiles for the engine.
+    pub content_dir: String,
+    /// `S3_BUCKET_AUDIO`: learner recordings. With `S3_ENDPOINT` unset the gateway
+    /// falls back to an in-memory store (no presigned uploads possible).
+    pub audio_bucket: Option<String>,
+    /// `S3_BUCKET_REFERENCE`: reference audio written by clearspeak-seed.
+    pub reference_bucket: Option<String>,
     /// `WEB_BASE_URL`: the web app origin, for OAuth redirects (default `http://localhost:5173`).
     pub web_base_url: String,
     /// `CORS_ALLOWED_ORIGINS` (comma separated): origins allowed for CORS and WebSocket upgrades.
     pub allowed_origins: Vec<String>,
-    /// `COOKIE_SECURE` (default true). Browsers accept Secure cookies on http://localhost.
+    /// `SESSION_COOKIE_SECURE` (default true). Browsers accept Secure cookies on http://localhost.
     pub cookie_secure: bool,
     /// `SCORING_GRPC_ADDR` (default `127.0.0.1:50051`).
     pub scoring_addr: String,
@@ -41,8 +46,6 @@ impl GatewayConfig {
         let database_url =
             var("DATABASE_URL").ok_or_else(|| anyhow::anyhow!("DATABASE_URL is not set"))?;
         let bind_addr = var("API_BIND_ADDR").unwrap_or_else(|| "127.0.0.1:8080".to_owned());
-        let public_base_url =
-            var("API_PUBLIC_BASE_URL").unwrap_or_else(|| format!("http://{bind_addr}"));
         let web_base_url =
             var("WEB_BASE_URL").unwrap_or_else(|| "http://localhost:5173".to_owned());
         let allowed_origins = var("CORS_ALLOWED_ORIGINS")
@@ -53,7 +56,7 @@ impl GatewayConfig {
                     .collect()
             })
             .unwrap_or_else(|| vec![web_base_url.trim_end_matches('/').to_owned()]);
-        let cookie_secure = var("COOKIE_SECURE").is_none_or(|v| v != "false" && v != "0");
+        let cookie_secure = var("SESSION_COOKIE_SECURE").is_none_or(|v| v != "false" && v != "0");
         let scoring_addr = var("SCORING_GRPC_ADDR").unwrap_or_else(|| "127.0.0.1:50051".to_owned());
         let scoring_timeout = Duration::from_millis(
             var("SCORING_TIMEOUT_MS")
@@ -84,7 +87,9 @@ impl GatewayConfig {
         Ok(GatewayConfig {
             database_url,
             bind_addr,
-            public_base_url,
+            content_dir: var("CONTENT_DIR").unwrap_or_else(|| "content".to_owned()),
+            audio_bucket: var("S3_BUCKET_AUDIO"),
+            reference_bucket: var("S3_BUCKET_REFERENCE"),
             web_base_url,
             allowed_origins,
             cookie_secure,
@@ -99,7 +104,9 @@ impl GatewayConfig {
         GatewayConfig {
             database_url: database_url.to_owned(),
             bind_addr: "127.0.0.1:0".to_owned(),
-            public_base_url: "http://127.0.0.1:8080".to_owned(),
+            content_dir: "content".to_owned(),
+            audio_bucket: None,
+            reference_bucket: None,
             web_base_url: "http://localhost:5173".to_owned(),
             allowed_origins: vec!["http://localhost:5173".to_owned()],
             cookie_secure: true,

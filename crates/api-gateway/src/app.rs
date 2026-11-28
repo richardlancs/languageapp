@@ -31,7 +31,8 @@ pub struct AppState {
     pub hub: Arc<WsHub>,
     /// Gateway settings.
     pub cfg: Arc<GatewayConfig>,
-    /// The in-memory blob store, when used (serves presigned PUTs in dev).
+    /// Test-only: an in-memory store whose presigned PUTs the gateway serves at
+    /// `/_dev/blobs/{token}`. The binary always sets `None`.
     pub dev_blobs: Option<Arc<MemoryBlobStore>>,
 }
 
@@ -79,6 +80,7 @@ pub fn build_router(state: AppState) -> Router {
 
     let mut router = Router::new()
         .route("/healthz", get(routes::health))
+        .route("/v1/config", get(routes::public_config))
         .route("/v1/auth/register", post(routes::auth::register))
         .route("/v1/auth/login", post(routes::auth::login))
         .route("/v1/auth/logout", post(routes::auth::logout))

@@ -13,7 +13,7 @@ use crate::Core;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::security::{b64url, b64url_decode};
 use crate::validate;
-use crate::views::{ItemPage, ItemView, ReferenceAudioView};
+use crate::views::{ItemMeta, ItemPage, ItemView, ItemWord, ReferenceAudioView};
 
 /// Query parameters of `GET /v1/items` (raw strings from the URL).
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -121,7 +121,7 @@ impl Core {
             let mut refs = Vec::new();
             for a in audio.remove(&r.id).unwrap_or_default() {
                 let url = self
-                    .blobs
+                    .reference_blobs
                     .presign_get(&a.storage_key, ttl)
                     .await
                     .map_err(CoreError::internal)?;
@@ -144,6 +144,9 @@ impl Core {
                 primary_skill: r.primary_skill,
                 level: r.level,
                 l1_tags: r.l1_tags,
+                meta: ItemMeta::from_db(&r.meta),
+                words: ItemWord::list_from_db(&r.meta),
+                phones_uk: r.phones_uk,
                 reference_audio: refs,
             });
         }

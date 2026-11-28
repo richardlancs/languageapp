@@ -101,6 +101,9 @@ pub struct ScoreInput {
     pub item_kind: String,
     /// Human-reviewed ARPAbet transcription of the item.
     pub item_phones: String,
+    /// Expected pronunciation per word for the learner's accent (`(word, phones)`),
+    /// from `items.meta.words`. Empty means "use the lexicon".
+    pub expected: Vec<(String, Vec<String>)>,
     /// Learner L1.
     pub l1: Option<String>,
     /// `us` or `uk`.
