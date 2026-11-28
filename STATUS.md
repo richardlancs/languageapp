@@ -1,31 +1,34 @@
 # Build status
 
-Updated: 2026-11-28 07:20 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
+Updated: 2026-11-28 10:00 UTC. Handoff point: this session is ending; a fresh session continues Phase 4.
 
-| Area | Components | Model | Branch | State | Current task |
-|---|---|---|---|---|---|
-| Scoring service | P1-ML-1 | Opus | `phase1/scoring` | done | gRPC scoring, GOP parity with Python, p95 205 ms per 4 s clip (int8) |
-| Mispronunciation classifier | P1-ML-2 | Opus | `phase1/mdd-scoring` | done | F1 0.562 on speechocean762 test (from 0.347; target 0.65 not met), Rust/Python parity |
-| Backend | P1-BE-1, P1-BE-3 | Opus | `phase1/backend` | done | Auth incl. Google OIDC, attempts, WebSocket push; 44 tests; overhead p95 2.6 ms |
-| Audio ingest | P1-BE-2 | Sonnet | `phase1/audio` | done | WebM/Ogg/WAV/MP4 decode in 2.2 ms per 4 s clip, S3 blob store |
-| Web app | P1-FE-1, P1-FE-2 | Opus | `phase1/web` | done | Auth, onboarding, recorder, results; 56 unit + 8 e2e tests (Chrome only) |
-| Seed bank + reference audio | P1-CON-1, P1-CON-2 | Sonnet | `phase1/content` | done | 800 items, 1600 placeholder clips, idempotent seed loader |
-| Feedback composer | P1-ENG-1 | Sonnet | `phase1/engine` | done | Rule-based L1-aware tips, 27 tests pass |
-| Local stack + CI | P1-OPS-1 | Sonnet | `phase1/ops` | done | Dockerfiles, compose profiles, dev.sh/staging.sh, CI jobs |
-| Integration | — | Opus + Sonnet | `phase1/integration` (PR #19) | done | Everything merged, security fixes in, all checks green locally |
-| QA | P1-QA-1 | Sonnet | `phase1/qa` | done | Schemathesis contract tests (1045 cases), core-loop e2e, 60-clip scoring regression; CI jobs |
+## Merged to main
+Phases 1, 2 and 3 (PRs #9-#24, #26-#28). #25 closed (superseded by #26).
 
+## Open PRs
+| PR | What | State |
+|---|---|---|
+| #29 `chore/private-paths-to-env` | Machine paths and dev S3 creds read from `.env` (no real secrets were ever committed) | Ready to merge |
 
-## Phase 2: the adaptive learner
+## Phase 4: mobile (in progress)
+Plan: `docs/phase4-plan.md` on `phase4/foundation` (no Xcode or Android SDK on the Mac, so native builds can't run here).
 
-| Area | Components | Model | Branch | State | Current task |
-|---|---|---|---|---|---|
-| Contracts | — | Opus + Sonnet | `phase2/foundation` | done | 12 frozen interfaces, OpenAPI 1.1.0-draft.1 |
-| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | running | Built: model, FSRS-6, selector (beats random and fixed curriculum), placement (≤15 items). AUC 0.709 vs 0.75; adding population priors (0.761 offline) |
-| LLM coach | P2-ENG-5 | Opus | `phase2/coach` | running | Grounded coach text via local Ollama; Claude provider off until approved |
-| Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | running | Session, placement and progress endpoints; NATS event pipeline |
-| Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
-| Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | done | Today page, placement, guided session, dashboard, coach stream, prosody visuals; 83 unit + 10 e2e (mock) |
-| Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | Synthetic learners, paired A/B with bootstrap CIs; baselines recorded, engine rerun after merge |
-| Prosody scorer | P2-ML-1 | Opus | `phase2/prosody` | running | Pitch, stress, rhythm and intonation scoring in Rust |
-| Fine-tuned recognizer | P2-ML-2 | Opus | `phase2/finetune` | running | Fine-tuning model A on speechocean762 train (MPS, about 3 h cap) |
+| Area | Model | Branch / worktree | State | Next |
+|---|---|---|---|---|
+| Backend: drill packs, offline batch attempts, devices + Web Push reminders, Apple sign-in | Sonnet | `phase4/backend`, `../languageapp-p4-backend` | WIP, **does not compile**: migration 14, store repo, Web Push (RFC 8291/8292, tests pass), Apple OIDC done; `devices.rs`/`reminders.rs` uncompiled; `drillpack.rs` and `offline.rs` missing | Write drillpack.rs + offline.rs, gateway routes and wiring, OpenAPI 1.3, tests, contract run; env names: WEB_PUSH_VAPID_PUBLIC_KEY/_PRIVATE_KEY/_SUBJECT, WEB_PUSH_ALLOWED_HOSTS, WEB_PUSH_ALLOW_LOCAL, OAUTH_APPLE_* , OAUTH_APPLE_NATIVE_AUDIENCES |
+| App: PWA, offline queue, reminders UI, Capacitor iOS/Android shells | Sonnet | `phase4/app`, `../languageapp-p4-app` | WIP: PWA manifest/icons/service worker, IndexedDB pack cache + attempt queue, offline drill UI, reminders UI, phase4 mock; typecheck/lint/unit pass; 3 phase4 e2e pass on Chrome | Firefox: every spec fails (likely fake-mic setup, needs a getUserMedia stub); WebKit unrun; `mobile/` Capacitor shells not started; align with backend: VAPID key from `/v1/config` `push.web_public_key`, reminder time via `PUT /v1/me/reminders` |
+| Mobile core: Rust + UniFFI, offline scoring, Swift/Kotlin bindings | Opus | `phase4/core`, `../languageapp-p4-core` | WIP skeleton, **never compiled**; deps have no server-only crates; iOS/Android rustup targets installed | Get it building (check UniFFI vs `unsafe_code = forbid`), host tests, bindings script, `ml/mobile/report.md`; dedupe ~150 lines copied from scorer.rs into clearspeak-speech |
+| Real-Whisper free-speech eval | Sonnet | `eval/whisper`, `../languageapp-whisper-eval` | WIP: whisper build works on CPU/BLAS; WER metric added; full 199-clip run killed after 8 min with no output | Time with `--n 30`, try `--features clearspeak-asr/metal`, then the full run, 60 s latency, env-gated tests, README update |
+| Phase 4 integration | — | `phase4/integration` (not created) | Not started | Merge the three branches, add `crates/mobile-core` to CI, PR |
+
+## Environment facts
+- `.env` (gitignored, mode 600) in the main checkout holds CLEARSPEAK_ML_DIR, MODEL_PATH, LEXICON_PATH, WHISPER_MODEL_PATH and dev S3 values.
+- Models: Whisper `~/clearspeak-models/whisper/ggml-large-v3-turbo.bin` (1.6 GB, verified); Kokoro `~/clearspeak-models/kokoro/`; acoustic model, data and venv in `~/languageapp-phase0-speech-ai/ml`.
+- Playwright Firefox and WebKit are installed. cmake is not (use a throwaway pip venv).
+- `~/.claude/settings.json` now trusts `/Users/richardlan/languageapp*` and allows merges and model downloads; this takes effect in new sessions.
+
+## Only a person can do
+Install Xcode and Android Studio; Apple/Google developer accounts, Sign in with Apple keys, APNs/FCM; Stripe test keys; Google OAuth credentials; human review of translations, content and Kokoro audio; listener panel, usability tests, benchmark v0 annotation; pen test and legal review; decide on the fine-tuned model (+0.049 F1, just under the +0.05 bar).
+
+## Known gaps
+MDD F1 0.562 (target 0.65); stress verdicts hidden (recall 0); real scoring can't sustain 5× launch load on this Mac; engine tuned on synthetic learners only.
