@@ -43,3 +43,4 @@ npx -y @stoplight/prism-cli@5 mock openapi/openapi.yaml -h 127.0.0.1 -p 4010
 - CSRF mechanism (`X-CSRF-Token` double-submit) is a proposal pending P0-SEC-1. The gateway binds the CSRF token to the session (its hash is stored with the session).
 - `1.0.0-draft.2`: OAuth start/callback endpoints, `phoneme` filter on `GET /v1/items`, `age_confirmed` in `MePatch`, and `Me.l1` may be `null` for OAuth accounts before onboarding (clients must handle it).
 - `AuthSession.token` is returned in the body for native clients; security may prefer a separate native-login flow.
+- `1.0.0-draft.3`: `audio/mp4` (Safari, AAC-LC) accepted for attempts; `Item.phones_uk`, `Item.words` (phones per word, per accent) and `Item.meta` (`target_phonemes`, `contrast`, `uk_needs_review`); public `GET /v1/config` with OAuth feature flags. Per-phone timings for reference audio are out of scope for Phase 1.
