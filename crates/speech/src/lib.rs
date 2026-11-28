@@ -21,6 +21,7 @@ pub mod gop;
 pub mod lexicon;
 pub mod text;
 pub mod tokens;
+pub mod variants;
 
 /// Duration of one wav2vec2 acoustic frame in milliseconds (320 samples at 16 kHz).
 pub const FRAME_MS: u32 = 20;

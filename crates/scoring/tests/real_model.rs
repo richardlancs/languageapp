@@ -160,3 +160,52 @@ fn real_model_gop_parity_and_grpc() {
         assert!(r.overall_0_100 <= 100);
     });
 }
+
+/// 3. MDD feature parity: run the Rust pipeline with the committed classifier on
+///    the first `MDD_PARITY_N` (default 50) so762 test clips, dump every phone's
+///    `PhoneFeatures` and `p_error`, and have `ml/mdd/rust_parity.py` recompute
+///    them in Python on the same ONNX model. The script fails if any feature or
+///    p_error differs by more than 1e-3, any integer feature or flag differs, or
+///    its independent tree walker disagrees with Rust by more than 1e-6.
+#[test]
+fn real_model_mdd_feature_parity() {
+    let Ok(ml) = std::env::var("CLEARSPEAK_ML_DIR") else {
+        eprintln!("CLEARSPEAK_ML_DIR not set; skipping the MDD parity test");
+        return;
+    };
+    let ml = PathBuf::from(ml);
+    let n: usize = std::env::var("MDD_PARITY_N")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(50);
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut cfg = ModelConfig::new(env_or("MODEL_PATH", ml.join("models/A.onnx")));
+    cfg.intra_threads = 4;
+    let model = AcousticModel::load(&cfg).expect("load model");
+    let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
+        .expect("load lexicon");
+    let clf = Classifier::load(&repo.join("ml/mdd/model/mdd-gbdt-v2.json")).expect("classifier");
+    let scorer = Scorer::new(Box::new(model), lexicon, clf).expect("scorer");
+    let utts = so762::load(&ml.join("data/speechocean762"), "test", n).expect("load so762");
+    let run = clearspeak_scoring::mdd_eval::run(&scorer, &utts, Some("zh")).expect("run");
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    let rows = tmp.join("mdd_rows.jsonl");
+    let text: String = run
+        .rows
+        .iter()
+        .map(|r| serde_json::to_string(r).unwrap() + "\n")
+        .collect();
+    std::fs::write(&rows, text).unwrap();
+    let py = env_or("CLEARSPEAK_PYTHON", ml.join(".venv312/bin/python"));
+    let st = Command::new(&py)
+        .current_dir(repo.join("ml/mdd"))
+        .env("HF_HUB_OFFLINE", "1")
+        .arg("rust_parity.py")
+        .arg("--rows")
+        .arg(&rows)
+        .arg("--model")
+        .arg("model/mdd-gbdt-v2.json")
+        .status()
+        .expect("run ml/mdd/rust_parity.py");
+    assert!(st.success(), "MDD feature parity failed (see output above)");
+}

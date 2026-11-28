@@ -23,12 +23,13 @@ use std::time::{Duration, Instant};
 
 use clearspeak_domain::{AudioQuality, PhoneScore, PhoneToken, ScoringResult, WordScore};
 use clearspeak_inference::{AcousticModel, InferenceError, LogPosteriors, MIN_SAMPLES, Vocab};
-use clearspeak_mdd::Classifier;
+use clearspeak_mdd::{Classifier, SegmentFeatures, Verdict};
 use clearspeak_speech::align::Emission;
-use clearspeak_speech::gop::align_utterance;
+use clearspeak_speech::gop::{AlignedPhone, align_utterance};
 use clearspeak_speech::lexicon::{Lexicon, parse_phones};
 use clearspeak_speech::text::{TextWord, lexicon_key, pronounce, tokenize};
 use clearspeak_speech::tokens::PhoneVocab;
+use clearspeak_speech::variants::segment_features;
 use clearspeak_speech::{SpeechError, audio};
 use uuid::Uuid;
 
@@ -157,6 +158,11 @@ impl Scorer {
         })
     }
 
+    /// The phone classifier.
+    pub fn classifier(&self) -> &Classifier {
+        &self.classifier
+    }
+
     /// `ScoringResult.model_version`: acoustic model and classifier versions.
     pub fn model_version(&self) -> String {
         format!("{}+{}", self.model.version(), self.classifier.version())
@@ -234,6 +240,12 @@ impl Scorer {
 
     /// Score one attempt and report where the time went.
     pub fn score_timed(&self, input: &ScoreInput) -> Result<(ScoringResult, Timings), ScoreError> {
+        self.score_detailed(input).map(|d| (d.result, d.timings))
+    }
+
+    /// Score one attempt and also return every phone's alignment and
+    /// classifier features (for evaluation and parity tools).
+    pub fn score_detailed(&self, input: &ScoreInput) -> Result<Detailed, ScoreError> {
         let mut timings = Timings::default();
         let t0 = Instant::now();
         let words = self.plan(&input.text, &input.expected)?;
@@ -251,8 +263,15 @@ impl Scorer {
             prosody: None,
             overall_0_100: 0,
         };
+        let done = |result, timings, phones| Detailed {
+            result,
+            timings,
+            phones,
+            segment: Vec::new(),
+            verdicts: Vec::new(),
+        };
         if quality.too_short || input.samples.len() < MIN_SAMPLES {
-            return Ok((empty(quality), timings));
+            return Ok(done(empty(quality), timings, Vec::new()));
         }
 
         let t1 = Instant::now();
@@ -273,7 +292,7 @@ impl Scorer {
             Ok(a) => a,
             Err(SpeechError::TooShort { .. }) => {
                 quality.too_short = true;
-                return Ok((empty(quality), timings));
+                return Ok(done(empty(quality), timings, Vec::new()));
             }
             Err(e) => return Err(e.into()),
         };
@@ -290,8 +309,25 @@ impl Scorer {
                 phones: Vec::new(),
             })
             .collect();
-        for p in &aligned.phones {
-            let v = self.classifier.classify(&p.features, l1);
+        let features: Vec<_> = aligned.phones.iter().map(|p| p.features.clone()).collect();
+        let segment = if self.classifier.uses_segment_features() {
+            let tokens: Vec<PhoneToken> = aligned.phones.iter().map(|p| p.token).collect();
+            let spans: Vec<(usize, usize)> = aligned
+                .phones
+                .iter()
+                .map(|p| (p.start_frame, p.end_frame))
+                .collect();
+            segment_features(&em, &self.vocab, &tokens, &spans)
+        } else {
+            Vec::new()
+        };
+        let verdicts = self.classifier.classify_utterance(
+            &features,
+            (!segment.is_empty()).then_some(segment.as_slice()),
+            l1,
+        );
+        for (p, v) in aligned.phones.iter().zip(&verdicts) {
+            let v = *v;
             let p_error = if v.p_error.is_finite() {
                 v.p_error.clamp(0.0, 1.0)
             } else {
@@ -331,8 +367,30 @@ impl Scorer {
             overall_0_100: mean_score(&all),
         };
         debug_assert!(result.validate().is_ok());
-        Ok((result, timings))
+        Ok(Detailed {
+            result,
+            timings,
+            phones: aligned.phones,
+            segment,
+            verdicts,
+        })
     }
+}
+
+/// Output of [`Scorer::score_detailed`].
+#[derive(Debug, Clone)]
+pub struct Detailed {
+    /// The scoring result.
+    pub result: ScoringResult,
+    /// Where the time went.
+    pub timings: Timings,
+    /// Every expected phone in order, with its span and classifier features
+    /// (empty when the audio was too short).
+    pub phones: Vec<AlignedPhone>,
+    /// Segment features per phone (empty unless the classifier uses them).
+    pub segment: Vec<SegmentFeatures>,
+    /// Classifier verdict per phone, at full precision.
+    pub verdicts: Vec<Verdict>,
 }
 
 /// Phone score from the classifier's error probability (see module docs).
