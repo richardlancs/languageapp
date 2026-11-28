@@ -126,6 +126,8 @@ pub struct Seeded {
     pub email: String,
     pub attempt: Uuid,
     pub prefix: String,
+    /// Exact audio key of a conversation turn, when the conversations table exists.
+    pub turn_audio: Option<String>,
 }
 
 /// One learner with a row in every Phase 1-2 learner table, plus audio and an outbox event.
@@ -230,11 +232,45 @@ pub async fn seed_user(pool: &PgPool, blobs: &dyn BlobStore) -> Seeded {
         )
         .await
         .unwrap();
+    let mut turn_audio = None;
+    let has = |t: &'static str| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_scalar::<_, bool>("SELECT to_regclass($1) IS NOT NULL")
+                .bind(t)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    if has("conversations").await {
+        let conv: Uuid = sqlx::query_scalar("INSERT INTO conversations (user_id, scenario_id) VALUES ($1, 'cafe-order') RETURNING id")
+            .bind(user).fetch_one(pool).await.unwrap();
+        let key = format!("conversations/{user}/{conv}/0.wav");
+        sqlx::query("INSERT INTO conversation_turns (conversation_id, turn_index, user_id, role, text, audio_key) VALUES ($1, 0, $2, 'partner', 'Hello!', $3)")
+            .bind(conv).bind(user).bind(&key).execute(pool).await.unwrap();
+        blobs
+            .put(&key, Bytes::from_static(b"PARTNER-TTS"), "audio/wav")
+            .await
+            .unwrap();
+        turn_audio = Some(key);
+    }
+    if has("attempt_free_speech").await {
+        sqlx::query("INSERT INTO attempt_free_speech (attempt_id, user_id, task, result, duration_ms, model_version) VALUES ($1, $2, 'open_question', jsonb_build_object('attempt_id', $1::text), 5000, 'm1')")
+            .bind(attempt).bind(user).execute(pool).await.unwrap();
+    }
+    if has("weekly_reports").await {
+        sqlx::query("INSERT INTO weekly_reports (user_id, week, report) VALUES ($1, '2026-W48', jsonb_build_object('week', '2026-W48'))")
+            .bind(user).execute(pool).await.unwrap();
+        sqlx::query("INSERT INTO goals (user_id, week, kind, target) VALUES ($1, '2026-W48', 'active_days', 4)")
+            .bind(user).execute(pool).await.unwrap();
+    }
     Seeded {
         user,
         email,
         attempt,
         prefix,
+        turn_audio,
     }
 }
 
