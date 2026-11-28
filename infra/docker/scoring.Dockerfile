@@ -4,7 +4,7 @@
 # The model is NEVER baked in: mount the directory holding MODEL_PATH (and any .onnx.data
 # sidecar) read-only. See infra/docker-compose.yml.
 
-FROM rust:1-bookworm AS chef
+FROM rust:1-trixie AS chef
 RUN cargo install cargo-chef --locked
 WORKDIR /app
 
@@ -26,7 +26,7 @@ RUN mkdir -p /ort-libs \
     | while read -r f; do cp -L "$f" /ort-libs/ 2>/dev/null || true; done; \
     ls -la /ort-libs
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
