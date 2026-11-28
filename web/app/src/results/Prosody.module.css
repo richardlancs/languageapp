@@ -1,0 +1,236 @@
+/* Contour series colours: validated pair (dataviz validator, light surface); the reference line is
+   also dashed, so the two never rely on colour alone. */
+.panel {
+  --viz-you: #2a78d6;
+  --viz-ref: #c45a14;
+  margin-top: var(--space-4);
+}
+.h3 {
+  font-size: var(--font-size-sm);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+.scores div {
+  display: grid;
+}
+.scores dt {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.scores dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+}
+.scores small {
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* Stress dots */
+.stressList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.stressWord {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-width: 100%;
+}
+.stressTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.dotGrid {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rowLabel {
+  justify-self: start;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.dot {
+  display: inline-block;
+  border-radius: 50%;
+}
+.dot[data-kind='primary'] {
+  width: 18px;
+  height: 18px;
+  background: var(--color-text);
+}
+.dot[data-kind='secondary'] {
+  width: 12px;
+  height: 12px;
+  background: var(--color-text-muted);
+}
+.dot[data-kind='none'] {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-text-muted);
+}
+.dot[data-kind='unknown'] {
+  width: 10px;
+  height: 10px;
+  border: 2px dashed var(--color-border);
+}
+.sylLabel {
+  font-size: var(--font-size-xs);
+  word-spacing: 0.15em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* Sentence stress */
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--font-size-lg);
+  margin: 0 0 var(--space-2);
+}
+.sWord {
+  display: inline-grid;
+  justify-items: center;
+  padding: 0 var(--space-1);
+}
+.sWord small {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  min-height: 1.2em;
+}
+.sWord[data-expected] > span {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.sWord[data-detected] > span {
+  font-weight: var(--font-weight-bold);
+}
+
+/* Pitch contour */
+.contour {
+  margin: 0;
+}
+.legend {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.swatch {
+  display: inline-block;
+  width: 28px;
+  height: 0;
+  border-top: 3px solid var(--viz-you);
+}
+.swatch[data-series='ref'] {
+  border-top: 3px dashed var(--viz-ref);
+}
+.plot {
+  position: relative;
+  padding-bottom: 22px;
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+.boundary {
+  stroke: var(--color-border);
+  stroke-dasharray: 2 4;
+}
+.axis {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+}
+.you,
+.ref {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.you {
+  stroke: var(--viz-you);
+}
+.ref {
+  stroke: var(--viz-ref);
+  stroke-dasharray: 7 5;
+}
+.cross {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+.wordAxis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+}
+.wordAxis span {
+  position: absolute;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  padding-left: 2px;
+}
+.readout {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-1) 0;
+  min-height: 1.4em;
+}
+.details {
+  margin-top: var(--space-2);
+}
+.details summary {
+  cursor: pointer;
+  min-height: var(--size-tap-min);
+  display: flex;
+  align-items: center;
+}
+.table {
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}

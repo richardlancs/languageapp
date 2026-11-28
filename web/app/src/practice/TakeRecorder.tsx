@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
+import { errorCopy } from '../api/errorCopy';
+import type { AttemptStatus, Item } from '../api/types';
+import type { RealtimeLike } from '../attempts/realtime';
+import { getAttempt, uploadAttempt } from '../attempts/submit';
+import { AttemptFailedError, waitForResult, type AttemptOutcome } from '../attempts/watch';
+import { ErrorNotice, Spinner } from '../components/ui';
+import { uploadTypeFor } from '../recorder/mime';
+import { RecordButton } from '../recorder/RecordButton';
+import { useRecorder } from '../recorder/useRecorder';
+import { Waveform } from '../recorder/Waveform';
+
+type Submit =
+  | { kind: 'idle' }
+  | { kind: 'uploading' }
+  | { kind: 'scoring'; status: AttemptStatus | null }
+  | { kind: 'error'; code: string; detail: string | null };
+
+export interface TakeRecorderProps {
+  item: Item;
+  /** Engine session or placement the attempt belongs to. */
+  sessionId?: string | null;
+  /** The screen's /v1/ws connection (see useRealtime). */
+  realtime: () => RealtimeLike | null;
+  onScored: (attemptId: string, outcome: AttemptOutcome, recording: Blob) => void;
+  /** Hint under the button. */
+  hint?: string;
+}
+
+/**
+ * Record button, level waveform, upload and scoring wait for one item. A finished take is sent
+ * straight away; Space toggles recording when focus is not on another control.
+ */
+export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint }: TakeRecorderProps) {
+  const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
+  const { recorder, state } = useRecorder();
+  const abort = useRef<AbortController | null>(null);
+  const [lastTake, setLastTake] = useState<{ blob: Blob; mimeType: string } | null>(null);
+  const itemId = item.id;
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const send = useCallback(
+    async (blob: Blob, mimeType: string) => {
+      abort.current?.abort();
+      const ac = new AbortController();
+      abort.current = ac;
+      setLastTake({ blob, mimeType });
+      setSubmit({ kind: 'uploading' });
+      try {
+        const type = uploadTypeFor(mimeType);
+        if (!type) {
+          setSubmit({ kind: 'error', code: 'unsupported_media_type', detail: null });
+          return;
+        }
+        const created = await uploadAttempt(itemId, blob, type, { sessionId });
+        if (ac.signal.aborted) return;
+        setSubmit({ kind: 'scoring', status: created.status });
+        const outcome = await waitForResult(created.attempt_id, {
+          realtime: realtime(),
+          getAttempt,
+          signal: ac.signal,
+          onStatus: (status) => setSubmit((s) => (s.kind === 'scoring' ? { kind: 'scoring', status } : s)),
+        });
+        setSubmit({ kind: 'idle' });
+        onScored(created.attempt_id, outcome, blob);
+      } catch (e) {
+        if (ac.signal.aborted) return;
+        if (e instanceof AttemptFailedError) setSubmit({ kind: 'error', code: e.failure.code, detail: e.failure.detail });
+        else if (e instanceof ApiError) setSubmit({ kind: 'error', code: e.code, detail: e.problem?.detail ?? null });
+        else setSubmit({ kind: 'error', code: 'audio_undecodable', detail: null });
+      }
+    },
+    [itemId, sessionId, realtime, onScored],
+  );
+
+  useEffect(
+    () =>
+      recorder.subscribe((s) => {
+        // Latency marker: stop -> results on screen (read by the real-stack e2e test).
+        if (s.kind === 'stopping') performance.mark?.('cs:stop');
+        if (s.kind !== 'recorded') return;
+        const { blob, mimeType } = s.recording;
+        queueMicrotask(() => {
+          recorder.reset();
+          void send(blob, mimeType);
+        });
+      }),
+    [recorder, send],
+  );
+
+  const busy = submit.kind === 'uploading' || submit.kind === 'scoring';
+  const start = useCallback(() => {
+    setSubmit({ kind: 'idle' });
+    void recorder.start();
+  }, [recorder]);
+  const stop = useCallback(() => recorder.stop('user'), [recorder]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && t !== document.body && t.closest('button, a, input, select, textarea, [role="switch"]')) return;
+      e.preventDefault();
+      if (recorder.getState().kind === 'recording') stop();
+      else if (!busy) start();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [recorder, start, stop, busy]);
+
+  const errorCode = state.kind === 'error' ? state.code : submit.kind === 'error' ? submit.code : null;
+  // Server-side hiccups can resend the same take; audio problems need a new recording.
+  const resend = submit.kind === 'error' && errorCopy(submit.code).action === 'retry' ? lastTake : null;
+
+  return (
+    <>
+      <RecordButton state={state} busy={busy} onStart={start} onStop={stop} />
+      <Waveform analyser={recorder.analyser} active={state.kind === 'recording'} />
+      <p className="muted center">{hint ?? 'Tap or press Space. Recording stops when you stop speaking (30 s max).'}</p>
+
+      <div aria-live="polite">
+        {busy ? (
+          <div className="card" aria-busy="true">
+            <Spinner label={submit.kind === 'uploading' ? 'Sending your recording…' : 'Listening to your recording…'} />
+            <div className="row" style={{ marginTop: 12, justifyContent: 'center' }} aria-hidden="true">
+              {item.text.split(/\s+/).map((w, i) => (
+                <span key={i} className="skeleton" style={{ padding: '4px 12px', fontSize: 'var(--font-size-lg)' }}>
+                  {w}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {errorCode ? (
+        <ErrorNotice
+          code={errorCode}
+          detail={submit.kind === 'error' ? submit.detail : null}
+          onRetry={resend ? () => void send(resend.blob, resend.mimeType) : start}
+          retryLabel={resend ? 'Send again' : 'Record again'}
+        />
+      ) : null}
+    </>
+  );
+}

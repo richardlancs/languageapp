@@ -1,0 +1,327 @@
+import { useEffect, useId, useState, type PointerEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { toApiError } from '../api/client';
+import type { Activity, ProgressSummary, SkillHistory, SkillProgress } from '../api/types';
+import { ErrorNotice, Spinner } from '../components/ui';
+import { skillLabel } from '../practice/kinds';
+import { progressApi, sessionApi, timezone } from '../session/api';
+import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
+import styles from './Progress.module.css';
+
+/** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
+export function MasteryBar({ skill }: { skill: SkillProgress }) {
+  const band = masteryBand(skill);
+  return (
+    <div className={styles.bar} aria-hidden="true">
+      {band ? (
+        <>
+          <span className={styles.band} style={{ left: `${pct(band[0])}%`, width: `${pct(band[1]) - pct(band[0])}%` }} />
+          <span className={styles.fill} style={{ width: `${pct(skill.p_mastery ?? 0)}%` }} />
+          <span className={styles.mark} style={{ left: `${pct(skill.p_mastery ?? 0)}%` }} />
+        </>
+      ) : (
+        <span className={styles.empty} />
+      )}
+    </div>
+  );
+}
+
+const CW = 320;
+const CH = 120;
+const CP = { l: 34, r: 10, t: 8, b: 20 };
+
+/** Daily mastery of one skill (single series, 0-100 %), with a table view. */
+export function SkillTrend({ history }: { history: SkillHistory }) {
+  const id = useId();
+  const [hover, setHover] = useState<number | null>(null);
+  const pts = history.points;
+  if (pts.length === 0) return <p className="muted">No daily history yet.</p>;
+  const x = (i: number) => (pts.length === 1 ? (CW + CP.l - CP.r) / 2 : CP.l + (i / (pts.length - 1)) * (CW - CP.l - CP.r));
+  const y = (p: number) => CP.t + (1 - p) * (CH - CP.t - CP.b);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.p_mastery).toFixed(1)}`).join(' ');
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const summary =
+    pts.length === 1
+      ? `${pct(last.p_mastery)}% on ${dayLabel(last.date)}.`
+      : `From ${pct(first.p_mastery)}% on ${dayLabel(first.date)} to ${pct(last.p_mastery)}% on ${dayLabel(last.date)}.`;
+  function onMove(e: PointerEvent<SVGSVGElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * CW;
+    let best = 0;
+    pts.forEach((_, i) => {
+      if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i;
+    });
+    setHover(best);
+  }
+  const h = hover !== null ? pts[hover] : null;
+  return (
+    <figure className={styles.trend} aria-labelledby={`${id}-c`}>
+      <svg viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={`Mastery over time. ${summary}`} className={styles.trendSvg} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+        {[0, 0.5, 1].map((t) => (
+          <g key={t}>
+            <line x1={CP.l} x2={CW - CP.r} y1={y(t)} y2={y(t)} className={styles.grid} />
+            <text x={CP.l - 6} y={y(t) + 4} textAnchor="end" className={styles.axis}>
+              {pct(t)}%
+            </text>
+          </g>
+        ))}
+        <text x={CP.l} y={CH - 4} className={styles.axis}>
+          {dayLabel(first.date)}
+        </text>
+        {pts.length > 1 ? (
+          <text x={CW - CP.r} y={CH - 4} textAnchor="end" className={styles.axis}>
+            {dayLabel(last.date)}
+          </text>
+        ) : null}
+        <path d={d} className={styles.line} />
+        {pts.map((p, i) => (
+          <circle key={p.date} cx={x(i)} cy={y(p.p_mastery)} r={hover === i ? 6 : 4} className={styles.point} />
+        ))}
+      </svg>
+      <p className={styles.readout} aria-hidden="true">
+        {h ? `${dayLabel(h.date)}: ${pct(h.p_mastery)}% · ${h.attempts} takes` : 'Point at the chart to read a day.'}
+      </p>
+      <figcaption id={`${id}-c`}>{summary}</figcaption>
+      <details>
+        <summary className={styles.summary}>Show as table</summary>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Mastery</th>
+              <th scope="col">Takes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pts.map((p) => (
+              <tr key={p.date}>
+                <th scope="row">{dayLabel(p.date)}</th>
+                <td>{pct(p.p_mastery)}%</td>
+                <td>{p.attempts}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}
+
+export function SkillRow({
+  skill,
+  now,
+  loadHistory = progressApi.history,
+}: {
+  skill: SkillProgress;
+  now: number;
+  loadHistory?: (id: string) => Promise<SkillHistory>;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [history, setHistory] = useState<SkillHistory | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const status = masteryStatus(skill, now);
+  const trend = skill.trend ? TREND[skill.trend] : null;
+  const name = skill.display_name || skillLabel(skill.skill_id) || skill.skill_id;
+
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && !history) {
+      setError(null);
+      loadHistory(skill.skill_id)
+        .then(setHistory)
+        .catch((e) => setError(toApiError(e).code));
+    }
+  }
+
+  return (
+    <li className={`card ${styles.skill}`} data-status={status}>
+      <div className={styles.skillHead}>
+        <h3 className={styles.skillName} lang="en">
+          {name}
+        </h3>
+        <span className={`badge ${status === 'due' ? 'v-close' : status === 'strong' ? 'v-good' : 'v-unsure'}`}>{STATUS_LABEL[status]}</span>
+      </div>
+      <MasteryBar skill={skill} />
+      <p className={styles.skillText}>
+        {masteryText(skill)}
+        {trend ? (
+          <>
+            {' · '}
+            <span aria-hidden="true">{trend.icon}</span> {trend.label}
+          </>
+        ) : null}
+        {skill.attempts ? <span className="muted"> · {skill.attempts} takes</span> : null}
+      </p>
+      {skill.p_mastery !== null ? (
+        <button type="button" className="btn small" aria-expanded={open} aria-controls={`${id}-t`} onClick={toggle}>
+          {open ? 'Hide trend' : 'Show trend'}
+          <span className="visually-hidden"> for {name}</span>
+        </button>
+      ) : null}
+      <div id={`${id}-t`} hidden={!open}>
+        {open && error ? <p className="muted">Couldn&apos;t load the trend. Try again later.</p> : null}
+        {open && !error && !history ? <Spinner label="Loading trend…" /> : null}
+        {open && history ? <SkillTrend history={history} /> : null}
+      </div>
+    </li>
+  );
+}
+
+/** The last 28 days; practised days carry a check mark as well as a fill. */
+export function StreakCalendar({ activity, now, tz }: { activity: Activity; now: Date; tz: string }) {
+  const byDay = new Map(activity.days.map((d) => [d.date, d]));
+  const days = lastDays(28, now, tz);
+  const today = days[days.length - 1];
+  const s = activity.streak;
+  return (
+    <div>
+      <p className={styles.streakBig}>
+        <span aria-hidden="true">🔥 </span>
+        <strong>{s.current_days}</strong> {s.current_days === 1 ? 'day' : 'days'} in a row
+        <span className="muted"> · best {s.best_days}</span>
+      </p>
+      <p className="muted" style={{ marginTop: 0 }}>
+        {s.practised_today ? "You've practised today." : s.current_days > 0 ? 'Practise today to keep your streak.' : 'Practise today to start a streak.'}
+      </p>
+      <ol className={styles.calendar} aria-label="Practice in the last 28 days">
+        {days.map((d) => {
+          const a = byDay.get(d);
+          return (
+            <li key={d} className={styles.day} data-practised={a ? 'true' : 'false'} data-today={d === today || undefined}>
+              <span aria-hidden="true">{a ? '✓' : ''}</span>
+              <span className="visually-hidden">
+                {dayLabel(d)}
+                {d === today ? ' (today)' : ''}: {a ? `${a.attempts} takes, ${a.minutes} min` : 'no practice'}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={styles.calLegend} aria-hidden="true">
+        <span className={styles.day} data-practised="true">
+          ✓
+        </span>{' '}
+        practised <span className={styles.day} data-practised="false" /> no practice <span className={styles.day} data-practised="false" data-today="true" /> today
+      </p>
+    </div>
+  );
+}
+
+export function Progress() {
+  const nav = useNavigate();
+  const [summary, setSummary] = useState<ProgressSummary | null>(null);
+  const [skills, setSkills] = useState<SkillProgress[] | null>(null);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const [now] = useState(() => Date.now());
+  const tz = timezone();
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([progressApi.summary(), progressApi.skills(), progressApi.activity(28)])
+      .then(([s, k, a]) => {
+        if (cancelled) return;
+        setSummary(s);
+        setSkills(k.skills);
+        setActivity(a);
+      })
+      .catch((e) => !cancelled && setError(toApiError(e).code));
+    return () => {
+      cancelled = true;
+    };
+  }, [reload]);
+
+  async function start() {
+    setStarting(true);
+    try {
+      const s = await sessionApi.start();
+      nav(`/session/${s.session_id}`);
+    } catch (e) {
+      setError(toApiError(e).code);
+      setStarting(false);
+    }
+  }
+
+  if (error)
+    return (
+      <ErrorNotice
+        code={error}
+        onRetry={() => {
+          setError(null);
+          setReload((n) => n + 1);
+        }}
+      />
+    );
+  if (!summary || !skills || !activity) return <Spinner label="Loading your progress…" />;
+
+  const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id)).filter((s): s is SkillProgress => !!s);
+  const others = skills.filter((s) => !summary.focus_skills.includes(s.skill_id));
+
+  return (
+    <section aria-labelledby="prog-h">
+      <h1 id="prog-h">Your progress</h1>
+      <dl className="stat-tiles">
+        <div className="card">
+          <dt>Streak</dt>
+          <dd>
+            {summary.streak.current_days} {summary.streak.current_days === 1 ? 'day' : 'days'}
+          </dd>
+        </div>
+        <div className="card">
+          <dt>This week</dt>
+          <dd>{summary.minutes_last_7_days} min</dd>
+        </div>
+        <div className="card">
+          <dt>Average score</dt>
+          <dd>{summary.average_overall_0_100 ?? '–'}</dd>
+        </div>
+        <div className="card">
+          <dt>Due for review</dt>
+          <dd>{summary.due_reviews}</dd>
+        </div>
+      </dl>
+
+      <h2>Streak</h2>
+      <StreakCalendar activity={activity} now={new Date(now)} tz={tz} />
+
+      <h2>Focus sounds</h2>
+      {focus.length ? (
+        <ul className={styles.skills} aria-label="Focus sounds">
+          {focus.map((s) => (
+            <SkillRow key={s.skill_id} skill={s} now={now} />
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">
+          {summary.placement_done ? 'No focus sounds right now.' : 'Take the 3-minute check to find your focus sounds.'}{' '}
+          {!summary.placement_done ? <Link to="/placement">Start the check</Link> : null}
+        </p>
+      )}
+
+      {others.length ? (
+        <>
+          <h2>All sounds you&apos;ve practised</h2>
+          <ul className={styles.skills} aria-label="Other sounds">
+            {others.map((s) => (
+              <SkillRow key={s.skill_id} skill={s} now={now} />
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <p className="muted" style={{ fontSize: 'var(--font-size-xs)' }}>
+        The bar shows our best estimate; the lighter band around it is how sure we are. It narrows as you practise.
+      </p>
+
+      <div className="actions">
+        <button type="button" className="btn primary" onClick={() => void start()} disabled={starting}>
+          {starting ? 'Starting…' : summary.active_session_id ? 'Start a new session' : "Start today's session"}
+        </button>
+      </div>
+    </section>
+  );
+}

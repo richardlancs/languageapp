@@ -6,6 +6,8 @@ import { attemptStore, type StoredAttempt } from '../attempts/store';
 import { getAttempt } from '../attempts/submit';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, Spinner } from '../components/ui';
+import { CoachText } from './CoachText';
+import { ProsodyPanel } from './ProsodyPanel';
 import { ResultsView } from './ResultsView';
 
 export function Results() {
@@ -55,6 +57,8 @@ export function Results() {
       accent={me?.target_accent ?? 'us'}
       onTryAgain={() => nav(`/practice/${itemId}`)}
       onNext={next}
+      coach={<CoachText attemptId={attemptId} />}
+      prosody={<ProsodyPanel attemptId={attemptId} result={data.outcome.result} />}
     />
   );
 }
