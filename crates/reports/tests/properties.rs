@@ -530,7 +530,7 @@ fn locales_have_identical_keys_and_en_is_complete() {
     for k in &en {
         assert!(!locale_text(UiLocale::En, k).is_empty(), "en {k}");
         // Untranslated locales fall back to English.
-        assert_eq!(locale_text(UiLocale::Vi, k).is_empty(), false);
+        assert!(!locale_text(UiLocale::Vi, k).is_empty());
     }
 }
 
