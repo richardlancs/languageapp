@@ -21,7 +21,7 @@ Plan: `docs/phase4-plan.md`. No Xcode or Android SDK on the Mac.
 | Real-Whisper free-speech eval | Sonnet | `eval/whisper` | done | Metal, 198/199 clips: p50 456 ms, p95 754 ms, RTF 0.14; WER vs prompt 37.5%; 60 s answer streamed final p50 0.08 ms (batch 4.2 s) |
 | Integration | — | `phase4/integration` (PR #30) | done | DSAR covers the 5 new tables; 448 Rust tests pass; contract run covers drill-packs/devices; new mobile-core CI job |
 
-Next (Phase 4 follow-ups): configurable API base + credentialed CORS for the bundled native shells; real APNs/FCM tokens; `ml/mobile/report.md` and `docs/mobile-core.md` (drafted, not committed); inspect the 37.5% WER (number/format vs misrecognition); vs-human-label F1 is 0 for both free and read speech with `A.int8.onnx`, check the scorer config.
+Next (Phase 4 follow-ups): configurable API base + credentialed CORS for the bundled native shells; real APNs/FCM tokens; inspect the 37.5% WER (number/format vs misrecognition); vs-human-label F1 is 0 for both free and read speech with `A.int8.onnx`, check the scorer config.
 
 ## Environment facts
 - `.env` (gitignored, mode 600) in the main checkout holds CLEARSPEAK_ML_DIR, MODEL_PATH, LEXICON_PATH, WHISPER_MODEL_PATH and dev S3 values.
