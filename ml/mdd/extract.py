@@ -16,6 +16,7 @@ log_softmax so the post-processing matches the ONNX/CPU path in the scoring serv
 Usage (from ml/mdd):
   python extract.py --split train --out out/feat_train.npz [--hidden 12,18,24]
 """
+import os
 import argparse
 import json
 import time
@@ -30,7 +31,7 @@ from transformers import AutoModelForCTC, AutoProcessor
 import phones as P
 
 MODEL = "facebook/wav2vec2-lv-60-espeak-cv-ft"
-DATA = Path("/Users/richardlan/languageapp-phase0-speech-ai/ml/data/speechocean762")
+DATA = Path(os.environ.get("CLEARSPEAK_ML_DIR", "ml")) / "data" / "speechocean762"
 FRAME_MS = 20
 
 

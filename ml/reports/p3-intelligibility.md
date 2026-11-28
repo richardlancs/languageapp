@@ -124,7 +124,7 @@ listener-validated number until the panel passes.
 ## Reproduce
 
 ```sh
-ML=/Users/richardlan/languageapp-phase0-speech-ai/ml; PY=$ML/.venv312/bin/python
+ML=$CLEARSPEAK_ML_DIR; PY=$ML/.venv312/bin/python
 export MODEL_PATH=$ML/models/A.onnx LEXICON_PATH=$ML/data/cmudict.dict INFERENCE_THREADS=2
 cargo build --release -p clearspeak-intelligibility --examples
 O=ml/intelligibility/out; mkdir -p $O

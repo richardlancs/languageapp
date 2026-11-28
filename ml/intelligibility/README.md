@@ -12,7 +12,7 @@ evaluates that file in pure Rust. Results and caveats: [`ml/reports/p3-intelligi
 Features are never computed in Python: the Rust examples `so762_dump` (ScoringResult per clip, production `Scorer`) and
 `so762_features` (`features_from_read`, plus the model's score with `--model`) produce them, so training and serving
 share one definition. `out/` (dumps, features, predictions) is gitignored. Venv:
-`/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312` (numpy, scipy, scikit-learn). Commands: see "Reproduce" in
+`$CLEARSPEAK_ML_DIR/.venv312` (numpy, scipy, scikit-learn). Commands: see "Reproduce" in
 the report.
 
 Model JSON: `version`, `calibration`, `weights` (`intercept`, one coefficient per scaled input, `hinges`

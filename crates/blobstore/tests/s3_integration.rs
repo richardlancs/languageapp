@@ -1,7 +1,7 @@
 //! Integration test against a real S3-compatible service (dev SeaweedFS).
 //!
 //! Skipped unless `BLOBSTORE_TEST_S3=1`. Defaults match the local dev stack
-//! (`http://127.0.0.1:8333`, `devkey`/`devsecret`); override with the usual `S3_*` variables.
+//! (`http://127.0.0.1:8333`); credentials come from the `S3_*` variables in `.env`.
 //! Run: `BLOBSTORE_TEST_S3=1 cargo test -p clearspeak-blobstore --test s3_integration`
 
 use std::time::Duration;
@@ -18,8 +18,10 @@ fn config() -> S3Config {
     S3Config {
         endpoint: var("S3_ENDPOINT", "http://127.0.0.1:8333"),
         region: var("S3_REGION", "us-east-1"),
-        access_key_id: var("S3_ACCESS_KEY_ID", "devkey"),
-        secret_access_key: var("S3_SECRET_ACCESS_KEY", "devsecret"),
+        access_key_id: std::env::var("S3_ACCESS_KEY_ID")
+            .expect("set S3_ACCESS_KEY_ID (see .env.example)"),
+        secret_access_key: std::env::var("S3_SECRET_ACCESS_KEY")
+            .expect("set S3_SECRET_ACCESS_KEY (see .env.example)"),
         force_path_style: true,
     }
 }

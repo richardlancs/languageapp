@@ -38,7 +38,7 @@ Brings up scorer + gateway on a scratch database, seeds, runs `core_loop.py`. Va
 * Local with `CLEARSPEAK_ML_DIR`: real `scoring` binary and model, so762 clip `000030012`, same assertions, plus the presigned-PUT flow when `S3_ENDPOINT` is set.
 
 ```sh
-S3_ENDPOINT=http://127.0.0.1:8333 S3_ACCESS_KEY_ID=devkey S3_SECRET_ACCESS_KEY=devsecret \
+S3_ENDPOINT=http://127.0.0.1:8333 S3_ACCESS_KEY_ID=$S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY=$S3_SECRET_ACCESS_KEY \
 S3_BUCKET_AUDIO=content-reference-dev S3_BUCKET_REFERENCE=content-reference-dev \
 CLEARSPEAK_ML_DIR=~/languageapp-phase0-speech-ai/ml PY=path/to/venv/bin/python qa/e2e/run.sh
 ```

@@ -22,7 +22,7 @@ the GOP average precision on that slice (forced alignment of the full canonical 
 the scoring service), with the validation CTC loss logged alongside.
 
 Usage (from the repo root):
-  PY=/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312/bin/python
+  PY=$CLEARSPEAK_ML_DIR/.venv312/bin/python
   HF_HUB_OFFLINE=1 $PY ml/finetune/train_ctc.py --fold A --out ml/finetune/out/ft_A --minutes 50
 """
 import argparse

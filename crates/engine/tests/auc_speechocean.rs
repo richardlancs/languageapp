@@ -10,7 +10,7 @@
 //! (`content/priors/zh.json`) were computed from the train split only
 //! (`examples/engine_priors.rs`), so the test speakers stay held out.
 //!
-//! Data: `$SPEECHOCEAN762_DIR` (default: the Phase 0 worktree's copy). The test
+//! Data: `$SPEECHOCEAN762_DIR` (default: `$CLEARSPEAK_ML_DIR/data/speechocean762`). The test
 //! is skipped (passes with a note) when the data is absent, as in CI.
 //! Run: `cargo test -p clearspeak-engine --test auc_speechocean -- --nocapture`.
 
@@ -28,7 +28,7 @@ use clearspeak_engine::skills::SkillTable;
 use serde::Deserialize;
 use uuid::Uuid;
 
-const DEFAULT_DIR: &str = "/Users/richardlan/languageapp-phase0-speech-ai/ml/data/speechocean762";
+const DEFAULT_DIR: &str = "ml/data/speechocean762";
 
 #[derive(Deserialize)]
 struct Word {
@@ -210,6 +210,10 @@ fn evaluate(
 fn next_attempt_auc_on_speechocean762() {
     let dir = std::env::var("SPEECHOCEAN762_DIR")
         .map(PathBuf::from)
+        .or_else(|_| {
+            std::env::var("CLEARSPEAK_ML_DIR")
+                .map(|ml| PathBuf::from(ml).join("data").join("speechocean762"))
+        })
         .unwrap_or_else(|_| PathBuf::from(DEFAULT_DIR));
     let Some((train, test)) = load(&dir) else {
         eprintln!("speechocean762 not found at {}; skipping", dir.display());

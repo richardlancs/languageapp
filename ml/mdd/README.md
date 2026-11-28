@@ -24,12 +24,12 @@ computes, plus context and L1-prior features. The ensemble is exported to one JS
 ## Reproduce
 
 The assets live outside the repo, in the Phase 0 worktree: the venv
-`/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312`, model A in the Hugging Face cache, and
+`$CLEARSPEAK_ML_DIR/.venv312`, model A in the Hugging Face cache, and
 speechocean762 at `.../ml/data/speechocean762`.
 
 ```sh
 cd ml/mdd
-PY=/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312/bin/python
+PY=$CLEARSPEAK_ML_DIR/.venv312/bin/python
 uv pip install --python $PY lightgbm scikit-learn       # once
 export HF_HUB_OFFLINE=1
 $PY extract.py --split train --out out/feat_train.npz --hidden 12,18,24   # about 6 min on CPU
@@ -48,7 +48,7 @@ DYLD_LIBRARY_PATH=... $PY train.py --v2 --out out/run2 --model-out model/mdd-gbd
 cd ../.. && cargo test -p clearspeak-mdd        # Rust evaluator parity (v1 and v2 fixtures)
 
 # End to end in Rust (the shipped numbers): scoring mdd-eval on all of so762 test
-ML=/Users/richardlan/languageapp-phase0-speech-ai/ml
+ML=$CLEARSPEAK_ML_DIR
 MODEL_PATH=$ML/models/A.onnx LEXICON_PATH=$ML/data/cmudict.dict CLEARSPEAK_ML_DIR=$ML \
   ./target/release/scoring mdd-eval --dump ml/mdd/out/rust_test_v2.jsonl --out ml/mdd/out/rust_test_v2.json
 # Rust vs Python feature parity on 50 clips (also run by the gated test below)

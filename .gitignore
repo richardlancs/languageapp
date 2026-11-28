@@ -14,3 +14,7 @@ node_modules/
 *.gguf
 models/
 ml/tts/venv/
+
+# Python bytecode
+__pycache__/
+*.pyc

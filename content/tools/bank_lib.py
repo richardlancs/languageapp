@@ -8,7 +8,7 @@ import os
 import re
 
 VOWELS = set("AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW".split())
-DEFAULT_CMUDICT = "/Users/richardlan/languageapp-phase0-speech-ai/ml/data/cmudict.dict"
+DEFAULT_CMUDICT = os.path.join(os.environ.get("CLEARSPEAK_ML_DIR", "ml"), "data", "cmudict.dict")
 
 
 def base(tok):
