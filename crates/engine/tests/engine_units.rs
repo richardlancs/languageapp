@@ -478,7 +478,8 @@ fn reviews_are_interleaved_and_review_sessions_end() {
         .filter(|(_, s)| s.reason == ChoiceReason::Review)
         .map(|(i, _)| i)
         .collect();
-    assert!(reviews.len() >= 2 && reviews[0] <= 3, "{reviews:?}");
+    let slot = usize::from(cfg.selector.new_per_review);
+    assert!(reviews.len() >= 2 && reviews[0] <= slot, "{reviews:?}");
     assert!(
         plan.steps
             .iter()

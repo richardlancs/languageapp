@@ -1,0 +1,4 @@
+selector:
+  success_low: 0.35
+  success_high: 0.55
+  new_per_review: 4

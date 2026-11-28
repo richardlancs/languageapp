@@ -386,28 +386,32 @@ fn selector_success_rate_and_rules_hold_in_simulation() {
                 now += time::Duration::seconds(ITEM_SECONDS);
             }
             session_means.push(mean(&expected[first..]));
-            // Interleaving: whenever reviews were pending, a review came within 4 slots.
+            // Interleaving: whenever reviews were pending, a review came early.
             if !plan.review_skills.is_empty() {
                 let first_review = plan
                     .steps
                     .iter()
                     .position(|s| s.reason == ChoiceReason::Review);
-                assert!(first_review.is_some_and(|i| i <= 4), "no early review");
+                // After `new_per_review` new items, plus room for one retry.
+                let limit = usize::from(cfg.selector.new_per_review) + 1;
+                assert!(first_review.is_some_and(|i| i <= limit), "no early review");
             }
         }
     }
     let in_band = expected
         .iter()
-        .filter(|e| (0.70..=0.85).contains(*e))
+        .filter(|e| (cfg.selector.success_low..=cfg.selector.success_high).contains(*e))
         .count() as f32
         / expected.len() as f32;
     let sessions_in_band = session_means
         .iter()
-        .filter(|e| (0.68..=0.87).contains(*e))
+        .filter(|e| {
+            (cfg.selector.success_low - 0.02..=cfg.selector.success_high + 0.02).contains(*e)
+        })
         .count() as f32
         / session_means.len() as f32;
     eprintln!(
-        "selector: picks {}, mean expected success {:.3}, mean observed target success {:.3}, picks in 70-85% band {:.1}%, sessions with mean expected success in 68-87% {:.1}%",
+        "selector: picks {}, mean expected success {:.3}, mean observed target success {:.3}, picks in the configured (predicted) band {:.1}%, sessions with mean expected success in band +-0.02 {:.1}%",
         expected.len(),
         mean(&expected),
         mean(&observed),

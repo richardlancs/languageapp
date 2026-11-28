@@ -1,0 +1,4 @@
+selector:
+  success_low: 0.30
+  success_high: 0.50
+  max_focus_skills: 6

@@ -66,9 +66,10 @@ pub const BAND_PENALTY_ABS: f32 = 3.0;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SelectorConfig {
-    /// Lower bound of the target success rate.
+    /// Lower bound of the target band, on the scale of
+    /// [`predict_success`] (see the default for how it maps to real success).
     pub success_low: f32,
-    /// Upper bound of the target success rate.
+    /// Upper bound of the target band, on the scale of [`predict_success`].
     pub success_high: f32,
     /// Most items in a row on the same skill.
     pub max_same_skill_run: u8,
@@ -82,13 +83,20 @@ pub struct SelectorConfig {
     pub max_focus_skills: u8,
 }
 
+/// Defaults tuned with the `crates/sim` harness (qa/sim/reports/selector-tuning-*.md).
+/// The band is applied to the engine's *predicted* success, which is
+/// conservative: the learner model averages phone scores (a correct phone
+/// scores about 0.85, an error at most 0.4) and the kind/level offsets are
+/// steeper than in the harness. A predicted band of 0.35..0.55 gave a true
+/// success rate of 74-82% (inside the 70-85% target) and the largest true
+/// gain; the old 0.70..0.85 picked items that were too easy (84-90% success).
 impl Default for SelectorConfig {
     fn default() -> Self {
         Self {
-            success_low: 0.70,
-            success_high: 0.85,
+            success_low: 0.35,
+            success_high: 0.55,
             max_same_skill_run: 3,
-            new_per_review: 3,
+            new_per_review: 4,
             time_budget_s: 600,
             target_items: 20,
             max_focus_skills: 3,
