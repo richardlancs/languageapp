@@ -153,7 +153,7 @@ pub fn prompt_input(request: &CoachRequest) -> PromptInput {
                     .map(PromptSound::of),
                 error: f.error,
                 severity: f.severity,
-                rule_tip: f.template_tip.clone(),
+                rule_tip: clean_tip(&f.template_tip),
             })
             .collect(),
         history: request
@@ -170,6 +170,27 @@ pub fn prompt_input(request: &CoachRequest) -> PromptInput {
             })
             .collect(),
     }
+}
+
+/// Remove example words from a rule tip (`(as in "father")`, `as in "see"`):
+/// they are not part of the utterance, so the model must not repeat them.
+pub fn clean_tip(tip: &str) -> String {
+    let mut s = tip.to_owned();
+    for open in ["(as in \"", "(like \"", "as in \"", "like in \""] {
+        while let Some(start) = s.find(open) {
+            let after = start + open.len();
+            let Some(q) = s[after..].find('"') else { break };
+            let mut end = after + q + 1;
+            if let (true, Some(p)) = (open.starts_with('('), s[end..].find(')')) {
+                end += p + 1;
+            }
+            s.replace_range(start..end, "");
+        }
+    }
+    s.replace(" :", ":")
+        .replace("  ", " ")
+        .replace(" ,", ",")
+        .replace(" .", ".")
 }
 
 /// The system prompt with the few-shot examples appended.

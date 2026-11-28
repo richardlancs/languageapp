@@ -136,9 +136,8 @@ fn phs(v: &Value) -> Vec<Phoneme> {
     }
 }
 
-fn load_rules(content: &Path) -> (HashMap<String, Vec<Rule>>, HashSet<String>) {
+fn load_rules(content: &Path) -> HashMap<String, Vec<Rule>> {
     let mut rules = HashMap::new();
-    let mut examples = HashSet::new();
     for l1 in L1S {
         let path = content.join("l1_profiles").join(format!("{l1}.yaml"));
         let y: Value = serde_yaml::from_str(&std::fs::read_to_string(path).expect("profile"))
@@ -172,26 +171,9 @@ fn load_rules(content: &Path) -> (HashMap<String, Vec<Rule>>, HashSet<String>) {
             let ctx = e["context"].as_str().unwrap_or("any").to_owned();
             r.push(Rule::Ins(phs(&e["inserted"]), ctx));
         }
-        for k in [
-            "substitutions",
-            "deletions",
-            "distortions",
-            "insertions",
-            "vowel_mergers",
-        ] {
-            for e in list(k) {
-                if let Some(ex) = e["example"].as_str() {
-                    for w in ex.split(|c: char| !c.is_ascii_alphabetic()) {
-                        if w.len() >= 3 {
-                            examples.insert(w.to_lowercase());
-                        }
-                    }
-                }
-            }
-        }
         rules.insert(l1.to_owned(), r);
     }
-    (rules, examples)
+    rules
 }
 
 fn phones_of(us: &str) -> Vec<Phoneme> {
@@ -391,13 +373,7 @@ fn spans(msg: &str, open: char, close: char) -> Vec<String> {
     out
 }
 
-fn audit(
-    req: &CoachRequest,
-    message: &str,
-    words: &[String],
-    phonemes: &[String],
-    leak: &HashSet<String>,
-) -> Audit {
+fn audit(req: &CoachRequest, message: &str, words: &[String], phonemes: &[String]) -> Audit {
     let mut issues = Vec::new();
     let allowed_words: HashSet<String> = req.words.iter().map(|w| norm(w)).collect();
     let finding_words: HashSet<String> = req.findings.iter().map(|f| norm(&f.word)).collect();
@@ -492,14 +468,16 @@ fn audit(
             issues.push(format!("ARPAbet {t} not in input"));
         }
     }
-    // Example words that the template tips carry ("as in ...") leaking in.
+    // Example words that the template tips carry (`as in "see"`) leaking in.
+    // In an English or Vietnamese UI only an introduced example ("as in see")
+    // counts: the same word may be ordinary English there.
     let lower = message.to_lowercase();
-    for w in leak {
-        if !allowed_words.contains(w)
-            && !STOP.contains(&w.as_str())
-            && tips.to_lowercase().contains(w.as_str())
-            && whole_word(&lower, w)
-        {
+    let ascii_ui = matches!(req.ui_lang.split('-').next().unwrap_or("en"), "en" | "vi");
+    for w in example_words(&tips) {
+        let introduced = ["as in ", "like ", "like in ", "như trong ", "như "]
+            .iter()
+            .any(|p| lower.contains(&format!("{p}{w}")));
+        if !allowed_words.contains(&w) && (introduced || (!ascii_ui && whole_word(&lower, &w))) {
             issues.push(format!("example word {w:?} leaked from the tips"));
         }
     }
@@ -541,6 +519,24 @@ fn audit(
         issues,
         off_finding_words,
     }
+}
+
+fn example_words(tips: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for pat in ["as in \"", "like \""] {
+        let mut rest = tips;
+        while let Some(i) = rest.find(pat) {
+            let after = &rest[i + pat.len()..];
+            if let Some(j) = after.find('"') {
+                let w = norm(&after[..j]);
+                if w.chars().count() > 2 && !out.contains(&w) {
+                    out.push(w);
+                }
+            }
+            rest = after;
+        }
+    }
+    out
 }
 
 fn strip_phonetic(msg: &str) -> String {
@@ -639,7 +635,7 @@ async fn main() {
     let a = args();
     let composer = FeedbackComposer::load(&a.content).expect("content loads");
     let bank = load_bank(&a.content);
-    let (rules, examples) = load_rules(&a.content);
+    let rules = load_rules(&a.content);
     let provider: Option<Arc<dyn CoachProvider>> = match a.provider.as_str() {
         "off" => None,
         "fake" => Some(Arc::new(FakeProvider::grounded())),
@@ -708,7 +704,7 @@ async fn main() {
             .raw
             .as_deref()
             .and_then(raw_fields)
-            .map(|(m, w, p)| audit(&req, &m, &w, &p, &examples));
+            .map(|(m, w, p)| audit(&req, &m, &w, &p));
         let delivered_audit = audit(
             &req,
             &outcome.message.text,
@@ -723,7 +719,6 @@ async fn main() {
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default(),
-            &examples,
         );
         let rec = json!({
             "sample": samples.len(),

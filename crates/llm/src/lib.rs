@@ -61,6 +61,8 @@ pub const ENV_OLLAMA_URL: &str = "OLLAMA_URL";
 pub const ENV_OLLAMA_MODEL: &str = "OLLAMA_MODEL";
 /// Default Ollama base URL.
 pub const DEFAULT_OLLAMA_URL: &str = "http://127.0.0.1:11434";
+/// Provider deadline used by [`Coach::from_env`] for Ollama, milliseconds.
+pub const OLLAMA_TIMEOUT_MS: u64 = 12_000;
 /// Default Ollama model (installed locally).
 pub const DEFAULT_OLLAMA_MODEL: &str = "qwen2.5:3b";
 
@@ -157,7 +159,7 @@ impl Default for CoachConfig {
     fn default() -> Self {
         Self {
             timeout_ms: 4000,
-            max_output_tokens: 300,
+            max_output_tokens: 400,
             temperature: 0.3,
             cache_capacity: 10_000,
             stream_chunk_chars: 24,
@@ -210,9 +212,16 @@ impl Coach {
         }
     }
 
-    /// A coach configured from the environment ([`provider_from_env`]).
+    /// A coach configured from the environment ([`provider_from_env`]). The
+    /// local Ollama model gets a longer deadline ([`OLLAMA_TIMEOUT_MS`]): a
+    /// 3B model on a laptop takes about 4 s per reply.
     pub fn from_env() -> Self {
-        Self::new(provider_from_env(), CoachConfig::default())
+        let provider = provider_from_env();
+        let mut config = CoachConfig::default();
+        if provider.as_ref().is_some_and(|p| p.name() == "ollama") {
+            config.timeout_ms = OLLAMA_TIMEOUT_MS;
+        }
+        Self::new(provider, config)
     }
 
     /// Add a durable cache behind the in-memory LRU.

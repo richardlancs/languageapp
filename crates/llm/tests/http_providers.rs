@@ -267,7 +267,7 @@ async fn ollama_chat_round_trip() {
     assert_eq!(cap.body["stream"], false);
     assert_eq!(cap.body["format"]["required"][0], "message");
     assert_eq!(cap.body["messages"][0]["role"], "system");
-    assert_eq!(cap.body["options"]["num_predict"], 300);
+    assert_eq!(cap.body["options"]["num_predict"], 400);
 }
 
 #[tokio::test]

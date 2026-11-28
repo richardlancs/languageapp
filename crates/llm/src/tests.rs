@@ -487,3 +487,13 @@ fn vietnamese_and_ipa_tokens_are_not_english_words() {
     )
     .unwrap();
 }
+
+#[test]
+fn tips_lose_their_example_words() {
+    assert_eq!(
+        prompt::clean_tip(
+            "To say /i/ (as in \"see\"): raise your tongue. Like /s/ as in \"sun\", not \"ee\"."
+        ),
+        "To say /i/: raise your tongue. Like /s/, not \"ee\"."
+    );
+}
