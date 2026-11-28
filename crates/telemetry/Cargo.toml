@@ -16,3 +16,18 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 thiserror.workspace = true
 
+tokio.workspace = true
+opentelemetry = "0.33"
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "grpc-tonic"] }
+tracing-opentelemetry = "0.34"
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.18", default-features = false, features = ["http-listener"] }
+axum = { workspace = true, optional = true }
+
+[dev-dependencies]
+anyhow.workspace = true
+
+[features]
+# `http_metrics` middleware for axum routers (the gateway enables this).
+axum = ["dep:axum"]
