@@ -697,7 +697,7 @@ impl Conn {
                 )
                 .await;
         }
-        if s.codec == StreamCodec::Pcm16le16k && audio.len() % 2 != 0 {
+        if s.codec == StreamCodec::Pcm16le16k && !audio.len().is_multiple_of(2) {
             return self
                 .stream_error(
                     ErrorCode::BadRequest,
