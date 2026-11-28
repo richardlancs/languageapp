@@ -12,19 +12,41 @@
 
 #![forbid(unsafe_code)]
 
+mod delete;
+mod export;
+mod repo;
+mod schema;
+mod worker;
+pub mod zipw;
+
 pub use clearspeak_domain::{
     DELETE_GRACE_DAYS, DsarJob, DsarKind, DsarStatus, EXPORT_LINK_TTL_HOURS,
 };
+pub use delete::ErasureReport;
+pub use repo::{DsarConfig, DsarService};
+pub use schema::Scope;
+pub use worker::{CompletionSink, CorpusPurger, NoopCorpusPurger, NoopSink, RunReport};
+
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-/// Tables with learner data, exported in this order. Must cover every table
-/// with a `user_id` (a test in `phase3/security` checks the live schema).
+/// Archive format version written to `manifest.json`.
+pub const EXPORT_FORMAT_VERSION: u32 = 1;
+/// Lifetime of the presigned URL a download redirect hands out, seconds.
+pub const DOWNLOAD_URL_TTL_SECS: u64 = 300;
+/// A job that failed this many times is left `failed` for a person (and logged at error level).
+pub const MAX_JOB_ATTEMPTS: i32 = 5;
+
+/// Tables with learner data, exported in this order. Must cover every table with a
+/// `user_id` column (`tests/live_schema.rs` checks the live schema after all
+/// migrations), except those in [`EXPORT_EXEMPT`]. Tables that do not exist yet
+/// (a branch not merged) are skipped and listed in the manifest as absent.
 pub const EXPORT_TABLES: &[&str] = &[
     "users",
     "user_profiles",
     "consents",
+    "oauth_identities",
     "sessions",
     "attempts",
     "attempt_results",
@@ -39,12 +61,27 @@ pub const EXPORT_TABLES: &[&str] = &[
     "conversation_turns",
     "weekly_reports",
     "goals",
+    "billing_customers",
     "subscriptions",
     "usage_daily",
+    "analytics_events",
     "dsar_jobs",
 ];
 
-/// Deletion order (children first). `users` is soft-deleted then purged.
+/// Learner tables deliberately not exported, with the reason (checked by the live-schema test).
+pub const EXPORT_EXEMPT: &[(&str, &str)] = &[
+    (
+        "auth_sessions",
+        "only SHA-256 hashes of session and CSRF tokens plus timestamps; credentials, not learner data",
+    ),
+    (
+        "idempotency_keys",
+        "24 h replay cache of responses that the attempts export already contains",
+    ),
+];
+
+/// Deletion order (children first). `users` is last. `dsar_jobs` is not here: the
+/// job rows are the erasure record and are scrubbed (user id removed) instead.
 pub const DELETE_ORDER: &[&str] = &[
     "conversation_turns",
     "conversations",
@@ -61,13 +98,19 @@ pub const DELETE_ORDER: &[&str] = &[
     "weekly_reports",
     "goals",
     "usage_daily",
+    "subscriptions",
+    "billing_customers",
     "auth_sessions",
     "oauth_identities",
     "idempotency_keys",
     "analytics_events",
+    "consents",
     "user_profiles",
     "users",
 ];
+
+/// Tables that hold a user's id only inside a JSON `payload` column (`payload->>'user_id'`).
+pub const PAYLOAD_TABLES: &[&str] = &["event_outbox"];
 
 /// One table's part of an export.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -94,6 +137,12 @@ pub struct ExportManifest {
     pub tables: Vec<(String, u64)>,
     /// Audio files in the archive (`audio/<attempt_id>.wav`).
     pub audio_files: Vec<String>,
+    /// Tables of [`EXPORT_TABLES`] that do not exist in this deployment.
+    #[serde(default)]
+    pub absent_tables: Vec<String>,
+    /// Column names left out of the archive because they are credentials.
+    #[serde(default)]
+    pub redacted_columns: Vec<String>,
 }
 
 /// DSAR failures.
@@ -102,6 +151,9 @@ pub enum DsarError {
     /// The job is not in a state that allows this.
     #[error("invalid job state: {0}")]
     InvalidState(String),
+    /// The job or user does not exist (or is not the caller's).
+    #[error("not found")]
+    NotFound,
     /// Storage or database failure.
     #[error("dsar storage error: {0}")]
     Storage(String),
@@ -112,14 +164,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn users_is_deleted_last_and_every_deleted_table_with_data_is_exported() {
+    fn users_is_deleted_last_and_every_deleted_table_is_exported_or_exempt() {
         assert_eq!(DELETE_ORDER.last(), Some(&"users"));
         for t in DELETE_ORDER {
-            let infra = matches!(
-                *t,
-                "auth_sessions" | "oauth_identities" | "idempotency_keys" | "analytics_events"
+            let exempt = EXPORT_EXEMPT.iter().any(|(e, _)| e == t);
+            assert!(exempt || EXPORT_TABLES.contains(t), "{t} not exported");
+        }
+        for t in EXPORT_TABLES {
+            assert!(
+                *t == "dsar_jobs" || DELETE_ORDER.contains(t),
+                "{t} exported but never deleted"
             );
-            assert!(infra || EXPORT_TABLES.contains(t), "{t} not exported");
+        }
+    }
+
+    #[test]
+    fn no_duplicates() {
+        for list in [EXPORT_TABLES, DELETE_ORDER] {
+            let mut v = list.to_vec();
+            v.sort_unstable();
+            v.dedup();
+            assert_eq!(v.len(), list.len());
         }
     }
 }

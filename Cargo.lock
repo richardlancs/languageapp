@@ -537,11 +537,18 @@ dependencies = [
 name = "clearspeak-dsar"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "bytes",
+ "clearspeak-blobstore",
  "clearspeak-domain",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
  "thiserror",
  "time",
+ "tokio",
+ "tracing",
  "uuid",
 ]
 

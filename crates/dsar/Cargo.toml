@@ -13,9 +13,18 @@ workspace = true
 
 [dependencies]
 clearspeak-domain.workspace = true
+clearspeak-blobstore.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.10"
+sqlx.workspace = true
 thiserror.workspace = true
 time.workspace = true
-uuid.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
