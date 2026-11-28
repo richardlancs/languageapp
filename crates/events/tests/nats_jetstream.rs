@@ -175,10 +175,32 @@ async fn ensure_stream_updates_an_older_stream_in_place() {
     let info = s.info().await.unwrap();
     assert_eq!(info.config.subjects.len(), subjects::ALL.len());
     for subj in subjects::ALL {
-        assert!(info.config.subjects.contains(&layout.subject(subj)), "{subj}");
+        assert!(
+            info.config.subjects.contains(&layout.subject(subj)),
+            "{subj}"
+        );
     }
     assert_eq!(info.state.messages, 1);
     // Idempotent on an up-to-date stream.
     bus.ensure_stream().await.unwrap();
+    // A durable consumer from an earlier phase gains the handler's new filter subjects.
+    bus.ensure_consumer(&Recorder::default()).await.unwrap();
+    let mut c = bus.ensure_consumer(&TwoSubjects).await.unwrap();
+    assert_eq!(c.info().await.unwrap().config.filter_subjects.len(), 2);
     bus.delete_stream().await.unwrap();
+}
+
+struct TwoSubjects;
+
+#[async_trait::async_trait]
+impl EventHandler for TwoSubjects {
+    fn consumer(&self) -> &'static str {
+        jetstream::CONSUMER_ENGINE
+    }
+    fn subjects(&self) -> &'static [&'static str] {
+        &[subjects::ATTEMPT_SCORED, subjects::FREE_SPEECH_SCORED]
+    }
+    async fn handle(&self, _event: &Event) -> Result<(), HandleError> {
+        Ok(())
+    }
 }

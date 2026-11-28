@@ -132,7 +132,8 @@ impl NatsBus {
         Ok(())
     }
 
-    /// Create (or bind to) the durable pull consumer for a handler.
+    /// Create the durable pull consumer for a handler, or update it in place (so a
+    /// consumer created by an earlier phase picks up the handler's new filter subjects).
     pub async fn ensure_consumer(
         &self,
         handler: &dyn EventHandler,
@@ -148,17 +149,14 @@ impl NatsBus {
             .map(|s| self.layout.subject(s))
             .collect();
         stream
-            .get_or_create_consumer(
-                handler.consumer(),
-                consumer::pull::Config {
-                    durable_name: Some(handler.consumer().to_owned()),
-                    ack_policy: consumer::AckPolicy::Explicit,
-                    ack_wait: Duration::from_secs(js::ACK_WAIT_S),
-                    max_deliver: js::MAX_DELIVER,
-                    filter_subjects: filters,
-                    ..Default::default()
-                },
-            )
+            .create_consumer(consumer::pull::Config {
+                durable_name: Some(handler.consumer().to_owned()),
+                ack_policy: consumer::AckPolicy::Explicit,
+                ack_wait: Duration::from_secs(js::ACK_WAIT_S),
+                max_deliver: js::MAX_DELIVER,
+                filter_subjects: filters,
+                ..Default::default()
+            })
             .await
             .map_err(err)
     }
