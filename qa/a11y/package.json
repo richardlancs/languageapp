@@ -1,0 +1,17 @@
+{
+  "name": "clearspeak-qa-a11y",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "axe-core (WCAG 2.1 A/AA) scan of every web/app route (mock mode) and every web/site page at desktop and 360 px.",
+  "scripts": {
+    "test": "playwright test",
+    "report": "node report.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

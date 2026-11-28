@@ -5,6 +5,9 @@
 | `contract/` | Redocly lint (CI `openapi` job) + Schemathesis against a live api-gateway | job `contract` |
 | `e2e/` | Core loop over HTTP + WebSocket (register, upload WAV, `attempt.result` within 1.5 s) | job `e2e` (fake scorer) |
 | `regression/` | 60 fixed speechocean762 utterances: phone F1/AUC and per-utterance drift | job `regression` (model-free parts; model part skips) |
+| `launch/` | P3-QA-1 launch test plan, bug bar, exploratory charters, bug list, suite results | no |
+| `a11y/` | axe-core WCAG 2.1 AA scan of every web/app route (mock) and web/site page, keyboard notes, `report.md` | no (manual) |
+| `browsers/` | cross-browser/device matrix with what was actually tested | no |
 | `benchmark/`, `annotation/` | benchmark-v0 design and labelling guidelines (P0-QA-1) | no |
 
 Python deps: `pip install -r qa/requirements.txt`. Everything needs `cargo build --release -p clearspeak-api-gateway -p clearspeak-seed [-p clearspeak-scoring]`.
