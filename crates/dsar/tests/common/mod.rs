@@ -19,7 +19,10 @@ static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// and clears leftover jobs of earlier runs. Hold the guard for the whole test.
 pub async fn exclusive(pool: &PgPool) -> tokio::sync::MutexGuard<'static, ()> {
     let g = LOCK.lock().await;
-    sqlx::query("DELETE FROM dsar_jobs").execute(pool).await.unwrap();
+    sqlx::query("DELETE FROM dsar_jobs")
+        .execute(pool)
+        .await
+        .unwrap();
     g
 }
 
@@ -58,7 +61,10 @@ impl CompletionSink for RecordingSink {
         kind: DsarKind,
         _at: OffsetDateTime,
     ) -> Result<(), DsarError> {
-        if self.fail_next.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        if self
+            .fail_next
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
             return Err(DsarError::Storage("bus down".into()));
         }
         self.events.lock().unwrap().push((user_id, job_id, kind));
@@ -98,6 +104,7 @@ impl BlobStore for FlakyBlobs {
     ) -> clearspeak_blobstore::Result<String> {
         self.inner.presign_get(key, ttl).await
     }
+    #[allow(deprecated, clippy::incompatible_msrv)]
     async fn delete(&self, key: &str) -> clearspeak_blobstore::Result<()> {
         if self
             .fail_deletes
@@ -131,17 +138,34 @@ pub async fn seed_user(pool: &PgPool, blobs: &dyn BlobStore) -> Seeded {
 
     sqlx::query("INSERT INTO users (id, email, password_hash, country_code) VALUES ($1, $2, 'argon2id$SECRET-HASH', 'KR')")
         .bind(user).bind(&email).execute(pool).await.unwrap();
-    sqlx::query("INSERT INTO user_profiles (user_id, display_name, l1) VALUES ($1, 'Seed Learner', 'ko')")
-        .bind(user).execute(pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO user_profiles (user_id, display_name, l1) VALUES ($1, 'Seed Learner', 'ko')",
+    )
+    .bind(user)
+    .execute(pool)
+    .await
+    .unwrap();
     for t in ["audio_processing", "model_training"] {
-        sqlx::query("INSERT INTO consents (user_id, consent_type, policy_version) VALUES ($1, $2, 'v1')")
-            .bind(user).bind(t).execute(pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO consents (user_id, consent_type, policy_version) VALUES ($1, $2, 'v1')",
+        )
+        .bind(user)
+        .bind(t)
+        .execute(pool)
+        .await
+        .unwrap();
     }
     sqlx::query("INSERT INTO auth_sessions (user_id, token_hash, csrf_hash, expires_at) VALUES ($1, sha256($2::bytea), sha256($3::bytea), now() + interval '1 day')")
         .bind(user).bind(format!("tok{tag}").into_bytes()).bind(format!("csrf{tag}").into_bytes())
         .execute(pool).await.unwrap();
-    sqlx::query("INSERT INTO oauth_identities (user_id, provider, subject) VALUES ($1, 'google', $2)")
-        .bind(user).bind(format!("sub-{tag}")).execute(pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_identities (user_id, provider, subject) VALUES ($1, 'google', $2)",
+    )
+    .bind(user)
+    .bind(format!("sub-{tag}"))
+    .execute(pool)
+    .await
+    .unwrap();
     let item: Uuid = sqlx::query_scalar(
         "INSERT INTO items (content_id, kind, text, level) VALUES ($1, 'word', 'think', 'A2') RETURNING id",
     )
@@ -150,7 +174,10 @@ pub async fn seed_user(pool: &PgPool, blobs: &dyn BlobStore) -> Seeded {
     .await
     .unwrap();
     sqlx::query("INSERT INTO sessions (user_id, kind) VALUES ($1, 'practice')")
-        .bind(user).execute(pool).await.unwrap();
+        .bind(user)
+        .execute(pool)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO attempts (id, user_id, item_id, status, audio_key, audio_mime, scored_at) VALUES ($1, $2, $3, 'scored', $4, 'audio/wav', now())")
         .bind(attempt).bind(user).bind(item).bind(&prefix).execute(pool).await.unwrap();
     sqlx::query("INSERT INTO attempt_results (attempt_id, result, overall_score, model_version) VALUES ($1, jsonb_build_object('attempt_id', $1::text, 'overall_0_100', 80, 'model_version', 'm1'), 80, 'm1')")
@@ -174,23 +201,61 @@ pub async fn seed_user(pool: &PgPool, blobs: &dyn BlobStore) -> Seeded {
     sqlx::query("INSERT INTO event_outbox (dedupe_key, subject, payload) VALUES ($1, 'attempt.scored', jsonb_build_object('user_id', $2::text))")
         .bind(format!("ob-{tag}")).bind(user).execute(pool).await.unwrap();
 
+    sqlx::query("INSERT INTO billing_customers (user_id, provider_customer_id) VALUES ($1, $2)")
+        .bind(user)
+        .bind(format!("cus_{tag}"))
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO subscriptions (user_id, plan_id, status, interval, current_period_end, last_event_at) VALUES ($1, 'plus', 'active', 'month', now() + interval '30 days', now())")
+        .bind(user).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO usage_daily (user_id, day, kind, used) VALUES ($1, current_date, 'attempts', 3)")
+        .bind(user).execute(pool).await.unwrap();
+    sqlx::query("INSERT INTO billing_events (provider_event_id, event_type, user_id) VALUES ($1, 'invoice.paid', $2)")
+        .bind(format!("evt_{tag}")).bind(user).execute(pool).await.unwrap();
+
     blobs
-        .put(&format!("{prefix}original"), Bytes::from_static(b"ORIGINAL-AUDIO"), "audio/webm")
+        .put(
+            &format!("{prefix}original"),
+            Bytes::from_static(b"ORIGINAL-AUDIO"),
+            "audio/webm",
+        )
         .await
         .unwrap();
     blobs
-        .put(&format!("{prefix}normalised.wav"), Bytes::from_static(b"RIFF-NORMALISED"), "audio/wav")
+        .put(
+            &format!("{prefix}normalised.wav"),
+            Bytes::from_static(b"RIFF-NORMALISED"),
+            "audio/wav",
+        )
         .await
         .unwrap();
-    Seeded { user, email, attempt, prefix }
+    Seeded {
+        user,
+        email,
+        attempt,
+        prefix,
+    }
 }
 
 /// Remove rows a failed test left behind (best effort).
 pub async fn cleanup(pool: &PgPool, users: &[Uuid]) {
     for u in users {
         let _ = sqlx::query("DELETE FROM event_outbox WHERE payload ->> 'user_id' = $1::text")
-            .bind(u).execute(pool).await;
-        let _ = sqlx::query("DELETE FROM dsar_jobs WHERE user_id = $1").bind(u).execute(pool).await;
-        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(u).execute(pool).await;
+            .bind(u)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM billing_events WHERE user_id = $1")
+            .bind(u)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM dsar_jobs WHERE user_id = $1")
+            .bind(u)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(u)
+            .execute(pool)
+            .await;
     }
 }

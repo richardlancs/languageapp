@@ -16,8 +16,10 @@ use crate::{DsarError, DsarService, EXPORT_FORMAT_VERSION, EXPORT_TABLES, Export
 
 /// Keys never written to an export (credentials and internal pointers).
 pub(crate) fn is_secret_key(k: &str) -> bool {
-    matches!(k, "password_hash" | "token_hash" | "csrf_hash" | "archive_key")
-        || k.contains("password")
+    matches!(
+        k,
+        "password_hash" | "token_hash" | "csrf_hash" | "archive_key"
+    ) || k.contains("password")
         || k.ends_with("_secret")
         || k.ends_with("_token")
 }

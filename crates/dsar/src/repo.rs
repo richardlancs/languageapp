@@ -222,14 +222,22 @@ impl DsarService {
             return Err(DsarError::NotFound);
         }
         let job = self
-            .insert_job_tx(&mut tx, user, DsarKind::Delete, DsarStatus::Scheduled, Some(when))
+            .insert_job_tx(
+                &mut tx,
+                user,
+                DsarKind::Delete,
+                DsarStatus::Scheduled,
+                Some(when),
+            )
             .await?;
-        sqlx::query("UPDATE auth_sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL")
-            .bind(user)
-            .bind(now)
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+        sqlx::query(
+            "UPDATE auth_sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL",
+        )
+        .bind(user)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
         tx.commit().await.map_err(db)?;
         Ok(job)
     }
@@ -318,7 +326,10 @@ impl DsarService {
         let live = row.job.kind == DsarKind::Export
             && row.job.status == DsarStatus::Ready
             && row.job.expires_at.is_some_and(|e| e > now);
-        let key = row.archive_key.filter(|_| live).ok_or(DsarError::NotFound)?;
+        let key = row
+            .archive_key
+            .filter(|_| live)
+            .ok_or(DsarError::NotFound)?;
         self.blobs
             .presign_get(&key, Duration::from_secs(DOWNLOAD_URL_TTL_SECS))
             .await

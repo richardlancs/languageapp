@@ -7,7 +7,9 @@
 
 mod common;
 
-use clearspeak_dsar::{DELETE_ORDER, EXPORT_EXEMPT, EXPORT_TABLES, PAYLOAD_TABLES};
+use clearspeak_dsar::{
+    ANONYMISE_TABLES, DELETE_ORDER, EXPORT_EXEMPT, EXPORT_TABLES, PAYLOAD_TABLES,
+};
 
 #[tokio::test]
 async fn every_learner_table_is_exported_and_deleted() {
@@ -34,7 +36,10 @@ async fn every_learner_table_is_exported_and_deleted() {
         if !exempt && !EXPORT_TABLES.contains(&t.as_str()) {
             problems.push(format!("{t}: not in EXPORT_TABLES (and not exempt)"));
         }
-        if t != "dsar_jobs" && !DELETE_ORDER.contains(&t.as_str()) {
+        if t != "dsar_jobs"
+            && !ANONYMISE_TABLES.contains(&t.as_str())
+            && !DELETE_ORDER.contains(&t.as_str())
+        {
             problems.push(format!("{t}: not in DELETE_ORDER"));
         }
     }
@@ -45,9 +50,7 @@ async fn every_learner_table_is_exported_and_deleted() {
     );
 
     // Tables holding a user id only inside JSON must be listed in PAYLOAD_TABLES.
-    for t in ["event_outbox"] {
-        assert!(PAYLOAD_TABLES.contains(&t));
-    }
+    assert!(PAYLOAD_TABLES.contains(&"event_outbox"));
 
     // Children are deleted before parents.
     let pos = |t: &str| DELETE_ORDER.iter().position(|x| *x == t);

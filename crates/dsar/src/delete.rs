@@ -21,7 +21,7 @@ use uuid::Uuid;
 use crate::export::audio_objects;
 use crate::repo::{JobRow, db};
 use crate::schema::{Ids, Schema, Scope};
-use crate::{DELETE_ORDER, DsarError, DsarService, PAYLOAD_TABLES};
+use crate::{ANONYMISE_TABLES, DELETE_ORDER, DsarError, DsarService, PAYLOAD_TABLES};
 
 /// Result of the "nothing is left" query. Stored on the job (no personal data).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,8 +110,7 @@ impl DsarService {
         let mut conn = self.pool.acquire().await.map_err(db)?;
         let schema = Schema::load(&mut conn).await?;
         let ids = Ids::load(&mut conn, &schema, user).await?;
-        let (left, checked) =
-            rows_left(&mut conn, &schema, user, &ids, &["dsar_jobs"]).await?;
+        let (left, checked) = rows_left(&mut conn, &schema, user, &ids, &["dsar_jobs"]).await?;
         Ok(ErasureReport {
             rows_left: left,
             tables_checked: checked,
@@ -233,13 +232,24 @@ impl DsarService {
                 .await
                 .map_err(db)?;
         }
-        for t in PAYLOAD_TABLES {
-            if schema.has_table(t) {
-                sqlx::query(&format!("DELETE FROM {t} WHERE payload ->> 'user_id' = $1::text"))
+        for t in ANONYMISE_TABLES {
+            if schema.has_column(t, "user_id") {
+                sqlx::query(&format!("UPDATE {t} SET user_id = NULL WHERE user_id = $1"))
                     .bind(user)
                     .execute(&mut *tx)
                     .await
                     .map_err(db)?;
+            }
+        }
+        for t in PAYLOAD_TABLES {
+            if schema.has_table(t) {
+                sqlx::query(&format!(
+                    "DELETE FROM {t} WHERE payload ->> 'user_id' = $1::text"
+                ))
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
             }
         }
         // Earlier exports of this learner are gone (objects deleted above).
@@ -262,8 +272,7 @@ impl DsarService {
         .await
         .map_err(db)?;
 
-        let (left, checked) =
-            rows_left(&mut tx, &schema, user, &ids, &["dsar_jobs"]).await?;
+        let (left, checked) = rows_left(&mut tx, &schema, user, &ids, &["dsar_jobs"]).await?;
         report.rows_left = left;
         report.tables_checked = checked;
         if !report.is_clean() {
@@ -273,8 +282,8 @@ impl DsarService {
                 report.rows_left.keys().collect::<Vec<_>>()
             )));
         }
-        let verification = serde_json::to_value(&report)
-            .map_err(|e| DsarError::Storage(format!("json: {e}")))?;
+        let verification =
+            serde_json::to_value(&report).map_err(|e| DsarError::Storage(format!("json: {e}")))?;
         sqlx::query(
             "UPDATE dsar_jobs SET status = 'completed', completed_at = $2, verification = $3, \
                     last_error = NULL WHERE id = $1",

@@ -75,7 +75,9 @@ impl ZipWriter {
             || name.split('/').any(|p| p == ".." || p.is_empty())
             || name.len() > 512
         {
-            return Err(DsarError::Storage(format!("bad archive entry name {name:?}")));
+            return Err(DsarError::Storage(format!(
+                "bad archive entry name {name:?}"
+            )));
         }
         if self.entries.len() >= MAX_ENTRIES
             || (self.buf.len() as u64 + data.len() as u64 + name.len() as u64 + 128) > MAX_ARCHIVE
@@ -179,12 +181,14 @@ pub fn read_stored(archive: &[u8]) -> Result<Vec<(String, Vec<u8>)>, DsarError> 
         let nlen = u16_at(p + 28);
         let extra = u16_at(p + 30) + u16_at(p + 32);
         let lho = u32_at(p + 42);
-        let name = String::from_utf8(archive[p + 46..p + 46 + nlen].to_vec())
-            .map_err(|_| bad("name"))?;
+        let name =
+            String::from_utf8(archive[p + 46..p + 46 + nlen].to_vec()).map_err(|_| bad("name"))?;
         let lnlen = u16_at(lho + 26);
         let lextra = u16_at(lho + 28);
         let start = lho + 30 + lnlen + lextra;
-        let data = archive.get(start..start + size).ok_or_else(|| bad("data"))?;
+        let data = archive
+            .get(start..start + size)
+            .ok_or_else(|| bad("data"))?;
         if crc32(data) != crc {
             return Err(bad("crc mismatch"));
         }

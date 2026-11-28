@@ -64,6 +64,7 @@ pub const EXPORT_TABLES: &[&str] = &[
     "billing_customers",
     "subscriptions",
     "usage_daily",
+    "billing_events",
     "analytics_events",
     "dsar_jobs",
 ];
@@ -108,6 +109,12 @@ pub const DELETE_ORDER: &[&str] = &[
     "user_profiles",
     "users",
 ];
+
+/// Tables whose rows are kept but unlinked (`user_id` set to NULL) on erasure. `billing_events`
+/// is the webhook replay-protection ledger (`provider_event_id` is its primary key); deleting
+/// the rows would let a replayed provider event be applied again, and its `user_id` is an audit
+/// pointer only. After anonymisation it holds an event id, a type and a timestamp: no personal data.
+pub const ANONYMISE_TABLES: &[&str] = &["billing_events"];
 
 /// Tables that hold a user's id only inside a JSON `payload` column (`payload->>'user_id'`).
 pub const PAYLOAD_TABLES: &[&str] = &["event_outbox"];
@@ -172,7 +179,7 @@ mod tests {
         }
         for t in EXPORT_TABLES {
             assert!(
-                *t == "dsar_jobs" || DELETE_ORDER.contains(t),
+                *t == "dsar_jobs" || DELETE_ORDER.contains(t) || ANONYMISE_TABLES.contains(t),
                 "{t} exported but never deleted"
             );
         }
