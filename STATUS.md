@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 05:50 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
+Updated: 2026-11-28 06:30 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Updated: 2026-11-28 05:50 UTC. Phase 1 complete: merge #9 then #19 (integration)
 | LLM coach | P2-ENG-5 | Opus | `phase2/coach` | running | Grounded coach text via local Ollama; Claude provider off until approved |
 | Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | running | Session, placement and progress endpoints; NATS event pipeline |
 | Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
-| Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | running | Guided sessions, dashboard, streaks, stress and pitch visuals |
+| Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | done | Today page, placement, guided session, dashboard, coach stream, prosody visuals; 83 unit + 10 e2e (mock) |
 | Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | Synthetic learners, paired A/B with bootstrap CIs; baselines recorded, engine rerun after merge |
 | Prosody scorer | P2-ML-1 | Opus | `phase2/prosody` | running | Pitch, stress, rhythm and intonation scoring in Rust |
 | Fine-tuned recognizer | P2-ML-2 | Opus | `phase2/finetune` | running | Fine-tuning model A on speechocean762 train (MPS, about 3 h cap) |
