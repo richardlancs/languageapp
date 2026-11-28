@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 02:50 UTC. Phase 1 (core loop) in progress. Base branch: `phase1/foundation` (PR #9).
+Updated: 2026-11-28 03:40 UTC. Phase 1 nearly done (classifier still running); Phase 2 started on `phase2/foundation`.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -15,6 +15,17 @@ Updated: 2026-11-28 02:50 UTC. Phase 1 (core loop) in progress. Base branch: `ph
 | Integration | — | Opus | `phase1/integration` | done | All branches merged; web app on the real stack, results ~0.2 s after recording stops; contract baseline empty (1457 cases pass) |
 | QA | P1-QA-1 | Sonnet | `phase1/qa` | done | Schemathesis contract tests (1045 cases), core-loop e2e, 60-clip scoring regression; CI jobs |
 
-| Phase 2 contracts | — | Opus | `phase2/foundation` | running | Frozen Phase 2 interfaces: engine API, events, coach provider, OpenAPI 1.1 |
 
-Next: classifier lands, then Phase 1 PRs open; Phase 2 agents start as soon as its contracts are frozen.
+## Phase 2: the adaptive learner
+
+| Area | Components | Model | Branch | State | Current task |
+|---|---|---|---|---|---|
+| Contracts | — | Opus + Sonnet | `phase2/foundation` | done | 12 frozen interfaces, OpenAPI 1.1.0-draft.1 |
+| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | running | Learner model, FSRS scheduler, exercise selector, placement test |
+| LLM coach | P2-ENG-5 | Opus | `phase2/coach` | running | Grounded coach text via local Ollama; Claude provider off until approved |
+| Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | running | Session, placement and progress endpoints; NATS event pipeline |
+| Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
+| Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | running | Guided sessions, dashboard, streaks, stress and pitch visuals |
+| Simulation | P2-QA-1 | Sonnet | `phase2/sim` | running | Synthetic learners and offline A/B framework |
+| Prosody scorer | P2-ML-1 | — | `phase2/prosody` | waiting | Starts when the classifier frees the scoring crates |
+| Fine-tuned recognizer | P2-ML-2 | — | `phase2/finetune` | waiting | Starts after the classifier work |
