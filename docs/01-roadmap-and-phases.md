@@ -11,8 +11,13 @@ Phase 0  Foundations & contracts      ──►  everyone can build against stab
 Phase 1  The core loop                ──►  speak → score → see feedback, end to end
 Phase 2  The adaptive learner         ──►  the app decides what you practise, and you see progress
 Phase 3  Open speech & public beta    ──►  free speaking, conversation, and launch readiness
-Phase 4  Mobile (future, not planned in detail)
+Phase 4  Mobile                       ──►  PWA, offline drills, reminders, native shells, Rust mobile core
+Phase 5  Release candidate            ──►  real phones, real credentials, real people checking our work
+Phase 6  Learn from real learners     ──►  consented learner data replaces synthetic learners and public corpora
+Phase 7  Classrooms (future, not planned in detail)
 ```
+
+Phases 0 to 4 are built and merged (see `STATUS.md`). Phases 5 to 7 are the plan from here. From Phase 5 on, many components cannot be finished by agents alone. Each table has a **Needs Richard** column, and the full list, ordered by lead time, is at the end of this document under "What only Richard can do".
 
 ---
 
@@ -115,9 +120,117 @@ Phase 4  Mobile (future, not planned in detail)
 
 ---
 
-## Phase 4: Mobile (future)
+## Phase 4: Mobile (built)
 
-**Core idea:** Bring the same engine to iOS and Android, with offline drills and on-device first-pass scoring. Not planned in detail yet; see `sections/mobile-future.md` for what we keep mobile-ready now.
+**Core idea:** Bring the same engine to phones, with offline drills, review reminders and on-device first-pass scoring that the server re-scores when online. The build plan is `docs/phase4-plan.md`; the brief is `sections/mobile-future.md`.
+
+**What was built (PR #30, merged):** drill packs and offline batch attempts, device registration and Web Push reminders, Apple sign-in on the server, an installable PWA with an offline queue, Capacitor iOS and Android shells (generated, never compiled), and the Rust mobile core with UniFFI bindings, which matches the server scorer exactly on 761 phones.
+
+**What it left open, and where it goes now:**
+
+| Open item | Goes to |
+|---|---|
+| Native shells never compiled, signed or run (no Xcode or Android Studio on the Mac) | P5-MOB-2, P5-MOB-3 |
+| Bundled shells cannot reach the API (no configurable server address, no credentialed CORS) | P5-MOB-1 |
+| APNs and FCM are fakes behind ports | P5-BE-1 |
+| On-device model A INT8 is 358 MB with about 1 GB peak memory, too big for a phone | P5-ML-3, P6-ML-3 |
+| Real-Whisper free-speech WER against the prompt is 37.5% | P5-ML-1 |
+| Scorer F1 against human labels reads 0 with `A.int8.onnx` | P5-ML-2 |
+
+---
+
+## Phase 5: Release candidate
+
+**Core idea:** The product works on a laptop. Phase 5 makes it something a stranger can install from an app store, pay for, and trust with their voice. That means real iPhones and Android phones, live payment and sign-in credentials, a production environment, and real people checking the work we have so far only checked ourselves: native speakers reviewing translations and voices, annotators labelling the benchmark, learners using the app, a penetration tester attacking it and a lawyer reading it. We also fix the two numbers that would embarrass us at launch, the free-speech word error rate and the scorer's agreement with human labels, and start the small on-device model.
+
+**Why it is a phase:** Every component needs something Phase 4 or Phase 3 built: the native shells and mobile core (MOB, ML-3), the push and Apple sign-in ports (BE-1), Stripe billing and the production design (BE-2, OPS-1), the real-Whisper pipeline (ML-1), the full feature set that testers, reviewers, the pen tester and the lawyer look at (CON, QA, SEC). Phase 5 is also where most of the work stops being agent-only, so it is planned around Richard's lead times.
+
+**Ordering inside the phase:** all components start at once. Three have a soft order inside the phase, and the "Done when" says so: the mobile beta cohort in P5-QA-2 joins when P5-MOB-2 and P5-MOB-3 land (the web cohort starts on day one), the pen test in P5-SEC-1 runs once P5-OPS-1 gives it a staging copy of production, and P5-OPS-2 automates what P5-MOB-2 and P5-MOB-3 first do by hand.
+
+| ID | Component | Owner doc | Done when | Needs Richard |
+|---|---|---|---|---|
+| P5-MOB-1 | Server address for native shells: API base set per build environment, bearer-token auth in the shells, credentialed CORS for the shell origins, hidden override in debug builds only | mobile-future.md | A bundled iOS and Android build signs in, records, scores and works offline against staging, with no hosted-mode workaround | **Approve the approach** (decision D-5.1) |
+| P5-MOB-2 | iOS app: compile, sign, run on simulator and one real iPhone; native mic, local notifications, native Sign in with Apple sheet, APNs registration; TestFlight internal build | mobile-future.md | Core loop, offline drills and a reminder work on a real iPhone; build is on TestFlight | **Install Xcode; Apple Developer Program; bundle id, Services ID, Apple sign-in key, APNs key** |
+| P5-MOB-3 | Android app: compile, sign, run on emulator and one real phone; FCM registration; Play internal testing track | mobile-future.md | Same as P5-MOB-2 on a real Android phone; build is on the internal track | **Install Android Studio; Google Play Console; Firebase project** |
+| P5-MOB-4 | Store billing: StoreKit 2 and Google Play Billing subscriptions, verified on the server and mapped to the same entitlements as Stripe | mobile-future.md | Sandbox purchase, renewal, cancel and refund on both stores change entitlements correctly; a web subscriber is recognised in the app | **Decide D-5.4; create store products, sign paid-app agreements, tax and banking** |
+| P5-BE-1 | Real push senders: APNs (token-based) and FCM HTTP v1 behind the existing ports, retries, dead-token cleanup | backend.md | A real reminder arrives on a real iPhone and Android phone; invalid tokens are removed | **APNs key and FCM service account into the secret manager** |
+| P5-BE-2 | Live credentials cutover: Stripe live mode with regional prices and tax, Google sign-in production client, Apple web sign-in; startup check that refuses mixed test and live keys | backend.md | Staging runs on test keys, production on live keys, and a misconfigured mix fails at startup with a clear error | **Activate Stripe (business and bank details); Google OAuth client and consent-screen verification; enter the live secrets in person** |
+| P5-ML-1 | Free-speech WER audit: split the 37.5% into normalisation (numbers, contractions, casing), learner deviation from the prompt, and real misrecognition; add an English text normaliser; per-L1 breakdown | speech-ai-models.md | Report in `ml/reports/` with the breakdown; normalised read-speech WER at most 15%, or a documented reason and a mitigation | — |
+| P5-ML-2 | Scorer agreement with human labels: find why F1 against human labels reads 0 with `A.int8.onnx` (label mapping, thresholds or config), fix, re-run on read and free speech | speech-ai-models.md | Human-label F1 reproduces the dev-set figure (0.562) within 0.02, or the cause is documented and fixed | **Decide D-5.3 (fine-tuned model)** |
+| P5-ML-3 | Phone-sized student model: distil model A into a small CTC model per `ml/mobile/report.md`, retrain the classifier on its features | speech-ai-models.md | Host gates 1 to 4 in `ml/mobile/report.md` pass: F1 within 0.03 of A, precision at or above A's, native PER within 2 points, at most 40 MB and 150 MB peak memory | **Approve training compute and the LibriSpeech download** |
+| P5-CON-1 | Human review of translations, content and voices: review packs per locale (UI strings, L1 tips, item bank) and per voice (Kokoro audio), with listen, approve and flag; apply the fixes | content-and-curriculum.md | Every string in zh-Hans, zh-Hant, ja, ko, vi and hi and every launch item and clip approved by a named native reviewer; flagged items fixed or removed | **Recruit and pay one native reviewer per locale and a phonetics reviewer** |
+| P5-QA-1 | Human labels: annotate benchmark v0 (300 clips per L1) and run the listener panel for the intelligibility score | qa-and-evaluation.md | Benchmark v0 frozen with kappa reported; intelligibility correlation measured on panel ratings | **Recruit and pay annotators and listeners** |
+| P5-QA-2 | User testing and closed beta: 5 moderated usability sessions per primary L1, then a 2-week closed beta of 50 to 200 learners on web, then iPhone and Android | qa-and-evaluation.md | Usability findings fixed or ticketed; beta runs 2 weeks with no open P0 or P1; day-7 retention and improvement measured | **Recruit testers; run or approve the sessions; sign off consent forms** |
+| P5-SEC-1 | External penetration test against a staging copy of production, the native apps and native sign-in, per `docs/security/pentest-scope.md`; fix findings | security-privacy.md | Vendor report received; no open high or critical findings; re-test passes | **Choose, contract and pay the vendor; sign the test authorisation** |
+| P5-SEC-2 | Legal review packet: privacy policy, terms, consent copy, store privacy labels, voice and biometric law, China cross-border plan, subscription disclosures | security-privacy.md | Counsel's written sign-off; store privacy labels match what the code collects | **Engage counsel; final sign-off** |
+| P5-OPS-1 | Production environment for real: provision the Phase 3 design in the cloud, GPU scoring with enough sessions to pass the 5× load test, backups, alerts, domains | infrastructure-devops.md | 5× load test and restore drill pass in the cloud; on-call runbooks point at real dashboards | **Cloud account, region, budget and domain; approve the first apply** |
+| P5-OPS-2 | Mobile release pipeline: CI builds and signs both apps, bumps versions, uploads to TestFlight and the Play internal track | infrastructure-devops.md | A tagged commit produces both store builds with no manual step | **Put signing certificates and store API keys into CI secrets** |
+| P5-BIZ-1 | Store listings and launch materials: listings, screenshots and keywords in English plus six locales, age rating, support page, pricing table per region | launch-and-business.md | Both listings submitted for review and approved | **Approve copy and prices; submit** |
+
+**Exit gate:** a release candidate. iOS on TestFlight and Android on the internal track, both pointed at production; the closed beta ran 2 weeks with no open P0 or P1; the pen test has no open high finding; counsel signed off; every locale and voice reviewed. Then Richard makes the public launch call. It is a CEO decision, not automatic.
+
+---
+
+## Phase 6: Learn from real learners
+
+**Core idea:** Until now every model and every engine setting was tuned on public corpora and synthetic learners. After launch we have something better: real learners who opted in to model improvement, human labels, and a field signal on every attempt. Phase 6 turns that into a flywheel. The scorer gets fine-tuned on real accented speech to close the F1 gap, stress feedback comes back on, the engine is re-fitted on real learning curves, the small model goes onto phones, and every "this feedback was wrong" tap becomes a test case.
+
+**Why it is a phase:** It needs production with real users and consent records (P5-OPS-1, the Phase 3 training-data filter), the human-labelled benchmark (P5-QA-1), real phones in the field (P5-MOB-2, P5-MOB-3), the student model (P5-ML-3) and live billing (P5-BE-2). None of it can start on synthetic data.
+
+| ID | Component | Owner doc | Done when | Needs Richard |
+|---|---|---|---|---|
+| P6-ML-1 | Fine-tune the acoustic model and classifier on opt-in learner audio plus the human-labelled subset; shadow-deploy, promote by gate | speech-ai-models.md | MDD F1 at least 0.65 on benchmark v0 (today 0.562); no L1 regresses | Approve training compute |
+| P6-ML-2 | Stress verdicts back on: retrain lexical stress on annotated learner data | speech-ai-models.md | Stress recall at least 0.6 at precision at least 0.8 vs. annotators; verdicts shown only when the gate passes | — |
+| P6-ML-3 | Ship the student model on device: on-demand asset pack, device gates on real phones, field agreement from `apply_server_result`, remote kill switch in `/v1/config` | mobile-future.md | Gate 5 in `ml/mobile/report.md` passes on a mid-range phone; at least 90% of phones agree with the server re-score in the field | Approve the release |
+| P6-ML-4 | Intelligibility score v1 calibrated on the listener panel and real learners | speech-ai-models.md | Pearson r at least 0.7 on held-out panel clips | — |
+| P6-ENG-1 | Re-fit the learner model and selector on real learners; A/B against the current engine | learning-engine.md | AUC at least 0.75 on real held-out attempts; A/B shows equal or better 2-week improvement | Approve the experiment |
+| P6-BE-1 | Pricing and paywall experiments by region across Stripe and both stores | backend.md | Two pre-registered experiments read out on conversion, refunds and retention | **Approve prices and experiment design** |
+| P6-FE-1 | "This feedback was wrong" button and in-app feedback, plus the UX fixes the beta found | frontend-uiux.md | Reports reach the triage queue with attempt id and model version; top beta findings shipped | — |
+| P6-QA-1 | Field quality loop: triage wrong-feedback reports, label them, grow a regression set the scorer must pass | qa-and-evaluation.md | Weekly triage; the regression set runs in CI | — |
+| P6-OPS-1 | Unit cost at real traffic: per-learner inference and LLM cost, batching and autoscaling tuned | infrastructure-devops.md | Cost per active learner per month under $0.40 on a month of real traffic | — |
+| P6-SEC-1 | Production privacy audit: retention deletes really run, only opt-in audio reaches training, staff audio access log reviewed | security-privacy.md | Audit report; any gap fixed within a week | — |
+
+**Exit gate:** the success metrics in `docs/00-vision-and-strategy.md` measured on real learners (day-7 retention at least 35%, at least 60% improve on their top-3 weak sounds in 2 weeks, cost under $0.40). The vision's F1 target of 0.75 stays the long-run bar; Phase 6 commits to 0.65.
+
+---
+
+## Phase 7: Classrooms (future)
+
+**Core idea:** Schools and tutoring centres buy seats; teachers see where their students struggle by sound and by L1. Not planned in detail yet. It needs organisations, seat billing, teacher dashboards, school sign-in (SSO) and, if schools serve under-18s, a children's-privacy plan we do not have. It becomes a phase only once Phase 6 shows the consumer product retains learners, because a classroom product built on an unproven engine sells the wrong thing.
+
+---
+
+## What only Richard can do
+
+Ordered by lead time, longest first, so the slow ones start now. Agents prepare everything around each item, such as drafts, scope documents, checklists and review tools, but cannot finish them.
+
+**Decisions (each has a recommendation, and work continues on it while it waits):**
+
+| ID | Decision | Recommendation | Blocks |
+|---|---|---|---|
+| D-5.1 | How the phone apps find the server (not yet approved) | Bake the API address into each build per environment (staging, production); no user-facing setting; a hidden override in debug builds only | P5-MOB-1, and so every native component |
+| D-5.2 | What the phone apps do offline without a phone-sized model | Ship v1 with offline recording, reference audio and a queue that the server scores on reconnect; on-device first-pass scoring waits for the student model (P6-ML-3). Model A at 358 MB and 1 GB memory does not ship | P5-MOB-2, P5-MOB-3 |
+| D-5.3 | Adopt the fine-tuned model (+0.049 F1, just under the +0.05 bar)? | Not now. Re-decide once P5-QA-1 gives human labels; fold into P6-ML-1 | P5-ML-2 |
+| D-5.4 | How to sell subscriptions inside the phone apps | In-app purchase through StoreKit and Play Billing alongside Stripe on the web, since store rules generally require it for digital subscriptions sold in the app. Counsel confirms in P5-SEC-2 | P5-MOB-4 |
+| D-5.5 | Public launch | Richard's call at the Phase 5 exit gate | Phase 6 |
+
+**Actions (in lead-time order):**
+
+| Action | Typical lead time | For |
+|---|---|---|
+| Engage privacy counsel (voice data, PIPL, store labels, terms) | weeks | P5-SEC-2 |
+| Choose and contract a pen-test vendor | weeks | P5-SEC-1 |
+| Recruit native reviewers (6 locales), annotators and a listener panel | 1 to 3 weeks | P5-CON-1, P5-QA-1 |
+| Recruit usability testers and beta learners | 1 to 2 weeks | P5-QA-2 |
+| Apple Developer Program ($99 a year) and Google Play Console ($25 once); D-U-N-S number if enrolling as a company | days to 2 weeks | P5-MOB-2, P5-MOB-3 |
+| Activate Stripe live mode (business and bank details) | days | P5-BE-2 |
+| Google OAuth consent-screen verification | days to weeks | P5-BE-2 |
+| Cloud account, region, budget and domain | days | P5-OPS-1 |
+| Install Xcode and Android Studio on the Mac | hours | P5-MOB-2, P5-MOB-3 |
+| Create keys (Apple sign-in, APNs, FCM, store API) and put them in the secret manager and CI in person | hours | P5-BE-1, P5-BE-2, P5-OPS-2 |
+| Approve spend: training compute, LibriSpeech download, reviewers, vendor, counsel, cloud | — | P5-ML-3, and the above |
+
+Claude never handles live keys, passwords or payment details. Richard enters those in person.
 
 ---
 
@@ -129,6 +242,9 @@ Phase 4  Mobile (future, not planned in detail)
 | 1 | 12 | 8 to 12 |
 | 2 | 13 | 8 to 13 |
 | 3 | 11 | 8 to 11 |
+| 4 | 3 agent branches + integration | 3 to 4 (cost cap) |
+| 5 | 17 (agents build all of them, but 16 need a step from Richard: a decision, an account, a key or a person to recruit) | 3 to 4 (cost cap) |
+| 6 | 10 | 3 to 4 (cost cap) |
 
 ## Decision log (to be maintained)
 
@@ -138,3 +254,5 @@ Phase 4  Mobile (future, not planned in detail)
 | 2026-11-27 | Web first, API designed mobile-ready | Fastest path to validation |
 | 2026-11-27 | P0-ML-1: acoustic model `wav2vec2-lv-60-espeak-cv-ft` (Apache-2.0) served via ONNX Runtime; L2-ARCTIC evaluation-only (CC BY-NC) | Best AUC and native PER, B's F1 edge under the 0.03 bar, ~160 ms per 4 s clip on CPU; see `ml/reports/p0-bakeoff.md` |
 | 2026-11-27 | Self-host speech models; use a hosted LLM for coaching | Speech is high volume and latency-critical; coaching text is low volume and benefits from frontier quality |
+| 2026-11-28 | Phase 4 built as PWA + Capacitor shells + Rust mobile core (UniFFI); native compile deferred | No Xcode or Android SDK on the build Mac; one web build serves all three targets |
+| 2026-11-28 | Proposed, awaiting Richard: D-5.1 to D-5.4 (see "What only Richard can do") | Phase 5 plan |

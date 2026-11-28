@@ -84,6 +84,30 @@ Stripe Checkout + webhooks; `plans`, `subscriptions`, `entitlements`. Middleware
 WebSocket binary frames of Opus chunks; server buffers, runs VAD, forwards segments to scoring for partial results, final result on end-of-speech. Backpressure and max-duration limits.
 **Done:** 60 s answer streams with partial feedback under 1 s behind speech.
 
+## Phase 5
+
+### P5-BE-1 Real push senders
+Replace the APNs and FCM fakes behind the Phase 4 push ports: APNs with token-based auth (`.p8` key, team id, key id), FCM HTTP v1 with a service account. Retries with backoff, per-device rate limit (the once-a-day rule stays), and removal of tokens the providers report as invalid. Keep the fakes for tests.
+**Done:** a real reminder arrives on a real iPhone and Android phone; an invalid token is removed on the next send.
+**Needs Richard:** APNs key and FCM service account, entered into the secret manager in person.
+
+### P5-BE-2 Live credentials cutover
+Stripe live mode: products and regional prices, tax settings, a live webhook endpoint with its own secret. Google sign-in production OAuth client; Apple web sign-in with the real Services ID. A startup check that fails fast when keys are mixed (for example a live Stripe key with a test webhook secret, or a test key in production). The app never logs key values.
+**Done:** staging runs on test keys, production on live keys; a mixed configuration fails at startup with a clear error; a real card purchase and refund in production work (run by Richard).
+**Needs Richard:** Stripe activation (business and bank details), Google OAuth client and consent-screen verification, live secrets entered in person.
+
+Store billing (StoreKit and Play Billing mapped to the same entitlements) is P5-MOB-4 in `sections/mobile-future.md`; this team owns its server half.
+
+---
+
+## Phase 6
+
+### P6-BE-1 Pricing and paywall experiments
+Experiment assignment through the existing feature flags, prices per region and per arm across Stripe and both stores, and readouts on conversion, refunds and 30-day retention. Pre-register the metric and the stopping rule.
+**Done:** two experiments read out.
+**Needs Richard:** approve prices and the design before launch of each arm.
+
+
 ## Interfaces you depend on
 
 - Scoring service gRPC (`proto/scoring.proto`), owned with ML.
