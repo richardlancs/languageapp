@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate reference audio (P1-CON-2) for every item in content/bank/*.jsonl, US and UK.
+"""Generate reference audio (P1-CON-2) for every item in content/bank/*.jsonl (pairs, words, phrases, sentences, perception), US and UK.
 
     python3 ml/tts/generate.py [--backend say|kokoro] [--bank content/bank] [--out ml/tts/out]
                                [--limit N] [--jobs 4] [--force] [--slow]
@@ -34,14 +34,15 @@ import wave
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SAMPLE_RATE = 16000
+LICENCE = {"macos-say": "Apple (dev-only placeholder, not redistributable)", "kokoro-82m": "Apache-2.0"}
 
 
 def spoken_text(item):
     """Text sent to the synthesiser. Minimal pairs are read as two separate words with a pause between."""
     if item["kind"] == "minimal_pair":
-        a, b = item["pair"]["words"]
+        a, b = item.get("tts_text") or item["pair"]["words"]  # stress pairs carry context ("a record" / "to record")
         return f"{a}. ... {b}."
-    return item["text"]
+    return item["text"]  # perception items play the answer word, which is their text
 
 
 def to_wav16k(src, dst):
@@ -77,33 +78,44 @@ class SayBackend:
 
 
 class KokoroBackend:
-    """Kokoro-82M via the `kokoro` pip package (Apache-2.0). Not exercised: no model has been downloaded."""
+    """Kokoro-82M (Apache-2.0) through the `kokoro-onnx` package (needs Python <= 3.12: see ml/tts/requirements-kokoro.txt).
+
+    Model files: KOKORO_MODEL (kokoro-v1.0.onnx) and KOKORO_VOICES (voices-v1.0.bin), default
+    ~/clearspeak-models/kokoro/. Voices: KOKORO_VOICE_US (default af_heart, any af_*/am_*), KOKORO_VOICE_UK (default
+    bf_emma, any bf_*/bm_*).
+    """
 
     name = "kokoro-82m"
     placeholder = False
+    out_subdir = "kokoro"  # clips go to <out>/kokoro/<accent>/ so they never overwrite the `say` placeholders
 
     def __init__(self, slow=False):
         try:
-            from kokoro import KPipeline  # type: ignore
-            import numpy  # noqa: F401
+            from kokoro_onnx import Kokoro  # type: ignore
             import soundfile  # noqa: F401
-        except ImportError as e:  # pragma: no cover
-            sys.exit(f"kokoro backend needs `pip install kokoro soundfile` and the model weights ({e})")
+        except ImportError as e:
+            sys.exit(f"kokoro backend needs `pip install kokoro-onnx soundfile` on Python 3.12 ({e})")
+        d = os.path.expanduser("~/clearspeak-models/kokoro")
+        import onnxruntime as ort
+
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = int(os.environ.get("KOKORO_THREADS", "2"))  # a shared dev machine: do not grab every core
+        sess = ort.InferenceSession(os.environ.get("KOKORO_MODEL", f"{d}/kokoro-v1.0.onnx"), sess_options=opts, providers=["CPUExecutionProvider"])
+        self.k = Kokoro.from_session(sess, os.environ.get("KOKORO_VOICES", f"{d}/voices-v1.0.bin"))
         self.voices = {"us": os.environ.get("KOKORO_VOICE_US", "af_heart"), "uk": os.environ.get("KOKORO_VOICE_UK", "bf_emma")}
-        self.pipes = {"us": KPipeline(lang_code="a"), "uk": KPipeline(lang_code="b")}
+        self.lang = {"us": "en-us", "uk": "en-gb"}
         self.speed = 0.7 if slow else 1.0
 
     def voice_label(self, accent):
         return f"kokoro:{self.voices[accent]}"
 
-    def synth(self, text, accent, dst):  # pragma: no cover
-        import numpy as np
+    def synth(self, text, accent, dst):
         import soundfile as sf
 
-        chunks = [np.asarray(audio) for _, _, audio in self.pipes[accent](text, voice=self.voices[accent], speed=self.speed)]
+        samples, sr = self.k.create(text, voice=self.voices[accent], speed=self.speed, lang=self.lang[accent])
         with tempfile.TemporaryDirectory() as td:
             tmp = os.path.join(td, "a.wav")
-            sf.write(tmp, np.concatenate(chunks), 24000)  # Kokoro outputs 24 kHz
+            sf.write(tmp, samples, sr)
             to_wav16k(tmp, dst)
 
 
@@ -112,7 +124,7 @@ BACKENDS = {"say": SayBackend, "kokoro": KokoroBackend}
 
 def load_items(bank):
     items = []
-    for f in ("minimal_pairs.jsonl", "words.jsonl", "sentences.jsonl"):
+    for f in ("minimal_pairs.jsonl", "words.jsonl", "sentences.jsonl", "phrases.jsonl", "perception.jsonl"):
         with open(os.path.join(bank, f), encoding="utf8") as fh:
             items += [json.loads(l) for l in fh if l.strip()]
     return items
@@ -134,7 +146,8 @@ def main():
     if args.limit:
         items = items[: args.limit]
     suffix = "-slow" if args.slow else ""
-    man_path = os.path.join(args.out, "manifest.json" if not args.slow else "manifest-slow.json")
+    mname = "manifest" + ("" if args.backend == "say" else "-" + args.backend) + ("-slow" if args.slow else "") + ".json"
+    man_path = os.path.join(args.out, mname)
     old = {}
     if os.path.exists(man_path):
         for e in json.load(open(man_path)).get("entries", []):
@@ -143,13 +156,30 @@ def main():
     def work(item, accent):
         text = spoken_text(item)
         sha = hashlib.sha1(f"{backend.name}|{backend.voice_label(accent)}|{args.slow}|{text}".encode()).hexdigest()
-        rel = f"{accent}{suffix}/{item['content_id']}.wav"
+        sub = getattr(backend, "out_subdir", "")
+        rel = os.path.join(sub, f"{accent}{suffix}", f"{item['content_id']}.wav")
         dst = os.path.join(args.out, rel)
         # The backend is part of the key so a later voice swap cannot collide with item_audio.storage_key (UNIQUE).
         skey = f"ref/{accent}{suffix}/{backend.name}/{item['content_id']}.wav"
         prev = old.get((item["content_id"], accent))
         if prev and prev["text_sha1"] == sha and os.path.exists(dst) and not args.force:
             return dict(prev, storage_key=skey)
+        if not prev and os.path.exists(dst) and not args.force:
+            # A run that was interrupted before it wrote the manifest leaves finished clips behind. The file name is the
+            # content ID, which is derived from the item text, so a clip that decodes is adopted instead of regenerated.
+            try:
+                dur, sr = wav_duration_ms(dst)
+            except (wave.Error, EOFError):
+                dur = 0
+            if dur > 0:
+                voice = backend.voice_label(accent) + suffix
+                return {
+                    "content_id": item["content_id"], "item_id": item["id"], "accent": accent, "voice": voice,
+                    "file": rel, "storage_key": skey, "mime_type": "audio/wav",
+                    "duration_ms": dur, "sample_rate_hz": sr, "source": "tts", "backend": backend.name,
+                    "text": text, "text_sha1": sha, "placeholder_not_for_release": backend.placeholder,
+                    "listener_qa_pending": True, "licence": LICENCE[backend.name],
+                }
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         backend.synth(text, accent, dst)
         dur, sr = wav_duration_ms(dst)
@@ -161,6 +191,7 @@ def main():
             "file": rel, "storage_key": skey, "mime_type": "audio/wav",
             "duration_ms": dur, "sample_rate_hz": sr, "source": "tts", "backend": backend.name,
             "text": text, "text_sha1": sha, "placeholder_not_for_release": backend.placeholder,
+            "listener_qa_pending": True, "licence": LICENCE[backend.name],
         }
 
     t0 = time.time()
@@ -171,6 +202,8 @@ def main():
     manifest = {
         "format": {"container": "wav", "codec": "pcm_s16le", "sample_rate_hz": SAMPLE_RATE, "channels": 1},
         "backend": backend.name, "placeholder_not_for_release": backend.placeholder,
+        "licence": "dev-only (Apple)" if backend.placeholder else "Apache-2.0 (Kokoro-82M)",
+        "listener_qa_pending": True,
         "licence_note": "macOS say voices are a dev-only placeholder and must not ship; Kokoro-82M is Apache-2.0." if backend.placeholder else "Kokoro-82M, Apache-2.0.",
         "qa": "Not QA'd: a listener must approve every clip before release (item_audio.qa_status stays 'pending').",
         "entries": sorted(entries, key=lambda e: (e["content_id"], e["accent"])),

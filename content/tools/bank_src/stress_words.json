@@ -1,0 +1,992 @@
+[
+ {
+  "skill": "stress:lexical",
+  "word": "pictures",
+  "pattern": "10",
+  "zipf": 4.92
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "offered",
+  "pattern": "10",
+  "zipf": 4.86
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "keeping",
+  "pattern": "10",
+  "zipf": 4.84
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "sources",
+  "pattern": "10",
+  "zipf": 4.84
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "owner",
+  "pattern": "10",
+  "zipf": 4.83
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "wedding",
+  "pattern": "10",
+  "zipf": 4.83
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "acting",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "budget",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "feature",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "hearing",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "larger",
+  "pattern": "10",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "follows",
+  "pattern": "10",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "leaders",
+  "pattern": "10",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "selling",
+  "pattern": "10",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "silver",
+  "pattern": "10",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "nations",
+  "pattern": "10",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "prison",
+  "pattern": "10",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "smaller",
+  "pattern": "10",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "window",
+  "pattern": "10",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "winner",
+  "pattern": "10",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "handle",
+  "pattern": "10",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "movies",
+  "pattern": "10",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "appears",
+  "pattern": "01",
+  "zipf": 4.84
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "appeared",
+  "pattern": "01",
+  "zipf": 4.83
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "estate",
+  "pattern": "01",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "apply",
+  "pattern": "01",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "supply",
+  "pattern": "01",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "provides",
+  "pattern": "01",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "arrived",
+  "pattern": "01",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "correct",
+  "pattern": "01",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "removed",
+  "pattern": "01",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "apart",
+  "pattern": "01",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "herself",
+  "pattern": "01",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "alive",
+  "pattern": "01",
+  "zipf": 4.76
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "believed",
+  "pattern": "01",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "concerned",
+  "pattern": "01",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "suggest",
+  "pattern": "01",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "unique",
+  "pattern": "01",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "prepared",
+  "pattern": "01",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "exist",
+  "pattern": "01",
+  "zipf": 4.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "transfer",
+  "pattern": "01",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "advanced",
+  "pattern": "01",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "awards",
+  "pattern": "01",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "proposed",
+  "pattern": "01",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "remove",
+  "pattern": "01",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "afraid",
+  "pattern": "01",
+  "zipf": 4.7
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "command",
+  "pattern": "01",
+  "zipf": 4.7
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "survey",
+  "pattern": "01",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "update",
+  "pattern": "01",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "combined",
+  "pattern": "01",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "contains",
+  "pattern": "01",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "express",
+  "pattern": "01",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "benefit",
+  "pattern": "100",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "animal",
+  "pattern": "100",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "memory",
+  "pattern": "100",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "dangerous",
+  "pattern": "100",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "negative",
+  "pattern": "100",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "videos",
+  "pattern": "100",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "customers",
+  "pattern": "100",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "influence",
+  "pattern": "100",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "marketing",
+  "pattern": "100",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "possibly",
+  "pattern": "100",
+  "zipf": 4.77
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "easier",
+  "pattern": "100",
+  "zipf": 4.76
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "cultural",
+  "pattern": "100",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "technical",
+  "pattern": "100",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "injury",
+  "pattern": "100",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "parliament",
+  "pattern": "100",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "strategy",
+  "pattern": "100",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "excellent",
+  "pattern": "100",
+  "zipf": 4.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "medicine",
+  "pattern": "100",
+  "zipf": 4.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "regional",
+  "pattern": "100",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "accident",
+  "pattern": "100",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "governor",
+  "pattern": "100",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "policies",
+  "pattern": "100",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "condition",
+  "pattern": "010",
+  "zipf": 4.86
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "becoming",
+  "pattern": "010",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "continues",
+  "pattern": "010",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "extremely",
+  "pattern": "010",
+  "zipf": 4.79
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "advantage",
+  "pattern": "010",
+  "zipf": 4.78
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "discovered",
+  "pattern": "010",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "forever",
+  "pattern": "010",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "description",
+  "pattern": "010",
+  "zipf": 4.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "reaction",
+  "pattern": "010",
+  "zipf": 4.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "assistant",
+  "pattern": "010",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "electric",
+  "pattern": "010",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "providing",
+  "pattern": "010",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "discussion",
+  "pattern": "010",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "fantastic",
+  "pattern": "010",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "museum",
+  "pattern": "010",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "supporting",
+  "pattern": "010",
+  "zipf": 4.71
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "appearance",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "attorney",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "behavior",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "creating",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "domestic",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "expensive",
+  "pattern": "010",
+  "zipf": 4.69
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "connected",
+  "pattern": "010",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "officials",
+  "pattern": "010",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "selected",
+  "pattern": "010",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "suggested",
+  "pattern": "010",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "supported",
+  "pattern": "010",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "regarding",
+  "pattern": "010",
+  "zipf": 4.67
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "relations",
+  "pattern": "010",
+  "zipf": 4.67
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "apartment",
+  "pattern": "010",
+  "zipf": 4.65
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "disagree",
+  "pattern": "001",
+  "zipf": 4.09
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "violin",
+  "pattern": "001",
+  "zipf": 3.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "afternoon",
+  "pattern": "201",
+  "zipf": 4.72
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "recommend",
+  "pattern": "201",
+  "zipf": 4.61
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "represent",
+  "pattern": "201",
+  "zipf": 4.58
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "understood",
+  "pattern": "201",
+  "zipf": 4.58
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "personnel",
+  "pattern": "201",
+  "zipf": 4.56
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "guarantee",
+  "pattern": "201",
+  "zipf": 4.44
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "guaranteed",
+  "pattern": "201",
+  "zipf": 4.29
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "volunteers",
+  "pattern": "201",
+  "zipf": 4.29
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "understands",
+  "pattern": "201",
+  "zipf": 4.13
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "underneath",
+  "pattern": "201",
+  "zipf": 4.08
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "institute",
+  "pattern": "102",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "magazine",
+  "pattern": "102",
+  "zipf": 4.74
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "exercise",
+  "pattern": "102",
+  "zipf": 4.68
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "studio",
+  "pattern": "102",
+  "zipf": 4.66
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "realized",
+  "pattern": "102",
+  "zipf": 4.59
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "universe",
+  "pattern": "102",
+  "zipf": 4.59
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "attitude",
+  "pattern": "102",
+  "zipf": 4.58
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "basketball",
+  "pattern": "102",
+  "zipf": 4.56
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "absolute",
+  "pattern": "102",
+  "zipf": 4.54
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "recognize",
+  "pattern": "102",
+  "zipf": 4.52
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "development",
+  "pattern": "0100",
+  "zipf": 5.31
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "available",
+  "pattern": "0100",
+  "zipf": 5.28
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "experience",
+  "pattern": "0100",
+  "zipf": 5.27
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "security",
+  "pattern": "0100",
+  "zipf": 5.2
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "society",
+  "pattern": "0100",
+  "zipf": 5.17
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "original",
+  "pattern": "0100",
+  "zipf": 5.16
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "technology",
+  "pattern": "0100",
+  "zipf": 5.09
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "material",
+  "pattern": "0100",
+  "zipf": 4.95
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "majority",
+  "pattern": "0100",
+  "zipf": 4.94
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "responsible",
+  "pattern": "0100",
+  "zipf": 4.88
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "environment",
+  "pattern": "0100",
+  "zipf": 4.87
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "executive",
+  "pattern": "0100",
+  "zipf": 4.87
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "traditional",
+  "pattern": "0100",
+  "zipf": 4.84
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "authority",
+  "pattern": "0100",
+  "zipf": 4.81
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "apparently",
+  "pattern": "0100",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "variety",
+  "pattern": "0100",
+  "zipf": 4.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "definitely",
+  "pattern": "1000",
+  "zipf": 4.96
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "seriously",
+  "pattern": "1000",
+  "zipf": 4.94
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "previously",
+  "pattern": "1000",
+  "zipf": 4.83
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "obviously",
+  "pattern": "1000",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "comfortable",
+  "pattern": "1000",
+  "zipf": 4.66
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "relatively",
+  "pattern": "1000",
+  "zipf": 4.66
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "literature",
+  "pattern": "1000",
+  "zipf": 4.62
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "dedicated",
+  "pattern": "1000",
+  "zipf": 4.58
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "ultimately",
+  "pattern": "1000",
+  "zipf": 4.57
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "anybody",
+  "pattern": "1000",
+  "zipf": 4.56
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "violation",
+  "pattern": "0010",
+  "zipf": 4.15
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "valuation",
+  "pattern": "0010",
+  "zipf": 3.75
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "termination",
+  "pattern": "0010",
+  "zipf": 3.73
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "situation",
+  "pattern": "2010",
+  "zipf": 5.09
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "population",
+  "pattern": "2010",
+  "zipf": 5.01
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "absolutely",
+  "pattern": "2010",
+  "zipf": 4.98
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "independent",
+  "pattern": "2010",
+  "zipf": 4.93
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "operation",
+  "pattern": "2010",
+  "zipf": 4.92
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "competition",
+  "pattern": "2010",
+  "zipf": 4.91
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "application",
+  "pattern": "2010",
+  "zipf": 4.86
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "generation",
+  "pattern": "2010",
+  "zipf": 4.82
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "scientific",
+  "pattern": "2010",
+  "zipf": 4.67
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "combination",
+  "pattern": "2010",
+  "zipf": 4.61
+ }
+]
