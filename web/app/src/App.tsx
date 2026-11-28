@@ -29,9 +29,13 @@ import { ReportsPage } from './reports/ReportsPage';
 import { ConversationPage } from './speak/ConversationPage';
 import { FreeSpeechPage } from './speak/FreeSpeechPage';
 import { SpeakHub } from './speak/SpeakHub';
+import { OfflineDrill, OfflineHome } from './offline/OfflinePractice';
+import { OfflineSync } from './offline/OfflineSync';
+import { useOnline } from './offline/useOnline';
 
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
   const { t } = useT();
+  const online = useOnline();
   return (
     <div className={`shell${nav ? '' : ' no-nav'}`}>
       <a className="skip-link" href="#main">
@@ -43,6 +47,11 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
         </a>
         <LocaleSwitcher compact />
       </header>
+      {!online ? (
+        <p className="offline-banner" role="status">
+          {t('offline.banner')} <a href="/offline">{t('offline.link')}</a>
+        </p>
+      ) : null}
       {nav ? (
         <nav className="nav" aria-label={t('nav.label')}>
           <NavLink to="/today">{t('nav.today')}</NavLink>
@@ -131,6 +140,7 @@ export function App() {
   return (
     <>
     <LocaleSync />
+    <OfflineSync />
     <RouteA11y />
     <Routes>
       <Route index element={<Home />} />
@@ -144,8 +154,10 @@ export function App() {
         <Route path="onboarding/mic" element={<RequireAuth><MicCheckStep /></RequireAuth>} />
         <Route path="legal/:doc" element={<Legal />} />
         <Route path="pricing" element={<PricingPage />} />
+        <Route path="offline" element={<OfflineHome />} />
       </Route>
       <Route element={<Shell nav={false} focus />}>
+        <Route path="offline/:itemId" element={<OfflineDrill />} />
         <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
         <Route path="practice/:itemId/result/:attemptId" element={<RequireReady><Results /></RequireReady>} />
         <Route path="placement" element={<RequireReady><Placement /></RequireReady>} />

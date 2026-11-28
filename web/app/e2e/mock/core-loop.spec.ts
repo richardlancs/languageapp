@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { noHScroll, recordTake, setScenario, signUpAndOnboard } from './helpers';
 
 /** Runs against Prism (REST) and the WebSocket stub in mock/vite-mock-plugin.ts. */

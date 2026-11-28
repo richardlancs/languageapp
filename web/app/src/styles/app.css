@@ -669,3 +669,10 @@ h2 {
     animation: none;
   }
 }
+
+.offline-banner {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--color-surface-sunken, #eee);
+  text-align: center;
+}

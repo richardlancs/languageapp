@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { noHScroll, setScenario, signUpAndOnboard } from './helpers';
 
 /** Phase 3 against Prism + mock/phase3-mock.ts (streamed audio over the WebSocket stub). */

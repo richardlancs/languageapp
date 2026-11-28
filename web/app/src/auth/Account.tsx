@@ -6,6 +6,7 @@ import { ErrorNotice, Switch } from '../components/ui';
 import { config } from '../config';
 import { CONSENTS, LAUNCH_L1S, OTHER_L1S } from '../onboarding/options';
 import { useAuth } from './AuthContext';
+import { ReminderSettings } from '../reminders/ReminderSettings';
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { useT } from '../i18n/useT';
 
@@ -56,8 +57,13 @@ export function Account() {
       <div className="card">
         <LocaleSwitcher />
       </div>
+      <h2>{t('reminders.title')}</h2>
+      <ReminderSettings />
       <h2>{t('account.more')}</h2>
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        <li>
+          <Link to="/offline">{t('offline.link')}</Link>
+        </li>
         <li>
           <Link to="/account/billing">{t('account.billingLink')}</Link>
         </li>

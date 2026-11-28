@@ -5,6 +5,7 @@ import { App } from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { initialLocale, setLocale } from './i18n/i18n';
 import { OnboardingProvider } from './onboarding/OnboardingContext';
+import { registerServiceWorker } from './offline/registerSw';
 import './styles/app.css';
 
 function render() {
@@ -20,6 +21,8 @@ function render() {
     </StrictMode>,
   );
 }
+
+registerServiceWorker();
 
 // Load the UI language before the first paint (English if the catalog cannot load).
 setLocale(initialLocale(), { persist: false }).catch(() => undefined).finally(render);
