@@ -1,6 +1,6 @@
 [package]
 name = "clearspeak-proto"
-description = "Generated gRPC types and stubs for proto/scoring.proto (shared by scoring and api-gateway)."
+description = "Generated gRPC types and stubs for proto/scoring.proto and proto/freespeech.proto (shared by scoring and api-gateway)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
