@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, api, call } from '../api/client';
 import type { CoachMessage, WsServerMessage } from '../api/types';
 import type { RealtimeLike } from '../attempts/realtime';
+import { useT } from '../i18n/useT';
 
 /** GET /v1/attempts/{id}/coach; `null` while the coach is still writing (404). */
 export async function fetchCoach(attemptId: string): Promise<CoachMessage | null> {
@@ -44,6 +45,7 @@ export function joinDeltas(parts: Map<number, string>): string {
  * is off. Screen readers hear the final text once, not each chunk.
  */
 export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs = 3000, pollIntervalMs = 1500, maxPolls = 8 }: CoachTextProps) {
+  const { t } = useT();
   const [state, setState] = useState<CoachState>({ kind: 'waiting' });
 
   useEffect(() => {
@@ -104,11 +106,11 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
   return (
     <section className="card coach" aria-labelledby={`coach-h-${attemptId}`} aria-busy={state.kind !== 'done'} data-state={state.kind} style={{ marginTop: 16 }}>
       <h2 id={`coach-h-${attemptId}`} style={{ margin: '0 0 8px', fontSize: 'var(--font-size-md)' }}>
-        <span aria-hidden="true">💬</span> Coach
+        <span aria-hidden="true">💬</span> {t('coach.title')}
       </h2>
       {state.kind === 'waiting' ? (
         <p className="muted" style={{ margin: 0 }}>
-          Your coach is writing a note…
+          {t('coach.writing')}
         </p>
       ) : (
         <p style={{ margin: 0 }} data-testid="coach-text">
@@ -117,7 +119,7 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
         </p>
       )}
       <div className="visually-hidden" role="status">
-        {state.kind === 'done' ? `Coach: ${state.text}` : ''}
+        {state.kind === 'done' ? t('coach.announce', { text: state.text }) : ''}
       </div>
     </section>
   );

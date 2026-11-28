@@ -5,15 +5,17 @@ import type { ProgressSummary, Streak } from '../api/types';
 import { ErrorNotice, Spinner } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 export function streakText(s: Streak): string {
-  if (s.current_days === 0) return 'No streak yet. Practise today to start one.';
-  const days = `${s.current_days}-day streak`;
-  return s.practised_today ? `${days}. You've practised today.` : `${days}. Practise today to keep it going.`;
+  if (s.current_days === 0) return t('today.streak.none');
+  return s.practised_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
 }
 
 /** Home after onboarding: placement on first run, then today's session, streak and focus sounds. */
 export function Today() {
+  useT();
   const nav = useNavigate();
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,39 +46,39 @@ export function Today() {
   }
 
   const minutes = Math.round(SESSION_BUDGET_S / 60);
-  const startButton = (primary: boolean, label = `Start today's session (${minutes} min)`) => (
+  const startButton = (primary: boolean, label = t('today.start', { minutes })) => (
     <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={() => void start()} disabled={starting}>
-      {starting ? 'Starting…' : label}
+      {starting ? t('today.starting') : label}
     </button>
   );
 
   return (
     <section aria-labelledby="today-h">
-      <h1 id="today-h">Today</h1>
-      {!summary && !loadError ? <Spinner label="Loading…" /> : null}
-      {loadError ? <p className="muted">We couldn&apos;t load your progress just now. You can still start a session.</p> : null}
+      <h1 id="today-h">{t('nav.today')}</h1>
+      {!summary && !loadError ? <Spinner label={t('shell.loading')} /> : null}
+      {loadError ? <p className="muted">{t('today.loadError')}</p> : null}
 
       {summary && !summary.placement_done ? (
         <div className="card hero-card">
-          <h2>Find your focus sounds</h2>
-          <p>A 3-minute check of how you say English sounds, so every session works on what helps you most.</p>
+          <h2>{t('today.placement.title')}</h2>
+          <p>{t('today.placement.body')}</p>
           <div className="actions">
-            {startButton(false, 'Skip, start a session')}
+            {startButton(false, t('today.placement.skip'))}
             <Link className="btn primary" to="/placement">
-              Start the 3-minute check
+              {t('today.placement.start')}
             </Link>
           </div>
         </div>
       ) : (
         <div className="card hero-card">
-          <h2>{summary?.active_session_id ? 'Pick up where you left off' : `Your ${minutes}-minute session`}</h2>
-          <p>The coach picks each exercise for you and tells you why.</p>
+          <h2>{summary?.active_session_id ? t('today.resume.title') : t('today.session.title', { minutes })}</h2>
+          <p>{t('today.session.body')}</p>
           <div className="actions">
             {summary?.active_session_id ? (
               <>
-                {startButton(false, 'Start a new session')}
+                {startButton(false, t('today.session.new'))}
                 <Link className="btn primary" to={`/session/${summary.active_session_id}`}>
-                  Resume your session
+                  {t('today.resume.button')}
                 </Link>
               </>
             ) : (
@@ -94,13 +96,13 @@ export function Today() {
           </p>
           {summary.due_reviews > 0 ? (
             <p className="muted">
-              {summary.due_reviews} {summary.due_reviews === 1 ? 'sound is' : 'sounds are'} due for a quick review.
+              {t('today.due', { count: summary.due_reviews })}
             </p>
           ) : null}
           {summary.focus_skills.length ? (
             <>
-              <h2>Your focus sounds</h2>
-              <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label="Focus sounds">
+              <h2>{t('today.focus.title')}</h2>
+              <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label={t('today.focus.label')}>
                 {summary.focus_skills.map((s) => (
                   <li key={s} className="badge v-unsure" lang="en">
                     {skillLabel(s)}
@@ -112,7 +114,7 @@ export function Today() {
         </>
       ) : null}
       <p>
-        <Link to="/progress">See your progress</Link> · <Link to="/practice">Practise anything</Link>
+        <Link to="/progress">{t('today.link.progress')}</Link> · <Link to="/practice">{t('today.link.practice')}</Link>
       </p>
     </section>
   );

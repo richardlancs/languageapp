@@ -1,4 +1,7 @@
 import type { Accent, ConsentType } from '../api/types';
+import { t } from '../i18n/i18n';
+
+// Labels are getters so they follow the active UI language.
 
 export interface L1Option {
   code: string;
@@ -9,48 +12,48 @@ export interface L1Option {
 
 /** Launch L1s, each written in its own script (components.md, L1 picker). */
 export const LAUNCH_L1S: L1Option[] = [
-  { code: 'zh', native: '普通话', english: 'Mandarin', lang: 'zh-Hans' },
-  { code: 'yue', native: '廣東話', english: 'Cantonese', lang: 'yue-Hant' },
-  { code: 'ja', native: '日本語', english: 'Japanese', lang: 'ja' },
-  { code: 'ko', native: '한국어', english: 'Korean', lang: 'ko' },
-  { code: 'vi', native: 'Tiếng Việt', english: 'Vietnamese', lang: 'vi' },
-  { code: 'hi', native: 'हिन्दी', english: 'Hindi', lang: 'hi' },
+  { code: 'zh', native: '普通话', get english() { return t('l1.zh'); }, lang: 'zh-Hans' },
+  { code: 'yue', native: '廣東話', get english() { return t('l1.yue'); }, lang: 'yue-Hant' },
+  { code: 'ja', native: '日本語', get english() { return t('l1.ja'); }, lang: 'ja' },
+  { code: 'ko', native: '한국어', get english() { return t('l1.ko'); }, lang: 'ko' },
+  { code: 'vi', native: 'Tiếng Việt', get english() { return t('l1.vi'); }, lang: 'vi' },
+  { code: 'hi', native: 'हिन्दी', get english() { return t('l1.hi'); }, lang: 'hi' },
 ];
 
 /** "Other": ISO 639 codes so the value still matches the L1Code pattern. */
 export const OTHER_L1S: { code: string; english: string }[] = [
-  { code: 'ar', english: 'Arabic' },
-  { code: 'bn', english: 'Bengali' },
-  { code: 'my', english: 'Burmese' },
-  { code: 'fr', english: 'French' },
-  { code: 'de', english: 'German' },
-  { code: 'id', english: 'Indonesian' },
-  { code: 'km', english: 'Khmer' },
-  { code: 'ms', english: 'Malay' },
-  { code: 'ne', english: 'Nepali' },
-  { code: 'fa', english: 'Persian' },
-  { code: 'pt', english: 'Portuguese' },
-  { code: 'ru', english: 'Russian' },
-  { code: 'es', english: 'Spanish' },
-  { code: 'tl', english: 'Tagalog' },
-  { code: 'ta', english: 'Tamil' },
-  { code: 'te', english: 'Telugu' },
-  { code: 'th', english: 'Thai' },
-  { code: 'tr', english: 'Turkish' },
-  { code: 'ur', english: 'Urdu' },
+  { code: 'ar', get english() { return t('l1.ar'); } },
+  { code: 'bn', get english() { return t('l1.bn'); } },
+  { code: 'my', get english() { return t('l1.my'); } },
+  { code: 'fr', get english() { return t('l1.fr'); } },
+  { code: 'de', get english() { return t('l1.de'); } },
+  { code: 'id', get english() { return t('l1.id'); } },
+  { code: 'km', get english() { return t('l1.km'); } },
+  { code: 'ms', get english() { return t('l1.ms'); } },
+  { code: 'ne', get english() { return t('l1.ne'); } },
+  { code: 'fa', get english() { return t('l1.fa'); } },
+  { code: 'pt', get english() { return t('l1.pt'); } },
+  { code: 'ru', get english() { return t('l1.ru'); } },
+  { code: 'es', get english() { return t('l1.es'); } },
+  { code: 'tl', get english() { return t('l1.tl'); } },
+  { code: 'ta', get english() { return t('l1.ta'); } },
+  { code: 'te', get english() { return t('l1.te'); } },
+  { code: 'th', get english() { return t('l1.th'); } },
+  { code: 'tr', get english() { return t('l1.tr'); } },
+  { code: 'ur', get english() { return t('l1.ur'); } },
 ];
 
 export const GOALS = [
-  { value: 'job_interviews', label: 'Job interviews' },
-  { value: 'exam', label: 'An exam (IELTS, TOEFL)' },
-  { value: 'work_meetings', label: 'Speaking at work' },
-  { value: 'travel', label: 'Travel and everyday life' },
+  { value: 'job_interviews', get label() { return t('onboarding.goal.job_interviews'); } },
+  { value: 'exam', get label() { return t('onboarding.goal.exam'); } },
+  { value: 'work_meetings', get label() { return t('onboarding.goal.work_meetings'); } },
+  { value: 'travel', get label() { return t('onboarding.goal.travel'); } },
 ] as const;
 export type Goal = (typeof GOALS)[number]['value'];
 
 export const ACCENTS: { value: Accent; label: string }[] = [
-  { value: 'us', label: 'American (US)' },
-  { value: 'uk', label: 'British (UK)' },
+  { value: 'us', get label() { return t('onboarding.accent.us'); } },
+  { value: 'uk', get label() { return t('onboarding.accent.uk'); } },
 ];
 
 export interface ConsentCopy {
@@ -63,30 +66,42 @@ export interface ConsentCopy {
 
 /** Plain-language consent copy. Required rows are locked on; optional rows start off. */
 export const CONSENTS: ConsentCopy[] = [
-  { type: 'terms_of_service', title: 'Terms of service', body: 'The rules for using Clearspeak.', required: true, link: { href: '/legal/terms', text: 'Read the terms' } },
-  { type: 'privacy_policy', title: 'Privacy policy', body: 'What we collect and why.', required: true, link: { href: '/legal/privacy', text: 'Read the policy' } },
+  {
+    type: 'terms_of_service',
+    get title() { return t('consent.terms_of_service.title'); },
+    get body() { return t('consent.terms_of_service.body'); },
+    required: true,
+    link: { href: '/legal/terms', get text() { return t('consent.terms_of_service.link'); } },
+  },
+  {
+    type: 'privacy_policy',
+    get title() { return t('consent.privacy_policy.title'); },
+    get body() { return t('consent.privacy_policy.body'); },
+    required: true,
+    link: { href: '/legal/privacy', get text() { return t('consent.privacy_policy.link'); } },
+  },
   {
     type: 'audio_processing',
-    title: 'Process my recordings to score them',
-    body: 'Your audio is analysed on our servers to give you feedback. Without this we cannot score you.',
+    get title() { return t('consent.audio_processing.title'); },
+    get body() { return t('consent.audio_processing.body'); },
     required: true,
   },
   {
     type: 'audio_storage',
-    title: 'Keep my recordings',
-    body: 'So you can replay old attempts and hear your progress. Off means your audio is deleted after scoring.',
+    get title() { return t('consent.audio_storage.title'); },
+    get body() { return t('consent.audio_storage.body'); },
     required: false,
   },
   {
     type: 'model_training',
-    title: 'Help improve the scoring',
-    body: 'Let us use your recordings to train our models. Off means they are never used for training.',
+    get title() { return t('consent.model_training.title'); },
+    get body() { return t('consent.model_training.body'); },
     required: false,
   },
   {
     type: 'analytics',
-    title: 'Usage analytics',
-    body: 'Anonymous information about how you use the app, so we can fix problems. No audio is included.',
+    get title() { return t('consent.analytics.title'); },
+    get body() { return t('consent.analytics.body'); },
     required: false,
   },
 ];

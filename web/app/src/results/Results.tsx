@@ -9,6 +9,7 @@ import { ErrorNotice, Spinner } from '../components/ui';
 import { CoachText } from './CoachText';
 import { ProsodyPanel } from './ProsodyPanel';
 import { ResultsView } from './ResultsView';
+import { t } from '../i18n/i18n';
 
 export function Results() {
   const { itemId = '', attemptId = '' } = useParams();
@@ -47,7 +48,7 @@ export function Results() {
   }
 
   if (error) return <ErrorNotice code={error.code} detail={error.detail} onRetry={() => nav(`/practice/${itemId}`)} />;
-  if (!data) return <Spinner label="Loading your result…" />;
+  if (!data) return <Spinner label={t('results.loading')} />;
   return (
     <ResultsView
       result={data.outcome.result}

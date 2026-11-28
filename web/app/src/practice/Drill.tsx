@@ -10,8 +10,10 @@ import { ErrorNotice, Spinner } from '../components/ui';
 import { ClipPlayer } from '../results/playback';
 import { KIND_LABEL, phonesHint, skillLabel } from './kinds';
 import { TakeRecorder } from './TakeRecorder';
+import { useT } from '../i18n/useT';
 
 export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent: Accent; onAccent: (a: Accent) => void }) {
+  const { t } = useT();
   const [player] = useState(() => new ClipPlayer());
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => () => player.close(), [player]);
@@ -24,7 +26,7 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
     try {
       await player.playUrl(ref.url, rate);
     } catch {
-      setMsg("The example recording isn't available right now. You can still record.");
+      setMsg(t('practice.ref.unavailable'));
     }
   };
 
@@ -32,13 +34,13 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
     <div className="stack" style={{ justifyItems: 'center' }}>
       <div className="row" style={{ justifyContent: 'center' }}>
         <button type="button" className="btn" onClick={() => play(1)} disabled={!ref}>
-          <span aria-hidden="true">▶</span> Listen
+          <span aria-hidden="true">▶</span> {t('practice.ref.listen')}
         </button>
         <button type="button" className="btn" onClick={() => play(0.75)} disabled={!ref}>
-          <span aria-hidden="true">🐢</span> Slow
+          <span aria-hidden="true">🐢</span> {t('practice.ref.slow')}
         </button>
         {accents.length > 1 ? (
-          <div className="row" role="group" aria-label="Example accent" style={{ gap: 4 }}>
+          <div className="row" role="group" aria-label={t('practice.ref.accent')} style={{ gap: 4 }}>
             {(['us', 'uk'] as const)
               .filter((a) => accents.includes(a))
               .map((a) => (
@@ -49,7 +51,7 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
           </div>
         ) : null}
       </div>
-      {!ref ? <p className="muted">No example recording for this one yet.</p> : null}
+      {!ref ? <p className="muted">{t('practice.ref.none')}</p> : null}
       {msg ? (
         <p className="muted" role="status">
           {msg}
@@ -74,6 +76,7 @@ export function Prompt({
   /** Move focus to the prompt (a new item in a session replaces the previous screen). */
   focusOnMount?: boolean;
 }) {
+  const { t } = useT();
   const [showSounds, setShowSounds] = useState(true);
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -85,14 +88,14 @@ export function Prompt({
         {item.text}
       </h1>
       {showSounds ? (
-        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={`Sounds: ${phonesHint(item, accent)}`}>
+        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={t('practice.prompt.soundsLabel', { sounds: phonesHint(item, accent) })}>
           {phonesHint(item, accent)}
         </p>
       ) : null}
       <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
         <ReferencePlayer item={item} accent={accent} onAccent={onAccent} />
         <button type="button" className="btn" aria-pressed={showSounds} onClick={() => setShowSounds((v) => !v)}>
-          Show sounds
+          {t('practice.prompt.showSounds')}
         </button>
       </div>
     </>
@@ -100,6 +103,7 @@ export function Prompt({
 }
 
 export function Drill() {
+  const { t } = useT();
   const { itemId = '' } = useParams();
   const nav = useNavigate();
   const { me } = useAuth();
@@ -128,18 +132,18 @@ export function Drill() {
   );
 
   if (loadError) return <ErrorNotice code={loadError} headingLevel={2} />;
-  if (!item) return <Spinner label="Loading…" />;
+  if (!item) return <Spinner label={t('shell.loading')} />;
 
   const focus = skillLabel(item.primary_skill);
   return (
     <section aria-labelledby="drill-prompt">
       <div className="row spread">
-        <Link className="btn small" to="/practice" aria-label="Close drill, back to practice list">
+        <Link className="btn small" to="/practice" aria-label={t('practice.drill.close')}>
           <span aria-hidden="true">✕</span>
         </Link>
         <span className="muted">
           {KIND_LABEL[item.type]}
-          {focus ? ` · Focus: ${focus}` : ''}
+          {focus ? ` · ${t('practice.focus', { skill: focus })}` : ''}
         </span>
       </div>
       <Prompt item={item} accent={accent} onAccent={setAccent} headingId="drill-prompt" />

@@ -4,8 +4,10 @@ import { api, call, toApiError } from '../api/client';
 import type { Item, ItemKind } from '../api/types';
 import { ErrorNotice, Spinner } from '../components/ui';
 import { KIND_LABEL, PRACTICE_KINDS, skillLabel } from './kinds';
+import { useT } from '../i18n/useT';
 
 export function PracticeList() {
+  const { t } = useT();
   const [params, setParams] = useSearchParams();
   const kind = (params.get('type') as ItemKind | null) ?? null;
   const [reload, setReload] = useState(0);
@@ -52,11 +54,11 @@ export function PracticeList() {
 
   return (
     <section aria-labelledby="pl-h">
-      <h1 id="pl-h">Practice</h1>
-      <p className="lead">Pick something to say. Each one takes under a minute.</p>
-      <div className="row" role="group" aria-label="Filter by type" style={{ marginBottom: 16 }}>
+      <h1 id="pl-h">{t('practice.list.title')}</h1>
+      <p className="lead">{t('practice.list.lead')}</p>
+      <div className="row" role="group" aria-label={t('practice.list.filter')} style={{ marginBottom: 16 }}>
         <button type="button" className="btn small" aria-pressed={kind === null} onClick={() => setParams({})}>
-          All
+          {t('practice.list.all')}
         </button>
         {PRACTICE_KINDS.map((k) => (
           <button key={k.value} type="button" className="btn small" aria-pressed={kind === k.value} onClick={() => setParams({ type: k.value })}>
@@ -65,10 +67,10 @@ export function PracticeList() {
         ))}
       </div>
       {error ? <ErrorNotice code={error.code} onRetry={() => setReload((n) => n + 1)} /> : null}
-      {!items && !error ? <Spinner label="Loading practice items…" /> : null}
-      {items && items.length === 0 ? <p className="muted">Nothing here yet. Try another type.</p> : null}
+      {!items && !error ? <Spinner label={t('practice.list.loading')} /> : null}
+      {items && items.length === 0 ? <p className="muted">{t('practice.list.empty')}</p> : null}
       {items && items.length > 0 ? (
-        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label="Practice items">
+        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('practice.list.items')}>
           {items.map((it) => (
             <li key={it.id}>
               <Link to={`/practice/${it.id}`} className="card row spread" style={{ textDecoration: 'none', color: 'inherit', margin: 0 }}>
@@ -79,7 +81,7 @@ export function PracticeList() {
                   <br />
                   <span className="muted">
                     {KIND_LABEL[it.type]} · {it.level}
-                    {skillLabel(it.primary_skill) ? ` · Focus: ${skillLabel(it.primary_skill)}` : ''}
+                    {skillLabel(it.primary_skill) ? ` · ${t('practice.focus', { skill: skillLabel(it.primary_skill) ?? '' })}` : ''}
                   </span>
                 </span>
                 <span aria-hidden="true">›</span>
@@ -91,7 +93,7 @@ export function PracticeList() {
       {cursor ? (
         <div className="actions">
           <button type="button" className="btn" onClick={more} disabled={loadingMore}>
-            {loadingMore ? 'Loading…' : 'Show more'}
+            {loadingMore ? t('shell.loading') : t('practice.list.more')}
           </button>
         </div>
       ) : null}

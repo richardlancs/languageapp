@@ -3,6 +3,8 @@ import { ApiError, api, call } from '../api/client';
 import type { ProsodyDetail, ScoringResult, WordScore } from '../api/types';
 import { contourPath, contourSummary, pitchRange, stressSentence, stressWords, wordPitch, type StressVerdict, type StressWord } from './prosody';
 import styles from './Prosody.module.css';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 /** GET /v1/attempts/{id}/prosody; `null` when there is none (404). */
 export async function fetchProsody(attemptId: string): Promise<ProsodyDetail | null> {
@@ -14,10 +16,10 @@ export async function fetchProsody(attemptId: string): Promise<ProsodyDetail | n
   }
 }
 
-const STRESS_META: Record<StressVerdict, { icon: string; label: string; cls: string }> = {
-  good: { icon: '✓', label: 'Stress in the right place', cls: 'v-good' },
-  miss: { icon: '↔', label: 'Stress on a different syllable', cls: 'v-close' },
-  unsure: { icon: '?', label: 'Not sure, no verdict', cls: 'v-unsure' },
+const STRESS_META: Record<StressVerdict, { icon: string; readonly label: string; cls: string }> = {
+  good: { icon: '✓', get label() { return t('prosody.verdict.good'); }, cls: 'v-good' },
+  miss: { icon: '↔', get label() { return t('prosody.verdict.miss'); }, cls: 'v-close' },
+  unsure: { icon: '?', get label() { return t('prosody.verdict.unsure'); }, cls: 'v-unsure' },
 };
 
 function Dot({ kind }: { kind: 'primary' | 'secondary' | 'none' | 'unknown' }) {
@@ -35,11 +37,11 @@ export function StressDots({ word }: { word: StressWord }) {
       </h4>
       <p className="visually-hidden">{stressSentence(word)}</p>
       <div className={styles.dotGrid} style={cols} aria-hidden="true">
-        <span className={styles.rowLabel}>Target</span>
+        <span className={styles.rowLabel}>{t('prosody.dots.target')}</span>
         {word.syllables.map((s, i) => (
           <Dot key={`e${i}`} kind={i === word.expectedIndex ? 'primary' : s.expected === 2 ? 'secondary' : 'none'} />
         ))}
-        <span className={styles.rowLabel}>You</span>
+        <span className={styles.rowLabel}>{t('prosody.dots.you')}</span>
         {word.syllables.map((_, i) => (
           <Dot key={`d${i}`} kind={word.detectedIndex === null ? 'unknown' : i === word.detectedIndex ? 'primary' : 'none'} />
         ))}
@@ -63,28 +65,28 @@ export function SentenceStress({ words, expected, detected }: { words: WordScore
   const yours = detected !== null ? words[detected]?.text : undefined;
   const correct = detected === expected;
   const text = correct
-    ? `You put the main stress on “${target}”, like the example.`
+    ? t('prosody.sentence.good', { target })
     : yours
-      ? `The main stress belongs on “${target}”. You stressed “${yours}”.`
-      : `The main stress belongs on “${target}”. We couldn't tell where you put it.`;
+      ? t('prosody.sentence.miss', { target, yours })
+      : t('prosody.sentence.unknown', { target });
   return (
     <div>
-      <h3 className={styles.h3}>Sentence stress</h3>
+      <h3 className={styles.h3}>{t('skill.stressSentence')}</h3>
       <p className={styles.sentence} lang="en" aria-hidden="true">
         {words.map((w, i) => (
           <span key={i} className={styles.sWord} data-expected={i === expected || undefined} data-detected={i === detected || undefined}>
             <span>{w.text}</span>
             <small>
-              {i === expected ? '▲ main' : ''}
+              {i === expected ? `▲ ${t('prosody.sentence.main')}` : ''}
               {i === expected && i === detected ? ' · ' : ''}
-              {i === detected ? '● you' : ''}
+              {i === detected ? `● ${t('prosody.sentence.you')}` : ''}
             </small>
           </span>
         ))}
       </p>
       <p>
         <span className={`badge ${correct ? 'v-good' : 'v-close'}`}>
-          <span aria-hidden="true">{correct ? '✓' : '↔'}</span> {correct ? 'Right word' : 'Different word'}
+          <span aria-hidden="true">{correct ? '✓' : '↔'}</span> {correct ? t('prosody.sentence.right') : t('prosody.sentence.different')}
         </span>{' '}
         {text}
       </p>
@@ -98,6 +100,7 @@ const PAD = { l: 44, r: 8, t: 10, b: 10 };
 
 /** Learner (solid) vs reference (dashed) F0 over time, with word boundaries. */
 export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: WordScore[] }) {
+  useT();
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const n = detail.learner_f0_hz.length;
@@ -120,20 +123,20 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
     const px = ((e.clientX - box.left) / box.width) * W;
     setHover(Math.max(0, Math.min(n - 1, Math.round(((px - PAD.l) / (W - PAD.l - PAD.r)) * (n - 1)))));
   }
-  const fmt = (v: number | null | undefined) => (v === null || v === undefined ? 'no voice' : `${Math.round(v)} Hz`);
+  const fmt = (v: number | null | undefined) => (v === null || v === undefined ? t('prosody.contour.noVoice') : t('prosody.contour.hz', { hz: Math.round(v) }));
 
   return (
     <figure className={styles.contour} aria-labelledby={`${id}-cap`}>
       <h3 className={styles.h3} id={`${id}-cap`}>
-        Pitch: yours vs. the example
+        {t('prosody.contour.title')}
       </h3>
-      <ul className={styles.legend} aria-label="Lines">
+      <ul className={styles.legend} aria-label={t('prosody.contour.lines')}>
         <li>
-          <span className={styles.swatch} data-series="you" aria-hidden="true" /> Yours (solid)
+          <span className={styles.swatch} data-series="you" aria-hidden="true" /> {t('prosody.contour.yoursSolid')}
         </li>
         {hasRef ? (
           <li>
-            <span className={styles.swatch} data-series="ref" aria-hidden="true" /> Example (dashed)
+            <span className={styles.swatch} data-series="ref" aria-hidden="true" /> {t('prosody.contour.exampleDashed')}
           </li>
         ) : null}
       </ul>
@@ -146,11 +149,11 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className={styles.grid} />
-              <text x={PAD.l - 6} y={y(t) + 4} textAnchor="end" className={styles.axis}>
-                {t}
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line x1={PAD.l} x2={W - PAD.r} y1={y(tick)} y2={y(tick)} className={styles.grid} />
+              <text x={PAD.l - 6} y={y(tick) + 4} textAnchor="end" className={styles.axis}>
+                {tick}
               </text>
             </g>
           ))}
@@ -171,18 +174,20 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
       </div>
       <p className={styles.readout} aria-hidden="true">
         {hover !== null
-          ? `${(hover * detail.frame_ms) / 1000}s · Yours ${fmt(detail.learner_f0_hz[hover])}${hasRef ? ` · Example ${fmt(detail.reference_f0_hz?.[hover])}` : ''}`
-          : 'Hz, low to high. Point at the chart to read values.'}
+          ? hasRef
+            ? t('prosody.contour.readoutRef', { s: (hover * detail.frame_ms) / 1000, yours: fmt(detail.learner_f0_hz[hover]), ref: fmt(detail.reference_f0_hz?.[hover]) })
+            : t('prosody.contour.readout', { s: (hover * detail.frame_ms) / 1000, yours: fmt(detail.learner_f0_hz[hover]) })
+          : t('prosody.contour.hint')}
       </p>
       <figcaption>{summary}</figcaption>
       <details className={styles.details}>
-        <summary>Pitch by word (table)</summary>
+        <summary>{t('prosody.contour.table')}</summary>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">Word</th>
-              <th scope="col">Yours</th>
-              {hasRef ? <th scope="col">Example</th> : null}
+              <th scope="col">{t('prosody.contour.word')}</th>
+              <th scope="col">{t('results.play.yours')}</th>
+              {hasRef ? <th scope="col">{t('results.play.example')}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -202,11 +207,11 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
   );
 }
 
-const SUBSCORES: { key: 'lexical_stress_0_100' | 'sentence_stress_0_100' | 'rhythm_0_100' | 'intonation_0_100'; label: string }[] = [
-  { key: 'lexical_stress_0_100', label: 'Word stress' },
-  { key: 'sentence_stress_0_100', label: 'Sentence stress' },
-  { key: 'rhythm_0_100', label: 'Rhythm' },
-  { key: 'intonation_0_100', label: 'Intonation' },
+const SUBSCORES: { key: 'lexical_stress_0_100' | 'sentence_stress_0_100' | 'rhythm_0_100' | 'intonation_0_100'; readonly label: string }[] = [
+  { key: 'lexical_stress_0_100', get label() { return t('skill.stressLexical'); } },
+  { key: 'sentence_stress_0_100', get label() { return t('skill.stressSentence'); } },
+  { key: 'rhythm_0_100', get label() { return t('prosody.rhythm'); } },
+  { key: 'intonation_0_100', get label() { return t('prosody.intonation'); } },
 ];
 
 export interface ProsodyPanelProps {
@@ -217,6 +222,7 @@ export interface ProsodyPanelProps {
 
 /** Stress and intonation under the results: stress dots, sentence stress and the pitch contour. */
 export function ProsodyPanel({ attemptId, result, fetch = fetchProsody }: ProsodyPanelProps) {
+  useT();
   const [loaded, setLoaded] = useState<{ id: string; detail: ProsodyDetail | null } | null>(null);
   const detail = loaded?.id === attemptId ? loaded.detail : null;
 
@@ -238,7 +244,7 @@ export function ProsodyPanel({ attemptId, result, fetch = fetchProsody }: Prosod
   return (
     <section className={`card ${styles.panel}`} aria-labelledby="prosody-h">
       <h2 id="prosody-h" style={{ margin: '0 0 8px', fontSize: 'var(--font-size-md)' }}>
-        Stress and intonation
+        {t('prosody.title')}
       </h2>
       {scores.length ? (
         <dl className={styles.scores}>
@@ -255,14 +261,14 @@ export function ProsodyPanel({ attemptId, result, fetch = fetchProsody }: Prosod
       ) : null}
       {stress.length ? (
         <>
-          <h3 className={styles.h3}>Word stress</h3>
-          <ul className={styles.stressList} aria-label="Word stress per word">
+          <h3 className={styles.h3}>{t('skill.stressLexical')}</h3>
+          <ul className={styles.stressList} aria-label={t('prosody.perWord')}>
             {stress.map((w) => (
               <StressDots key={w.wordIndex} word={w} />
             ))}
           </ul>
           <p className="muted" style={{ fontSize: 'var(--font-size-xs)' }}>
-            Big filled dot: stressed syllable. Small ring: unstressed.
+            {t('prosody.dots.legend')}
           </p>
         </>
       ) : null}

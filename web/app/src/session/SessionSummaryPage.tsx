@@ -5,62 +5,65 @@ import type { SessionSummary, Streak } from '../api/types';
 import { ErrorNotice, Spinner } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi } from './api';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 export function formatDuration(s: number): string {
   const m = Math.floor(s / 60);
   const r = s % 60;
-  if (m === 0) return `${r} s`;
-  return r ? `${m} min ${r} s` : `${m} min`;
+  if (m === 0) return t('summary.duration.s', { s: r });
+  return r ? t('summary.duration.ms', { m, s: r }) : t('summary.duration.m', { m });
 }
 
 const pct = (p: number) => Math.round(p * 100);
 
 export function SummaryView({ summary, streak }: { summary: SessionSummary; streak: Streak | null }) {
+  useT();
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const gains = summary.mastery_changes.filter((c) => c.p_after > c.p_before);
   return (
     <section aria-labelledby="sum-h">
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
-        {summary.items_completed > 0 ? 'Session complete. Nice work!' : 'Session ended'}
+        {summary.items_completed > 0 ? t('summary.title.done') : t('summary.title.ended')}
       </h1>
       <p className="lead">
         {summary.items_completed > 0
           ? gains.length
-            ? `You got stronger on ${gains.length === 1 ? 'one sound' : `${gains.length} sounds`} today.`
-            : 'Every take teaches the coach more about how you speak.'
-          : 'No takes this time. Come back when you have a few minutes.'}
+            ? t('summary.lead.gains', { count: gains.length })
+            : t('summary.lead.noGains')
+          : t('summary.lead.none')}
       </p>
       <dl className="stat-tiles">
         <div className="card">
-          <dt>Takes</dt>
+          <dt>{t('summary.takes')}</dt>
           <dd>{summary.items_completed}</dd>
         </div>
         <div className="card">
-          <dt>Time</dt>
+          <dt>{t('summary.time')}</dt>
           <dd>{formatDuration(summary.duration_s)}</dd>
         </div>
         <div className="card">
-          <dt>Average score</dt>
+          <dt>{t('summary.average')}</dt>
           <dd>{summary.average_overall_0_100 ?? '–'}</dd>
         </div>
         {streak ? (
           <div className="card">
-            <dt>Streak</dt>
+            <dt>{t('summary.streak')}</dt>
             <dd>
               <span aria-hidden="true">🔥 </span>
-              {streak.current_days} {streak.current_days === 1 ? 'day' : 'days'}
+              {t('summary.days', { count: streak.current_days })}
             </dd>
           </div>
         ) : null}
       </dl>
       {summary.mastery_changes.length ? (
         <>
-          <h2>What changed</h2>
-          <ul className="stack" style={{ listStyle: 'none', padding: 0 }} aria-label="Mastery changes">
+          <h2>{t('summary.changed')}</h2>
+          <ul className="stack" style={{ listStyle: 'none', padding: 0 }} aria-label={t('summary.changesLabel')}>
             {summary.mastery_changes.map((c) => {
               const d = pct(c.p_after) - pct(c.p_before);
-              const word = d > 0 ? 'up' : d < 0 ? 'down' : 'no change';
+              const word = d > 0 ? t('summary.up') : d < 0 ? t('summary.down') : t('summary.noChange');
               return (
                 <li key={c.skill_id} className="card row spread">
                   <strong lang="en">{skillLabel(c.skill_id)}</strong>
@@ -79,10 +82,10 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
       ) : null}
       <div className="actions">
         <Link className="btn" to="/today">
-          Done for today
+          {t('summary.doneToday')}
         </Link>
         <Link className="btn primary" to="/progress">
-          See your progress
+          {t('today.link.progress')}
         </Link>
       </div>
     </section>
@@ -122,6 +125,6 @@ export function SessionSummaryPage() {
         }}
       />
     );
-  if (!summary) return <Spinner label="Loading your summary…" />;
+  if (!summary) return <Spinner label={t('summary.loading')} />;
   return <SummaryView summary={summary} streak={streak} />;
 }

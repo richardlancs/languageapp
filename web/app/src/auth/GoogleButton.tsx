@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, call } from '../api/client';
 import type { PublicConfig } from '../api/types';
+import { useT } from '../i18n/useT';
 
 let cached: Promise<PublicConfig | null> | null = null;
 
@@ -15,6 +16,7 @@ export function loadPublicConfig(): Promise<PublicConfig | null> {
 
 /** "Continue with Google", shown only when the backend reports Google sign-in as configured. */
 export function GoogleButton() {
+  const { t } = useT();
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -29,9 +31,9 @@ export function GoogleButton() {
   return (
     <>
       <a className="btn" href={href} style={{ width: '100%' }}>
-        Continue with Google
+        {t('auth.google.continue')}
       </a>
-      <div className="divider">or use email</div>
+      <div className="divider">{t('auth.google.orEmail')}</div>
     </>
   );
 }

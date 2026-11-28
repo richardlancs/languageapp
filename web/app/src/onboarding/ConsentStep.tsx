@@ -6,10 +6,12 @@ import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, Steps, Switch } from '../components/ui';
 import { config } from '../config';
 import { useOnboarding } from './OnboardingContext';
+import { useT } from '../i18n/useT';
 import { CONSENTS, type OptionalConsent } from './options';
 
 export function ConsentStep() {
   const { me, register, updateMe } = useAuth();
+  const { t } = useT();
   const { draft, update, password, clear, setFinishing } = useOnboarding();
   const nav = useNavigate();
   const [adult, setAdult] = useState(false);
@@ -69,7 +71,7 @@ export function ConsentStep() {
       const field = a.code === 'email_taken' ? 'email' : a.fieldError('/password') ? 'password' : a.fieldError('/email') ? 'email' : null;
       if (signingUp && field) {
         const message =
-          a.code === 'email_taken' ? 'That email already has an account. Log in instead, or use another email.' : (a.fieldError(`/${field}`) as string);
+          a.code === 'email_taken' ? t('onboarding.consent.emailTaken') : (a.fieldError(`/${field}`) as string);
         nav('/signup', { state: { error: { field, message } } });
         return;
       }
@@ -82,13 +84,10 @@ export function ConsentStep() {
   return (
     <section aria-labelledby="consent-h">
       <Steps current={3} total={4} />
-      <h1 id="consent-h">Your voice, your choice</h1>
-      <p className="lead">
-        To give feedback we need to process your recordings. Everything else is up to you, and you can change it any time in
-        Account.
-      </p>
+      <h1 id="consent-h">{t('onboarding.consent.title')}</h1>
+      <p className="lead">{t('onboarding.consent.lead')}</p>
       <form onSubmit={submit} noValidate>
-        <h2>Needed to use the app</h2>
+        <h2>{t('onboarding.consent.required')}</h2>
         {CONSENTS.filter((c) => c.required).map((c) => (
           <Switch
             key={c.type}
@@ -107,7 +106,7 @@ export function ConsentStep() {
             }
           />
         ))}
-        <h2>Optional</h2>
+        <h2>{t('onboarding.consent.optional')}</h2>
         {CONSENTS.filter((c) => !c.required).map((c) => (
           <Switch
             key={c.type}
@@ -117,9 +116,9 @@ export function ConsentStep() {
             description={c.body}
           />
         ))}
-        <h2>Age</h2>
+        <h2>{t('onboarding.consent.age')}</h2>
         {me?.age_confirmed ? (
-          <p className="muted">You have confirmed you are 18 or older.</p>
+          <p className="muted">{t('onboarding.consent.ageConfirmed')}</p>
         ) : (
           <div>
             <label className="check">
@@ -134,11 +133,11 @@ export function ConsentStep() {
                 aria-invalid={ageError || undefined}
                 aria-describedby={ageError ? 'age-err' : undefined}
               />
-              <span>I am 18 or older.</span>
+              <span>{t('onboarding.consent.ageCheck')}</span>
             </label>
             {ageError ? (
               <p id="age-err" className="field-error" style={{ color: 'var(--color-verdict-miss)', margin: 0 }}>
-                Clearspeak is for adults. Please confirm you are 18 or older to continue.
+                {t('onboarding.consent.ageError')}
               </p>
             ) : null}
           </div>
@@ -146,10 +145,10 @@ export function ConsentStep() {
         {error ? <ErrorNotice code={error.code} detail={error.detail} /> : null}
         <div className="actions">
           <button type="button" className="btn" onClick={() => nav('/onboarding/goal')}>
-            Back
+            {t('common.back')}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Agree and continue'}
+            {busy ? t('common.saving') : t('onboarding.consent.submit')}
           </button>
         </div>
       </form>

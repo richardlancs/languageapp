@@ -1,12 +1,13 @@
 import type { ChoiceReason, ItemChoice } from '../api/types';
+import { t } from '../i18n/i18n';
 
-const REASON: Record<ChoiceReason, { icon: string; label: string }> = {
-  focus: { icon: '🎯', label: 'Focus sound' },
-  review: { icon: '🔁', label: 'Review' },
-  progression: { icon: '⬆', label: 'Next step' },
-  retry: { icon: '↺', label: 'Try again' },
-  placement: { icon: '🧭', label: 'Finding your level' },
-  explore: { icon: '✨', label: 'Something new' },
+const REASON: Record<ChoiceReason, { icon: string; readonly label: string }> = {
+  focus: { icon: '🎯', get label() { return t('session.reason.focus'); } },
+  review: { icon: '🔁', get label() { return t('session.reason.review'); } },
+  progression: { icon: '⬆', get label() { return t('session.reason.progression'); } },
+  retry: { icon: '↺', get label() { return t('session.reason.retry'); } },
+  placement: { icon: '🧭', get label() { return t('session.reason.placement'); } },
+  explore: { icon: '✨', get label() { return t('session.reason.explore'); } },
 };
 
 /** "Why this exercise": the engine's reason (icon + label) and its one-sentence `why`. */
@@ -29,10 +30,9 @@ export function secondsLeft(budgetS: number, elapsedS: number, at: number, now: 
 }
 
 export function timeLeftText(left: number): string {
-  if (left <= 0) return "time's up after this one";
-  if (left < 60) return 'under a minute left';
-  const m = Math.ceil(left / 60);
-  return `about ${m} minute${m === 1 ? '' : 's'} left`;
+  if (left <= 0) return t('session.time.up');
+  if (left < 60) return t('session.time.underMinute');
+  return t('session.time.minutes', { minutes: Math.ceil(left / 60) });
 }
 
 export function ProgressBar({ value, label, text }: { value: number; label: string; text: string }) {
@@ -46,13 +46,13 @@ export function ProgressBar({ value, label, text }: { value: number; label: stri
 
 /** "4 of 20 · about 6 minutes left" plus a time bar (the session ends on time or items, whichever is first). */
 export function SessionProgress({ step, target, left, budget }: { step: number; target: number; left: number; budget: number }) {
-  const text = `${step} of ${target} · ${timeLeftText(left)}`;
+  const text = t('session.progress.text', { step, target, time: timeLeftText(left) });
   return (
     <div className="session-progress">
       <p className="muted" style={{ margin: 0 }} data-testid="session-progress">
         {text}
       </p>
-      <ProgressBar value={budget > 0 ? 1 - left / budget : 0} label="Session progress" text={text} />
+      <ProgressBar value={budget > 0 ? 1 - left / budget : 0} label={t('session.progress.label')} text={text} />
     </div>
   );
 }
