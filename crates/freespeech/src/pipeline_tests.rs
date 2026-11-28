@@ -517,3 +517,27 @@ async fn stream_stops_at_the_duration_limit() {
     assert_eq!(r.duration_ms, 5_000);
     assert!(r.words.iter().all(|w| w.start_ms < 5_000));
 }
+
+#[tokio::test]
+async fn final_results_carry_intelligibility_and_partials_do_not() {
+    let mut a = Answer::default();
+    a.gap(300);
+    for i in 0..6 {
+        a.phrase(PHRASES[i % PHRASES.len()]);
+    }
+    let model = clearspeak_intelligibility::IntelligibilityModel::baseline();
+    let p = Arc::new(
+        Pipeline::new(
+            Arc::new(FakeAsr::with_words(a.words.clone())),
+            Arc::new(FakeScorer::new()),
+        )
+        .with_intelligibility(Some(Arc::new(model))),
+    );
+    let r = p.score_answer(meta(), a.samples.clone()).await.unwrap();
+    let i = r.intelligibility.as_ref().expect("intelligibility");
+    assert!(i.ci_low_0_100 <= i.score_0_100 && i.score_0_100 <= i.ci_high_0_100);
+    let mut s = StreamSession::new(p, meta(), 0);
+    s.push(&a.samples);
+    let partial = s.process_ready().await.unwrap().expect("a chunk closed");
+    assert!(partial.intelligibility.is_none());
+}

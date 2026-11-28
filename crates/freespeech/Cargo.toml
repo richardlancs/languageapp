@@ -22,6 +22,7 @@ clearspeak-asr.workspace = true
 clearspeak-speech.workspace = true
 clearspeak-proto.workspace = true
 clearspeak-blobstore.workspace = true
+clearspeak-intelligibility.workspace = true
 async-trait.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

@@ -46,12 +46,24 @@ pub trait SegmentScorer: Send + Sync + 'static {
     fn score_segment(&self, request: &SegmentRequest<'_>) -> Result<ScoringResult, SegmentError>;
 }
 
-/// Optional intelligibility estimate for a final result (P3-ML-2 provides
-/// `features_from_free` + `IntelligibilityModel::score`; wired at integration).
+/// Intelligibility estimate for a final result. Implemented for the P3-ML-2
+/// `IntelligibilityModel` (`features_from_free` then `score`).
 pub trait IntelligibilityHook: Send + Sync + 'static {
     /// Score a final result; `None` when it cannot.
     fn score(
         &self,
         result: &clearspeak_domain::FreeSpeechResult,
     ) -> Option<clearspeak_domain::IntelligibilityScore>;
+}
+
+impl IntelligibilityHook for clearspeak_intelligibility::IntelligibilityModel {
+    fn score(
+        &self,
+        result: &clearspeak_domain::FreeSpeechResult,
+    ) -> Option<clearspeak_domain::IntelligibilityScore> {
+        Some(clearspeak_intelligibility::IntelligibilityModel::score(
+            self,
+            &clearspeak_intelligibility::features_from_free(result),
+        ))
+    }
 }
