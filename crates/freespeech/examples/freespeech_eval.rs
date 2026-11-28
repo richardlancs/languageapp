@@ -277,6 +277,8 @@ async fn main() -> Result<()> {
     let mut reasons: std::collections::BTreeMap<String, u32> = Default::default();
     let mut used = 0usize;
     let mut edits = 0usize;
+    let (mut clip_ms, mut clip_audio_ms) = (Vec::<f64>::new(), Vec::<f64>::new());
+    let run_start = Instant::now();
     for (k, (u, rr)) in utts.iter().zip(&read).enumerate().take(n) {
         let Some((samples, rres)) = rr else { continue };
         let total_ms = (samples.len() / 16) as u32;
@@ -285,8 +287,22 @@ async fn main() -> Result<()> {
             None => Arc::new(FakeAsr::with_words(oracle_words(rres, 0, total_ms))),
         };
         let p = Arc::new(Pipeline::new(asr, backend.clone()));
+        let t_clip = Instant::now();
         let fres: FreeSpeechResult = p.score_answer(meta(k as u128), samples.clone()).await?;
+        let dt = t_clip.elapsed().as_secs_f64() * 1000.0;
+        clip_ms.push(dt);
+        clip_audio_ms.push(f64::from(total_ms));
         used += 1;
+        eprintln!(
+            "[{}/{}] {} {:.1}s audio, {:.0} ms ({} words) elapsed {:.0}s",
+            k + 1,
+            n.min(utts.len()),
+            u.wav.file_name().and_then(|f| f.to_str()).unwrap_or("?"),
+            f64::from(total_ms) / 1000.0,
+            dt,
+            fres.words.len(),
+            run_start.elapsed().as_secs_f64()
+        );
         for g in &fres.low_confidence_regions {
             *reasons.entry(format!("{:?}", g.reason)).or_default() += g.word_end - g.word_start;
         }
@@ -391,6 +407,14 @@ async fn main() -> Result<()> {
             "free_flags_vs_read_flags": vs_read.json(),
         },
         "vs_human_labels": {"free_speech": fs_h.json(), "read_speech_same_phones": rs_h.json()},
+        "latency_per_clip": {
+            "clips": clip_ms.len(),
+            "p50_ms": pct(&mut clip_ms.clone(), 0.5),
+            "p95_ms": pct(&mut clip_ms.clone(), 0.95),
+            "max_ms": pct(&mut clip_ms.clone(), 1.0),
+            "mean_audio_s": clip_audio_ms.iter().sum::<f64>() / clip_audio_ms.len().max(1) as f64 / 1000.0,
+            "real_time_factor": clip_ms.iter().sum::<f64>() / clip_audio_ms.iter().sum::<f64>().max(1.0),
+        },
         "latency_60s": {
             "answers": answer_stats,
             "batch_ms_p50": pct(&mut batch_ms.clone(), 0.5),
