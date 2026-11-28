@@ -59,6 +59,28 @@ impl CorpusPurger for NoopCorpusPurger {
     }
 }
 
+/// Erases the learner at external processors that hold their data (the payment provider:
+/// cancel the subscription so billing stops, delete the customer record). Called with the
+/// provider customer ids found in `billing_customers`, before any local row is removed, so a
+/// failure leaves the local mapping in place for the retry. Must be idempotent (a customer
+/// that is already gone is success).
+#[async_trait]
+pub trait ProviderEraser: Send + Sync {
+    /// Erase `provider_customer_ids` (may be empty) belonging to `user_id`.
+    async fn erase(&self, user_id: Uuid, provider_customer_ids: &[String])
+    -> Result<(), DsarError>;
+}
+
+/// No external processors configured (tests; local stripe-mock needs no erasure).
+pub struct NoopProviderEraser;
+
+#[async_trait]
+impl ProviderEraser for NoopProviderEraser {
+    async fn erase(&self, _user_id: Uuid, _ids: &[String]) -> Result<(), DsarError> {
+        Ok(())
+    }
+}
+
 /// What one worker pass did.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunReport {

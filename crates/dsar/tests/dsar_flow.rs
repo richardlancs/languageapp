@@ -566,3 +566,62 @@ async fn requests_for_unknown_users_are_not_found() {
     assert_eq!(svc.request_export(ghost).await, Err(DsarError::NotFound));
     assert_eq!(svc.request_delete(ghost).await, Err(DsarError::NotFound));
 }
+
+struct RecordingEraser(std::sync::Mutex<Vec<(Uuid, Vec<String>)>>);
+
+#[async_trait::async_trait]
+impl clearspeak_dsar::ProviderEraser for RecordingEraser {
+    async fn erase(&self, u: Uuid, ids: &[String]) -> Result<(), DsarError> {
+        self.0.lock().unwrap().push((u, ids.to_vec()));
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn payment_provider_is_told_to_erase_the_customer_before_rows_go() {
+    let pool = pool().await;
+    let _g = exclusive(&pool).await;
+    let blobs = mem();
+    let a = seed_user(&pool, blobs.as_ref()).await;
+    let eraser = Arc::new(RecordingEraser(Default::default()));
+    let svc = service(&pool, blobs.clone()).with_provider_eraser(eraser.clone());
+    svc.request_delete(a.user).await.unwrap();
+    svc.run_once(OffsetDateTime::now_utc() + time::Duration::days(8))
+        .await
+        .unwrap();
+    let calls = eraser.0.lock().unwrap().clone();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].0, a.user);
+    assert_eq!(calls[0].1, vec![format!("cus_{}", a.user.simple())]);
+    cleanup(&pool, &[a.user]).await;
+}
+
+#[tokio::test]
+async fn cancel_fails_cleanly_if_the_email_was_registered_again() {
+    let pool = pool().await;
+    let _g = exclusive(&pool).await;
+    let blobs = mem();
+    let a = seed_user(&pool, blobs.as_ref()).await;
+    let svc = service(&pool, blobs.clone());
+    let job = svc.request_delete(a.user).await.unwrap();
+    sqlx::query("INSERT INTO users (email) VALUES ($1)")
+        .bind(&a.email)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(matches!(
+        svc.cancel(a.user, job.id).await,
+        Err(DsarError::InvalidState(_))
+    ));
+    // The job is still scheduled and the transaction rolled back.
+    assert_eq!(
+        svc.get(a.user, job.id).await.unwrap().status,
+        DsarStatus::Scheduled
+    );
+    sqlx::query("DELETE FROM users WHERE email = $1 AND deleted_at IS NULL")
+        .bind(&a.email)
+        .execute(&pool)
+        .await
+        .unwrap();
+    cleanup(&pool, &[a.user]).await;
+}

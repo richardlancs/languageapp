@@ -206,7 +206,21 @@ impl DsarService {
             )));
         }
 
-        // 3. Training corpus.
+        // 3a. Payment provider (before the local customer mapping disappears).
+        let customers: Vec<String> = if schema.has_table("billing_customers") {
+            sqlx::query_scalar(
+                "SELECT provider_customer_id FROM billing_customers WHERE user_id = $1",
+            )
+            .bind(user)
+            .fetch_all(&mut *conn)
+            .await
+            .map_err(db)?
+        } else {
+            Vec::new()
+        };
+        self.eraser.erase(user, &customers).await?;
+
+        // 3b. Training corpus.
         report.corpus_items_purged = self.purger.purge_user(user).await?;
 
         // 4. Rows, in one transaction, with the verification inside it.

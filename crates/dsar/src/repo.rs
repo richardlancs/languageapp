@@ -11,7 +11,9 @@ use sqlx::{FromRow, Row};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::worker::{CompletionSink, CorpusPurger, NoopCorpusPurger, NoopSink};
+use crate::worker::{
+    CompletionSink, CorpusPurger, NoopCorpusPurger, NoopProviderEraser, NoopSink, ProviderEraser,
+};
 use crate::{
     DELETE_GRACE_DAYS, DOWNLOAD_URL_TTL_SECS, DsarError, DsarJob, DsarKind, DsarStatus,
     EXPORT_LINK_TTL_HOURS,
@@ -82,6 +84,7 @@ pub struct DsarService {
     pub(crate) cfg: DsarConfig,
     pub(crate) sink: Arc<dyn CompletionSink>,
     pub(crate) purger: Arc<dyn CorpusPurger>,
+    pub(crate) eraser: Arc<dyn ProviderEraser>,
 }
 
 pub(crate) fn kind_str(k: DsarKind) -> &'static str {
@@ -173,6 +176,7 @@ impl DsarService {
             cfg,
             sink: Arc::new(NoopSink),
             purger: Arc::new(NoopCorpusPurger),
+            eraser: Arc::new(NoopProviderEraser),
         }
     }
 
@@ -185,6 +189,12 @@ impl DsarService {
     /// Who purges the training corpus for an erased user.
     pub fn with_corpus_purger(mut self, p: Arc<dyn CorpusPurger>) -> Self {
         self.purger = p;
+        self
+    }
+
+    /// Who erases the learner at the payment provider (Stripe customer and subscription).
+    pub fn with_provider_eraser(mut self, e: Arc<dyn ProviderEraser>) -> Self {
+        self.eraser = e;
         self
     }
 
@@ -267,11 +277,22 @@ impl DsarService {
         .fetch_one(&mut *tx)
         .await
         .map_err(db)?;
-        sqlx::query("UPDATE users SET deleted_at = NULL WHERE id = $1")
+        // The live-email unique index ignores accounts pending deletion, so the address may
+        // have been registered again during the grace period.
+        match sqlx::query("UPDATE users SET deleted_at = NULL WHERE id = $1")
             .bind(user)
             .execute(&mut *tx)
             .await
-            .map_err(db)?;
+        {
+            Ok(_) => {}
+            Err(sqlx::Error::Database(d)) if d.is_unique_violation() => {
+                return Err(DsarError::InvalidState(
+                    "the email address was registered again; the deletion cannot be cancelled"
+                        .into(),
+                ));
+            }
+            Err(e) => return Err(db(e)),
+        }
         tx.commit().await.map_err(db)?;
         Ok(updated.job)
     }

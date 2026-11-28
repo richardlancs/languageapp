@@ -25,7 +25,10 @@ pub use clearspeak_domain::{
 pub use delete::ErasureReport;
 pub use repo::{DsarConfig, DsarService};
 pub use schema::Scope;
-pub use worker::{CompletionSink, CorpusPurger, NoopCorpusPurger, NoopSink, RunReport};
+pub use worker::{
+    CompletionSink, CorpusPurger, NoopCorpusPurger, NoopProviderEraser, NoopSink, ProviderEraser,
+    RunReport,
+};
 
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
