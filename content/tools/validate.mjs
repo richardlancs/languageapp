@@ -1,6 +1,7 @@
 // Validates content/: phonemes.json, skills.yaml, l1_profiles/*.yaml, l1_profiles/_sources.yaml.
 // Run: cd content/tools && npm install && npm run validate
 // Exits 1 on any error. Prints a summary that includes the number of entries with `citation: TODO`.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -137,6 +138,145 @@ for (const file of files) {
   perL1.push(`${doc.l1}: ${n} entries, ${t} TODO`);
 }
 for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yaml", `${k} is not cited by any profile`);
+
+
+// ---- seed bank (content/bank) -------------------------------------------
+// Counts, schema, phone inventory, skills, lexicon coverage, unique and stable IDs, reference-audio entries.
+// Optional: --audio-manifest <path> (default ../../ml/tts/out/manifest.json if present) checks the generated audio;
+//           --require-audio makes a missing manifest an error.
+{
+  const args = process.argv.slice(2);
+  const argVal = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+  const bdir = path.join(root, "bank");
+  const KINDS = { minimal_pair: ["minimal_pairs.jsonl", 300], word: ["words.jsonl", 300], sentence: ["sentences.jsonl", 200] };
+  const L1_SET = new Set(LAUNCH_L1S);
+  const LEVELS = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
+  const NS = "bank.content.clearspeak.invalid";
+  const uuid5 = (ns, name) => {
+    const nsBytes = Buffer.from(ns.replace(/-/g, ""), "hex");
+    const h = crypto.createHash("sha1").update(Buffer.concat([nsBytes, Buffer.from(name, "utf8")])).digest();
+    h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+    const x = h.subarray(0, 16).toString("hex");
+    return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+  };
+  const NS_UUID = uuid5("6ba7b810-9dad-11d1-80b4-00c04fd430c8", NS); // uuid5(DNS, NS)
+  const bankSchema = ajv.compile(JSON.parse(read("bank/schema/item.schema.json")));
+  const lexicon = JSON.parse(read("bank/lexicon_subset.json"));
+  const block = new Set(fs.readFileSync(path.join(root, "tools/bank_src/blocklist.txt"), "utf8").split(/\s+/).filter(Boolean));
+  for (const [w, e] of Object.entries(lexicon)) {
+    for (const k of ["us", "uk"]) e[k].split(" ").forEach((t) => checkToken(`lexicon_subset ${w} ${k}`, t));
+  }
+  const toks = (s) => s.trim().split(/\s+/);
+  const baseOf = (t) => t.replace(/[012]$/, "");
+  const isV = (t) => vowels.has(baseOf(t));
+  const items = [];
+  const counts = {};
+  for (const [kind, [file, want]] of Object.entries(KINDS)) {
+    const lines = fs.readFileSync(path.join(bdir, file), "utf8").split("\n").filter(Boolean);
+    counts[kind] = lines.length;
+    if (lines.length !== want) err(`bank/${file}`, `expected ${want} items, found ${lines.length}`);
+    lines.forEach((l, n) => {
+      let it;
+      try { it = JSON.parse(l); } catch (e) { return err(`bank/${file}:${n + 1}`, `bad JSON ${e.message}`); }
+      it.__file = `bank/${file}:${n + 1}`;
+      items.push(it);
+    });
+  }
+  const ids = new Set(), cids = new Set();
+  const allSkillUse = new Map();
+  for (const it of items) {
+    const f = `${it.__file} ${it.content_id}`;
+    const { __file, ...clean } = it;
+    if (!bankSchema(clean)) { bankSchema.errors.forEach((e) => err(f, `schema ${e.instancePath} ${e.message}`)); continue; }
+    if (cids.has(it.content_id)) err(f, "duplicate content_id");
+    if (ids.has(it.id)) err(f, "duplicate id");
+    cids.add(it.content_id); ids.add(it.id);
+    if (it.id !== uuid5(NS_UUID, it.content_id)) err(f, "id is not uuid5(NS, content_id)");
+    if (!LEVELS.has(it.level)) err(f, "bad level");
+    for (const l of it.l1_tags) if (!L1_SET.has(l)) err(f, `bad l1 tag ${l}`);
+    if (!it.skills.includes(it.primary_skill)) err(f, "primary_skill not in skills");
+    for (const s of it.skills) { if (!skills.has(s)) err(f, `unknown skill ${s}`); allSkillUse.set(s, (allSkillUse.get(s) ?? 0) + 1); }
+    for (const p of it.target_phonemes) checkPhone(f, p);
+    // phones: every token valid, joined strings consistent, words in the lexicon with matching phones
+    for (const a of ["us", "uk"]) {
+      toks(it.phones[a].replace(/ \/ /g, " ")).forEach((t) => checkToken(`${f} phones.${a}`, t));
+      const joined = it.words.map((w) => w[a]).join(it.kind === "minimal_pair" ? " / " : " ");
+      if (joined !== it.phones[a]) err(f, `phones.${a} does not equal the joined word phones`);
+    }
+    const textWords = it.text.toLowerCase().match(/[a-z']+/g) ?? [];
+    if (textWords.join(" ") !== it.words.map((w) => w.word).join(" ")) err(f, "words[] does not match text");
+    for (const w of it.words) {
+      const le = lexicon[w.word];
+      if (!le) err(f, `word '${w.word}' is not in lexicon_subset.json`);
+      else if (le.us !== w.us || le.uk !== w.uk) err(f, `word '${w.word}' phones differ from lexicon_subset.json`);
+      if (block.has(w.word)) err(f, `blocked word '${w.word}'`);
+      if (w.uk_needs_review !== true) err(f, "UK variants are rule-derived and must keep uk_needs_review=true until a person reviews them");
+    }
+    // per-kind rules
+    if (it.kind === "sentence" && !(it.words.length >= 4 && it.words.length <= 12)) err(f, "sentence must have 4-12 words");
+    if (it.kind === "word" && it.words.length !== 1) err(f, "word item must have one word");
+    if (it.kind === "minimal_pair") {
+      if (it.words.length !== 2 || !it.pair || it.pair.words.join() !== it.words.map((w) => w.word).join()) err(f, "minimal_pair needs exactly two words matching pair.words");
+      else {
+        const [x, y] = it.words.map((w) => toks(w.us));
+        const { a, b } = it.pair.contrast;
+        let ok = false;
+        if (b === null) ok = x.length === y.length + 1 && x.slice(0, -1).join() === y.join() && baseOf(x.at(-1)) === a;
+        else if (x.length === y.length) {
+          const d = x.map((t, i) => i).filter((i) => x[i] !== y[i]);
+          ok = d.length === 1 && baseOf(x[d[0]]) === a && baseOf(y[d[0]]) === b;
+        }
+        if (!ok) err(f, `words do not differ by exactly the stated contrast ${a}-${b}`);
+        if (!(it.skills[0].startsWith("contrast:") || it.pair.contrast.position === "coda")) err(f, "minimal pair must have a contrast skill (or a coda skill for deletion pairs)");
+      }
+    }
+    // each target skill must be exercised by the phones
+    const wordToks = it.words.map((w) => toks(w.us));
+    const has = (pred) => wordToks.some((ws) => ws.some((t, i) => pred(t, i, ws)));
+    for (const s of it.skills) {
+      const m = skillRe.exec(s);
+      if (!m) continue;
+      const explicit = s === it.primary_skill;
+      if (m[2]) {
+        const X = m[2], ctx = m[4];
+        const ok = !ctx ? has((t) => baseOf(t) === X)
+          : ctx === "coda" ? has((t, i, ws) => baseOf(t) === X && i === ws.length - 1)
+          : ctx === "onset" ? has((t, i, ws) => baseOf(t) === X && ws.slice(0, i).every((q) => !isV(q)))
+          : ctx === "cluster" ? has((t, i, ws) => baseOf(t) === X && ((i > 0 && !isV(ws[i - 1])) || (i + 1 < ws.length && !isV(ws[i + 1]))))
+          : has((t) => baseOf(t) === X && t.endsWith("0"));
+        if (!ok && (explicit || ctx === undefined)) err(f, `skill ${s} is not exercised by the phones`);
+        else if (!ok && ctx) err(f, `skill ${s} is not exercised by the phones`);
+      } else if (m[5]) {
+        const ok = it.kind === "minimal_pair" ? true : (s === it.primary_skill && it.kind === "sentence") ? (has((t) => baseOf(t) === m[5]) && has((t) => baseOf(t) === m[6])) : has((t) => baseOf(t) === m[5] || baseOf(t) === m[6]);
+        if (!ok) err(f, `skill ${s} is not exercised by the phones`);
+      } else if (s === "stress:lexical") {
+        if (!wordToks.some((ws) => ws.filter(isV).length >= 2)) err(f, "stress:lexical needs a polysyllabic word");
+      } else if (s === "rhythm:sentence") {
+        if (it.kind !== "sentence") err(f, "rhythm:sentence only applies to sentences");
+      }
+    }
+    const tp = new Set(); for (const s of [it.primary_skill]) for (const p of skills.get(s)?.phonemes ?? []) tp.add(p);
+    for (const p of tp) if (!it.target_phonemes.includes(p)) err(f, `target_phonemes must include ${p} (from primary skill)`);
+    for (const k of ["us", "uk"]) if (it.reference_audio[k] !== `ref/${k}/${it.content_id}.wav`) err(f, `reference_audio.${k} must be ref/${k}/<content_id>.wav`);
+  }
+  // reference audio manifest
+  const mpath = argVal("--audio-manifest") ?? path.resolve(root, "../ml/tts/out/manifest.json");
+  let audioMsg = "audio manifest: not checked (not found; run ml/tts/generate.py)";
+  if (fs.existsSync(mpath)) {
+    const man = JSON.parse(fs.readFileSync(mpath, "utf8"));
+    const have = new Set((man.entries ?? []).map((e) => `${e.content_id}|${e.accent}`));
+    let missing = 0;
+    for (const it of items) for (const a of ["us", "uk"]) if (!have.has(`${it.content_id}|${a}`)) { if (missing++ < 5) err("audio manifest", `missing ${it.content_id} ${a}`); }
+    if (missing > 5) err("audio manifest", `... ${missing} entries missing in total`);
+    for (const e of man.entries ?? []) {
+      if (!cids.has(e.content_id)) err("audio manifest", `unknown content_id ${e.content_id}`);
+      if (e.placeholder_not_for_release !== true && e.backend === "macos-say") err("audio manifest", `${e.content_id} say output must carry placeholder_not_for_release: true`);
+      if (!(e.duration_ms > 0)) err("audio manifest", `${e.content_id} bad duration`);
+    }
+    audioMsg = `audio manifest: ${(man.entries ?? []).length} entries, ${missing} missing`;
+  } else if (args.includes("--require-audio")) err("audio manifest", `not found at ${mpath}`);
+  console.log(`bank: ${JSON.stringify(counts)} lexicon_words=${Object.keys(lexicon).length} ${audioMsg}`);
+}
 
 console.log(`phones=${phones.size} skills=${skills.size} sources=${Object.keys(sources).length} profiles=${files.length} profile_entries=${entries} citation_TODOs=${todo}`);
 console.log(perL1.join("\n"));

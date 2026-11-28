@@ -1,0 +1,3322 @@
+[
+ {
+  "skill": "contrast:L-R",
+  "a": "long",
+  "b": "wrong",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 5.39
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "well",
+  "b": "wear",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.92
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "false",
+  "b": "force",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "medial",
+  "zipf": 4.63
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "light",
+  "b": "right",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 5.33
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "fell",
+  "b": "fair",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.85
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "salt",
+  "b": "sort",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "medial",
+  "zipf": 4.6
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "late",
+  "b": "rate",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 5.14
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "call",
+  "b": "core",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.73
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "led",
+  "b": "red",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 5.11
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "pool",
+  "b": "poor",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.67
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "lies",
+  "b": "rise",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 4.73
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "fill",
+  "b": "fear",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "lay",
+  "b": "ray",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "bell",
+  "b": "bear",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "coda",
+  "zipf": 4.59
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "low",
+  "b": "row",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 4.6
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "load",
+  "b": "road",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 4.58
+ },
+ {
+  "skill": "contrast:L-R",
+  "a": "lane",
+  "b": "rain",
+  "contrast": [
+   "L",
+   "R"
+  ],
+  "position": "onset",
+  "zipf": 4.57
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "theme",
+  "b": "seem",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 4.62
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "worth",
+  "b": "worse",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.89
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "thing",
+  "b": "sing",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 4.54
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "fourth",
+  "b": "force",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.83
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "thought",
+  "b": "sought",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 4.49
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "faith",
+  "b": "face",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.82
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "think",
+  "b": "sink",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 4.21
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "path",
+  "b": "pass",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.71
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "thumb",
+  "b": "sum",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 4.01
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "growth",
+  "b": "gross",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.45
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "themed",
+  "b": "seemed",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 3.94
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "math",
+  "b": "mass",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.45
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "thickness",
+  "b": "sickness",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "onset",
+  "zipf": 3.75
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "mouth",
+  "b": "mouse",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.31
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "myth",
+  "b": "miss",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 4.08
+ },
+ {
+  "skill": "contrast:TH-S",
+  "a": "tenth",
+  "b": "tense",
+  "contrast": [
+   "TH",
+   "S"
+  ],
+  "position": "coda",
+  "zipf": 3.92
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "through",
+  "b": "true",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 5.4
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "fourth",
+  "b": "fort",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 4.45
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "deaths",
+  "b": "debts",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "medial",
+  "zipf": 3.99
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "three",
+  "b": "tree",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 4.85
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "faith",
+  "b": "fate",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 4.36
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "thought",
+  "b": "taught",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 4.68
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "bath",
+  "b": "bat",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 4.3
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "theme",
+  "b": "team",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 4.62
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "path",
+  "b": "pat",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 4.24
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "thank",
+  "b": "tank",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 4.57
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "booth",
+  "b": "boot",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 4.1
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "thin",
+  "b": "tin",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 4.03
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "tenth",
+  "b": "tent",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "coda",
+  "zipf": 3.92
+ },
+ {
+  "skill": "contrast:TH-T",
+  "a": "thrust",
+  "b": "trust",
+  "contrast": [
+   "TH",
+   "T"
+  ],
+  "position": "onset",
+  "zipf": 3.86
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "author",
+  "b": "offer",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "medial",
+  "zipf": 4.95
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thirst",
+  "b": "first",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset",
+  "zipf": 3.64
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "though",
+  "b": "dough",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset",
+  "zipf": 3.86
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "breathe",
+  "b": "breed",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.08
+ },
+ {
+  "skill": "contrast:DH-Z",
+  "a": "clothing",
+  "b": "closing",
+  "contrast": [
+   "DH",
+   "Z"
+  ],
+  "position": "medial",
+  "zipf": 4.46
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vent",
+  "b": "went",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.8
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vest",
+  "b": "west",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.73
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vary",
+  "b": "wary",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.57
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vow",
+  "b": "wow",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.56
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vote",
+  "b": "boat",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.71
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "curve",
+  "b": "curb",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "coda",
+  "zipf": 3.79
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "marvel",
+  "b": "marble",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "medial",
+  "zipf": 3.96
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "van",
+  "b": "ban",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.55
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "varied",
+  "b": "buried",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.03
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vary",
+  "b": "berry",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.97
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vet",
+  "b": "bet",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.9
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vent",
+  "b": "bent",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.8
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vest",
+  "b": "best",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.73
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "veil",
+  "b": "bail",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.66
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "varies",
+  "b": "berries",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.57
+ },
+ {
+  "skill": "contrast:V-B",
+  "a": "vat",
+  "b": "bat",
+  "contrast": [
+   "V",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 3.54
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "fast",
+  "b": "past",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "onset",
+  "zipf": 5.13
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "chief",
+  "b": "cheap",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "coda",
+  "zipf": 4.71
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "defend",
+  "b": "depend",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "medial",
+  "zipf": 4.2
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "foot",
+  "b": "put",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "onset",
+  "zipf": 4.87
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "cliff",
+  "b": "clip",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "coda",
+  "zipf": 4.1
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "shift",
+  "b": "shipped",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "medial",
+  "zipf": 4.03
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "full",
+  "b": "pull",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "onset",
+  "zipf": 4.82
+ },
+ {
+  "skill": "contrast:F-P",
+  "a": "wife",
+  "b": "wipe",
+  "contrast": [
+   "F",
+   "P"
+  ],
+  "position": "coda",
+  "zipf": 4.01
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "least",
+  "b": "list",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 5.28
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "beat",
+  "b": "bit",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 5.01
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "leaving",
+  "b": "living",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.98
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "reach",
+  "b": "rich",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.91
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "heat",
+  "b": "hit",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.86
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "seat",
+  "b": "sit",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.82
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "steel",
+  "b": "still",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.71
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "field",
+  "b": "filled",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.7
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "feel",
+  "b": "fill",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "peak",
+  "b": "pick",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.53
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "meal",
+  "b": "mill",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.38
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "cheap",
+  "b": "chip",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.31
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "sleep",
+  "b": "slip",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.28
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "sheep",
+  "b": "ship",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.19
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "heating",
+  "b": "hitting",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.18
+ },
+ {
+  "skill": "contrast:IY-IH",
+  "a": "seeks",
+  "b": "six",
+  "contrast": [
+   "IY",
+   "IH"
+  ],
+  "position": "medial",
+  "zipf": 4.13
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "men",
+  "b": "man",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 5.51
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "bed",
+  "b": "bad",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 5.07
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "guess",
+  "b": "gas",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 5.01
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "said",
+  "b": "sad",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.84
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "set",
+  "b": "sat",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "mess",
+  "b": "mass",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.57
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "letter",
+  "b": "latter",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.56
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "send",
+  "b": "sand",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.44
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "pen",
+  "b": "pan",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.38
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "left",
+  "b": "laughed",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.24
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "pet",
+  "b": "pat",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.24
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "blessed",
+  "b": "blast",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.23
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "flesh",
+  "b": "flash",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.2
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "bend",
+  "b": "band",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.13
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "beg",
+  "b": "bag",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.05
+ },
+ {
+  "skill": "contrast:EH-AE",
+  "a": "mention",
+  "b": "mansion",
+  "contrast": [
+   "EH",
+   "AE"
+  ],
+  "position": "medial",
+  "zipf": 4.02
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "ankle",
+  "b": "uncle",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "onset",
+  "zipf": 3.97
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "match",
+  "b": "much",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 5.13
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "staff",
+  "b": "stuff",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 5.08
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "fan",
+  "b": "fun",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.92
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "lack",
+  "b": "luck",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.91
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "ran",
+  "b": "run",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.87
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "cat",
+  "b": "cut",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.78
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "track",
+  "b": "truck",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "cap",
+  "b": "cup",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.51
+ },
+ {
+  "skill": "contrast:AE-AH",
+  "a": "sam",
+  "b": "sum",
+  "contrast": [
+   "AE",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.34
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "audition",
+  "b": "addition",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "onset",
+  "zipf": 3.77
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "stock",
+  "b": "stuck",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.68
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "lock",
+  "b": "luck",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.51
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "body",
+  "b": "buddy",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.4
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "cop",
+  "b": "cup",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.37
+ },
+ {
+  "skill": "contrast:AA-AH",
+  "a": "got",
+  "b": "gut",
+  "contrast": [
+   "AA",
+   "AH"
+  ],
+  "position": "medial",
+  "zipf": 4.02
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "sort",
+  "b": "short",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 5.0
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "class",
+  "b": "clash",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 3.97
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "crust",
+  "b": "crushed",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "medial",
+  "zipf": 3.7
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "seat",
+  "b": "sheet",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.4
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "mess",
+  "b": "mesh",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 3.75
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "parcel",
+  "b": "partial",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "medial",
+  "zipf": 3.67
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "cell",
+  "b": "shell",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.39
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "sake",
+  "b": "shake",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.33
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "said",
+  "b": "shed",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.23
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "sign",
+  "b": "shine",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.17
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "sealed",
+  "b": "shield",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.12
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "self",
+  "b": "shelf",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.02
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "sore",
+  "b": "shore",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 3.99
+ },
+ {
+  "skill": "contrast:S-SH",
+  "a": "suits",
+  "b": "shoots",
+  "contrast": [
+   "S",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 3.96
+ },
+ {
+  "skill": "contrast:Z-JH",
+  "a": "ways",
+  "b": "wage",
+  "contrast": [
+   "Z",
+   "JH"
+  ],
+  "position": "coda",
+  "zipf": 4.44
+ },
+ {
+  "skill": "contrast:Z-JH",
+  "a": "reason",
+  "b": "region",
+  "contrast": [
+   "Z",
+   "JH"
+  ],
+  "position": "medial",
+  "zipf": 5.0
+ },
+ {
+  "skill": "contrast:Z-JH",
+  "a": "pays",
+  "b": "page",
+  "contrast": [
+   "Z",
+   "JH"
+  ],
+  "position": "coda",
+  "zipf": 4.26
+ },
+ {
+  "skill": "contrast:Z-JH",
+  "a": "raising",
+  "b": "raging",
+  "contrast": [
+   "Z",
+   "JH"
+  ],
+  "position": "medial",
+  "zipf": 3.65
+ },
+ {
+  "skill": "contrast:Z-JH",
+  "a": "stays",
+  "b": "stage",
+  "contrast": [
+   "Z",
+   "JH"
+  ],
+  "position": "coda",
+  "zipf": 4.26
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "know",
+  "b": "low",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "onset",
+  "zipf": 5.33
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "ten",
+  "b": "tell",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "coda",
+  "zipf": 5.05
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "connection",
+  "b": "collection",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "medial",
+  "zipf": 4.76
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "night",
+  "b": "light",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "onset",
+  "zipf": 5.33
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "main",
+  "b": "male",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "coda",
+  "zipf": 4.89
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "owned",
+  "b": "old",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "medial",
+  "zipf": 4.76
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "nine",
+  "b": "line",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "onset",
+  "zipf": 4.87
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "mine",
+  "b": "mile",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "coda",
+  "zipf": 4.59
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "winning",
+  "b": "willing",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "medial",
+  "zipf": 4.72
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "net",
+  "b": "let",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "onset",
+  "zipf": 4.76
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "mean",
+  "b": "meal",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "coda",
+  "zipf": 4.48
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "snow",
+  "b": "slow",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "medial",
+  "zipf": 4.66
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "known",
+  "b": "loan",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "onset",
+  "zipf": 4.68
+ },
+ {
+  "skill": "contrast:N-L",
+  "a": "bone",
+  "b": "bowl",
+  "contrast": [
+   "N",
+   "L"
+  ],
+  "position": "coda",
+  "zipf": 4.47
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "sip",
+  "b": "zip",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "onset",
+  "zipf": 3.67
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "once",
+  "b": "ones",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 5.07
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "racing",
+  "b": "raising",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "medial",
+  "zipf": 4.43
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "sink",
+  "b": "zinc",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "onset",
+  "zipf": 3.65
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "ice",
+  "b": "eyes",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 5.0
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "loss",
+  "b": "laws",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 4.89
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "place",
+  "b": "plays",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 4.84
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "race",
+  "b": "raise",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 4.75
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "face",
+  "b": "phase",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 4.64
+ },
+ {
+  "skill": "contrast:S-Z",
+  "a": "false",
+  "b": "falls",
+  "contrast": [
+   "S",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 4.63
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "chair",
+  "b": "share",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.69
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "catch",
+  "b": "cash",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 4.87
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "watching",
+  "b": "washing",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "medial",
+  "zipf": 4.13
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "choose",
+  "b": "shoes",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.67
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "witch",
+  "b": "wish",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 4.11
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "chose",
+  "b": "shows",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.55
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "ditch",
+  "b": "dish",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 3.9
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "chip",
+  "b": "ship",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.31
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "march",
+  "b": "marsh",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "coda",
+  "zipf": 3.87
+ },
+ {
+  "skill": "contrast:CH-SH",
+  "a": "cheat",
+  "b": "sheet",
+  "contrast": [
+   "CH",
+   "SH"
+  ],
+  "position": "onset",
+  "zipf": 4.06
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "age",
+  "b": "edge",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "onset",
+  "zipf": 4.74
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "based",
+  "b": "best",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "medial",
+  "zipf": 5.51
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "late",
+  "b": "let",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "medial",
+  "zipf": 5.34
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "main",
+  "b": "men",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "medial",
+  "zipf": 5.24
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "sale",
+  "b": "sell",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "medial",
+  "zipf": 4.98
+ },
+ {
+  "skill": "contrast:EY-EH",
+  "a": "later",
+  "b": "letter",
+  "contrast": [
+   "EY",
+   "EH"
+  ],
+  "position": "medial",
+  "zipf": 4.95
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "joe",
+  "b": "jaw",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "coda",
+  "zipf": 3.98
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "cold",
+  "b": "called",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 5.02
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "flow",
+  "b": "flaw",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "coda",
+  "zipf": 3.6
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "whole",
+  "b": "hall",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.87
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "bowl",
+  "b": "ball",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.63
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "coal",
+  "b": "call",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.49
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "toll",
+  "b": "tall",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.08
+ },
+ {
+  "skill": "contrast:OW-AO",
+  "a": "drone",
+  "b": "drawn",
+  "contrast": [
+   "OW",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.0
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "run",
+  "b": "one",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 5.49
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "treat",
+  "b": "tweet",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "medial",
+  "zipf": 4.17
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "rest",
+  "b": "west",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 5.23
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "crest",
+  "b": "quest",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "medial",
+  "zipf": 3.65
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "rate",
+  "b": "wait",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 5.14
+ },
+ {
+  "skill": "contrast:R-W",
+  "a": "ride",
+  "b": "wide",
+  "contrast": [
+   "R",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 4.85
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "fair",
+  "b": "hair",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.99
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "fit",
+  "b": "hit",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.95
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "fight",
+  "b": "height",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.53
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "fed",
+  "b": "head",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.51
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "farm",
+  "b": "harm",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.47
+ },
+ {
+  "skill": "contrast:F-HH",
+  "a": "fired",
+  "b": "hired",
+  "contrast": [
+   "F",
+   "HH"
+  ],
+  "position": "onset",
+  "zipf": 4.41
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "pay",
+  "b": "bay",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.73
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "tap",
+  "b": "tab",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "coda",
+  "zipf": 3.96
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "simple",
+  "b": "symbol",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "medial",
+  "zipf": 4.31
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "pair",
+  "b": "bear",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.71
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "cap",
+  "b": "cab",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "coda",
+  "zipf": 3.95
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "staple",
+  "b": "stable",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "medial",
+  "zipf": 3.68
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "pack",
+  "b": "back",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.66
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "pup",
+  "b": "pub",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "coda",
+  "zipf": 3.64
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "push",
+  "b": "bush",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "onset",
+  "zipf": 4.49
+ },
+ {
+  "skill": "contrast:P-B",
+  "a": "rip",
+  "b": "rib",
+  "contrast": [
+   "P",
+   "B"
+  ],
+  "position": "coda",
+  "zipf": 3.59
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "far",
+  "b": "four",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 5.5
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "star",
+  "b": "store",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 5.02
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "farm",
+  "b": "form",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.75
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "car",
+  "b": "core",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.73
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "part",
+  "b": "port",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.73
+ },
+ {
+  "skill": "contrast:AA-AO",
+  "a": "par",
+  "b": "pour",
+  "contrast": [
+   "AA",
+   "AO"
+  ],
+  "position": "medial",
+  "zipf": 4.1
+ },
+ {
+  "skill": "contrast:AE-AA",
+  "a": "add",
+  "b": "odd",
+  "contrast": [
+   "AE",
+   "AA"
+  ],
+  "position": "onset",
+  "zipf": 4.42
+ },
+ {
+  "skill": "contrast:AE-AA",
+  "a": "black",
+  "b": "block",
+  "contrast": [
+   "AE",
+   "AA"
+  ],
+  "position": "medial",
+  "zipf": 4.88
+ },
+ {
+  "skill": "contrast:AE-AA",
+  "a": "ads",
+  "b": "odds",
+  "contrast": [
+   "AE",
+   "AA"
+  ],
+  "position": "onset",
+  "zipf": 4.28
+ },
+ {
+  "skill": "contrast:AE-AA",
+  "a": "band",
+  "b": "bond",
+  "contrast": [
+   "AE",
+   "AA"
+  ],
+  "position": "medial",
+  "zipf": 4.59
+ },
+ {
+  "skill": "contrast:AE-AA",
+  "a": "battle",
+  "b": "bottle",
+  "contrast": [
+   "AE",
+   "AA"
+  ],
+  "position": "medial",
+  "zipf": 4.57
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "win",
+  "b": "wing",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 4.61
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "banning",
+  "b": "banging",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "medial",
+  "zipf": 3.68
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "ban",
+  "b": "bang",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 4.32
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "ton",
+  "b": "tongue",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 4.29
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "lawn",
+  "b": "long",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 3.98
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "son",
+  "b": "sung",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 3.91
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "ran",
+  "b": "rang",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 3.72
+ },
+ {
+  "skill": "contrast:N-NG",
+  "a": "kin",
+  "b": "king",
+  "contrast": [
+   "N",
+   "NG"
+  ],
+  "position": "coda",
+  "zipf": 3.65
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "heart",
+  "b": "hard",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 5.31
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "site",
+  "b": "side",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 5.22
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "sent",
+  "b": "send",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "built",
+  "b": "build",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "wrote",
+  "b": "road",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "spent",
+  "b": "spend",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "right",
+  "b": "ride",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "great",
+  "b": "grade",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "bet",
+  "b": "bed",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.79
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "eight",
+  "b": "aid",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.75
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "joint",
+  "b": "joined",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.71
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "plant",
+  "b": "planned",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.69
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "grant",
+  "b": "grand",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.67
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "sat",
+  "b": "sad",
+  "contrast": [
+   "T",
+   "D"
+  ],
+  "position": "coda",
+  "zipf": 4.64
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "back",
+  "b": "bag",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 4.79
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "pick",
+  "b": "pig",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 4.14
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "leak",
+  "b": "league",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 4.09
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "buck",
+  "b": "bug",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 4.01
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "duck",
+  "b": "dug",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 3.86
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "lack",
+  "b": "lag",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 3.67
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "rack",
+  "b": "rag",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 3.55
+ },
+ {
+  "skill": "phone:G@coda",
+  "a": "tuck",
+  "b": "tug",
+  "contrast": [
+   "K",
+   "G"
+  ],
+  "position": "coda",
+  "zipf": 3.5
+ },
+ {
+  "skill": "phone:T@coda",
+  "a": "wait",
+  "b": "way",
+  "contrast": [
+   "T",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.35
+ },
+ {
+  "skill": "phone:T@coda",
+  "a": "state",
+  "b": "stay",
+  "contrast": [
+   "T",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.33
+ },
+ {
+  "skill": "phone:T@coda",
+  "a": "date",
+  "b": "day",
+  "contrast": [
+   "T",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.22
+ },
+ {
+  "skill": "phone:T@coda",
+  "a": "start",
+  "b": "star",
+  "contrast": [
+   "T",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.19
+ },
+ {
+  "skill": "phone:K@coda",
+  "a": "think",
+  "b": "thing",
+  "contrast": [
+   "K",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.72
+ },
+ {
+  "skill": "phone:K@coda",
+  "a": "like",
+  "b": "lie",
+  "contrast": [
+   "K",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:K@coda",
+  "a": "wake",
+  "b": "way",
+  "contrast": [
+   "K",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.76
+ },
+ {
+  "skill": "phone:K@coda",
+  "a": "joke",
+  "b": "joe",
+  "contrast": [
+   "K",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.68
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "field",
+  "b": "feel",
+  "contrast": [
+   "D",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.24
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "played",
+  "b": "play",
+  "contrast": [
+   "D",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.23
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "happened",
+  "b": "happen",
+  "contrast": [
+   "D",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.19
+ },
+ {
+  "skill": "phone:D@coda",
+  "a": "hold",
+  "b": "whole",
+  "contrast": [
+   "D",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.19
+ },
+ {
+  "skill": "phone:P@coda",
+  "a": "keep",
+  "b": "key",
+  "contrast": [
+   "P",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:P@coda",
+  "a": "group",
+  "b": "grew",
+  "contrast": [
+   "P",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.69
+ },
+ {
+  "skill": "phone:P@coda",
+  "a": "type",
+  "b": "tie",
+  "contrast": [
+   "P",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.51
+ },
+ {
+  "skill": "phone:S@coda",
+  "a": "once",
+  "b": "one",
+  "contrast": [
+   "S",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.53
+ },
+ {
+  "skill": "phone:S@coda",
+  "a": "states",
+  "b": "state",
+  "contrast": [
+   "S",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.52
+ },
+ {
+  "skill": "phone:S@coda",
+  "a": "makes",
+  "b": "make",
+  "contrast": [
+   "S",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.46
+ },
+ {
+  "skill": "phone:N@coda",
+  "a": "seen",
+  "b": "see",
+  "contrast": [
+   "N",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.52
+ },
+ {
+  "skill": "phone:N@coda",
+  "a": "known",
+  "b": "know",
+  "contrast": [
+   "N",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.39
+ },
+ {
+  "skill": "phone:N@coda",
+  "a": "pain",
+  "b": "pay",
+  "contrast": [
+   "N",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:L@coda",
+  "a": "goal",
+  "b": "go",
+  "contrast": [
+   "L",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:L@coda",
+  "a": "sale",
+  "b": "say",
+  "contrast": [
+   "L",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:L@coda",
+  "a": "role",
+  "b": "row",
+  "contrast": [
+   "L",
+   null
+  ],
+  "position": "coda",
+  "zipf": 4.6
+ },
+ {
+  "skill": "phone:Z@coda",
+  "a": "days",
+  "b": "day",
+  "contrast": [
+   "Z",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.61
+ },
+ {
+  "skill": "phone:Z@coda",
+  "a": "times",
+  "b": "time",
+  "contrast": [
+   "Z",
+   null
+  ],
+  "position": "coda",
+  "zipf": 5.56
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "fool",
+  "b": "full",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 4.29,
+  "manual": true
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "pool",
+  "b": "pull",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 4.67,
+  "manual": true
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "suit",
+  "b": "soot",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 3.02,
+  "manual": true
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "cooed",
+  "b": "could",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 2.03,
+  "manual": true
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "wooed",
+  "b": "would",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 2.52,
+  "manual": true
+ },
+ {
+  "skill": "contrast:UW-UH",
+  "a": "stewed",
+  "b": "stood",
+  "contrast": [
+   "UW",
+   "UH"
+  ],
+  "position": "medial",
+  "zipf": 2.65,
+  "manual": true
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "three",
+  "b": "free",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset",
+  "zipf": 5.63,
+  "manual": true
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thin",
+  "b": "fin",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset",
+  "zipf": 3.7,
+  "manual": true
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thought",
+  "b": "fought",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset",
+  "zipf": 4.49,
+  "manual": true
+ },
+ {
+  "skill": "contrast:TH-F",
+  "a": "thrill",
+  "b": "frill",
+  "contrast": [
+   "TH",
+   "F"
+  ],
+  "position": "onset",
+  "zipf": 2.31,
+  "manual": true
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "veil",
+  "b": "whale",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.66,
+  "manual": true
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "verse",
+  "b": "worse",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 4.18,
+  "manual": true
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vile",
+  "b": "while",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.62,
+  "manual": true
+ },
+ {
+  "skill": "contrast:V-W",
+  "a": "vet",
+  "b": "wet",
+  "contrast": [
+   "V",
+   "W"
+  ],
+  "position": "onset",
+  "zipf": 3.9,
+  "manual": true
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "those",
+  "b": "doze",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset",
+  "zipf": 2.64,
+  "manual": true
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "they",
+  "b": "day",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset",
+  "zipf": 5.95,
+  "manual": true
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "then",
+  "b": "den",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset",
+  "zipf": 4.01,
+  "manual": true
+ },
+ {
+  "skill": "contrast:DH-D",
+  "a": "there",
+  "b": "dare",
+  "contrast": [
+   "DH",
+   "D"
+  ],
+  "position": "onset",
+  "zipf": 4.31,
+  "manual": true
+ },
+ {
+  "skill": "contrast:DH-Z",
+  "a": "breathe",
+  "b": "breeze",
+  "contrast": [
+   "DH",
+   "Z"
+  ],
+  "position": "coda",
+  "zipf": 3.86,
+  "manual": true
+ },
+ {
+  "skill": "contrast:ZH-JH",
+  "a": "lesion",
+  "b": "legion",
+  "contrast": [
+   "ZH",
+   "JH"
+  ],
+  "position": "medial",
+  "zipf": 3.08,
+  "manual": true
+ }
+]
