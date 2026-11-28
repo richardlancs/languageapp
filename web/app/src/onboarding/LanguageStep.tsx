@@ -4,6 +4,7 @@ import { RadioCards, Steps } from '../components/ui';
 import { useOnboarding } from './OnboardingContext';
 import { LAUNCH_L1S, OTHER_L1S } from './options';
 import { useT } from '../i18n/useT';
+import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 
 export function LanguageStep() {
   const { draft, update } = useOnboarding();
@@ -50,9 +51,9 @@ export function LanguageStep() {
         </div>
       ) : null}
       <h2>{t('onboarding.language.appLanguage')}</h2>
-      <div className="card row spread">
-        <span>{t('onboarding.language.english')}</span>
-        <span className="muted">{t('onboarding.language.moreSoon')}</span>
+      <div className="card">
+        <LocaleSwitcher />
+        <p className="muted">{t('onboarding.language.appLanguageHint')}</p>
       </div>
       {error ? (
         <p className="field-error" role="alert" style={{ color: 'var(--color-verdict-miss)' }}>

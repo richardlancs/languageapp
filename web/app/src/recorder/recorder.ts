@@ -16,14 +16,14 @@ export interface Recording {
 export type RecorderState =
   | { kind: 'idle' }
   | { kind: 'requesting' }
-  | { kind: 'recording'; startedAt: number; elapsedMs: number; level: number; heardSpeech: boolean; lastSpeechAt: number | null }
-  | { kind: 'stopping'; reason: StopReason; startedAt: number; elapsedMs: number }
+  | { kind: 'recording'; startedAt: number; elapsedMs: number; level: number; heardSpeech: boolean; lastSpeechAt: number | null; maxMs?: number }
+  | { kind: 'stopping'; reason: StopReason; startedAt: number; elapsedMs: number; maxMs?: number }
   | { kind: 'recorded'; recording: Recording }
   | { kind: 'error'; code: RecorderErrorCode };
 
 export type RecorderEvent =
   | { type: 'START' }
-  | { type: 'GRANTED'; at: number }
+  | { type: 'GRANTED'; at: number; maxMs?: number }
   | { type: 'DENIED'; code: RecorderErrorCode }
   | { type: 'TICK'; at: number; rms: number }
   | { type: 'STOP'; reason: StopReason }
@@ -38,7 +38,7 @@ export function recorderReducer(state: RecorderState, ev: RecorderEvent): Record
       return state.kind === 'idle' || state.kind === 'recorded' || state.kind === 'error' ? { kind: 'requesting' } : state;
     case 'GRANTED':
       return state.kind === 'requesting'
-        ? { kind: 'recording', startedAt: ev.at, elapsedMs: 0, level: 0, heardSpeech: false, lastSpeechAt: null }
+        ? { kind: 'recording', startedAt: ev.at, elapsedMs: 0, level: 0, heardSpeech: false, lastSpeechAt: null, maxMs: ev.maxMs }
         : state;
     case 'DENIED':
       return state.kind === 'requesting' ? { kind: 'error', code: ev.code } : state;
@@ -55,11 +55,11 @@ export function recorderReducer(state: RecorderState, ev: RecorderEvent): Record
     }
     case 'STOP':
       return state.kind === 'recording'
-        ? { kind: 'stopping', reason: ev.reason, startedAt: state.startedAt, elapsedMs: state.elapsedMs }
+        ? { kind: 'stopping', reason: ev.reason, startedAt: state.startedAt, elapsedMs: state.elapsedMs, maxMs: state.maxMs }
         : state;
     case 'DATA_READY': {
       if (state.kind !== 'stopping') return state;
-      const durationMs = Math.min(ev.at - state.startedAt, config.maxRecordingMs);
+      const durationMs = Math.min(ev.at - state.startedAt, state.maxMs ?? config.maxRecordingMs);
       if (durationMs < config.minRecordingMs || ev.blob.size === 0) return { kind: 'error', code: 'audio_too_short' };
       return { kind: 'recorded', recording: { blob: ev.blob, mimeType: ev.mimeType, durationMs, stopReason: state.reason } };
     }
@@ -73,7 +73,7 @@ export function recorderReducer(state: RecorderState, ev: RecorderEvent): Record
 /** Should a recording in this state stop now, and why? */
 export function autoStopReason(s: RecorderState): StopReason | null {
   if (s.kind !== 'recording') return null;
-  if (s.elapsedMs >= config.maxRecordingMs) return 'max_duration';
+  if (s.elapsedMs >= (s.maxMs ?? config.maxRecordingMs)) return 'max_duration';
   const now = s.startedAt + s.elapsedMs;
   if (s.heardSpeech && s.lastSpeechAt !== null && now - s.lastSpeechAt >= config.autoStopSilenceMs) return 'silence';
   return null;
@@ -102,6 +102,12 @@ export interface RecorderDeps {
   setInterval: (fn: () => void, ms: number) => unknown;
   clearInterval: (id: unknown) => void;
   autoStopOnSilence?: boolean;
+  /** Recording limit (default `config.maxRecordingMs`; free speech uses 60 s). */
+  maxMs?: number;
+  /** MediaRecorder timeslice; streaming uses short slices. */
+  timesliceMs?: number;
+  /** Called with each encoded chunk as it is produced (streaming upload). */
+  onChunk?: (chunk: Blob, mimeType: string) => void;
 }
 
 export function browserRecorderDeps(): RecorderDeps {
@@ -201,7 +207,10 @@ export class Recorder {
     this.mr = mr;
     const chunks: Blob[] = [];
     mr.addEventListener('dataavailable', (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
+      if (e.data && e.data.size > 0) {
+        chunks.push(e.data);
+        this.deps.onChunk?.(e.data, mr.mimeType || mimeType || e.data.type);
+      }
     });
     mr.addEventListener('stop', () => {
       const type = mr.mimeType || mimeType || chunks[0]?.type || 'audio/webm';
@@ -216,13 +225,13 @@ export class Recorder {
     this.meter = this.deps.createAnalyser(stream);
     if (this.meter) this.buf = new Float32Array(this.meter.analyser.fftSize);
     try {
-      mr.start(250);
+      mr.start(this.deps.timesliceMs ?? 250);
     } catch {
       this.release();
       this.dispatch({ type: 'FAILED', code: 'recording_failed' });
       return;
     }
-    this.dispatch({ type: 'GRANTED', at: this.deps.now() });
+    this.dispatch({ type: 'GRANTED', at: this.deps.now(), maxMs: this.deps.maxMs });
     this.timer = this.deps.setInterval(() => this.tick(), TICK_MS);
   }
 
