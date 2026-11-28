@@ -112,6 +112,23 @@ fn oracle_words(r: &ScoringResult, offset_ms: u32, total_ms: u32) -> Vec<AsrWord
 }
 
 /// Indices (read word, free word) of the longest common subsequence of keys.
+/// Word edit distance (substitutions + insertions + deletions).
+fn edit_distance(a: &[String], b: &[String]) -> usize {
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, y) in b.iter().enumerate() {
+            cur.push(
+                (prev[j] + usize::from(x != y))
+                    .min(prev[j + 1] + 1)
+                    .min(cur[j] + 1),
+            );
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
 fn lcs(a: &[String], b: &[String]) -> Vec<(usize, usize)> {
     let (n, m) = (a.len(), b.len());
     let mut t = vec![vec![0u16; m + 1]; n + 1];
@@ -259,6 +276,7 @@ async fn main() -> Result<()> {
     let (mut prompt_words, mut matched_words, mut scored_words) = (0usize, 0usize, 0usize);
     let mut reasons: std::collections::BTreeMap<String, u32> = Default::default();
     let mut used = 0usize;
+    let mut edits = 0usize;
     for (k, (u, rr)) in utts.iter().zip(&read).enumerate().take(n) {
         let Some((samples, rres)) = rr else { continue };
         let total_ms = (samples.len() / 16) as u32;
@@ -275,6 +293,7 @@ async fn main() -> Result<()> {
         let rkeys: Vec<String> = rres.words.iter().map(|w| normalise_word(&w.text)).collect();
         let fkeys: Vec<String> = fres.words.iter().map(|w| normalise_word(&w.text)).collect();
         prompt_words += rkeys.len();
+        edits += edit_distance(&rkeys, &fkeys);
         for (ri, fi) in lcs(&rkeys, &fkeys) {
             matched_words += 1;
             let Some(fw) = &fres.words[fi].score else {
@@ -359,6 +378,7 @@ async fn main() -> Result<()> {
         "utterances": used,
         "coverage": {
             "prompt_words": prompt_words,
+            "word_error_rate_vs_prompt": edits as f64 / prompt_words.max(1) as f64,
             "matched_words": matched_words,
             "scored_words": scored_words,
             "scored_share_of_prompt_words": scored_words as f64 / prompt_words.max(1) as f64,
