@@ -91,8 +91,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/oauth/{provider}/start", get(routes::oauth::start))
         .route(
             "/v1/auth/oauth/{provider}/callback",
-            get(routes::oauth::callback),
+            get(routes::oauth::callback).post(routes::oauth::callback_post),
         )
+        .route("/v1/auth/apple/native", post(routes::mobile::apple_native))
         .route(
             "/v1/me",
             get(routes::me::get_me).patch(routes::me::patch_me),
@@ -106,6 +107,24 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/items", get(routes::items::list))
         .route("/v1/items/{item_id}", get(routes::items::get_one))
         .route("/v1/attempts", post(routes::attempts::create))
+        .route(
+            "/v1/attempts/batch",
+            post(routes::mobile::attempts_batch)
+                .layer(DefaultBodyLimit::max(routes::mobile::BATCH_BODY_LIMIT)),
+        )
+        .route("/v1/drill-packs", get(routes::mobile::drill_pack))
+        .route(
+            "/v1/devices",
+            get(routes::mobile::list_devices).post(routes::mobile::register_device),
+        )
+        .route(
+            "/v1/devices/{device_id}",
+            axum::routing::delete(routes::mobile::delete_device),
+        )
+        .route(
+            "/v1/me/reminders",
+            get(routes::mobile::get_reminders).put(routes::mobile::put_reminders),
+        )
         .route("/v1/attempts/{attempt_id}", get(routes::attempts::get_one))
         .route(
             "/v1/attempts/{attempt_id}/upload-complete",

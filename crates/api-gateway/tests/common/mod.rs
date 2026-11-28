@@ -101,6 +101,7 @@ pub struct Opts {
     pub limiters: Limiters,
     pub phase3: clearspeak_core::Phase3Deps,
     pub oidc: HashMap<String, OidcClient>,
+    pub phase4: clearspeak_core::Phase4Deps,
     /// Coach provider (`None` = coach off).
     pub coach: Option<Arc<dyn CoachProvider>>,
     /// Register the pipeline consumers on the in-process bus.
@@ -118,6 +119,7 @@ impl Default for Opts {
             limiters: relaxed_limiters(),
             phase3: Default::default(),
             oidc: HashMap::new(),
+            phase4: Default::default(),
             coach: Some(Arc::new(FakeProvider::default())),
             consumers: true,
             publisher: None,
@@ -170,6 +172,7 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
         },
         limiters: opts.limiters,
         phase3: opts.phase3,
+        phase4: opts.phase4,
     });
     if opts.consumers {
         events.register(LearnerConsumer::new(&core));
