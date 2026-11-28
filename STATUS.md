@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 09:10 UTC. Phase 1 merged to main (#9, #19); CI fix in #25. Phase 2 mostly built, integrating on `phase2/integration`.
+Updated: 2026-11-28 11:30 UTC. Phase 1 merged; #25 (CI fix) ready. Phase 2 integrating on `phase2/integration`.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -24,8 +24,8 @@ Updated: 2026-11-28 09:10 UTC. Phase 1 merged to main (#9, #19); CI fix in #25. 
 | Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | done | Next-attempt AUC 0.769 (target 0.75) with population priors; FSRS-6; selector beats random and fixed curriculum; placement ≤15 items |
 | LLM coach | P2-ENG-5 | Opus | `phase2/coach` | done | 500-sample local audit: 0 hallucinations delivered (guardrail caught 12.5%), 16.6% fall back to templates |
 | Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | done | Sessions, placement, progress, coach streaming, NATS outbox pipeline; 2273 contract cases pass; load test needs a quiet machine |
-| Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
+| Content | P2-CON-1 | Sonnet | `phase2/content` | done | 3,156 items, every phone × L1 cell ≥ 29; stress, rhythm, connected speech, perception; Kokoro US/UK voices (listener QA pending) |
 | Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | done | Today page, placement, guided session, dashboard, coach stream, prosody visuals; 83 unit + 10 e2e (mock) |
-| Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | Synthetic learners, paired A/B with bootstrap CIs; baselines recorded, engine rerun after merge |
-| Prosody scorer | P2-ML-1 | Opus | `phase2/prosody` | running | Pitch, stress, rhythm and intonation scoring in Rust |
+| Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | On the real engine: engine beats fixed curriculum at 14 d (+0.18 vs +0.06 true gain) and random at 56 d after selector tuning |
+| Prosody scorer | P2-ML-1 | Opus | `phase2/prosody` | done | Pitch/stress/rhythm/intonation in 2-5 ms per clip; stress accuracy 96.8% equals the base rate (misplaced-stress recall 0), so not usable for verdicts yet |
 | Fine-tuned recognizer | P2-ML-2 | Opus | `phase2/finetune` | running | Fine-tuning model A on speechocean762 train (MPS, about 3 h cap) |
