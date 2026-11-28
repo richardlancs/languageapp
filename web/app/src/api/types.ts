@@ -30,7 +30,13 @@ export type WsServerMessage =
   | WsEnvelope<'coach.delta', { attempt_id: string; seq: number; text_delta: string; done: boolean }>
   | WsEnvelope<'coach.done', S['CoachMessage']>
   | WsEnvelope<'error', { code: ErrorCode; detail: string; in_reply_to?: string | null }>
-  | WsEnvelope<'pong', { in_reply_to: string }>;
+  | WsEnvelope<'pong', { in_reply_to: string }>
+  // Phase 3 (P3-BE-2)
+  | WsEnvelope<'stream.ack', { stream_id: string; attempt_id: string; received_seq: number | null; received_ms: number; max_duration_ms: number }>
+  | WsEnvelope<'stream.partial', { stream_id: string; result: FreeSpeechResult }>
+  | WsEnvelope<'free_speech.result', { attempt_id: string; stream_id: string | null; result: FreeSpeechResult; feedback: FeedbackTip[] }>
+  | WsEnvelope<'conversation.turn', { conversation_id: string; turn: ConversationTurn }>
+  | WsEnvelope<'conversation.status', { conversation_id: string; status: ConversationStatus }>;
 
 // Phase 2 (OpenAPI 1.1.0-draft.1)
 export type SkillId = S['SkillId'];
@@ -51,3 +57,26 @@ export type SyllableProsody = S['SyllableProsody'];
 export type StressScore = S['StressScore'];
 export type ProsodyScore = S['ProsodyScore'];
 export type CoachMessage = S['CoachMessage'];
+
+// Phase 3 (OpenAPI 1.2.0-draft.1)
+export type FreeSpeechTask = S['FreeSpeechTask'];
+export type FreeSpeechResult = S['FreeSpeechResult'];
+export type FreeSpeechWord = S['FreeSpeechWord'];
+export type LowConfidenceRegion = S['LowConfidenceRegion'];
+export type IntelligibilityScore = S['IntelligibilityScore'];
+export type IntelligibilityTrend = S['IntelligibilityTrend'];
+export type StreamCodec = 'webm_opus' | 'ogg_opus' | 'mp4_aac' | 'pcm16le_16k';
+export type Scenario = S['Scenario'];
+export type Conversation = S['Conversation'];
+export type ConversationTurn = S['ConversationTurn'];
+export type ConversationStatus = S['ConversationStatus'];
+export type ConversationSummary = S['ConversationSummary'];
+export type WeeklyReport = S['WeeklyReport'];
+export type WeeklyGoal = S['WeeklyGoal'];
+export type GoalKind = S['GoalKind'];
+export type Plan = S['Plan'];
+export type PlanPrice = S['PlanPrice'];
+export type EntitlementState = S['EntitlementState'];
+export type BillingInterval = S['BillingInterval'];
+export type DsarJob = S['DsarJob'];
+export type Recast = S['Recast'];

@@ -1,4 +1,5 @@
 import type { ProsodyDetail, ScoringResult, WordScore } from '../api/types';
+import { t } from '../i18n/i18n';
 
 /** Below this `StressScore.confidence` the client shows no verdict (OpenAPI). */
 export const STRESS_CONFIDENCE_MIN = 0.5;
@@ -22,8 +23,8 @@ export interface StressWord {
   verdict: StressVerdict;
 }
 
-const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
-export const ordinal = (i: number) => ORDINAL[i] ?? `${i + 1}th`;
+/** "first", "second", ... for a 0-based syllable index (in the UI language). */
+export const ordinal = (i: number) => t('prosody.ordinal', { n: String(i + 1) });
 
 function syllablesFromDetail(w: WordScore, wordIndex: number, detail: ProsodyDetail | null): StressSyllable[] | null {
   const syl = detail?.syllables.filter((s) => s.word_index === wordIndex).sort((a, b) => a.syllable_index - b.syllable_index) ?? [];
@@ -67,10 +68,10 @@ export function stressWords(result: ScoringResult, detail: ProsodyDetail | null)
 }
 
 export function stressSentence(w: StressWord): string {
-  const target = `“${w.text}”: the stress belongs on the ${ordinal(w.expectedIndex)} of ${w.syllables.length} syllables.`;
-  if (w.verdict === 'unsure') return `${target} We're not sure where you put it, so there's no verdict.`;
-  if (w.verdict === 'good') return `${target} You stressed it there too.`;
-  return `${target} You stressed the ${ordinal(w.detectedIndex ?? 0)}.`;
+  const values = { word: w.text, expected: ordinal(w.expectedIndex), count: w.syllables.length };
+  if (w.verdict === 'unsure') return t('prosody.stress.unsure', values);
+  if (w.verdict === 'good') return t('prosody.stress.good', values);
+  return t('prosody.stress.miss', { ...values, detected: ordinal(w.detectedIndex ?? 0) });
 }
 
 /** SVG path for a contour with gaps where it is unvoiced (`null`). */
@@ -118,7 +119,7 @@ export function wordPitch(words: WordScore[], frameMs: number, values: (number |
 export function contourSummary(detail: ProsodyDetail): string {
   const yours = endDirection(detail.learner_f0_hz);
   const ref = endDirection(detail.reference_f0_hz);
-  if (!yours) return 'Pitch: not enough voiced sound to draw a contour.';
-  if (!ref) return `Your pitch ${yours} at the end.`;
-  return yours === ref ? `Your pitch ${yours} at the end, like the example.` : `At the end your pitch ${yours}; the example ${ref}.`;
+  if (!yours) return t('prosody.contour.none');
+  if (!ref) return t('prosody.contour.yours', { dir: yours });
+  return yours === ref ? t('prosody.contour.same', { dir: yours }) : t('prosody.contour.differ', { dir: yours, refDir: ref });
 }

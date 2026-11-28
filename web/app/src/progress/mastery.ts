@@ -1,14 +1,15 @@
 import type { SkillProgress } from '../api/types';
+import { getLocale, t } from '../i18n/i18n';
 
 export type MasteryStatus = 'no_data' | 'due' | 'measuring' | 'strong' | 'getting_there' | 'working';
 
 export const STATUS_LABEL: Record<MasteryStatus, string> = {
-  no_data: 'not enough data yet',
-  due: 'needs review',
-  measuring: 'still measuring',
-  strong: 'strong',
-  getting_there: 'getting there',
-  working: 'working on it',
+  get no_data() { return t('mastery.status.no_data'); },
+  get due() { return t('mastery.status.due'); },
+  get measuring() { return t('mastery.status.measuring'); },
+  get strong() { return t('mastery.status.strong'); },
+  get getting_there() { return t('mastery.status.getting_there'); },
+  get working() { return t('mastery.status.working'); },
 };
 
 /** Above this uncertainty the estimate is shown as provisional. */
@@ -34,15 +35,17 @@ export const pct = (p: number) => Math.round(p * 100);
 
 export function masteryText(s: SkillProgress): string {
   const band = masteryBand(s);
-  if (!band || s.p_mastery === null) return 'No estimate yet';
+  if (!band || s.p_mastery === null) return t('mastery.none');
   const [lo, hi] = band;
-  return pct(hi) - pct(lo) >= 2 ? `About ${pct(s.p_mastery)}% (likely ${pct(lo)}–${pct(hi)}%)` : `About ${pct(s.p_mastery)}%`;
+  return pct(hi) - pct(lo) >= 2
+    ? t('mastery.aboutRange', { p: pct(s.p_mastery), lo: pct(lo), hi: pct(hi) })
+    : t('mastery.about', { p: pct(s.p_mastery) });
 }
 
-export const TREND: Record<NonNullable<SkillProgress['trend']>, { icon: string; label: string }> = {
-  improving: { icon: '↗', label: 'improving' },
-  stable: { icon: '→', label: 'steady' },
-  declining: { icon: '↘', label: 'slipping' },
+export const TREND: Record<NonNullable<SkillProgress['trend']>, { icon: string; readonly label: string }> = {
+  improving: { icon: '↗', get label() { return t('mastery.trend.improving'); } },
+  stable: { icon: '→', get label() { return t('mastery.trend.stable'); } },
+  declining: { icon: '↘', get label() { return t('mastery.trend.declining'); } },
 };
 
 /** YYYY-MM-DD in the given zone (the API cuts days by `tz`). */
@@ -59,5 +62,6 @@ export function lastDays(n: number, now: Date, tz: string): string[] {
 
 export function dayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const loc = getLocale();
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(loc === 'en' ? 'en-GB' : loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }

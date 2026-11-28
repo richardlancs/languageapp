@@ -6,15 +6,18 @@ import { ErrorNotice, Switch } from '../components/ui';
 import { config } from '../config';
 import { CONSENTS, LAUNCH_L1S, OTHER_L1S } from '../onboarding/options';
 import { useAuth } from './AuthContext';
+import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
+import { useT } from '../i18n/useT';
 
 export function Account() {
   const { me, updateMe, logout } = useAuth();
   const nav = useNavigate();
+  const { t } = useT();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<ConsentType | null>(null);
   if (!me) return null;
 
-  const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1 ?? 'Not set';
+  const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1 ?? t('account.notSet');
   const granted = (t: ConsentType) => me.consents.find((c) => c.type === t)?.granted ?? false;
 
   async function toggle(type: ConsentType, value: boolean) {
@@ -36,20 +39,41 @@ export function Account() {
 
   return (
     <section aria-labelledby="acc-h">
-      <h1 id="acc-h">Account</h1>
+      <h1 id="acc-h">{t('account.title')}</h1>
       <div className="card">
         <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px' }}>
-          <dt className="muted">Email</dt>
+          <dt className="muted">{t('account.email')}</dt>
           <dd style={{ margin: 0 }}>{me.email}</dd>
-          <dt className="muted">First language</dt>
+          <dt className="muted">{t('account.l1')}</dt>
           <dd style={{ margin: 0 }}>{l1Name}</dd>
-          <dt className="muted">Target accent</dt>
-          <dd style={{ margin: 0 }}>{me.target_accent === 'uk' ? 'British (UK)' : 'American (US)'}</dd>
+          <dt className="muted">{t('account.accent')}</dt>
+          <dd style={{ margin: 0 }}>{me.target_accent === 'uk' ? t('account.accentUk') : t('account.accentUs')}</dd>
+          <dt className="muted">{t('account.plan')}</dt>
+          <dd style={{ margin: 0 }}>{t(`billing.plan.${me.plan_id ?? 'free'}`)}</dd>
         </dl>
       </div>
-      <h2>Your choices</h2>
+      <h2>{t('locale.label')}</h2>
+      <div className="card">
+        <LocaleSwitcher />
+      </div>
+      <h2>{t('account.more')}</h2>
+      <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        <li>
+          <Link to="/account/billing">{t('account.billingLink')}</Link>
+        </li>
+        <li>
+          <Link to="/pricing">{t('account.pricingLink')}</Link>
+        </li>
+        <li>
+          <Link to="/reports">{t('account.reportsLink')}</Link>
+        </li>
+        <li>
+          <Link to="/account/privacy">{t('account.privacyLink')}</Link>
+        </li>
+      </ul>
+      <h2>{t('account.choices')}</h2>
       <p className="muted">
-        Turning off &ldquo;Process my recordings&rdquo; stops scoring until you turn it back on.
+        {t('account.choicesHint')}
       </p>
       {CONSENTS.map((c) => (
         <Switch
@@ -64,10 +88,10 @@ export function Account() {
       {error ? <ErrorNotice code={error} /> : null}
       <div className="actions">
         <Link className="btn" to="/onboarding/mic">
-          Check microphone
+          {t('account.checkMic')}
         </Link>
         <button type="button" className="btn" onClick={signOut}>
-          Log out
+          {t('account.logOut')}
         </button>
       </div>
     </section>

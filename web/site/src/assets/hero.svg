@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240">
+  <rect width="480" height="240" rx="20" fill="%%--color-surface%%"/>
+  <rect x="0.5" y="0.5" width="479" height="239" rx="20" fill="none" stroke="%%--color-border%%"/>
+  <g fill="%%--color-text-muted%%">
+    <rect x="40" y="108" width="8" height="24" rx="4"/><rect x="56" y="96" width="8" height="48" rx="4"/>
+    <rect x="72" y="84" width="8" height="72" rx="4"/><rect x="88" y="100" width="8" height="40" rx="4"/>
+    <rect x="200" y="104" width="8" height="32" rx="4"/><rect x="216" y="88" width="8" height="64" rx="4"/>
+    <rect x="232" y="110" width="8" height="20" rx="4"/>
+    <rect x="344" y="98" width="8" height="44" rx="4"/><rect x="360" y="86" width="8" height="68" rx="4"/>
+    <rect x="376" y="104" width="8" height="32" rx="4"/><rect x="392" y="112" width="8" height="16" rx="4"/>
+    <rect x="424" y="110" width="8" height="20" rx="4"/>
+  </g>
+  <g fill="%%--color-verdict-good%%">
+    <rect x="112" y="72" width="8" height="96" rx="4"/><rect x="128" y="64" width="8" height="112" rx="4"/>
+    <rect x="144" y="80" width="8" height="80" rx="4"/>
+    <rect x="256" y="76" width="8" height="88" rx="4"/><rect x="272" y="68" width="8" height="104" rx="4"/>
+    <rect x="288" y="88" width="8" height="64" rx="4"/>
+  </g>
+  <g fill="%%--color-verdict-close%%">
+    <rect x="168" y="78" width="8" height="84" rx="4"/><rect x="184" y="92" width="8" height="56" rx="4"/>
+    <rect x="312" y="84" width="8" height="72" rx="4"/><rect x="328" y="96" width="8" height="48" rx="4"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="14" font-weight="600">
+    <rect x="102" y="24" width="64" height="28" rx="14" fill="%%--color-verdict-good-bg%%"/>
+    <text x="134" y="43" text-anchor="middle" fill="%%--color-verdict-good%%">&#10003; /θ/</text>
+    <rect x="246" y="24" width="64" height="28" rx="14" fill="%%--color-verdict-good-bg%%"/>
+    <text x="278" y="43" text-anchor="middle" fill="%%--color-verdict-good%%">&#10003; /r/</text>
+    <rect x="296" y="188" width="72" height="28" rx="14" fill="%%--color-verdict-close-bg%%"/>
+    <text x="332" y="207" text-anchor="middle" fill="%%--color-verdict-close%%">~ /l/</text>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "_source": "openapi/openapi.yaml GET /v1/plans example 'default'. Placeholder prices; used for the build-time fallback table.",
+  "plans": [
+    { "id": "free", "name": "Free", "entitlements": { "daily_attempts": 30, "daily_free_speech_s": 180, "daily_conversation_turns": 10, "llm_coach": true, "weekly_report": true }, "prices": [] },
+    { "id": "plus", "name": "Plus", "entitlements": { "daily_attempts": null, "daily_free_speech_s": 3600, "daily_conversation_turns": 200, "llm_coach": true, "weekly_report": true }, "prices": [{ "region": "JP", "currency": "jpy", "amount_minor": 1200, "interval": "month" }] }
+  ]
+}

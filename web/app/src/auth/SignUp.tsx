@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useOnboarding } from '../onboarding/OnboardingContext';
 import { GoogleButton } from './GoogleButton';
+import { useT } from '../i18n/useT';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Step 0: account details. The account is created after the consent step (register needs L1 and consents). */
 export function SignUp() {
   const { draft, update, password, setPassword } = useOnboarding();
+  const { t } = useT();
   const nav = useNavigate();
   const loc = useLocation();
   const serverError = (loc.state as { error?: { field: 'email' | 'password'; message: string } } | null)?.error;
@@ -21,8 +23,8 @@ export function SignUp() {
   function submit(e: FormEvent) {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!EMAIL_RE.test(email.trim())) next.email = 'Enter an email address like name@example.com.';
-    if (pw.length < 12) next.password = 'Use at least 12 characters. A short phrase is easy to remember.';
+    if (!EMAIL_RE.test(email.trim())) next.email = t('auth.signup.emailInvalid');
+    if (pw.length < 12) next.password = t('auth.signup.passwordShort');
     setErrors(next);
     if (next.email || next.password) {
       document.getElementById(next.email ? 'su-email' : 'su-password')?.focus();
@@ -35,12 +37,12 @@ export function SignUp() {
 
   return (
     <section aria-labelledby="su-h">
-      <h1 id="su-h">Create your account</h1>
-      <p className="lead">Next we ask a few questions so the feedback fits you. It takes about a minute.</p>
+      <h1 id="su-h">{t('auth.signup.title')}</h1>
+      <p className="lead">{t('auth.signup.lead')}</p>
       <GoogleButton />
       <form onSubmit={submit} noValidate>
         <div className="field">
-          <label htmlFor="su-email">Email</label>
+          <label htmlFor="su-email">{t('auth.field.email')}</label>
           <input
             id="su-email"
             type="email"
@@ -58,7 +60,7 @@ export function SignUp() {
           ) : null}
         </div>
         <div className="field">
-          <label htmlFor="su-password">Password</label>
+          <label htmlFor="su-password">{t('auth.field.password')}</label>
           <input
             id="su-password"
             type="password"
@@ -71,7 +73,7 @@ export function SignUp() {
             required
           />
           <span className="hint" id="su-password-hint">
-            At least 12 characters.
+            {t('auth.signup.passwordHint')}
           </span>
           {errors.password ? (
             <span className="field-error" id="su-password-err">
@@ -81,16 +83,16 @@ export function SignUp() {
         </div>
         <div className="field">
           <label htmlFor="su-name">
-            What should we call you? <span className="muted">(optional)</span>
+            {t('auth.signup.nameLabel')} <span className="muted">{t('auth.signup.optional')}</span>
           </label>
           <input id="su-name" type="text" autoComplete="nickname" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <button type="submit" className="btn primary" style={{ width: '100%' }}>
-          Continue
+          {t('common.continue')}
         </button>
       </form>
       <p className="muted center" style={{ marginTop: 24 }}>
-        Already have an account? <Link to="/login">Log in</Link>
+        {t('auth.signup.haveAccount')} <Link to="/login">{t('auth.login.submit')}</Link>
       </p>
     </section>
   );

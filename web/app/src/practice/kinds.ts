@@ -1,33 +1,38 @@
 import type { Accent, Item, ItemKind } from '../api/types';
+import { t } from '../i18n/i18n';
 
 /** Kinds the Phase 1 drill can record. `prompt` and `perception` come later. */
 export const PRACTICE_KINDS: { value: ItemKind; label: string }[] = [
-  { value: 'minimal_pair', label: 'Sound pairs' },
-  { value: 'word', label: 'Words' },
-  { value: 'phrase', label: 'Phrases' },
-  { value: 'sentence', label: 'Sentences' },
+  { value: 'minimal_pair', get label() { return t('practice.kinds.minimal_pair'); } },
+  { value: 'word', get label() { return t('practice.kinds.word'); } },
+  { value: 'phrase', get label() { return t('practice.kinds.phrase'); } },
+  { value: 'sentence', get label() { return t('practice.kinds.sentence'); } },
 ];
 
 export const KIND_LABEL: Record<ItemKind, string> = {
-  minimal_pair: 'Sound pair',
-  word: 'Word',
-  phrase: 'Phrase',
-  sentence: 'Sentence',
-  prompt: 'Prompt',
-  perception: 'Listening',
+  get minimal_pair() { return t('practice.kind.minimal_pair'); },
+  get word() { return t('practice.kind.word'); },
+  get phrase() { return t('practice.kind.phrase'); },
+  get sentence() { return t('practice.kind.sentence'); },
+  get prompt() { return t('practice.kind.prompt'); },
+  get perception() { return t('practice.kind.perception'); },
 };
 
 /** "contrast:TH-S" -> "TH vs S", "phone:L@onset" -> "L (onset)". */
 export function skillLabel(skill: string | null): string | null {
   if (!skill) return null;
   const [kind, rest = ''] = skill.split(':');
-  if (kind === 'contrast') return rest.replace('-', ' vs ');
+  if (kind === 'contrast') {
+    const i = rest.indexOf('-');
+    return i < 0 ? rest : t('skill.contrast', { a: rest.slice(0, i), b: rest.slice(i + 1) });
+  }
   if (kind === 'phone') {
     const [p, ctx] = rest.split('@');
-    return ctx ? `${p} (${ctx.replace(/_/g, ' ')})` : p;
+    return ctx ? t('skill.phoneContext', { phone: p, context: ctx.replace(/_/g, ' ') }) : p;
   }
-  if (kind === 'stress') return rest === 'lexical' ? 'Word stress' : rest === 'sentence' ? 'Sentence stress' : `Stress (${rest.replace(/_/g, ' ')})`;
-  if (kind === 'rhythm') return `Rhythm (${rest.replace(/_/g, ' ')})`;
+  if (kind === 'stress')
+    return rest === 'lexical' ? t('skill.stressLexical') : rest === 'sentence' ? t('skill.stressSentence') : t('skill.stressOther', { kind: rest.replace(/_/g, ' ') });
+  if (kind === 'rhythm') return t('skill.rhythm', { kind: rest.replace(/_/g, ' ') });
   return rest.replace(/_/g, ' ');
 }
 

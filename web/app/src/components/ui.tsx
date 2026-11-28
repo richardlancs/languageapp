@@ -1,10 +1,12 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorCopy, micFixSteps } from '../api/errorCopy';
+import { useT } from '../i18n/useT';
 
 export function Steps({ current, total }: { current: number; total: number }) {
+  const { t } = useT();
   return (
-    <div className="steps" role="img" aria-label={`Step ${current} of ${total}`}>
+    <div className="steps" role="img" aria-label={t('ui.steps', { current, total })}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className={i < current ? 'on' : undefined} />
       ))}
@@ -76,6 +78,7 @@ export function Switch({
   locked?: boolean;
 }) {
   const id = useId();
+  const { t } = useT();
   return (
     <div className="card consent-row">
       <div>
@@ -98,7 +101,7 @@ export function Switch({
           }}
         />
         <span className="state-label" id={`${id}-s`}>
-          {locked ? 'Required' : checked ? 'On' : 'Off'}
+          {locked ? t('ui.switch.required') : checked ? t('ui.switch.on') : t('ui.switch.off')}
         </span>
       </div>
     </div>
@@ -128,6 +131,7 @@ export function ErrorNotice({
   retryLabel?: string;
   headingLevel?: 2 | 3;
 }) {
+  const { t } = useT();
   const copy = errorCopy(code);
   const H = headingLevel === 2 ? 'h2' : 'h3';
   const action = copy.action;
@@ -146,22 +150,27 @@ export function ErrorNotice({
       <div className="row">
         {onRetry && (action === 'record_again' || action === 'retry' || action === 'fix_mic') ? (
           <button type="button" className="btn primary" onClick={onRetry}>
-            {retryLabel ?? (action === 'retry' ? 'Try again' : 'Record again')}
+            {retryLabel ?? (action === 'retry' ? t('ui.error.tryAgain') : t('ui.error.recordAgain'))}
           </button>
         ) : null}
         {action === 'sign_in' ? (
           <Link className="btn" to="/login">
-            Log in
+            {t('ui.error.logIn')}
           </Link>
         ) : null}
         {action === 'open_account' ? (
           <Link className="btn" to="/account">
-            Open Account
+            {t('ui.error.openAccount')}
           </Link>
         ) : null}
         {action === 'back_to_list' ? (
           <Link className="btn" to="/practice">
-            Back to practice
+            {t('ui.error.backToPractice')}
+          </Link>
+        ) : null}
+        {action === 'upgrade' ? (
+          <Link className="btn primary" to="/pricing">
+            {t('ui.error.seePlans')}
           </Link>
         ) : null}
       </div>

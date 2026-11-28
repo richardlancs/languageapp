@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { api, call, toApiError } from '../api/client';
+import type { Item, Scenario } from '../api/types';
+import { ErrorNotice, Spinner } from '../components/ui';
+import { useT } from '../i18n/useT';
+import { promptInfo } from './freeSpeech';
+
+/** /speak: free-speech prompts and conversation scenarios. */
+export function SpeakHub() {
+  const { t } = useT();
+  const nav = useNavigate();
+  const [prompts, setPrompts] = useState<Item[] | null>(null);
+  const [scenarios, setScenarios] = useState<Scenario[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState<string | null>(null);
+
+  useEffect(() => {
+    let off = false;
+    call(api.GET('/v1/items', { params: { query: { type: 'prompt', limit: 20 } } }))
+      .then((p) => !off && setPrompts(p.items))
+      .catch((e) => !off && (setPrompts([]), setError(toApiError(e).code)));
+    call(api.GET('/v1/scenarios'))
+      .then((s) => !off && setScenarios(s.scenarios))
+      .catch((e) => !off && (setScenarios([]), setError(toApiError(e).code)));
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  async function startConversation(s: Scenario) {
+    setStarting(s.id);
+    setError(null);
+    try {
+      const c = await call(api.POST('/v1/conversations', { body: { scenario_id: s.id }, headers: { 'Idempotency-Key': crypto.randomUUID() } }));
+      nav(`/speak/conversation/${c.id}`);
+    } catch (e) {
+      setError(toApiError(e).code);
+      setStarting(null);
+    }
+  }
+
+  return (
+    <section aria-labelledby="speak-h">
+      <h1 id="speak-h">{t('speak.hub.title')}</h1>
+      <p className="lead">{t('speak.hub.lead')}</p>
+      {error ? <ErrorNotice code={error} /> : null}
+
+      <h2>{t('speak.hub.freeTitle')}</h2>
+      {prompts === null ? (
+        <Spinner label={t('shell.loading')} />
+      ) : prompts.length === 0 ? (
+        <p className="muted">{t('speak.hub.noPrompts')}</p>
+      ) : (
+        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {prompts.map((p) => (
+            <li key={p.id}>
+              <Link className="card" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }} to={`/speak/free/${p.id}`}>
+                <span className="muted">{t(`speak.task.${promptInfo(p).task}`)}</span>
+                <strong style={{ display: 'block' }} lang="en">
+                  {p.text}
+                </strong>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>{t('speak.hub.convTitle')}</h2>
+      <p className="muted">{t('speak.hub.convLead')}</p>
+      {scenarios === null ? (
+        <Spinner label={t('shell.loading')} />
+      ) : (
+        <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('speak.hub.scenarios')}>
+          {scenarios.map((s) => (
+            <li key={s.id} className="card">
+              <h3 style={{ margin: 0 }} lang="en">
+                {s.title}
+              </h3>
+              <p style={{ margin: '4px 0' }} lang="en">
+                {s.description}
+              </p>
+              <p className="muted" style={{ margin: '4px 0' }}>
+                {t('speak.hub.roles', { you: s.learner_role, partner: s.partner_role, level: s.level, turns: s.max_learner_turns })}
+              </p>
+              <button type="button" className="btn primary" disabled={starting !== null} onClick={() => void startConversation(s)} aria-label={t('speak.hub.startAria', { title: s.title })}>
+                {starting === s.id ? t('speak.hub.starting') : t('speak.hub.start')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

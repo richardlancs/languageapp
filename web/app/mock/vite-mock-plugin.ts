@@ -10,6 +10,9 @@
  * - Phase 2: `phase2-mock.ts` answers sessions, placement, progress, prosody and coach, and takes the
  *   multipart attempts for its item bank (unique attempt IDs, results per item, coach.delta/coach.done
  *   after attempt.result). POST /__mock/clock {"advance_s": 540} moves its clock forward.
+ * - Phase 3: `phase3-mock.ts` answers prompt items, conversations, reports/goals, plans/billing and
+ *   DSAR, and handles streamed audio on the socket (stream.start, binary frames, stream.end ->
+ *   stream.ack, stream.partial, free_speech.result; conversation.turn / conversation.status).
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -18,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin, ProxyOptions } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createPhase2Mock, type Scenario } from './phase2-mock.ts';
+import { createPhase3Mock } from './phase3-mock.ts';
 
 type WsExample = { type: string; id: string; ts: string; payload: Record<string, unknown> };
 
@@ -56,14 +60,23 @@ const PRE_SESSION = new Set(['/v1/auth/register', '/v1/auth/login']);
 export function createMock(prismUrl: string) {
   let scenario: Scenario = 'scored';
   const sockets = new Set<WebSocket>();
+  const phase3 = createPhase3Mock();
   const wss = new WebSocketServer({ noServer: true, handleProtocols: (protocols) => (protocols.has('clearspeak.v1') ? 'clearspeak.v1' : false) });
 
   wss.on('connection', (ws) => {
     sockets.add(ws);
     ws.on('close', () => sockets.delete(ws));
-    ws.on('message', (data) => {
+    const out = (frame: unknown) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+    };
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) {
+        phase3.onWsBinary(Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer), out);
+        return;
+      }
       try {
-        const msg = JSON.parse(String(data)) as { type?: string; id?: string };
+        const msg = JSON.parse(String(data)) as { type?: string; id?: string; payload?: Record<string, unknown> };
+        if (phase3.onWsText(msg, out)) return;
         if (msg.type === 'ping' && msg.id) {
           ws.send(JSON.stringify({ type: 'pong', id: randomUUID(), ts: new Date().toISOString(), payload: { in_reply_to: msg.id } }));
         }
@@ -111,6 +124,7 @@ export function createMock(prismUrl: string) {
         const path = (req.url ?? '').split('?')[0];
         if (ok && req.method === 'POST' && PRE_SESSION.has(path)) {
           phase2.reset();
+          phase3.reset();
           const csrf = randomBytes(16).toString('hex');
           proxyRes.headers['set-cookie'] = [
             'cs_session=mock-session; Path=/; HttpOnly; SameSite=Lax',
@@ -151,8 +165,9 @@ export function createMock(prismUrl: string) {
         return;
       }
     }
-    phase2
+    phase3
       .handle(req, res, !!cookies.cs_session)
+      .then((handled) => handled || phase2.handle(req, res, !!cookies.cs_session))
       .then((handled) => {
         if (!handled) next();
       })

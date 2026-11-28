@@ -1,0 +1,106 @@
+# Feedback templates, Korean (ko).
+# MACHINE DRAFT: machine-translated from en.yaml, awaiting native-speaker review. Do not treat as final copy.
+# Structure, keys and {placeholders} mirror en.yaml exactly. Missing keys fall back to `en`.
+# English target words, phoneme symbols and placeholders are intentionally left untranslated.
+lang: ko
+version: 1
+review_status: machine_draft
+strings:
+  error:
+    substitution: "\"{word}\"에서 {expected} 소리가 나야 하는데 {produced} 소리로 발음했어요."
+    substitution_unknown: "\"{word}\"에서 {expected} 소리가 또렷하게 들리지 않았어요."
+    deletion: "\"{word}\"에서 {expected} 소리가 빠졌어요."
+    insertion: "\"{word}\"에서 {expected} 옆에 {produced} 소리가 하나 더 들어갔어요."
+    insertion_unknown: "\"{word}\"에서 {expected} 옆에 소리가 하나 더 들어갔어요."
+    distortion: "\"{word}\"에서 {expected} 소리가 거의 맞았지만, 아직 조금 덜 또렷해요."
+  l1:
+    lead: "이런 일이 생기는 이유: {note}"
+    generic: "{l1_name} 사용자에게 흔한 패턴이니 혼자만 그런 게 아니에요."
+  context:
+    deletion_coda: "짧고 작게라도 단어 끝소리를 살려 주세요. 듣는 사람은 그 소리에 기대어 이해해요."
+    deletion_cluster: "자음 묶음의 모든 자음을 하나씩 바로 이어서 발음해 보세요."
+    insertion: "소리 사이에 모음을 넣지 말고 다음 소리로 바로 넘어가세요."
+  tip:
+    how: "{expected} 소리 내기 (\"{example}\"에서처럼): {how}"
+    compared: "{produced}와 비교하면: {hints}"
+  merged:
+    more: "이 문장에서 {count}번 나왔어요."
+  positive:
+    perfect: "아주 잘했어요. 또렷하고 알아듣기 쉬웠어요."
+    good: "전체적으로 잘했어요. 말이 이해하기 쉬워요."
+    try_again: "조언을 드릴 만큼 또렷하게 들린 소리가 없었어요. 조금 더 천천히 다시 해 보세요."
+  hint:
+    place: "{place} 발음해요"
+    manner: "{manner}"
+    voicing: "{voicing}"
+    height_up: "혀를 더 높이 올려요"
+    height_down: "혀를 내려요"
+    backness_front: "혀를 더 앞으로 내밀어요"
+    backness_back: "혀를 더 뒤로 당겨요"
+    rounded: "입술을 둥글게 모아요"
+    unrounded: "입술을 둥글게 하지 말고 옆으로 벌려요"
+    glide: "한 위치에서 다른 위치로 미끄러지듯 옮겨 가요. 한 가지로 고정된 소리가 아니에요"
+    steady: "움직이지 말고 일정하게 유지해요"
+    tense: "조금 더 길고 힘 있게 발음해요"
+    lax: "더 짧고 편하게 발음해요"
+    join: ", 그리고 "
+  place:
+    bilabial: "두 입술을 붙여서"
+    labiodental: "윗니를 아랫입술에 대고"
+    dental: "혀끝을 윗니에 닿게 하고"
+    alveolar: "혀끝을 윗니 뒤 잇몸에 대고"
+    postalveolar: "혀끝을 그 잇몸 바로 뒤에 두고"
+    palatal: "혀의 가운데를 입천장 쪽으로 올리고"
+    velar: "혀의 뒷부분을 입천장의 부드러운 부분에 대고"
+    glottal: "혀나 입술은 닿지 않게 하고 목으로만"
+    labial-velar: "입술을 둥글게 하고 혀 뒷부분을 올려서"
+  manner:
+    plosive: "공기를 완전히 막았다가 작게 터뜨리며 내보내요"
+    fricative: "좁은 틈을 만들어 공기가 쉬익 하고 지나가게 해요"
+    affricate: "공기를 막았다가 마찰 소리로 풀어 줘요"
+    nasal: "입을 막고 공기를 코로 흥얼거리듯 내보내요"
+    approximant: "입을 연 채로 공기를 부드럽게 흘려보내요. 쉬익 소리는 나지 않아요"
+    lateral_approximant: "공기를 혀의 양옆으로 흘려보내요"
+  voicing:
+    voiced: "목소리를 켜요 (목에서 떨림이 느껴져야 해요)"
+    voiceless: "목소리를 꺼요 (떨림 없이 숨만)"
+  phone:
+    AA: {example: "father", how: "턱을 크게 벌리고, 혀는 낮고 뒤쪽에 두고, 입술은 편하게 해요."}
+    AE: {example: "cat", how: "턱을 벌리고, 혀는 낮고 앞쪽에 두고, 입술을 살짝 옆으로 벌려요."}
+    AH: {example: "cup", how: "입을 편하게 하고, 혀를 가운데에 두고, 짧게 발음해요."}
+    AO: {example: "thought", how: "입술을 살짝 둥글게 하고, 혀는 약간 낮은 위치에서 뒤로 당겨요."}
+    AW: {example: "now", how: "\"father\"처럼 입을 벌리고 시작해서 둥근 \"oo\"로 미끄러지듯 옮겨 가요."}
+    AY: {example: "my", how: "입을 벌리고 시작해서 \"ee\" 쪽으로 위로 미끄러지듯 옮겨 가요."}
+    B: {example: "bat", how: "두 입술을 닫고 목소리를 켠 채로 떼요."}
+    CH: {example: "chair", how: "혀를 잇몸 바로 뒤에 두고 공기를 막았다가 \"sh\" 소리로 풀어 줘요."}
+    D: {example: "dog", how: "혀끝을 윗니 뒤 잇몸에 대고 목소리를 켠 채로 떼요."}
+    DH: {example: "this", how: "혀끝을 이 사이에 살짝 두고 목소리를 켠 채로 바람을 내보내요."}
+    EH: {example: "bed", how: "혀를 중간 높이에서 앞쪽에 두고, 턱은 반쯤 벌려요."}
+    ER: {example: "bird", how: "모음을 유지하면서 \"r\"처럼 혀를 말거나 뒤로 모아요."}
+    EY: {example: "day", how: "\"e\"에서 시작해서 \"ee\"로 올라가듯 옮겨 가요."}
+    F: {example: "fan", how: "윗니를 아랫입술에 대고 목소리 없이 바람을 내보내요."}
+    G: {example: "go", how: "혀 뒷부분을 여린입천장에 대고 목소리를 켠 채로 떼요."}
+    HH: {example: "hat", how: "입을 벌리고 부드럽게 숨을 내쉬어요. 입안에서 마찰이 생기지 않게 해요."}
+    IH: {example: "sit", how: "혀를 높고 앞쪽에 두되 힘을 빼고, \"ee\"보다 짧게 해요."}
+    IY: {example: "see", how: "혀를 높고 앞쪽으로 올리고, 입술을 옆으로 벌리고, 힘 있게 유지해요."}
+    JH: {example: "judge", how: "\"ch\"와 같지만 목소리를 켜요."}
+    K: {example: "cat", how: "혀 뒷부분을 여린입천장에 대고 바람을 훅 내보내며 떼요."}
+    L: {example: "light", how: "혀끝을 윗니 뒤 잇몸에 대고 공기를 혀의 양옆으로 흘려보내요."}
+    M: {example: "man", how: "입술을 닫고 코로 흥얼거려요."}
+    N: {example: "no", how: "혀끝을 윗니 뒤 잇몸에 대고 코로 흥얼거려요."}
+    NG: {example: "sing", how: "혀 뒷부분을 여린입천장에 대고 코로 흥얼거려요. 뒤에 \"g\"를 붙이지 않아요."}
+    OW: {example: "go", how: "\"o\"에서 시작해서 둥근 \"oo\"로 미끄러지듯 옮겨 가요."}
+    OY: {example: "boy", how: "둥근 \"aw\"에서 시작해서 \"ee\"로 미끄러지듯 옮겨 가요."}
+    P: {example: "pen", how: "입술을 닫고 바람을 훅 내보내며 떼요."}
+    R: {example: "right", how: "혀끝을 뒤로 말거나 혀를 뒤로 모으되 아무 데도 닿지 않게 하고, 입술을 살짝 둥글게 해요."}
+    S: {example: "sun", how: "혀끝을 윗니 뒤 잇몸 가까이에 두고 공기를 쉬익 하고 내보내요."}
+    SH: {example: "ship", how: "\"s\"보다 혀를 조금 더 뒤로 당기고, 입술을 둥글게 해서 \"쉬\" 소리를 내요."}
+    T: {example: "top", how: "혀끝을 윗니 뒤 잇몸에 대고 바람을 훅 내보내며 떼요."}
+    TH: {example: "think", how: "혀끝을 이 사이에 살짝 두고 목소리 없이 부드럽게 바람을 내보내요."}
+    UH: {example: "book", how: "입술을 가볍게 둥글게 하고, 혀는 높고 뒤쪽에 두되 힘을 빼요."}
+    UW: {example: "food", how: "입술을 꽉 둥글게 모으고, 혀는 높고 뒤쪽에 두고, 힘 있게 유지해요."}
+    V: {example: "very", how: "윗니를 아랫입술에 대고 목소리를 켠 채로 바람을 내보내요. 입술은 둥글게 하지 않아요."}
+    W: {example: "we", how: "입술을 꽉 둥글게 모았다가 다음 모음으로 벌려요. 이가 입술에 닿지 않아요."}
+    Y: {example: "yes", how: "\"ee\"처럼 혀를 높고 앞쪽에 두고 시작해서 모음으로 미끄러지듯 옮겨 가요."}
+    Z: {example: "zoo", how: "\"s\"와 같지만 목소리를 켜서 떨림이 느껴지게 해요."}
+    ZH: {example: "vision", how: "\"sh\"와 같지만 목소리를 켜서 떨림이 느껴지게 해요."}

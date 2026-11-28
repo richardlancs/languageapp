@@ -1,0 +1,106 @@
+# Feedback templates, Traditional Chinese (zh-Hant, Taiwan/Hong Kong usage).
+# MACHINE DRAFT: machine-translated from en.yaml, awaiting native-speaker review. Do not treat as final copy.
+# Structure, keys and {placeholders} mirror en.yaml exactly. Missing keys fall back to `en`.
+# English target words, phoneme symbols and placeholders are intentionally left untranslated.
+lang: zh-Hant
+version: 1
+review_status: machine_draft
+strings:
+  error:
+    substitution: "在 \"{word}\" 中，應該發 {expected}，你發成了 {produced}。"
+    substitution_unknown: "在 \"{word}\" 中，{expected} 這個音還不夠清楚。"
+    deletion: "在 \"{word}\" 中，{expected} 這個音被漏掉了。"
+    insertion: "在 \"{word}\" 中，{expected} 旁邊多出了一個 {produced} 音。"
+    insertion_unknown: "在 \"{word}\" 中，{expected} 旁邊多出了一個音。"
+    distortion: "在 \"{word}\" 中，{expected} 這個音已經很接近了，只是還不夠清楚。"
+  l1:
+    lead: "為什麼會這樣：{note}"
+    generic: "這是說{l1_name}的人常見的情況，很多人都會遇到。"
+  context:
+    deletion_coda: "字尾的音要保留，即使又短又輕。聽的人需要靠它來理解。"
+    deletion_cluster: "這一組子音要一個接一個地都發出來。"
+    insertion: "從一個音直接接到下一個音，中間不要加母音。"
+  tip:
+    how: "要發 {expected}（例如 \"{example}\" 裡的音）：{how}"
+    compared: "和 {produced} 相比：{hints}"
+  merged:
+    more: "這個問題在這句話裡出現了 {count} 次。"
+  positive:
+    perfect: "做得很好！聽起來清楚又容易理解。"
+    good: "整體很不錯，你說的話很容易聽懂。"
+    try_again: "我沒能聽清楚任何一個音，暫時無法給建議。請再試一次，稍微放慢一點。"
+  hint:
+    place: "發音位置是{place}"
+    manner: "{manner}"
+    voicing: "{voicing}"
+    height_up: "舌頭抬高一些"
+    height_down: "舌頭放低一些"
+    backness_front: "舌頭再往前一些"
+    backness_back: "舌頭再往後縮一些"
+    rounded: "嘴唇收圓"
+    unrounded: "嘴唇向兩邊展開，不要收圓"
+    glide: "從一個位置滑到另一個位置，它不是一個固定不變的音"
+    steady: "保持穩定，不要滑動"
+    tense: "發得稍長一點、緊一點"
+    lax: "發得短一點、放鬆一點"
+    join: "，並且"
+  place:
+    bilabial: "雙唇合攏"
+    labiodental: "上齒輕觸下唇"
+    dental: "舌尖碰到上齒"
+    alveolar: "舌尖抵在上齒後面的齒齦上"
+    postalveolar: "舌尖放在齒齦稍後的位置"
+    palatal: "舌面中部向上顎抬起"
+    velar: "舌根貼住上顎後部的軟顎"
+    glottal: "只用喉嚨，舌頭和嘴唇都不接觸"
+    labial-velar: "嘴唇收圓，同時舌根抬起"
+  manner:
+    plosive: "先把氣流完全擋住，再輕輕爆破釋放"
+    fricative: "留一條窄縫，讓氣流嘶嘶地通過"
+    affricate: "先擋住氣流，再釋放成摩擦音"
+    nasal: "封住口腔，讓氣流從鼻子哼出來"
+    approximant: "口腔保持張開，讓氣流順暢通過，不要有嘶嘶聲"
+    lateral_approximant: "讓氣流從舌頭兩側流出"
+  voicing:
+    voiced: "聲帶振動（喉嚨應該能感覺到嗡嗡聲）"
+    voiceless: "聲帶不振動（只有氣流，沒有嗡嗡聲）"
+  phone:
+    AA: {example: "father", how: "嘴巴張大，舌頭放低並靠後，嘴唇放鬆。"}
+    AE: {example: "cat", how: "張開下巴，舌頭放低並靠前，嘴唇稍微向兩邊展開。"}
+    AH: {example: "cup", how: "嘴巴放鬆，舌頭放在中間，音要發得短。"}
+    AO: {example: "thought", how: "嘴唇稍微收圓，舌頭在中低位置並向後縮。"}
+    AW: {example: "now", how: "先張大嘴，像 \"father\" 裡那樣，然後滑向圓唇的 \"oo\"。"}
+    AY: {example: "my", how: "先張開嘴，然後向上滑向 \"ee\"。"}
+    B: {example: "bat", how: "雙唇閉合，聲帶振動，然後放開。"}
+    CH: {example: "chair", how: "舌頭放在齒齦稍後，擋住氣流，再釋放成 \"sh\"。"}
+    D: {example: "dog", how: "舌尖碰到上齒後面的齒齦，聲帶振動，然後放開。"}
+    DH: {example: "this", how: "舌尖輕輕放在上下齒之間，聲帶振動著送氣。"}
+    EH: {example: "bed", how: "舌頭在中間偏前，下巴半張。"}
+    ER: {example: "bird", how: "發母音時，把舌頭捲起或收攏，像發 \"r\" 一樣。"}
+    EY: {example: "day", how: "從 \"e\" 開始，向上滑到 \"ee\"。"}
+    F: {example: "fan", how: "上齒輕觸下唇，不振動聲帶地吹氣。"}
+    G: {example: "go", how: "舌根抵住軟顎，聲帶振動，然後放開。"}
+    HH: {example: "hat", how: "張開嘴輕輕呼氣，口腔裡不要有摩擦。"}
+    IH: {example: "sit", how: "舌頭高而靠前但保持放鬆，比 \"ee\" 更短。"}
+    IY: {example: "see", how: "舌頭抬高並靠前，嘴唇向兩邊展開，保持緊張。"}
+    JH: {example: "judge", how: "和發 \"ch\" 一樣，但聲帶要振動。"}
+    K: {example: "cat", how: "舌根抵住軟顎，放開時帶一股氣。"}
+    L: {example: "light", how: "舌尖碰到上齒後面的齒齦，讓氣流從舌頭兩側流過。"}
+    M: {example: "man", how: "閉上嘴唇，用鼻子哼出聲。"}
+    N: {example: "no", how: "舌尖碰到上齒後面的齒齦，用鼻子哼出聲。"}
+    NG: {example: "sing", how: "舌根抵住軟顎，用鼻子哼出聲，後面不要帶 \"g\"。"}
+    OW: {example: "go", how: "從 \"o\" 開始，滑向圓唇的 \"oo\"。"}
+    OY: {example: "boy", how: "從圓唇的 \"aw\" 開始，滑向 \"ee\"。"}
+    P: {example: "pen", how: "閉上嘴唇，放開時帶一股氣。"}
+    R: {example: "right", how: "舌尖向後捲，或把舌頭收攏，不要碰到任何地方，嘴唇稍微收圓。"}
+    S: {example: "sun", how: "舌尖靠近上齒後面的齒齦，讓氣流嘶嘶地出來。"}
+    SH: {example: "ship", how: "舌頭比發 \"s\" 時再往後一點，嘴唇收圓，發出 \"噓\" 的聲音。"}
+    T: {example: "top", how: "舌尖碰到上齒後面的齒齦，放開時帶一股氣。"}
+    TH: {example: "think", how: "舌尖輕輕放在上下齒之間，輕輕吹氣，聲帶不振動。"}
+    UH: {example: "book", how: "嘴唇輕輕收圓，舌頭高而靠後，但保持放鬆。"}
+    UW: {example: "food", how: "嘴唇收緊成圓形，舌頭高而靠後，並保持緊張。"}
+    V: {example: "very", how: "上齒輕觸下唇，聲帶振動著吹氣。不要收圓嘴唇。"}
+    W: {example: "we", how: "嘴唇收緊成圓形，然後張開接到後面的母音。牙齒不碰嘴唇。"}
+    Y: {example: "yes", how: "舌頭先像發 \"ee\" 那樣抬高並靠前，然後滑入母音。"}
+    Z: {example: "zoo", how: "和發 \"s\" 一樣，但聲帶要振動，能感覺到嗡嗡聲。"}
+    ZH: {example: "vision", how: "和發 \"sh\" 一樣，但聲帶要振動，能感覺到嗡嗡聲。"}
