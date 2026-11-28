@@ -1,4 +1,4 @@
-//! UniFFI bindings generator (`scripts`: `crates/mobile-core/generate-bindings.sh`).
+//! UniFFI bindings generator, run by `scripts/mobile-bindings.sh`.
 
 fn main() {
     uniffi::uniffi_bindgen_main()
