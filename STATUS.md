@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 13:00 UTC. Phase 1 merged. Phase 2 in PR #26 (includes CI fix #25). Phase 3 started.
+Updated: 2026-11-28 08:40 UTC. Phases 1-3 built. Phase 1 merged; Phase 2 in #26, Phase 3 in #28 (contains #26 and #25), fine-tune report in #27. Paused before Phase 4.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -28,20 +28,20 @@ Updated: 2026-11-28 13:00 UTC. Phase 1 merged. Phase 2 in PR #26 (includes CI fi
 | Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | done | Today page, placement, guided session, dashboard, coach stream, prosody visuals; 83 unit + 10 e2e (mock) |
 | Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | On the real engine: engine beats fixed curriculum at 14 d (+0.18 vs +0.06 true gain) and random at 56 d after selector tuning |
 | Prosody scorer | P2-ML-1 | Opus | `phase2/prosody` | done | Pitch/stress/rhythm/intonation in 2-5 ms per clip; stress accuracy 96.8% equals the base rate (misplaced-stress recall 0), so not usable for verdicts yet |
-| Fine-tuned recognizer | P2-ML-2 | Opus | `phase2/finetune` | running | Still training/evaluating |
+| Fine-tuned recognizer | P2-ML-2 | Opus | `phase2/finetune` | done | Still training/evaluating |
 
 ## Phase 3: open speech and public beta readiness (local only)
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
 | Contracts | — | Opus | `phase3/foundation` | done | 18 frozen interfaces, OpenAPI 1.2.0-draft.1, stub crates |
-| Free speech | P3-ML-1 | Opus | `phase3/freespeech` | running | Whisper ASR (feature-gated), 60 s answers, low-confidence regions |
-| Intelligibility | P3-ML-2 | Opus | `phase3/intelligibility` | running | 0-100 score calibrated on speechocean762 as a listener proxy |
-| Conversation | P3-ENG-1 | Opus | `phase3/conversation` | running | Role-play partner via local LLM, Kokoro TTS in Rust |
-| Weekly reports | P3-ENG-2 | Sonnet | `phase3/reports` | running | Report + goals, numbers checked against data |
-| Billing | P3-BE-1 | Sonnet | `phase3/billing` | running | Stripe test mode against stripe-mock |
-| Streaming + backend | P3-BE-2 | Opus | `phase3/streaming` | running | WS audio streaming, partials, conversation/report/DSAR endpoints |
-| Web | P3-FE-1, P3-FE-2 | Opus | `phase3/web` | running | Free speech, conversation UI, pricing, 6-locale i18n, marketing site |
-| Local prod stack | P3-OPS-1 | Sonnet | `phase3/ops` | running | Prod profile, observability, backups, runbooks, 5× load test |
-| Security | P3-SEC-1 | Sonnet | `phase3/security` | running | DSAR export/delete, threat model, review, compliance notes |
-| Launch QA | P3-QA-1 | — | `phase3/qa` | waiting | After integration |
+| Free speech | P3-ML-1 | Opus | `phase3/freespeech` | done | Whisper ASR (feature-gated), 60 s answers, low-confidence regions |
+| Intelligibility | P3-ML-2 | Opus | `phase3/intelligibility` | done | 0-100 score calibrated on speechocean762 as a listener proxy |
+| Conversation | P3-ENG-1 | Opus | `phase3/conversation` | done | Role-play partner via local LLM, Kokoro TTS in Rust |
+| Weekly reports | P3-ENG-2 | Sonnet | `phase3/reports` | done | Report + goals, numbers checked against data |
+| Billing | P3-BE-1 | Sonnet | `phase3/billing` | done | Stripe test mode against stripe-mock |
+| Streaming + backend | P3-BE-2 | Opus | `phase3/streaming` | done | WS audio streaming, partials, conversation/report/DSAR endpoints |
+| Web | P3-FE-1, P3-FE-2 | Opus | `phase3/web` | done | Free speech, conversation UI, pricing, 6-locale i18n, marketing site |
+| Local prod stack | P3-OPS-1 | Sonnet | `phase3/ops` | done | Prod profile, observability, backups, runbooks, 5× load test |
+| Security | P3-SEC-1 | Sonnet | `phase3/security` | done | DSAR export/delete, threat model, review, compliance notes |
+| Launch QA | P3-QA-1 | — | `phase3/qa` | done | After integration |
