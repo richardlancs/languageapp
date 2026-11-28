@@ -8,7 +8,7 @@
 //!                                                   p50/p95 latency on so762 test clips
 //! scoring mdd-eval [--split test] [--n N] [--data DIR] [--l1 zh] [--dump rows.jsonl] [--out summary.json]
 //!                                                   P/R/F1/AUC of the Rust verdicts on so762
-//! scoring prosody-eval [--split test] [--n N] [--shard K/M] [--data DIR] [--cache DIR] [--dump rows.jsonl] [--out summary.json]
+//! scoring prosody-eval [--split test] [--n N] [--shard K/M] [--data DIR] [--cache DIR] [--references DIR] [--dump rows.jsonl] [--out summary.json]
 //!                                                   lexical-stress placement accuracy, rhythm
 //!                                                   correlation and prosody latency on so762
 //! ```
@@ -254,7 +254,8 @@ fn prosody_eval(args: &Args) -> Result<()> {
     if let Some(c) = &cache {
         std::fs::create_dir_all(c)?;
     }
-    let rows = prosody_eval::run(&scorer, &model, &utts, cache.as_deref())?;
+    let refs = args.value("--references").map(PathBuf::from);
+    let rows = prosody_eval::run(&scorer, &model, &utts, cache.as_deref(), refs.as_deref())?;
     if let Some(path) = args.value("--dump") {
         let mut s = String::new();
         for r in &rows {

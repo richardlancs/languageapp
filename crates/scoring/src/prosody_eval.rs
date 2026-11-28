@@ -57,6 +57,8 @@ pub struct UttRow {
     pub reference_npvi: Option<f32>,
     /// Rhythm score.
     pub rhythm_0_100: Option<u8>,
+    /// Intonation score (only with a reference recording).
+    pub intonation_0_100: Option<u8>,
     /// Learner vocalic intervals per inter-pause group, ms.
     pub intervals: Vec<Vec<f32>>,
     /// Lexicon stress class per interval: 1 primary, 2 secondary, 0 unstressed, 3 reduced.
@@ -126,12 +128,14 @@ impl CachedAlignment {
 
 /// Align every utterance (or read its alignment from `cache`, a directory),
 /// run the prosody scorer with `model`, and collect the rows. The scorer is
-/// only used on a cache miss; new alignments are written to `cache`.
+/// only used on a cache miss; new alignments are written to `cache`. If
+/// `references` holds `<utt>.wav` (16 kHz mono), it is the reference audio.
 pub fn run(
     scorer: &Scorer,
     model: &ProsodyModel,
     utts: &[Utterance],
     cache: Option<&Path>,
+    references: Option<&Path>,
 ) -> Result<Vec<UttRow>> {
     let mut out = Vec::new();
     for u in utts {
@@ -168,6 +172,10 @@ pub fn run(
         }
         let phones = align.to_phones()?;
         let texts: Vec<String> = u.words.iter().map(|w| w.text.clone()).collect();
+        let reference = match references.map(|d| d.join(format!("{}.wav", u.id))) {
+            Some(p) if p.is_file() => Some(audio::decode_wav(&std::fs::read(&p)?)?),
+            _ => None,
+        };
         let t = Instant::now();
         let p = prosody::analyse(
             model,
@@ -176,7 +184,7 @@ pub fn run(
                 phones: &phones,
                 frames: align.frames,
                 words: &texts,
-                reference: None,
+                reference: reference.as_deref(),
                 sentence_stress: &[],
             },
         );
@@ -196,6 +204,7 @@ pub fn run(
             npvi: p.score.and_then(|s| s.rhythm_npvi),
             reference_npvi: p.score.and_then(|s| s.reference_npvi),
             rhythm_0_100: p.score.and_then(|s| s.rhythm_0_100),
+            intonation_0_100: p.score.and_then(|s| s.intonation_0_100),
             intervals: p.intervals,
             classes: p.classes,
             prosody_ms,
@@ -234,6 +243,8 @@ pub struct Metrics {
     pub rhythm_spearman: f64,
     /// Spearman of the learner nPVI with the utterance prosody score.
     pub npvi_spearman: f64,
+    /// Utterances with an intonation score, and its Spearman with the prosody score.
+    pub intonation: (usize, f64),
     /// Prosody time per 4 s of audio, ms: p50, p95, max.
     pub prosody_ms_per_4s: [f64; 3],
 }
@@ -279,6 +290,10 @@ pub fn metrics(rows: &[UttRow]) -> Metrics {
         .iter()
         .filter_map(|r| r.npvi.map(|v| (v as f64, r.prosodic as f64)))
         .collect();
+    let inton: Vec<(f64, f64)> = rows
+        .iter()
+        .filter_map(|r| r.intonation_0_100.map(|v| (v as f64, r.prosodic as f64)))
+        .collect();
     let mut per4: Vec<f64> = rows
         .iter()
         .map(|r| r.prosody_ms * 4.0 / r.audio_s.max(0.5))
@@ -305,6 +320,7 @@ pub fn metrics(rows: &[UttRow]) -> Metrics {
         acoustic_placement_accuracy_2syl: acoustic(&two),
         rhythm_spearman: spearman(&rhythm),
         npvi_spearman: spearman(&npvi),
+        intonation: (inton.len(), spearman(&inton)),
         prosody_ms_per_4s: [pct(0.5), pct(0.95), pct(1.0)],
     }
 }

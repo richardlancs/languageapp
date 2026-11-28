@@ -4,18 +4,20 @@
     scoring prosody-eval --split train --dump train.jsonl        # Rust: features per syllable
     python ml/prosody/fit_stress.py --train train.jsonl --out ml/prosody/model/prosody-v1.json
 
-Lexical stress: a conditional-logit model over the syllables of each polysyllabic word.
+Lexical stress: a linear prominence score per syllable, softmax over the word's syllables.
     s_i = w . f_i                    (f_i = Rust feature vector, relative to the word mean)
     P(i) = softmax(s + b * [i == expected])
 The annotator label (scores.json words[].stress: 10 = placed correctly, 5 = misplaced) says whether
 the learner stressed the expected syllable, so the likelihood of a word is P(expected) if the label is
-10 and 1 - P(expected) if it is 5. We maximise it with an L2 penalty on w (not on b). The weights are
-chosen with 5-fold cross-validation over the penalty on train only; the test split is never read here.
+10 and 1 - P(expected) if it is 5. Fitting w and b jointly by that likelihood lets the strong prior soak
+up everything (only ~4% of words are misplaced) and weakens the detector, so we fit in two stages:
+(1) w by cross-entropy of the expected syllable on the annotator-correct words (what a stressed syllable
+sounds like), L2 penalty chosen by 5-fold cross-validation (folds by utterance); (2) a temperature on w and
+the prior b by maximum likelihood of all labels. Train split only; the test split is never read here.
 
-Rhythm: mean vocalic interval per stress class (primary, secondary, unstressed full, reduced), not
-before a pause, over train utterances with an expert prosody score >= 8; `pause_factor` is the ratio of
-the before-pause mean to the not-before-pause mean (all classes pooled); `scale` puts the median nPVI
-distance of those utterances at a rhythm score of 80.
+Rhythm: vocalic interval per stress class (primary, secondary, unstressed full, reduced) and a
+before-pause factor, grid-searched for the best train Spearman between -|nPVI - predicted nPVI| and the
+expert prosody score; `scale` puts the median nPVI distance of train utterances scored >= 8 at 80.
 """
 import argparse
 import json
@@ -89,7 +91,7 @@ def fit(words, lam, init=None):
 
 def evaluate(theta, words):
     w, b = theta[:-1], theta[-1]
-    agree = 0
+    agree = tp = nw = 0
     acoustic_ok = 0
     n_correct = 0
     ll = 0.0
@@ -101,6 +103,8 @@ def evaluate(theta, words):
         p /= p.sum()
         flagged = int(np.argmax(p)) != e
         agree += flagged == (not y)
+        tp += flagged and not y
+        nw += not y
         if y:
             n_correct += 1
             acoustic_ok += int(np.argmax(s)) == e
@@ -110,6 +114,7 @@ def evaluate(theta, words):
         "placement_accuracy": agree / len(words),
         "acoustic_placement_accuracy": acoustic_ok / max(n_correct, 1),
         "mean_log_lik": ll / len(words),
+        "misplaced_recall": tp / max(nw, 1),
     }
 
 
@@ -128,6 +133,47 @@ def cv(words, lam, k=5, seed=0):
     return {key: float(np.mean([s[key] for s in scores])) for key in scores[0]}
 
 
+def det_nll(w, words, lam):
+    """Stage 1: cross-entropy of the expected syllable on words the annotators judged correct."""
+    total, g = 0.0, np.zeros_like(w)
+    for X, e, y, _ in words:
+        if not y:
+            continue
+        z = X @ w
+        z -= z.max()
+        p = np.exp(z)
+        p /= p.sum()
+        total -= math.log(max(p[e], 1e-12))
+        d = p.copy()
+        d[e] -= 1.0
+        g += X.T @ d
+    return total + lam * float(w @ w), g + 2 * lam * w
+
+
+def fit_two_stage(words, lam):
+    w = minimize(det_nll, np.zeros(len(FEATURES)), args=(words, lam), jac=True, method="L-BFGS-B").x
+    # Stage 2: temperature t and prior b by maximum likelihood of all labels.
+    def f(tb):
+        theta = np.concatenate([w * tb[0], [tb[1]]])
+        return nll(theta, words, 0.0)[0]
+    tb = minimize(f, np.array([1.0, 2.0]), method="Nelder-Mead").x
+    return np.concatenate([w * tb[0], [tb[1]]]), w
+
+
+def cv_two_stage(words, lam, k=5, seed=0):
+    utts = sorted({u for *_, u in words})
+    rng = np.random.default_rng(seed)
+    rng.shuffle(utts)
+    fold = {u: i % k for i, u in enumerate(utts)}
+    scores = []
+    for f in range(k):
+        tr = [x for x in words if fold[x[3]] != f]
+        va = [x for x in words if fold[x[3]] == f]
+        theta, _ = fit_two_stage(tr, lam)
+        scores.append(evaluate(theta, va))
+    return {key: float(np.mean([s[key] for s in scores])) for key in scores[0]}
+
+
 def npvi(groups):
     s, n = 0.0, 0
     for g in groups:
@@ -138,32 +184,37 @@ def npvi(groups):
     return 100 * s / n if n else None
 
 
+def spearman(x, y):
+    from scipy.stats import spearmanr
+
+    return float(spearmanr(x, y)[0])
+
+
 def fit_rhythm(rows):
-    good = [r for r in rows if r["prosodic"] >= 8]
-    by = {0: [], 1: [], 2: [], 3: []}
-    final, nonfinal = [], []
-    for r in good:
-        for gi, (g, c) in enumerate(zip(r["intervals"], r["classes"])):
-            for i, (d, k) in enumerate(zip(g, c)):
-                last = i == len(g) - 1
-                (final if last else nonfinal).append(d)
-                if not last:
-                    by[k].append(d)
-    mean = {k: float(np.mean(v)) if v else 100.0 for k, v in by.items()}
-    pause_factor = float(np.mean(final) / np.mean(nonfinal))
-    durs = {"primary": mean[1], "secondary": mean[2] if by[2] else mean[1], "unstressed": mean[0], "reduced": mean[3]}
+    """Grid-search the class durations and pause factor for the best train Spearman between
+    -|nPVI - predicted nPVI| and the expert prosody score (learner means flatten the stress contrast,
+    so plain means of learner durations are a poor native reference)."""
+    import itertools
 
-    def predict(r):
+    best = None
+    for pr, un, rd, pf in itertools.product([150, 180, 220], [90, 110, 130], [50, 70, 90], [1.0, 1.4, 1.8]):
+        durs = {"primary": pr, "secondary": (pr + un) / 2, "unstressed": un, "reduced": rd}
         cls = {1: durs["primary"], 2: durs["secondary"], 0: durs["unstressed"], 3: durs["reduced"]}
-        return [[cls[k] * (pause_factor if i == len(c) - 1 else 1.0) for i, k in enumerate(c)] for c in r["classes"]]
-
-    dists = []
-    for r in good:
-        l, ref = npvi(r["intervals"]), npvi(predict(r))
-        if l is not None and ref is not None:
-            dists.append(abs(l - ref))
-    scale = float(np.median(dists) / -math.log(0.8))
-    return {"nucleus_ms": durs, "pause_factor": pause_factor, "scale": scale}, predict
+        xs, ys, good = [], [], []
+        for r in rows:
+            pred = [[cls[k] * (pf if i == len(c) - 1 else 1.0) for i, k in enumerate(c)] for c in r["classes"]]
+            l, ref = npvi(r["intervals"]), npvi(pred)
+            if l is None or ref is None:
+                continue
+            xs.append(-abs(l - ref))
+            ys.append(r["prosodic"])
+            if r["prosodic"] >= 8:
+                good.append(abs(l - ref))
+        rho = spearman(xs, ys)
+        if best is None or rho > best[0]:
+            best = (rho, durs, pf, float(np.median(good)))
+    rho, durs, pf, med = best
+    return {"nucleus_ms": durs, "pause_factor": pf, "scale": med / -math.log(0.8), "train_spearman": rho}
 
 
 def main():
@@ -176,17 +227,26 @@ def main():
     words = words_of(rows)
     n_wrong = sum(1 for *_, y, _u in [(x[0], x[1], x[2], x[3]) for x in words] if not y)
     print(f"train: {len(rows)} utterances, {len(words)} polysyllabic words, {n_wrong} labelled misplaced")
+    print("joint conditional logit (for comparison):")
+    for lam in [1.0, 10.0]:
+        print(f"  lambda={lam:<6} cv {cv(words, lam)}")
+    print("two-stage (detector on annotator-correct words, then temperature + prior by ML):")
     best = None
     for lam in [0.1, 1.0, 10.0, 100.0]:
-        m = cv(words, lam)
-        print(f"lambda={lam:<6} cv {m}")
+        m = cv_two_stage(words, lam)
+        print(f"  lambda={lam:<6} cv {m}")
         if best is None or m["mean_log_lik"] > best[1]["mean_log_lik"]:
             best = (lam, m)
     lam = best[0]
-    theta = fit(words, lam)
-    print(f"chosen lambda={lam}; train fit {evaluate(theta, words)}")
+    theta, _ = fit_two_stage(words, lam)
+    print(f"chosen two-stage lambda={lam}; train fit {evaluate(theta, words)}")
+    # Operating curve over the prior (train only), for the report.
+    for b in [0.0, 1.0, 2.0, theta[-1], 4.0]:
+        t = theta.copy()
+        t[-1] = b
+        print(f"  prior_logit={b:.2f}: {evaluate(t, words)}")
     print("weights:", dict(zip(FEATURES, np.round(theta[:-1], 3))), "prior_logit:", round(float(theta[-1]), 3))
-    rhythm, _ = fit_rhythm(rows)
+    rhythm = fit_rhythm(rows)
     print("rhythm:", rhythm)
     model = {
         "version": a.version,
@@ -196,17 +256,19 @@ def main():
             "prior_logit": round(float(theta[-1]), 5),
         },
         "rhythm": {
-            "nucleus_ms": {k: round(v, 2) for k, v in rhythm["nucleus_ms"].items()},
-            "pause_factor": round(rhythm["pause_factor"], 4),
+            "nucleus_ms": {k: round(float(v), 2) for k, v in rhythm["nucleus_ms"].items()},
+            "pause_factor": float(rhythm["pause_factor"]),
             "scale": round(rhythm["scale"], 3),
         },
         "intonation": {"r_floor": 0.0, "r_ceiling": 0.8, "min_frames": 20},
         "fit": {
             "data": "speechocean762 train (2500 utterances), features from the Rust scorer",
+            "method": "two-stage: detector by cross-entropy on annotator-correct words, then temperature and prior by maximum likelihood of all labels",
             "lambda": lam,
             "cv": best[1],
             "train_words": len(words),
             "train_misplaced": n_wrong,
+            "rhythm_train_spearman": round(rhythm["train_spearman"], 4),
         },
     }
     with open(a.out, "w") as f:
