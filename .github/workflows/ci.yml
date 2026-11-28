@@ -56,7 +56,12 @@ jobs:
           --health-cmd "pg_isready -U ci -d clearspeak" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://ci:ci@localhost:5432/clearspeak
+      # Debug info for the whole workspace test build overflowed the runner disk (ld bus error).
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -233,8 +238,8 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run test
       - run: pnpm run build
-      - name: Install Chrome for Playwright (projects use channel "chrome")
-        run: pnpm exec playwright install --with-deps chrome
+      - name: Install Chrome, Firefox and WebKit for Playwright (Chrome projects use channel "chrome")
+        run: pnpm exec playwright install --with-deps chrome firefox webkit
       - name: Mock e2e (Playwright, Chromium, mocked API)
         run: pnpm run e2e
 

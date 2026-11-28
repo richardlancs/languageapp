@@ -2590,7 +2590,11 @@ components:
               properties:
                 p256dh: { type: string, description: 'base64url, 65 bytes decoded.' }
                 auth: { type: string, description: 'base64url, 16 bytes decoded.' }
-        locale: { $ref: '#/components/schemas/UiLocale' }
+        locale:
+          description: 'UI locale for reminder text; null or absent means en.'
+          anyOf:
+            - { $ref: '#/components/schemas/UiLocale' }
+            - { type: 'null' }
         time_zone: { type: [string, 'null'], description: 'IANA zone, for example `Asia/Tokyo`.' }
     Device:
       type: object
