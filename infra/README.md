@@ -13,6 +13,19 @@ scripts/staging.sh up    # everything as release containers (local staging stand
 
 Compose profiles in `infra/docker-compose.yml`: `deps` (Postgres 16, SeaweedFS S3 plus bucket creation, Redis, NATS), `app` and `staging` (adds scoring, api-gateway, web). Host ports are offset (Postgres 55432, S3 18333) so they never clash with a local Postgres on 5432 or a dev SeaweedFS on 8333. Images are built from `infra/docker/`; models are mounted, never baked in.
 
+## Local production-like stack (P3-OPS-1)
+
+`infra/docker-compose.prod.yml` is a standalone compose file (do not combine it with `docker-compose.yml`), driven by `scripts/prod.sh`:
+
+```sh
+scripts/prod.sh up                # secrets, release images, TLS edge, observability; waits for healthy
+scripts/prod.sh scale scoring 3   # manual "autoscaling": replicas behind the edge's gRPC balancer
+scripts/backup.sh && scripts/restore-drill.sh
+qa/load/run.sh fake               # 250-learner load test (see qa/load/README.md)
+```
+
+Edge: Caddy with its own local CA (`https://localhost:8443`), security headers, client IP headers, a private h2c listener that balances scoring calls. Scoring sits on an internal-only network. Secrets come from `infra/prod/secrets/*.env` (git-ignored, generated). Observability (`infra/observability/`): OpenTelemetry collector, Prometheus with alert rules, Grafana dashboards, Loki and Tempo, all on 127.0.0.1. Runbooks: `docs/runbooks/`.
+
 ## Environments
 
 | Env | Purpose | Hosting | Deploy |

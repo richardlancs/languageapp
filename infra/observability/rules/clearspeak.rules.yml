@@ -1,0 +1,133 @@
+# Alert rules for the local prod stack. They fire in Prometheus (and show in Grafana); a real
+# deployment routes them through Alertmanager to a pager a person owns. Each alert's runbook lives
+# in docs/runbooks/ (the `runbook` annotation names the file).
+#
+# Rules on edge metrics work with the binaries as they are. Rules on clearspeak_* series need the
+# binaries to call clearspeak_telemetry::init (see docs/runbooks/observability.md).
+groups:
+  - name: availability
+    rules:
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(caddy_http_request_duration_seconds_count{server="public",code=~"5.."}[5m]))
+            / clamp_min(sum(rate(caddy_http_request_duration_seconds_count{server="public"}[5m])), 1e-9) > 0.01
+          and sum(rate(caddy_http_request_duration_seconds_count{server="public"}[5m])) > 0.2
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 1% of public requests fail with 5xx"
+          runbook: docs/runbooks/incident-response.md
+
+      - alert: ApiDown
+        expr: |
+          sum(rate(caddy_http_request_duration_seconds_count{server="public",code="502"}[2m])) > 0.2
+          or absent(caddy_http_requests_total{server="public"})
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "The edge cannot reach the api-gateway (502s) or has no traffic series"
+          runbook: docs/runbooks/incident-response.md
+
+      - alert: ScoringDown
+        expr: |
+          sum(rate(caddy_http_request_duration_seconds_count{server="scoring",code=~"5.."}[2m]))
+            / clamp_min(sum(rate(caddy_http_request_duration_seconds_count{server="scoring"}[2m])), 1e-9) > 0.5
+          and sum(rate(caddy_http_request_duration_seconds_count{server="scoring"}[2m])) > 0.05
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "More than half of scoring calls fail (no healthy scoring replica)"
+          runbook: docs/runbooks/scoring-down.md
+
+      - alert: PostgresDown
+        expr: pg_up == 0 or absent(pg_up)
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "Postgres is unreachable from the exporter"
+          runbook: docs/runbooks/incident-response.md
+
+  - name: latency
+    rules:
+      # Plan item 15: p95 read attempt < 1.5 s. Scoring is the dominant stage, so alert on the
+      # balancer's p95 and, when the gateway exports it, on the attempt stage histogram.
+      - alert: ScoringLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{server="scoring"}[5m]))) > 1.0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 scoring latency above 1 s for 10 minutes (hard timeout is 1.5 s)"
+          runbook: docs/runbooks/scoring-down.md
+
+      - alert: ApiLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{server="public",code!~"1.."}[5m]))) > 1.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 public request latency above 1.5 s for 10 minutes"
+          runbook: docs/runbooks/incident-response.md
+
+      - alert: AttemptStageLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(clearspeak_stage_duration_seconds_bucket{stage="score"}[5m]))) > 1.2
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 score stage above 1.2 s (latency budget 1.5 s)"
+          runbook: docs/runbooks/scoring-down.md
+
+  - name: errors-and-queues
+    rules:
+      - alert: ApiErrorCodeSpike
+        expr: sum by (code) (rate(clearspeak_errors_total{code!~"rate_limited|unauthenticated|validation_failed|not_found"}[5m])) > 0.5
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Error code {{ $labels.code }} above 0.5/s"
+          runbook: docs/runbooks/incident-response.md
+
+      - alert: QueueLagHigh
+        expr: clearspeak_queue_lag_seconds > 60
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Queue {{ $labels.queue }}: oldest message older than 60 s"
+          runbook: docs/runbooks/incident-response.md
+
+      - alert: NatsConsumerBacklog
+        expr: max by (consumer_name) (jetstream_consumer_num_pending) > 1000
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "JetStream consumer {{ $labels.consumer_name }} has more than 1000 pending messages"
+          runbook: docs/runbooks/incident-response.md
+
+  - name: capacity
+    rules:
+      # Local stand-in for "DB full": database size against a budget (default 8 GiB; edit to the
+      # volume size actually provisioned) and connection saturation.
+      - alert: PostgresDatabaseLarge
+        expr: sum(pg_database_size_bytes{datname!~"template.*|postgres"}) > 8 * 1024 * 1024 * 1024
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Database size above 8 GiB"
+          runbook: docs/runbooks/db-full.md
+
+      - alert: PostgresConnectionsHigh
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "More than 80% of Postgres connections in use"
+          runbook: docs/runbooks/db-full.md
+
+      - alert: ContainerMemoryNearLimit
+        expr: container_memory_percent_ratio > 90
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.container_name }} above 90% of its memory limit"
+          runbook: docs/runbooks/incident-response.md
