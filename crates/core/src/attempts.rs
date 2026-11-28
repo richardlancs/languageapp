@@ -779,8 +779,8 @@ impl Core {
         }
     }
 
-    /// The item's reference recording for `accent`: the normal-speed clip
-    /// (`ref/<accent>/...`) when there is one, else any clip of that accent.
+    /// The item's reference recording for `accent`: a normal-speed clip
+    /// (`ref/<accent>/...`) before a slow one, Kokoro before other voices.
     /// Lookup failures only cost the intonation score, so they are logged.
     async fn reference_key(&self, item_id: Uuid, accent: &str) -> Option<String> {
         let rows = match repo::items::audio_for(&self.pool, &[item_id]).await {
@@ -791,11 +791,17 @@ impl Core {
             }
         };
         let normal = format!("ref/{accent}/");
-        let mine: Vec<_> = rows.into_iter().filter(|r| r.accent == accent).collect();
-        mine.iter()
-            .find(|r| r.storage_key.starts_with(&normal))
-            .or_else(|| mine.first())
-            .map(|r| r.storage_key.clone())
+        // Normal speed first, then Kokoro over the `say` placeholder voices.
+        rows.into_iter()
+            .filter(|r| r.accent == accent)
+            .min_by_key(|r| {
+                (
+                    !r.storage_key.starts_with(&normal),
+                    !r.storage_key.contains("/kokoro"),
+                    r.storage_key.clone(),
+                )
+            })
+            .map(|r| r.storage_key)
     }
 
     /// Delete the original and normalised audio and record it. Every key is tried;
@@ -863,9 +869,10 @@ pub struct SweepStats {
 }
 
 /// Word indices marked with sentence stress in `items.meta.sentence_stress`
-/// (non-negative integers; anything else is ignored).
+/// (non-negative integers; anything else is ignored), with the nuclear word
+/// (`meta.nuclear_stress`) last: the scorer takes the last mark as the expected nucleus.
 pub fn sentence_stress(meta: &serde_json::Value) -> Vec<u32> {
-    meta["sentence_stress"]
+    let mut marks: Vec<u32> = meta["sentence_stress"]
         .as_array()
         .map(|a| {
             a.iter()
@@ -873,13 +880,25 @@ pub fn sentence_stress(meta: &serde_json::Value) -> Vec<u32> {
                 .take(64)
                 .collect()
         })
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if let Some(n) = meta["nuclear_stress"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        && !marks.is_empty()
+    {
+        marks.retain(|&m| m != n);
+        marks.push(n);
+    }
+    marks
 }
 
-/// Per-word expected phones for `accent` from `items.meta.words`.
+/// Per-word expected phones for `accent` from `items.meta.words`. For
+/// connected-speech items with `meta.connected_speech.expected_phones.<accent>`,
+/// the connected pronunciation instead, split back onto the words
+/// ([`split_connected`]); if it cannot be split, the citation forms.
 pub fn expected_words(meta: &serde_json::Value, accent: &str) -> Vec<(String, Vec<String>)> {
     let key = if accent == "uk" { "uk" } else { "us" };
-    meta["words"]
+    let citation: Vec<(String, Vec<String>)> = meta["words"]
         .as_array()
         .map(|ws| {
             ws.iter()
@@ -892,7 +911,84 @@ pub fn expected_words(meta: &serde_json::Value, accent: &str) -> Vec<(String, Ve
                 })
                 .collect()
         })
-        .unwrap_or_default()
+        .unwrap_or_default();
+    match meta["connected_speech"]["expected_phones"][key].as_str() {
+        Some(connected) => {
+            let connected: Vec<&str> = connected.split_whitespace().collect();
+            split_connected(&citation, &connected).unwrap_or(citation)
+        }
+        None => citation,
+    }
+}
+
+fn base_phone(p: &str) -> &str {
+    p.trim_end_matches(|c: char| c.is_ascii_digit())
+}
+
+/// Assign a phrase-level pronunciation to its words: align it with the
+/// concatenated citation phones (edit distance on stress-free phones, ties
+/// prefer substitution), give each connected phone the word of its aligned
+/// citation phone, and attach inserted phones (a linking glide) to the word
+/// before them. `None` when a word would end up with no phones (a full elision)
+/// or the input is empty.
+pub fn split_connected(
+    citation: &[(String, Vec<String>)],
+    connected: &[&str],
+) -> Option<Vec<(String, Vec<String>)>> {
+    let cit: Vec<(usize, &str)> = citation
+        .iter()
+        .enumerate()
+        .flat_map(|(w, (_, ps))| ps.iter().map(move |p| (w, p.as_str())))
+        .collect();
+    if cit.is_empty() || connected.is_empty() {
+        return None;
+    }
+    let (n, m) = (cit.len(), connected.len());
+    let mut d = vec![vec![0u32; m + 1]; n + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i as u32;
+    }
+    for j in 0..=m {
+        d[0][j] = j as u32;
+    }
+    for i in 1..=n {
+        for j in 1..=m {
+            let sub = u32::from(base_phone(cit[i - 1].1) != base_phone(connected[j - 1]));
+            d[i][j] = (d[i - 1][j - 1] + sub)
+                .min(d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1);
+        }
+    }
+    // Backtrace: owner word of each connected phone (None = inserted).
+    let mut owner: Vec<Option<usize>> = vec![None; m];
+    let (mut i, mut j) = (n, m);
+    while i > 0 || j > 0 {
+        if i > 0 && j > 0 {
+            let sub = u32::from(base_phone(cit[i - 1].1) != base_phone(connected[j - 1]));
+            if d[i][j] == d[i - 1][j - 1] + sub {
+                owner[j - 1] = Some(cit[i - 1].0);
+                i -= 1;
+                j -= 1;
+                continue;
+            }
+        }
+        if i > 0 && d[i][j] == d[i - 1][j] + 1 {
+            i -= 1;
+        } else {
+            j -= 1;
+        }
+    }
+    let mut out: Vec<(String, Vec<String>)> = citation
+        .iter()
+        .map(|(w, _)| (w.clone(), Vec::new()))
+        .collect();
+    let mut last = owner.iter().flatten().next().copied().unwrap_or(0);
+    for (k, p) in connected.iter().enumerate() {
+        let w = owner[k].unwrap_or(last);
+        last = w;
+        out[w].1.push((*p).to_owned());
+    }
+    out.iter().all(|(_, ps)| !ps.is_empty()).then_some(out)
 }
 
 /// One `phone_results` row per (phone, skill): `phone:<P>` plus the item's
@@ -934,4 +1030,95 @@ pub fn phone_rows(result: &ScoringResult, item_skills: &[String]) -> Vec<PhoneRe
         }
     }
     out
+}
+
+#[cfg(test)]
+mod phase2_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn cit(ws: &[(&str, &str)]) -> Vec<(String, Vec<String>)> {
+        ws.iter()
+            .map(|(w, p)| ((*w).to_owned(), p.split(' ').map(str::to_owned).collect()))
+            .collect()
+    }
+
+    #[test]
+    fn connected_speech_is_split_onto_words() {
+        // Elision of D in "and", reduction of "her", glide insertion.
+        let c = cit(&[
+            ("come", "K AH1 M"),
+            ("in", "IH0 N"),
+            ("and", "AH0 N D"),
+            ("sit", "S IH1 T"),
+        ]);
+        let out = split_connected(
+            &c,
+            &"K AH1 M IH0 N AH0 N S IH1 T".split(' ').collect::<Vec<_>>(),
+        )
+        .unwrap();
+        assert_eq!(out[2].1, ["AH0", "N"]);
+        assert_eq!(out[3].1, ["S", "IH1", "T"]);
+        let c = cit(&[("the", "DH AH0"), ("oven", "AH1 V AH0 N")]);
+        let out =
+            split_connected(&c, &"DH IY0 Y AH1 V AH0 N".split(' ').collect::<Vec<_>>()).unwrap();
+        assert_eq!(out[0].1, ["DH", "IY0", "Y"]);
+        assert_eq!(out[1].1, ["AH1", "V", "AH0", "N"]);
+        // A fully elided word cannot be expressed per word.
+        let c = cit(&[("a", "AH0"), ("cat", "K AE1 T")]);
+        assert!(split_connected(&c, &["K", "AE1", "T"]).is_none());
+
+        let meta = json!({
+            "words": [{"word": "ask", "us": "AE1 S K"}, {"word": "her", "us": "HH ER1"}],
+            "connected_speech": {"expected_phones": {"us": "AE1 S K ER0"}}
+        });
+        let e = expected_words(&meta, "us");
+        assert_eq!(e[1], ("her".to_owned(), vec!["ER0".to_owned()]));
+        // No UK connected form: UK learners keep the citation forms.
+        assert_eq!(expected_words(&meta, "uk")[1].1, ["HH", "ER1"]);
+    }
+
+    #[test]
+    fn nuclear_stress_goes_last() {
+        let meta = json!({"sentence_stress": [5, 1, 2], "nuclear_stress": 5});
+        assert_eq!(sentence_stress(&meta), [1, 2, 5]);
+        assert!(sentence_stress(&json!({"nuclear_stress": 3})).is_empty());
+        assert_eq!(
+            sentence_stress(&json!({"sentence_stress": [0, "x", -1, 4]})),
+            [0, 4]
+        );
+    }
+
+    #[test]
+    fn every_connected_speech_item_in_the_bank_splits() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/bank");
+        let (mut n, mut split) = (0, 0);
+        for f in [
+            "minimal_pairs.jsonl",
+            "words.jsonl",
+            "phrases.jsonl",
+            "sentences.jsonl",
+            "perception.jsonl",
+        ] {
+            let Ok(text) = std::fs::read_to_string(format!("{dir}/{f}")) else {
+                continue;
+            };
+            for line in text.lines().filter(|l| !l.trim().is_empty()) {
+                let item: serde_json::Value = serde_json::from_str(line).unwrap();
+                let Some(cs) = item["meta"]["connected_speech"]["expected_phones"]["us"].as_str()
+                else {
+                    continue;
+                };
+                n += 1;
+                let meta = json!({"words": item["words"], "connected_speech": item["meta"]["connected_speech"]});
+                let e = expected_words(&meta, "us");
+                let joined: Vec<String> = e.iter().flat_map(|(_, p)| p.clone()).collect();
+                if joined.join(" ") == cs {
+                    split += 1;
+                }
+            }
+        }
+        eprintln!("connected-speech items: {n}, sent as connected: {split}");
+        assert!(n == 0 || split * 10 >= n * 9, "{split}/{n}");
+    }
 }

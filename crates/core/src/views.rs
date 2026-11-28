@@ -165,6 +165,27 @@ pub struct ItemMeta {
     pub contrast: Option<serde_json::Value>,
     /// True while the UK transcription is rule-derived and unreviewed.
     pub uk_needs_review: bool,
+    /// Human review state (1.1.0-draft.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_status: Option<String>,
+    /// Word indices carrying sentence stress.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sentence_stress: Option<serde_json::Value>,
+    /// Word index of the nuclear stress.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nuclear_stress: Option<serde_json::Value>,
+    /// Word-stress target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lexical_stress: Option<serde_json::Value>,
+    /// Connected-speech features.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connected_speech: Option<serde_json::Value>,
+    /// Perception options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choices: Option<serde_json::Value>,
+    /// Perception answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer_index: Option<serde_json::Value>,
 }
 
 impl ItemMeta {
@@ -181,6 +202,28 @@ impl ItemMeta {
                 .unwrap_or_default(),
             contrast: v.get("contrast").filter(|c| c.is_object()).cloned(),
             uk_needs_review: v["uk_needs_review"].as_bool().unwrap_or(false),
+            review_status: v["review_status"]
+                .as_str()
+                .filter(|s| matches!(*s, "pending" | "approved" | "rejected"))
+                .map(str::to_owned),
+            sentence_stress: v
+                .get("sentence_stress")
+                .filter(|x| x.as_array().is_some_and(|a| a.iter().all(|i| i.is_u64())))
+                .cloned(),
+            nuclear_stress: v.get("nuclear_stress").filter(|x| x.is_u64()).cloned(),
+            lexical_stress: v.get("lexical_stress").filter(|x| x.is_object()).cloned(),
+            connected_speech: v
+                .get("connected_speech")
+                .filter(|x| x["types"].is_array())
+                .cloned(),
+            choices: v
+                .get("choices")
+                .filter(|x| {
+                    x.as_array()
+                        .is_some_and(|a| a.len() >= 2 && a.iter().all(|c| c.is_string()))
+                })
+                .cloned(),
+            answer_index: v.get("answer_index").filter(|x| x.is_u64()).cloned(),
         }
     }
 }

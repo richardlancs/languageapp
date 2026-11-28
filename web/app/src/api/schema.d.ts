@@ -778,18 +778,76 @@ export interface components {
             /** @description RP phones. */
             uk: string[];
         };
+        /**
+         * @description Content-bank metadata. From 1.1.0-draft.2 (additive): `review_status`, `sentence_stress`,
+         *     `nuclear_stress`, `lexical_stress`, `connected_speech`, `choices`, `answer_index`; each is
+         *     present only on items that carry it.
+         */
         ItemMeta: {
             target_phonemes: components["schemas"]["Phoneme"][];
-            /** @description Minimal pairs only; `null` otherwise. */
+            /**
+             * @description Minimal pairs only; `null` otherwise. For a stress pair (`position: stress`, e.g.
+             *     "REcord / reCORD") `a` and `b` are the two CMUdict stress-digit patterns (`10`, `01`).
+             */
             contrast: {
-                a: components["schemas"]["Phoneme"];
+                a: components["schemas"]["Phoneme"] | components["schemas"]["StressPattern"];
                 /** @description `null` for a single-phone contrast (the phone against its absence, e.g. coda T in "bet / bee"). */
-                b: components["schemas"]["Phoneme"] | null;
+                b: components["schemas"]["Phoneme"] | components["schemas"]["StressPattern"] | null;
+                /** @description `onset`, `coda`, `medial`, ... or `stress` for a stress pair. */
                 position?: string;
             } | null;
             /** @description True while the UK transcription is rule-derived and unreviewed. */
             uk_needs_review: boolean;
+            /**
+             * @description Human review state of the item (`pending` until reviewed).
+             * @enum {string}
+             */
+            review_status?: "pending" | "approved" | "rejected";
+            /** @description Indices into `Item.words` that carry sentence stress. */
+            sentence_stress?: number[];
+            /** @description Index into `Item.words` of the nuclear (main) stress; one of `sentence_stress`. */
+            nuclear_stress?: number;
+            /** @description Word-stress target of stress items. */
+            lexical_stress?: {
+                /** @description Accepted stress-digit patterns of the word. */
+                patterns?: components["schemas"]["StressPattern"][];
+                syllables?: number;
+                /** @description Syllable indices (from 0) that may carry primary stress. */
+                primary_syllables?: number[];
+                /** @description Stress-item subtype from the bank. */
+                kind?: string;
+            };
+            /** @description Connected-speech features of phrases and sentences. Word indices refer to `Item.words`. */
+            connected_speech?: {
+                types: ("linking" | "reduction" | "schwa" | "glide" | "assimilation" | "elision")[];
+                /** @description Linked word pairs `[i, i+1]`. */
+                linking?: number[][];
+                reduction?: {
+                    [key: string]: unknown;
+                }[];
+                schwa?: number[];
+                glide?: {
+                    [key: string]: unknown;
+                }[];
+                assimilation?: {
+                    [key: string]: unknown;
+                }[];
+                elision?: {
+                    [key: string]: unknown;
+                }[];
+                /** @description Expected connected pronunciation per accent (ARPAbet, whole utterance); used for scoring. */
+                expected_phones?: {
+                    us?: string;
+                    uk?: string;
+                };
+            };
+            /** @description Perception items only; the options to pick from. */
+            choices?: string[];
+            /** @description Perception items only; index into `choices` of the correct answer. */
+            answer_index?: number;
         };
+        /** @description CMUdict stress digits per syllable, e.g. `10` for "REcord". */
+        StressPattern: string;
         PublicConfig: {
             oauth: {
                 google: boolean;
@@ -1763,6 +1821,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -1960,6 +2019,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
