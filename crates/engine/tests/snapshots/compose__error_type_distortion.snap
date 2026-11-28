@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:ER"
+  word_index: 0
+  phone_index: 1
+  severity: minor
+  message: "In \"bird\", the /ɝ/ sound was close, but not quite clear yet. To say /ɝ/ (as in \"bird\"): curl or bunch your tongue as for \"r\" while you hold the vowel."

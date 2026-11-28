@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:IY"
+  word_index: 0
+  phone_index: 1
+  severity: major
+  message: "In \"sheep\", you said /ɪ/ where /i/ was expected. To say /i/ (as in \"see\"): raise your tongue high and forward, spread your lips, and keep it tense. Compared with /ɪ/: raise your tongue higher, and make it a little longer and tenser."

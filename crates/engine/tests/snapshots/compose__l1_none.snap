@@ -1,0 +1,36 @@
+---
+source: crates/engine/tests/compose.rs
+expression: l1_snapshot(None)
+---
+a_substitutions:
+  - skill_id: "phone:R"
+    word_index: 0
+    phone_index: 0
+    severity: major
+    message: "In \"right\", you said /l/ where /ɹ/ was expected. To say /ɹ/ (as in \"right\"): curl your tongue tip back, or bunch your tongue, without touching anything, and round your lips slightly. Compared with /l/: make it with the tip of your tongue just behind that ridge, and keep the mouth open and let the air flow smoothly, with no hiss."
+  - skill_id: "phone:TH"
+    word_index: 1
+    phone_index: 0
+    severity: major
+    message: "In \"think\", you said /s/ where /θ/ was expected. To say /θ/ (as in \"think\"): put the tip of your tongue lightly between your teeth and blow gently, with no voice. Compared with /s/: make it with the tip of your tongue touching your upper teeth."
+  - skill_id: "phone:V"
+    word_index: 2
+    phone_index: 0
+    severity: major
+    message: "In \"very\", you said /b/ where /v/ was expected. To say /v/ (as in \"very\"): touch your top teeth to your bottom lip and blow with your voice on. Do not round your lips. Compared with /b/: make it with your top teeth on your bottom lip, and keep a narrow gap so the air hisses through."
+b_deletion_insertion_distortion:
+  - skill_id: "phone:S"
+    word_index: 0
+    phone_index: 3
+    severity: major
+    message: "In \"books\", the /s/ sound was left out. Say every consonant in the group, one right after the other. To say /s/ (as in \"sun\"): put the tip of your tongue near the ridge behind your teeth and let the air hiss out. This came up 2 times in this sentence."
+  - skill_id: "phone:T"
+    word_index: 1
+    phone_index: 3
+    severity: major
+    message: "In \"next\", the /t/ sound was left out. Say every consonant in the group, one right after the other. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."
+  - skill_id: "phone:L"
+    word_index: 4
+    phone_index: 2
+    severity: major
+    message: "In \"feel\", the /l/ sound was left out. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it. To say /l/ (as in \"light\"): touch the tip of your tongue to the ridge behind your teeth and let the air flow over the sides."

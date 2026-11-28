@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:S"
+  word_index: 0
+  phone_index: 0
+  severity: major
+  message: "In \"street\", an extra /ʌ/ sound slipped in next to /s/. Go straight from one sound to the next without adding a vowel in between. To say /s/ (as in \"sun\"): put the tip of your tongue near the ridge behind your teeth and let the air hiss out."
