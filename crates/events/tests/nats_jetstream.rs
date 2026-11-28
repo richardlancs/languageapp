@@ -150,3 +150,35 @@ async fn undecodable_messages_are_terminated_not_redelivered() {
     task.abort();
     bus.delete_stream().await.unwrap();
 }
+
+/// A stream created by an earlier phase (fewer subjects) gains the new subjects and
+/// keeps its messages when the bus connects again.
+#[tokio::test]
+async fn ensure_stream_updates_an_older_stream_in_place() {
+    let Some(url) = url() else { return };
+    let layout = layout();
+    let client = async_nats::connect(&url).await.unwrap();
+    let ctx = async_nats::jetstream::new(client);
+    ctx.create_stream(async_nats::jetstream::stream::Config {
+        name: layout.stream.clone(),
+        subjects: subjects::ALL[..5]
+            .iter()
+            .map(|s| layout.subject(s))
+            .collect(),
+        ..Default::default()
+    })
+    .await
+    .unwrap();
+    let bus = NatsBus::connect(&url, layout.clone()).await.unwrap();
+    bus.publish(scored(Uuid::new_v4())).await.unwrap();
+    let mut s = ctx.get_stream(&layout.stream).await.unwrap();
+    let info = s.info().await.unwrap();
+    assert_eq!(info.config.subjects.len(), subjects::ALL.len());
+    for subj in subjects::ALL {
+        assert!(info.config.subjects.contains(&layout.subject(subj)), "{subj}");
+    }
+    assert_eq!(info.state.messages, 1);
+    // Idempotent on an up-to-date stream.
+    bus.ensure_stream().await.unwrap();
+    bus.delete_stream().await.unwrap();
+}

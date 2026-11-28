@@ -91,10 +91,12 @@ impl NatsBus {
         &self.context
     }
 
-    /// Create the stream idempotently (limits retention, file storage, 30 days).
+    /// Create the stream, or update an existing one in place (limits retention, file
+    /// storage, 30 days). Updating lets dev streams created by an earlier phase gain the
+    /// subjects added since; stored messages are kept.
     pub async fn ensure_stream(&self) -> Result<(), PublishError> {
         self.context
-            .get_or_create_stream(stream::Config {
+            .create_or_update_stream(stream::Config {
                 name: self.layout.stream.clone(),
                 subjects: js::STREAM_SUBJECTS
                     .iter()
