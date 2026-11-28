@@ -219,6 +219,11 @@ pub fn build_router(state: AppState) -> Router {
             post(routes::phase3::stripe_webhook),
         )
         .layer(DefaultBodyLimit::max(WEBHOOK_BODY_LIMIT))
+        .layer(middleware::from_fn(fill_problem))
+        .layer(SetRequestIdLayer::new(
+            HeaderName::from_static(REQUEST_ID),
+            MakeReqId,
+        ))
         .with_state(state.clone());
     router
         .fallback(not_found)

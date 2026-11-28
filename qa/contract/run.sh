@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Property-based contract test: Schemathesis fuzzes the running api-gateway against
-# openapi/openapi.yaml for auth (register, login), me, items, attempts (incl. prosody and coach),
-# sessions, placement and progress.
-# Backed by Postgres, an in-memory blob store (S3_ENDPOINT unset) and the fake gRPC scorer.
+# openapi/openapi.yaml for auth (register, login), me (incl. DSAR), items, attempts (incl. prosody,
+# coach and free-speech), sessions, placement, progress (incl. intelligibility) and, from Phase 3,
+# scenarios, conversations, weekly reports, goals, plans and billing (incl. the Stripe webhook).
+# Backed by Postgres, an in-memory blob store (S3_ENDPOINT unset), the fake gRPC scorer, the
+# in-process fake free-speech service (ASR_PROVIDER=fake), fake TTS and the fake payment provider.
 # See qa/contract/README.md for what is and is not covered.
 #
 # Env: DATABASE_URL (default postgres://$USER@localhost:5432/cs_qa; schema wiped), PY (python with
@@ -38,7 +40,7 @@ wait_port 127.0.0.1 $SPORT scoring "${PIDS[0]}"
 "$BIN_DIR/clearspeak-seed" --database-url "$DATABASE_URL" --bank content/bank >"$WORK/seed.log" 2>&1 || { cat "$WORK/seed.log"; exit 1; }
 # Coach: deterministic fake provider; events: in-process bus (NATS_URL empty).
 API_BIND_ADDR=127.0.0.1:$PORT SCORING_GRPC_ADDR=127.0.0.1:$SPORT CONTENT_DIR=$ROOT/content SESSION_COOKIE_SECURE=false \
-  LLM_PROVIDER=fake NATS_URL= \
+  LLM_PROVIDER=fake NATS_URL= ASR_PROVIDER=fake TTS_PROVIDER=fake STRIPE_SECRET_KEY= \
   "$BIN_DIR/api-gateway" serve >"$WORK/gateway.log" 2>&1 & PIDS+=($!)
 wait_port 127.0.0.1 $PORT gateway "${PIDS[1]}"
 
@@ -55,7 +57,7 @@ TOKEN=$(curl -fsS -X POST "http://127.0.0.1:$PORT/v1/auth/register" -H 'content-
 set +e
 export SCHEMATHESIS_HOOKS="$ROOT/qa/contract/hooks.py"
 $SCHEMATHESIS run "$ROOT/openapi/openapi.yaml" --url "http://127.0.0.1:$PORT" \
-  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts|sessions|placement|progress)' \
+  --include-path-regex '^/v1/(auth/(register|login)|me|items|attempts|sessions|placement|progress|scenarios|conversations|reports|goals|plans|billing)' \
   -H "Authorization: Bearer $TOKEN" \
   --checks all --exclude-checks ignored_auth,positive_data_acceptance \
   ${BASELINE_UPDATE:+--baseline-update} --baseline "$ROOT/qa/contract/baseline.json" \

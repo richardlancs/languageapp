@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.2.0-draft.1
+  version: 1.2.0-draft.2
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -456,6 +456,7 @@ paths:
                     upload: null
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/PaymentRequired' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -935,6 +936,7 @@ paths:
               schema: { $ref: '#/components/schemas/FreeSpeechResult' }
               examples:
                 default: { $ref: '#/components/examples/FreeSpeechResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1059,6 +1061,7 @@ paths:
               schema: { $ref: '#/components/schemas/Conversation' }
               examples:
                 default: { $ref: '#/components/examples/Conversation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1122,6 +1125,7 @@ paths:
           content:
             audio/wav:
               schema: { type: string, contentMediaType: audio/wav }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1152,6 +1156,7 @@ paths:
                     skills_practised: ['contrast:L-R', 'phone:TH']
                     text: 'Good answers. Practise "really" and "role": start the R with rounded lips.'
                     source: template
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1444,8 +1449,8 @@ paths:
       summary: Request a data export or account deletion
       description: |
         Phase 3. `export` queues an archive of everything we hold (JSON plus recordings); its
-        link works for 24 h. `delete` needs the account password (or a fresh OAuth sign-in
-        within 10 minutes, else `403 reauth_required`), signs the learner out everywhere and
+        link works for 24 h. Both kinds need the account password (or, for accounts without
+        one, a sign-in within the last 10 minutes), else `403 reauth_required`. `delete` signs the learner out everywhere and
         schedules the erasure 7 days later; it can be cancelled until then. One open job per kind
         (`409 invalid_state`).
       parameters:
@@ -1490,6 +1495,7 @@ paths:
               schema: { $ref: '#/components/schemas/DsarJob' }
               examples:
                 default: { $ref: '#/components/examples/DsarExportReady' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1509,6 +1515,7 @@ paths:
             Location:
               description: Presigned URL, valid for 5 minutes.
               schema: { type: string, format: uri }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1530,6 +1537,7 @@ paths:
               examples:
                 default:
                   value: { id: 5e4d3c2b-1a09-4f8e-9d7c-6b5a49382716, kind: delete, status: cancelled, requested_at: '2026-11-27T10:00:00Z', scheduled_for: '2026-12-04T10:00:00Z', completed_at: null, expires_at: null, size_bytes: null }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -1570,6 +1578,7 @@ paths:
           description: Switching protocols; the connection is now a WebSocket.
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
 components:
@@ -3130,7 +3139,7 @@ components:
           type: [string, 'null']
           writeOnly: true
           maxLength: 256
-          description: Required for `delete` on password accounts.
+          description: Required for both kinds on password accounts (security review F-08).
     DsarJob:
       type: object
       required: [id, kind, status, requested_at, scheduled_for, completed_at, expires_at, size_bytes]

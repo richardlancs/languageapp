@@ -738,7 +738,7 @@ async fn phase3_http_endpoints_follow_the_contract(pool: PgPool) {
                 .unwrap(),
         )
         .await;
-    assert_eq!(wh.status, StatusCode::BAD_REQUEST);
+    wh.assert_problem(400, "bad_request");
     let big = t
         .send(
             axum::http::Request::builder()
@@ -750,7 +750,7 @@ async fn phase3_http_endpoints_follow_the_contract(pool: PgPool) {
                 .unwrap(),
         )
         .await;
-    assert_eq!(big.status, StatusCode::BAD_REQUEST);
+    big.assert_problem(400, "bad_request");
 
     // Conversation quota: 10 turns a day on the free plan.
     for _ in 0..10 {
@@ -909,4 +909,94 @@ async fn phase3_http_endpoints_follow_the_contract(pool: PgPool) {
         )
         .await;
     again.assert_problem(409, "email_taken");
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn webhook_refuses_a_modified_body_and_publishes_applied_changes(pool: PgPool) {
+    let secret = "whsec_test_streaming";
+    let t = app(
+        pool.clone(),
+        Opts {
+            phase3: Phase3Deps {
+                webhook_secret: secret.into(),
+                ..Phase3Deps::default()
+            },
+            ..Opts::default()
+        },
+    );
+    let s = t.register("hook@example.com").await;
+    let post = |body: Vec<u8>, sig: String| {
+        axum::http::Request::builder()
+            .method(Method::POST)
+            .uri("/v1/billing/webhooks/stripe")
+            .header("content-type", "application/json")
+            .header("stripe-signature", sig)
+            .body(axum::body::Body::from(body))
+            .unwrap()
+    };
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let ev = json!({
+        "id": "evt_test_checkout_1", "type": "checkout.session.completed", "created": now,
+        "data": { "object": { "id": "cs_test_1", "client_reference_id": s.user_id,
+                              "customer": "cus_test_1", "subscription": "sub_test_1",
+                              "mode": "subscription" } }
+    })
+    .to_string()
+    .into_bytes();
+    let sig = clearspeak_billing::sign_webhook(&ev, secret, now);
+    let mut tampered = ev.clone();
+    *tampered.last_mut().unwrap() = b' ';
+    t.send(post(tampered, sig.clone()))
+        .await
+        .assert_problem(400, "bad_request");
+    let ok = t.send(post(ev.clone(), sig.clone())).await;
+    assert_eq!(ok.status, StatusCode::OK, "{:#}", ok.body);
+    // Replayed delivery: acknowledged, nothing new.
+    assert_eq!(t.send(post(ev, sig)).await.status, StatusCode::OK);
+    let sub = json!({
+        "id": "evt_test_sub_1", "type": "customer.subscription.updated", "created": now + 1,
+        "data": { "object": { "id": "sub_test_1", "customer": "cus_test_1", "status": "active",
+            "cancel_at_period_end": false, "current_period_end": now + 30 * 86_400,
+            "items": { "data": [ { "price": { "id": "price_plus_month", "recurring": { "interval": "month" } } } ] },
+            "metadata": { "plan_id": "plus" } } }
+    })
+    .to_string()
+    .into_bytes();
+    let sig = clearspeak_billing::sign_webhook(&sub, secret, now);
+    let r = t.send(post(sub, sig)).await;
+    assert_eq!(r.status, StatusCode::OK, "{:#}", r.body);
+    let (n,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM event_outbox WHERE subject = 'subscription.updated'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let me = t.get("/v1/me", &s).await;
+    eprintln!(
+        "subscription.updated events: {n}; plan now {}",
+        me.body["plan_id"]
+    );
+    assert!(n >= 1, "an applied change publishes subscription.updated");
+    assert_eq!(me.body["plan_id"], "plus");
+}
+
+/// F-07: the DSAR provider eraser cancels subscriptions and deletes the customer at the
+/// payment provider. Runs against the local stripe-mock (skipped if it is not running).
+#[tokio::test]
+async fn stripe_eraser_against_stripe_mock() {
+    let base = std::env::var("STRIPE_API_BASE").unwrap_or_else(|_| "http://127.0.0.1:12111".into());
+    if tokio::net::TcpStream::connect(base.trim_start_matches("http://"))
+        .await
+        .is_err()
+    {
+        eprintln!("stripe-mock not running at {base}; skipped");
+        return;
+    }
+    use clearspeak_dsar::ProviderEraser;
+    assert!(clearspeak_api_gateway::adapters::StripeEraser::new(&base, "sk_live_x").is_err());
+    let e = clearspeak_api_gateway::adapters::StripeEraser::new(&base, "sk_test_123").unwrap();
+    e.erase(Uuid::new_v4(), &["cus_test_123".into()])
+        .await
+        .unwrap();
+    e.erase(Uuid::new_v4(), &[]).await.unwrap();
+    assert!(e.erase(Uuid::new_v4(), &["cus/../x".into()]).await.is_err());
 }

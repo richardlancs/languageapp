@@ -33,10 +33,15 @@ fn params(q: Params) -> Result<HashMap<String, String>, ApiError> {
 fn idem(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
     match headers.get("idempotency-key") {
         None => Ok(None),
-        Some(v) => v
-            .to_str()
-            .map(|s| Some(s.to_owned()))
-            .map_err(|_| ApiError::new(ErrorCode::BadRequest, "Idempotency-Key must be ASCII.")),
+        Some(v) => match v.to_str() {
+            Ok(s) if (8..=128).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic()) => {
+                Ok(Some(s.to_owned()))
+            }
+            _ => Err(ApiError::new(
+                ErrorCode::BadRequest,
+                "Idempotency-Key must be 8 to 128 printable characters.",
+            )),
+        },
     }
 }
 
@@ -317,30 +322,21 @@ pub async fn portal(
 }
 
 /// `POST /v1/billing/webhooks/stripe`: signature-authenticated only (no session, no
-/// CSRF, its own small body limit). Answers like `clearspeak_billing::http` and also
-/// publishes `subscription.updated` for an applied change.
+/// CSRF, its own small body limit). Same outcomes as `clearspeak_billing::http`, as
+/// problem+json without detail on failure, and it publishes `subscription.updated` for
+/// an applied change.
 pub async fn stripe_webhook(
     State(st): State<AppState>,
     headers: HeaderMap,
     b: Result<Bytes, BytesRejection>,
-) -> Response {
-    let plain = |s: StatusCode, code: &str| {
-        (
-            s,
-            [(header::CONTENT_TYPE, "application/json")],
-            format!(r#"{{"code":"{code}"}}"#),
-        )
-            .into_response()
-    };
-    let Ok(payload) = b else {
-        return plain(StatusCode::BAD_REQUEST, "bad_request");
-    };
-    let Some(sig) = headers
+) -> Result<Response, ApiError> {
+    let refused = || ApiError(CoreError::new(ErrorCode::BadRequest));
+    let payload = b.map_err(|_| refused())?;
+    let sig = headers
         .get("stripe-signature")
         .and_then(|v| v.to_str().ok())
-    else {
-        return plain(StatusCode::BAD_REQUEST, "bad_signature");
-    };
+        .ok_or_else(refused)?;
+    let received = || (StatusCode::OK, Json(json!({ "received": true }))).into_response();
     match st
         .core
         .billing()
@@ -356,22 +352,18 @@ pub async fn stripe_webhook(
             st.core
                 .subscription_changed(user_id, &event_id, plan_id, status)
                 .await;
-            plain(StatusCode::OK, "received")
+            Ok(received())
         }
+        // Not processable yet: a non-2xx makes the provider retry.
         Ok(clearspeak_billing::WebhookOutcome::Deferred(_)) => {
-            plain(StatusCode::CONFLICT, "retry_later")
+            Err(ApiError(CoreError::new(ErrorCode::InvalidState)))
         }
-        Ok(_) => plain(StatusCode::OK, "received"),
-        Err(clearspeak_billing::BillingError::BadSignature(_)) => {
-            plain(StatusCode::BAD_REQUEST, "bad_signature")
-        }
-        Err(clearspeak_billing::BillingError::BadEvent(_)) => {
-            plain(StatusCode::BAD_REQUEST, "bad_event")
-        }
-        Err(e) => {
-            tracing::error!(error = %e, "webhook processing failed");
-            plain(StatusCode::INTERNAL_SERVER_ERROR, "internal")
-        }
+        Ok(_) => Ok(received()),
+        Err(
+            clearspeak_billing::BillingError::BadSignature(_)
+            | clearspeak_billing::BillingError::BadEvent(_),
+        ) => Err(refused()),
+        Err(e) => Err(ApiError(CoreError::internal(e))),
     }
 }
 
