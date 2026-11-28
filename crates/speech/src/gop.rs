@@ -212,7 +212,7 @@ pub fn features(
         .collect()
 }
 
-fn logsumexp(row: &[f32], ids: &[usize]) -> f32 {
+pub(crate) fn logsumexp(row: &[f32], ids: &[usize]) -> f32 {
     if let [one] = ids {
         return row[*one];
     }

@@ -510,6 +510,8 @@ name = "clearspeak-mdd"
 version = "0.0.0"
 dependencies = [
  "clearspeak-domain",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

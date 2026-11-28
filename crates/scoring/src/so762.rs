@@ -20,6 +20,8 @@ pub struct Utterance {
     pub text: String,
     /// Canonical phones per word, from `resource/scores.json`.
     pub words: Vec<ExpectedPhones>,
+    /// Mean expert accuracy (0 to 2) of every phone, in utterance order.
+    pub phone_accuracy: Vec<f32>,
 }
 
 #[derive(Deserialize)]
@@ -32,7 +34,13 @@ struct Utt {
 struct Word {
     text: String,
     phones: Vec<String>,
+    #[serde(rename = "phones-accuracy")]
+    phones_accuracy: Vec<f32>,
 }
+
+/// Phones with a mean expert accuracy below this are labelled wrong (the
+/// Phase 0 and P1-ML-2 definition).
+pub const WRONG_BELOW: f32 = 0.5;
 
 /// Load the first `n` utterances of `split` (`train` or `test`) under `root`
 /// (the `speechocean762` directory).
@@ -62,6 +70,11 @@ pub fn load(root: &Path, split: &str, n: usize) -> Result<Vec<Utterance>> {
                     text: w.text.clone(),
                     phones: w.phones.clone(),
                 })
+                .collect(),
+            phone_accuracy: u
+                .words
+                .iter()
+                .flat_map(|w| w.phones_accuracy.iter().copied())
                 .collect(),
         });
     }
