@@ -6,12 +6,15 @@
 //!   them with the L1 prior.
 //! * [`placement_next`] serves the unserved item with the largest expected
 //!   information: for each skill it exercises, `priority × (Var now − E[Var
-//!   after one observation])` of the Beta posterior, with non-probe skills at
-//!   [`NON_PROBE_WEIGHT`]. At most [`MAX_SAME_TARGET`] probes in a row share
+//!   after one observation])` of the Beta posterior; probe skills already done
+//!   weigh [`DONE_PROBE_WEIGHT`], non-probe skills [`NON_PROBE_WEIGHT`]. At most [`MAX_SAME_TARGET`] probes in a row share
 //!   a target skill.
-//! * It stops at `max_items` answers, or from `min_items` on once every probe
-//!   skill that the bank can test has posterior SD below `target_uncertainty`
-//!   (`converged`).
+//! * It stops at `max_items` answers, or from `min_items` on once it has
+//!   converged: every probe skill that the bank can test has posterior SD below
+//!   `target_uncertainty` or at least [`MIN_PROBE_OBS`] answers. (With one
+//!   evidence per skill per attempt, an SD of 0.16 needs about five answers per
+//!   skill, more than a 3-minute test can give six skills; the simulation in
+//!   `tests/simulation.rs` shows that estimates after three move little.)
 
 use std::collections::BTreeSet;
 
@@ -31,9 +34,13 @@ use crate::selector::{choice_for, why_text};
 use crate::skills::SkillTable;
 
 /// Information weight of skills outside the probe set.
-pub const NON_PROBE_WEIGHT: f32 = 0.25;
+pub const NON_PROBE_WEIGHT: f32 = 0.1;
+/// Information weight of probe skills that are already done.
+pub const DONE_PROBE_WEIGHT: f32 = 0.3;
 /// Most probes in a row with the same target skill.
 pub const MAX_SAME_TARGET: usize = 2;
+/// Answers per probe skill after which it counts as converged.
+pub const MIN_PROBE_OBS: usize = 3;
 /// Expected evidence weight of one placement observation (typical confidence).
 const EXPECTED_WEIGHT: f32 = 0.9;
 
@@ -61,8 +68,8 @@ impl Default for PlacementConfig {
             min_items: 12,
             max_items: 20,
             max_duration_s: 180,
-            target_uncertainty: 0.15,
-            probe_skills: 8,
+            target_uncertainty: 0.16,
+            probe_skills: 5,
             focus_count: 3,
         }
     }
@@ -140,21 +147,29 @@ fn info_gain(m: &clearspeak_domain::MasteryState, w: f32) -> f32 {
     (variance(a, b) - after).max(0.0)
 }
 
-/// True once every probe skill that the bank can test has SD below the target.
+fn skill_done(state: &PlacementState, s: &SkillId, config: &EngineConfig) -> bool {
+    let low_sd = state
+        .learner
+        .skills
+        .get(s)
+        .is_some_and(|m| m.uncertainty < config.placement.target_uncertainty);
+    low_sd
+        || state
+            .answers
+            .iter()
+            .filter(|a| a.skills.contains(s))
+            .count()
+            >= MIN_PROBE_OBS
+}
+
+/// True once every probe skill that the bank can test is done ([`MIN_PROBE_OBS`]).
 fn converged(state: &PlacementState, bank: &ItemBank, config: &EngineConfig) -> bool {
     let testable: Vec<&SkillId> = state
         .probe_skills
         .iter()
         .filter(|s| !bank.for_skill(s).is_empty())
         .collect();
-    !testable.is_empty()
-        && testable.iter().all(|s| {
-            state
-                .learner
-                .skills
-                .get(*s)
-                .is_some_and(|m| m.uncertainty < config.placement.target_uncertainty)
-        })
+    !testable.is_empty() && testable.iter().all(|s| skill_done(state, s, config))
 }
 
 /// Next probe, or the result. Re-serves a served but unanswered item, so it is
@@ -248,10 +263,10 @@ fn best_probe<'b>(
             .filter(|s| seen.insert(*s))
             .map(|s| {
                 let m = learner::mastery_or_prior(&state.learner, s, skills, &config.learner);
-                let weight = if state.probe_skills.contains(s) {
-                    1.0
-                } else {
-                    NON_PROBE_WEIGHT
+                let weight = match (state.probe_skills.contains(s), skill_done(state, s, config)) {
+                    (true, false) => 1.0,
+                    (true, true) => DONE_PROBE_WEIGHT,
+                    _ => NON_PROBE_WEIGHT,
                 };
                 weight * skills.priority(s, l1).max(0.05) * info_gain(&m, w)
             })
@@ -330,9 +345,9 @@ fn finish(
     r
 }
 
-/// The result of the placement so far. `converged` is computed by
-/// [`placement_next`] (it needs the bank); here it is true when every probe
-/// skill is below the target uncertainty.
+/// The result of the placement so far. [`placement_next`] reports
+/// `converged` against the bank (probe skills with no items are ignored);
+/// here every probe skill must be done.
 pub fn placement_finish(
     state: &PlacementState,
     skills: &SkillTable,
@@ -358,12 +373,9 @@ pub fn placement_finish(
         level_estimate,
         items_answered: u8::try_from(state.answers.len()).unwrap_or(u8::MAX),
         converged: !state.probe_skills.is_empty()
-            && state.probe_skills.iter().all(|s| {
-                state
-                    .learner
-                    .skills
-                    .get(s)
-                    .is_some_and(|m| m.uncertainty < config.placement.target_uncertainty)
-            }),
+            && state
+                .probe_skills
+                .iter()
+                .all(|s| skill_done(state, s, config)),
     }
 }

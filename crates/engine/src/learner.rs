@@ -4,8 +4,10 @@
 //! * **Evidence** ([`extract_evidence`]): one [`SkillEvidence`] per skill the
 //!   item exercises and the result observes. Each phone verdict with
 //!   confidence at least `min_confidence` counts; its success is the phone
-//!   score mapped to 0..1 (capped at [`ERROR_SUCCESS_CAP`] when the verdict is an
-//!   error). The skill's success is the confidence-weighted mean; its weight is
+//!   score mapped linearly from [`SCORE_FAIL`]..[`SCORE_PASS`] to 0..1 (capped
+//!   at [`ERROR_SUCCESS_CAP`] when the verdict is an error). The identity
+//!   mapping (0..100) scored best on speechocean762 human labels; a steeper
+//!   one (30..80) lost about 0.005 AUC there. The skill's success is the confidence-weighted mean; its weight is
 //!   the mean confidence times the source weight. Stress skills use the
 //!   lexical-stress verdicts, rhythm skills the prosody scores.
 //! * **Prior** ([`initial_mastery`]): `Beta(p·k, (1−p)·k)` with `p` the L1
@@ -39,6 +41,21 @@ use crate::skills::SkillTable;
 
 /// Success of a phone whose verdict is an error is at most this.
 pub const ERROR_SUCCESS_CAP: f32 = 0.4;
+/// Phone score at or below which a phone counts as fully failed.
+pub const SCORE_FAIL: f32 = 0.0;
+/// Phone score at or above which a phone counts as fully correct.
+pub const SCORE_PASS: f32 = 100.0;
+
+/// Success (0..1) of one phone verdict.
+pub fn phone_success(score_0_100: u8, is_error: bool) -> f32 {
+    let s = ((f32::from(score_0_100.min(100)) - SCORE_FAIL) / (SCORE_PASS - SCORE_FAIL))
+        .clamp(0.0, 1.0);
+    if is_error {
+        s.min(ERROR_SUCCESS_CAP)
+    } else {
+        s
+    }
+}
 /// Confidence used for prosody (rhythm) sub-scores, which carry none.
 pub const PROSODY_CONFIDENCE: f32 = 0.8;
 
@@ -132,10 +149,7 @@ fn observations(item: &Item, result: &ScoringResult, min_conf: f32) -> Vec<Obs> 
             if ph.confidence.is_nan() || ph.confidence < min_conf {
                 continue;
             }
-            let mut success = f32::from(ph.score_0_100.min(100)) / 100.0;
-            if ph.error.is_some() {
-                success = success.min(ERROR_SUCCESS_CAP);
-            }
+            let success = phone_success(ph.score_0_100, ph.error.is_some());
             let stress = if aligned {
                 tokens
                     .get(idx)
@@ -420,7 +434,11 @@ fn level_offset(level: CefrLevel) -> f32 {
 /// logit scale by the item's kind (perception easiest, free speech hardest)
 /// and level.
 pub fn predict_success(state: &MasteryState, item: &Item) -> f32 {
-    let p = finite01(state.p_mastery).clamp(0.01, 0.99);
+    predict_from_p(state.p_mastery, item)
+}
+
+pub(crate) fn predict_from_p(p_mastery: f32, item: &Item) -> f32 {
+    let p = finite01(p_mastery).clamp(0.01, 0.99);
     let logit = (p / (1.0 - p)).ln() - kind_offset(item.kind) - level_offset(item.level);
     1.0 / (1.0 + (-logit).exp())
 }

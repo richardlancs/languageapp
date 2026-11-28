@@ -11,8 +11,14 @@
 //!   (floor 0.2), 1 without prerequisites.
 //! * `due_boost` [`DUE_BOOST`] for review skills, `focus_boost` [`FOCUS_BOOST`]
 //!   for focus skills.
-//! * `band`: 1 when [`predict_success`] on the target skill lies in
-//!   `success_low..=success_high`, else `exp(−BAND_PENALTY × distance)`.
+//! * `band`: with `dist` the distance of [`predict_success`] on the target
+//!   skill to a window as wide as `success_low..=success_high`,
+//!   `exp(−BAND_PENALTY × (dist − best dist for the skill)) × exp(−BAND_PENALTY_ABS × dist)`:
+//!   difficulty is chosen within a skill, and skills the learner can mostly
+//!   succeed at are mildly preferred. The window is centred so that the
+//!   session's mean expected success returns to the middle of the band (an
+//!   easy pick after hard ones, and the reverse); on the first pick it is the
+//!   band itself.
 //! * `ladder`: the progression perception → word → minimal pair → phrase →
 //!   sentence → free speech. Each `p_mastery` maps to a target rung; an item is
 //!   penalised by the distance of its kind to that rung, beyond the closest kind
@@ -25,11 +31,12 @@
 //! except one [`ChoiceReason::Retry`] right after an attempt scored below
 //! [`RETRY_BELOW`]. Ties break on content ID, so picks are deterministic.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 
 use clearspeak_domain::{
-    ChoiceReason, Item, ItemChoice, ItemKind, LearnerState, MasteryChange, SessionKind,
-    SessionPlan, SessionStatus, SessionStep, SessionSummary, SkillId,
+    ChoiceReason, Item, ItemChoice, ItemKind, LearnerState, MasteryChange, MasteryState,
+    SessionKind, SessionPlan, SessionStatus, SessionStep, SessionSummary, SkillId,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -49,8 +56,11 @@ pub const DUE_BOOST: f32 = 1.5;
 pub const FOCUS_BOOST: f32 = 1.5;
 /// Multiplier for items tagged with the learner's L1.
 pub const L1_BOOST: f32 = 1.1;
-/// Steepness of the penalty outside the success band.
-pub const BAND_PENALTY: f32 = 3.0;
+/// Steepness of the penalty for items further from the success window than
+/// the best item of the same skill.
+pub const BAND_PENALTY: f32 = 6.0;
+/// Steepness of the penalty for any distance from the success window.
+pub const BAND_PENALTY_ABS: f32 = 3.0;
 
 /// Selector tunables.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -150,11 +160,19 @@ struct Ctx<'a> {
     session: &'a SessionPlan,
     skills: &'a SkillTable,
     config: &'a EngineConfig,
+    /// Centre of the success window for the next pick (session balancing).
+    desired: f32,
+    ps: RefCell<HashMap<SkillId, f32>>,
 }
 
 impl Ctx<'_> {
     fn p(&self, s: &SkillId) -> f32 {
-        progress::p_of(self.state, self.skills, s)
+        if let Some(p) = self.ps.borrow().get(s) {
+            return *p;
+        }
+        let p = progress::p_of(self.state, self.skills, s);
+        self.ps.borrow_mut().insert(s.clone(), p);
+        p
     }
 
     fn learnability(&self, s: &SkillId) -> f32 {
@@ -187,31 +205,53 @@ impl Ctx<'_> {
         self.skills.priority(s, l1) * (1.0 - self.p(s)) * self.learnability(s) * due * focus
     }
 
-    fn band(&self, expected: f32) -> f32 {
-        let (lo, hi) = (
-            self.config.selector.success_low,
-            self.config.selector.success_high,
-        );
-        let dist = if expected < lo {
+    /// Distance of an expected success to the (session-centred) window.
+    fn band_dist(&self, expected: f32) -> f32 {
+        let half =
+            (self.config.selector.success_high - self.config.selector.success_low).abs() / 2.0;
+        let (lo, hi) = (self.desired - half, self.desired + half);
+        if expected < lo {
             lo - expected
         } else if expected > hi {
             expected - hi
         } else {
             0.0
-        };
-        (-BAND_PENALTY * dist).exp()
+        }
     }
 
-    fn mastery(&self, s: &SkillId) -> clearspeak_domain::MasteryState {
+    fn mastery(&self, s: &SkillId) -> MasteryState {
         learner::mastery_or_prior(self.state, s, self.skills, &self.config.learner)
     }
+}
+
+/// Expected success the next pick should have so that the session's mean
+/// expected success returns to the middle of the band: `mid × (n + 1) − Σ`,
+/// over the non-retry steps served so far (re-predicted from the current state).
+fn desired_success(cx: &Ctx<'_>, bank: &ItemBank) -> f32 {
+    let sel = &cx.config.selector;
+    let mid = (sel.success_low + sel.success_high) / 2.0;
+    let (mut n, mut sum) = (0.0f32, 0.0f32);
+    for step in cx
+        .session
+        .steps
+        .iter()
+        .filter(|s| s.reason != ChoiceReason::Retry)
+    {
+        if let Some(item) = bank.get(step.item_id) {
+            n += 1.0;
+            sum += learner::predict_from_p(cx.p(&step.skill_id), item);
+        }
+    }
+    (mid * (n + 1.0) - sum).clamp(0.05, 0.99)
 }
 
 struct Scored<'a> {
     item: &'a Item,
     target: &'a SkillId,
+    tk: usize,
     gain: f32,
     expected: f32,
+    rung_dist: u8,
 }
 
 /// Steps in a row (most recent first) on `skill`.
@@ -280,12 +320,15 @@ pub fn next_item(
     {
         return None;
     }
-    let cx = Ctx {
+    let mut cx = Ctx {
         state,
         session,
         skills,
         config,
+        desired: 0.0,
+        ps: RefCell::default(),
     };
+    cx.desired = desired_success(&cx, bank);
     let max_run = usize::from(config.selector.max_same_skill_run.max(1));
 
     // Retry once after a poor attempt.
@@ -344,50 +387,52 @@ pub fn next_item(
         };
 
     let l1 = state.l1.as_deref();
-    let mut scored: Vec<Scored<'_>> = bank
-        .items()
-        .iter()
-        .filter(|i| !served.contains(&i.id))
-        .filter_map(|item| {
-            let target = target_of(item)?;
-            if blocked == Some(target) {
-                return None;
-            }
-            let mut seen = BTreeSet::new();
-            let base: f32 = item
-                .skills
-                .iter()
-                .filter(|s| seen.insert(*s))
-                .map(|s| cx.skill_gain(s))
-                .sum();
-            let expected = predict_success(&cx.mastery(target), item);
-            let l1_boost = if l1.is_some_and(|l| item.l1_tags.iter().any(|t| t == l)) {
-                L1_BOOST
-            } else {
-                1.0
-            };
-            Some(Scored {
-                item,
-                target,
-                gain: base * cx.band(expected) * l1_boost,
-                expected,
-            })
-        })
-        .collect();
+    // Per-skill quantities once per call, on the bank's dense skill index.
+    let list = bank.skill_list();
+    let p_k: Vec<f32> = list.iter().map(|s| cx.p(s)).collect();
+    let gain_k: Vec<f32> = list.iter().map(|s| cx.skill_gain(s)).collect();
+    let blocked_k: Option<usize> = blocked.and_then(|b| list.iter().position(|s| s == b));
+    let mut scored: Vec<Scored<'_>> = Vec::new();
+    for (i, item) in bank.items().iter().enumerate() {
+        let Some(tk) = bank.item_target_ix(i) else {
+            continue;
+        };
+        if Some(tk) == blocked_k || served.contains(&item.id) {
+            continue;
+        }
+        let base: f32 = bank.item_skill_ix(i).iter().map(|&k| gain_k[k]).sum();
+        let expected = learner::predict_from_p(p_k[tk], item);
+        let l1_boost = if l1.is_some_and(|l| item.l1_tags.iter().any(|t| t == l)) {
+            L1_BOOST
+        } else {
+            1.0
+        };
+        scored.push(Scored {
+            item,
+            target: &list[tk],
+            tk,
+            gain: base * l1_boost,
+            expected,
+            rung_dist: rung(item.kind).abs_diff(target_rung(p_k[tk])),
+        });
+    }
 
-    // Ladder: penalise distance to the target rung beyond the best the bank offers per skill.
-    let mut best_dist: std::collections::BTreeMap<&SkillId, u8> = Default::default();
+    // Band and ladder: distance to the success window and to the target rung,
+    // each beyond the best the bank offers for the skill (difficulty is chosen
+    // within a skill); a milder absolute band term also prefers skills the
+    // learner can mostly succeed at.
+    let mut best: Vec<(u8, f32)> = vec![(u8::MAX, f32::INFINITY); list.len()];
     for c in &scored {
-        let d = rung(c.item.kind).abs_diff(target_rung(cx.p(c.target)));
-        best_dist
-            .entry(c.target)
-            .and_modify(|b| *b = (*b).min(d))
-            .or_insert(d);
+        let b = cx.band_dist(c.expected);
+        let e = &mut best[c.tk];
+        *e = (e.0.min(c.rung_dist), e.1.min(b));
     }
     for c in &mut scored {
-        let d = rung(c.item.kind).abs_diff(target_rung(cx.p(c.target)));
-        let excess = f32::from(d - best_dist[c.target]);
-        c.gain *= 1.0 / (1.0 + 0.5 * excess);
+        let (best_rung, best_band) = best[c.tk];
+        let excess = f32::from(c.rung_dist - best_rung);
+        let b = cx.band_dist(c.expected);
+        c.gain *= (-BAND_PENALTY * (b - best_band)).exp() * (-BAND_PENALTY_ABS * b).exp()
+            / (1.0 + 0.5 * excess);
         c.gain = c.gain.max(0.0);
     }
 
