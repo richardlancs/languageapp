@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate reference audio (P1-CON-2) for every item in content/bank/*.jsonl, US and UK.
+"""Generate reference audio (P1-CON-2) for every item in content/bank/*.jsonl (pairs, words, phrases, sentences, perception), US and UK.
 
     python3 ml/tts/generate.py [--backend say|kokoro] [--bank content/bank] [--out ml/tts/out]
                                [--limit N] [--jobs 4] [--force] [--slow]
@@ -39,9 +39,9 @@ SAMPLE_RATE = 16000
 def spoken_text(item):
     """Text sent to the synthesiser. Minimal pairs are read as two separate words with a pause between."""
     if item["kind"] == "minimal_pair":
-        a, b = item["pair"]["words"]
+        a, b = item.get("tts_text") or item["pair"]["words"]  # stress pairs carry context ("a record" / "to record")
         return f"{a}. ... {b}."
-    return item["text"]
+    return item["text"]  # perception items play the answer word, which is their text
 
 
 def to_wav16k(src, dst):
@@ -112,7 +112,7 @@ BACKENDS = {"say": SayBackend, "kokoro": KokoroBackend}
 
 def load_items(bank):
     items = []
-    for f in ("minimal_pairs.jsonl", "words.jsonl", "sentences.jsonl"):
+    for f in ("minimal_pairs.jsonl", "words.jsonl", "sentences.jsonl", "phrases.jsonl", "perception.jsonl"):
         with open(os.path.join(bank, f), encoding="utf8") as fh:
             items += [json.loads(l) for l in fh if l.strip()]
     return items

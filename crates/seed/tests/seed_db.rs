@@ -55,9 +55,11 @@ async fn seeding_is_idempotent() {
         let audio = fake_audio(&items);
 
         let r1 = db::upsert_items(&pool, &items).await.unwrap();
-        assert_eq!((r1.inserted, r1.updated, r1.unchanged), (800, 0, 0));
+        let n = items.len() as u64;
+        assert!(n >= 3000);
+        assert_eq!((r1.inserted, r1.updated, r1.unchanged), (n, 0, 0));
         let a1 = db::upsert_audio(&pool, &audio).await.unwrap();
-        assert_eq!((a1.inserted, a1.updated, a1.unchanged), (1600, 0, 0));
+        assert_eq!((a1.inserted, a1.updated, a1.unchanged), (2 * n, 0, 0));
 
         let before: (i64, String) =
             sqlx::query_as("SELECT count(*), max(updated_at)::text FROM items")
@@ -67,11 +69,11 @@ async fn seeding_is_idempotent() {
         let r2 = db::upsert_items(&pool, &items).await.unwrap();
         assert_eq!(
             (r2.inserted, r2.updated, r2.unchanged),
-            (0, 0, 800),
+            (0, 0, n),
             "second run must change nothing"
         );
         let a2 = db::upsert_audio(&pool, &audio).await.unwrap();
-        assert_eq!((a2.inserted, a2.updated, a2.unchanged), (0, 0, 1600));
+        assert_eq!((a2.inserted, a2.updated, a2.unchanged), (0, 0, 2 * n));
         let after: (i64, String) =
             sqlx::query_as("SELECT count(*), max(updated_at)::text FROM items")
                 .fetch_one(&pool)
@@ -88,14 +90,22 @@ async fn seeding_is_idempotent() {
         assert!(meta["contrast"]["a"].is_string(), "{meta}");
         assert!(meta["target_phonemes"].as_array().is_some_and(|a| !a.is_empty()));
         assert!(meta["words"][0]["us"].is_string());
+        let (marks, cs): (Option<serde_json::Value>, i64) = sqlx::query_as(
+            "SELECT (SELECT stress_marks FROM items WHERE stress_marks IS NOT NULL LIMIT 1), count(*) FROM items WHERE meta ? 'connected_speech'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!(marks.is_some_and(|m| m.is_array()), "sentence-stress marks are stored");
+        assert!(cs > 0, "connected-speech meta is stored");
 
         // a changed field is picked up
         let mut changed = items.clone();
         changed[0].level = "C2".into();
         let r3 = db::upsert_items(&pool, &changed).await.unwrap();
-        assert_eq!((r3.inserted, r3.updated, r3.unchanged), (0, 1, 799));
+        assert_eq!((r3.inserted, r3.updated, r3.unchanged), (0, 1, n - 1));
         // retiring and reinstating
-        let fewer = &items[..799];
+        let fewer = &items[..items.len() - 1];
         assert_eq!(db::retire_missing(&pool, fewer).await.unwrap(), 1);
         let r4 = db::upsert_items(&pool, &items).await.unwrap();
         assert_eq!(r4.updated, 2, "the changed level and the un-retired row");
@@ -105,8 +115,9 @@ async fn seeding_is_idempotent() {
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(n_kind, 300);
-        assert_eq!(db::prune_audio(&pool, &audio[..10]).await.unwrap(), 1590);
+        let expected = items.iter().filter(|i| i.kind == "minimal_pair").count() as i64;
+        assert_eq!(n_kind, expected);
+        assert_eq!(db::prune_audio(&pool, &audio[..10]).await.unwrap(), 2 * n - 10);
     }
     .await;
     pool.close().await;
