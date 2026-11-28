@@ -1,0 +1,965 @@
+{
+ "model": "../../../../ml/intelligibility/model/intel-v0.1.0-so762.json",
+ "rows": [
+  {
+   "utt": "001570072",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 91.0,
+    "scored_ratio": 1.0,
+    "snr_db": 45.72504425048828,
+    "speech_rate_wpm": 210.5263214111328,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 81.7049560546875,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "009810305",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 88.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.44887161254883,
+    "speech_rate_wpm": 163.04347229003906,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 78.52556610107422,
+   "calibrated": 78.9565200805664
+  },
+  {
+   "utt": "010500012",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 90.0,
+    "scored_ratio": 1.0,
+    "snr_db": 34.321311950683594,
+    "speech_rate_wpm": 178.57142639160156,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 79.62897491455078,
+   "calibrated": 80.42253875732422
+  },
+  {
+   "utt": "010610099",
+   "features": {
+    "pause_ratio": 0.32926830649375916,
+    "phone_accuracy": 0.8571428656578064,
+    "prosody_0_100": 90.0,
+    "scored_ratio": 1.0,
+    "snr_db": 42.25513458251953,
+    "speech_rate_wpm": 91.46341705322266,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.08571428805589676,
+    "word_accuracy": 1.0
+   },
+   "raw": 57.47494888305664,
+   "calibrated": 50.14318441552201
+  },
+  {
+   "utt": "011560072",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 55.0,
+    "scored_ratio": 1.0,
+    "snr_db": 37.543212890625,
+    "speech_rate_wpm": 189.8734130859375,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 79.12749481201172,
+   "calibrated": 80.0
+  },
+  {
+   "utt": "014220038",
+   "features": {
+    "pause_ratio": 0.32499998807907104,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": null,
+    "scored_ratio": 1.0,
+    "snr_db": 40.56001281738281,
+    "speech_rate_wpm": 150.0,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 76.22354888916016,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "021160185",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 78.0,
+    "scored_ratio": 1.0,
+    "snr_db": 42.3736572265625,
+    "speech_rate_wpm": 156.52174377441406,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 77.6750717163086,
+   "calibrated": 78.35164642333984
+  },
+  {
+   "utt": "030070058",
+   "features": {
+    "pause_ratio": 0.20967741310596466,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 32.0,
+    "scored_ratio": 1.0,
+    "snr_db": 32.816978454589844,
+    "speech_rate_wpm": 193.5483856201172,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 77.89569091796875,
+   "calibrated": 78.35164642333984
+  },
+  {
+   "utt": "030750146",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 78.0,
+    "scored_ratio": 1.0,
+    "snr_db": 40.68817138671875,
+    "speech_rate_wpm": 234.375,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 82.1299057006836,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "050150069",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 95.0,
+    "scored_ratio": 1.0,
+    "snr_db": 29.81206512451172,
+    "speech_rate_wpm": 258.6206970214844,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 83.67388153076172,
+   "calibrated": 83.25396728515625
+  },
+  {
+   "utt": "060670002",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 99.0,
+    "scored_ratio": 1.0,
+    "snr_db": 32.179256439208984,
+    "speech_rate_wpm": 181.81817626953125,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 80.35527038574219,
+   "calibrated": 81.12676239013672
+  },
+  {
+   "utt": "091180015",
+   "features": {
+    "pause_ratio": 0.1221374049782753,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 95.0,
+    "scored_ratio": 1.0,
+    "snr_db": 39.30058288574219,
+    "speech_rate_wpm": 206.10687255859375,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 81.4057388305664,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "096330012",
+   "features": {
+    "pause_ratio": 0.5070422291755676,
+    "phone_accuracy": 0.8333333134651184,
+    "prosody_0_100": 72.0,
+    "scored_ratio": 1.0,
+    "snr_db": 28.357765197753906,
+    "speech_rate_wpm": 112.67605590820312,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.1666666716337204,
+    "word_accuracy": 0.75
+   },
+   "raw": 52.65049743652344,
+   "calibrated": 44.239131927490234
+  },
+  {
+   "utt": "001110141",
+   "features": {
+    "pause_ratio": 0.22077922523021698,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 77.0,
+    "scored_ratio": 1.0,
+    "snr_db": 40.48904037475586,
+    "speech_rate_wpm": 97.40259552001953,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 71.31758880615234,
+   "calibrated": 72.94117736816406
+  },
+  {
+   "utt": "001140045",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.8461538553237915,
+    "prosody_0_100": 84.0,
+    "scored_ratio": 1.0,
+    "snr_db": 41.14137649536133,
+    "speech_rate_wpm": 218.18182373046875,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.1538461595773697,
+    "word_accuracy": 1.0
+   },
+   "raw": 67.64368438720703,
+   "calibrated": 67.73809814453125
+  },
+  {
+   "utt": "007360212",
+   "features": {
+    "pause_ratio": 0.3799999952316284,
+    "phone_accuracy": 0.9523809552192688,
+    "prosody_0_100": 96.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.1535530090332,
+    "speech_rate_wpm": 120.0,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.02857143059372902,
+    "word_accuracy": 1.0
+   },
+   "raw": 68.27085876464844,
+   "calibrated": 67.73809814453125
+  },
+  {
+   "utt": "010760046",
+   "features": {
+    "pause_ratio": 0.5670731663703918,
+    "phone_accuracy": 0.46666666865348816,
+    "prosody_0_100": 90.0,
+    "scored_ratio": 1.0,
+    "snr_db": 43.09855651855469,
+    "speech_rate_wpm": 91.46341705322266,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.42666664719581604,
+    "word_accuracy": 0.6000000238418579
+   },
+   "raw": 16.347469329833984,
+   "calibrated": 31.719969318156735
+  },
+  {
+   "utt": "012930040",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 86.0,
+    "scored_ratio": 1.0,
+    "snr_db": 29.272686004638672,
+    "speech_rate_wpm": 155.1724090576172,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 77.70768737792969,
+   "calibrated": 78.35164642333984
+  },
+  {
+   "utt": "015010159",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 66.0,
+    "scored_ratio": 1.0,
+    "snr_db": 30.370399475097656,
+    "speech_rate_wpm": 307.69232177734375,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 84.54811096191406,
+   "calibrated": 83.25396728515625
+  },
+  {
+   "utt": "024480028",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 88.0,
+    "scored_ratio": 1.0,
+    "snr_db": 50.854339599609375,
+    "speech_rate_wpm": 221.05262756347656,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 82.07781982421875,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "030750030",
+   "features": {
+    "pause_ratio": 0.3687500059604645,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 91.0,
+    "scored_ratio": 1.0,
+    "snr_db": 31.899213790893555,
+    "speech_rate_wpm": 150.0,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 75.27376556396484,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "030750078",
+   "features": {
+    "pause_ratio": 0.4655172526836395,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 96.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.49072265625,
+    "speech_rate_wpm": 103.44827270507812,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 68.9403076171875,
+   "calibrated": 71.84210205078125
+  },
+  {
+   "utt": "050170151",
+   "features": {
+    "pause_ratio": 0.2539682686328888,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 94.0,
+    "scored_ratio": 1.0,
+    "snr_db": 35.55926513671875,
+    "speech_rate_wpm": 142.85714721679688,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 76.21536254882812,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "054320041",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.40909090638160706,
+    "prosody_0_100": 83.0,
+    "scored_ratio": 1.0,
+    "snr_db": 28.95128631591797,
+    "speech_rate_wpm": 303.7974548339844,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.47272729873657227,
+    "word_accuracy": 0.5
+   },
+   "raw": 34.102317810058594,
+   "calibrated": 35.78947448730469
+  },
+  {
+   "utt": "096290011",
+   "features": {
+    "pause_ratio": 0.6904761791229248,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": null,
+    "scored_ratio": 1.0,
+    "snr_db": 37.499229431152344,
+    "speech_rate_wpm": 89.28571319580078,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 61.84236526489258,
+   "calibrated": 57.95454406738281
+  },
+  {
+   "utt": "096470003",
+   "features": {
+    "pause_ratio": 0.3632653057575226,
+    "phone_accuracy": 0.8260869383811951,
+    "prosody_0_100": 76.0,
+    "scored_ratio": 1.0,
+    "snr_db": 25.845354080200195,
+    "speech_rate_wpm": 97.95918273925781,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.156521737575531,
+    "word_accuracy": 1.0
+   },
+   "raw": 53.83940124511719,
+   "calibrated": 44.239131927490234
+  },
+  {
+   "utt": "000940074",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 84.0,
+    "scored_ratio": 1.0,
+    "snr_db": 39.488914489746094,
+    "speech_rate_wpm": 112.5,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 73.79254913330078,
+   "calibrated": 75.88235473632812
+  },
+  {
+   "utt": "000940150",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 61.0,
+    "scored_ratio": 1.0,
+    "snr_db": 33.01141357421875,
+    "speech_rate_wpm": 176.4705810546875,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 78.37593078613281,
+   "calibrated": 78.9565200805664
+  },
+  {
+   "utt": "010300194",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 87.0,
+    "scored_ratio": 1.0,
+    "snr_db": 36.408958435058594,
+    "speech_rate_wpm": 225.80645751953125,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 82.07241821289062,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "014080270",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.949999988079071,
+    "prosody_0_100": 93.0,
+    "scored_ratio": 1.0,
+    "snr_db": 25.349971771240234,
+    "speech_rate_wpm": 190.4761962890625,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.030000001192092896,
+    "word_accuracy": 1.0
+   },
+   "raw": 75.8965072631836,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "014650145",
+   "features": {
+    "pause_ratio": 0.30038022994995117,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 67.0,
+    "scored_ratio": 1.0,
+    "snr_db": 37.163330078125,
+    "speech_rate_wpm": 79.84790802001953,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 68.70919036865234,
+   "calibrated": 70.0
+  },
+  {
+   "utt": "015020029",
+   "features": {
+    "pause_ratio": 0.44680851697921753,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 61.0,
+    "scored_ratio": 1.0,
+    "snr_db": 31.825729370117188,
+    "speech_rate_wpm": 127.65957641601562,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 70.32085418701172,
+   "calibrated": 71.84210205078125
+  },
+  {
+   "utt": "020160312",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 98.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.433597564697266,
+    "speech_rate_wpm": 276.9230651855469,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 84.74040222167969,
+   "calibrated": 83.25396728515625
+  },
+  {
+   "utt": "021160195",
+   "features": {
+    "pause_ratio": 0.1975308656692505,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 92.0,
+    "scored_ratio": 1.0,
+    "snr_db": 41.274864196777344,
+    "speech_rate_wpm": 185.1851806640625,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 79.72212982177734,
+   "calibrated": 81.12676239013672
+  },
+  {
+   "utt": "027400201",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 92.0,
+    "scored_ratio": 1.0,
+    "snr_db": 48.008392333984375,
+    "speech_rate_wpm": 247.7064208984375,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 83.2822494506836,
+   "calibrated": 82.80701446533203
+  },
+  {
+   "utt": "029170196",
+   "features": {
+    "pause_ratio": 0.31168830394744873,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 88.0,
+    "scored_ratio": 1.0,
+    "snr_db": 40.96864318847656,
+    "speech_rate_wpm": 194.80519104003906,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 79.77320861816406,
+   "calibrated": 81.12676239013672
+  },
+  {
+   "utt": "036310120",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 53.0,
+    "scored_ratio": 1.0,
+    "snr_db": 41.84522247314453,
+    "speech_rate_wpm": 227.8480987548828,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 80.93470764160156,
+   "calibrated": 81.16883087158203
+  },
+  {
+   "utt": "080680029",
+   "features": {
+    "pause_ratio": 0.23157894611358643,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 88.0,
+    "scored_ratio": 1.0,
+    "snr_db": 36.34306716918945,
+    "speech_rate_wpm": 126.31578826904297,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 74.58497619628906,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "085810163",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 96.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.29541015625,
+    "speech_rate_wpm": 223.88059997558594,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 82.42884063720703,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "091010133",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 83.0,
+    "scored_ratio": 1.0,
+    "snr_db": 40.90081787109375,
+    "speech_rate_wpm": 171.42857360839844,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 78.94450378417969,
+   "calibrated": 80.0
+  },
+  {
+   "utt": "096010008",
+   "features": {
+    "pause_ratio": 0.46268656849861145,
+    "phone_accuracy": 0.7916666865348816,
+    "prosody_0_100": 62.0,
+    "scored_ratio": 1.0,
+    "snr_db": 43.51274490356445,
+    "speech_rate_wpm": 71.64179229736328,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.17499999701976776,
+    "word_accuracy": 0.875
+   },
+   "raw": 45.27395248413086,
+   "calibrated": 40.21739196777344
+  },
+  {
+   "utt": "000490088",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 86.0,
+    "scored_ratio": 1.0,
+    "snr_db": 41.88247299194336,
+    "speech_rate_wpm": 126.76056671142578,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 75.2664566040039,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "007360247",
+   "features": {
+    "pause_ratio": 0.2542372941970825,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 98.0,
+    "scored_ratio": 1.0,
+    "snr_db": 39.91609191894531,
+    "speech_rate_wpm": 177.96609497070312,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 79.35428619384766,
+   "calibrated": 80.42253875732422
+  },
+  {
+   "utt": "021160134",
+   "features": {
+    "pause_ratio": 0.38461539149284363,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 55.0,
+    "scored_ratio": 1.0,
+    "snr_db": 39.98149108886719,
+    "speech_rate_wpm": 134.61538696289062,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 72.24492645263672,
+   "calibrated": 75.27009393086612
+  },
+  {
+   "utt": "032140017",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 74.0,
+    "scored_ratio": 1.0,
+    "snr_db": 36.52093505859375,
+    "speech_rate_wpm": 211.76470947265625,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 81.01182556152344,
+   "calibrated": 81.16883087158203
+  },
+  {
+   "utt": "050150175",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 85.0,
+    "scored_ratio": 1.0,
+    "snr_db": 38.913658142089844,
+    "speech_rate_wpm": 240.0,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 82.6030044555664,
+   "calibrated": 81.68254089355469
+  },
+  {
+   "utt": "054280062",
+   "features": {
+    "pause_ratio": 0.26359832286834717,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 65.0,
+    "scored_ratio": 1.0,
+    "snr_db": 30.45879554748535,
+    "speech_rate_wpm": 125.52301025390625,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 73.45120239257812,
+   "calibrated": 75.55555725097656
+  },
+  {
+   "utt": "055470141",
+   "features": {
+    "pause_ratio": 0.6908517479896545,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 80.0,
+    "scored_ratio": 1.0,
+    "snr_db": 43.796634674072266,
+    "speech_rate_wpm": 75.70977783203125,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 60.19137191772461,
+   "calibrated": 55.0
+  },
+  {
+   "utt": "060670062",
+   "features": {
+    "pause_ratio": 0.31182795763015747,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 82.0,
+    "scored_ratio": 1.0,
+    "snr_db": 37.39093017578125,
+    "speech_rate_wpm": 129.03225708007812,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 74.29388427734375,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "096310020",
+   "features": {
+    "pause_ratio": 0.09774436056613922,
+    "phone_accuracy": 0.8421052694320679,
+    "prosody_0_100": 97.0,
+    "scored_ratio": 1.0,
+    "snr_db": 34.1126594543457,
+    "speech_rate_wpm": 157.8947296142578,
+    "stress_accuracy": 1.0,
+    "weighted_error_load": 0.13684210181236267,
+    "word_accuracy": 1.0
+   },
+   "raw": 63.91916275024414,
+   "calibrated": 60.38461685180664
+  },
+  {
+   "utt": "000030049",
+   "features": {
+    "pause_ratio": 0.232876718044281,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 82.0,
+    "scored_ratio": 1.0,
+    "snr_db": 48.82421112060547,
+    "speech_rate_wpm": 164.38356018066406,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 77.84812927246094,
+   "calibrated": 78.35164642333984
+  },
+  {
+   "utt": "000030097",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.9230769276618958,
+    "prosody_0_100": 82.0,
+    "scored_ratio": 1.0,
+    "snr_db": 41.461605072021484,
+    "speech_rate_wpm": 171.42857360839844,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.04615384712815285,
+    "word_accuracy": 1.0
+   },
+   "raw": 71.88407135009766,
+   "calibrated": 75.21739196777344
+  },
+  {
+   "utt": "000240010",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 84.0,
+    "scored_ratio": 1.0,
+    "snr_db": 46.70103454589844,
+    "speech_rate_wpm": 326.0869445800781,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 86.00223541259766,
+   "calibrated": 83.25396728515625
+  },
+  {
+   "utt": "000240287",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 62.0,
+    "scored_ratio": 1.0,
+    "snr_db": 45.739532470703125,
+    "speech_rate_wpm": 283.01885986328125,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 83.56417846679688,
+   "calibrated": 83.25396728515625
+  },
+  {
+   "utt": "000440005",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.9166666865348816,
+    "prosody_0_100": 96.0,
+    "scored_ratio": 1.0,
+    "snr_db": 40.543609619140625,
+    "speech_rate_wpm": 138.46153259277344,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0833333358168602,
+    "word_accuracy": 1.0
+   },
+   "raw": 69.15162658691406,
+   "calibrated": 71.84210205078125
+  },
+  {
+   "utt": "000490002",
+   "features": {
+    "pause_ratio": 0.46212121844291687,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": null,
+    "scored_ratio": 1.0,
+    "snr_db": 28.317764282226562,
+    "speech_rate_wpm": 68.18181610107422,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 64.72716522216797,
+   "calibrated": 60.38461685180664
+  },
+  {
+   "utt": "000490052",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 86.0,
+    "scored_ratio": 1.0,
+    "snr_db": 42.43800735473633,
+    "speech_rate_wpm": 130.43478393554688,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 75.60658264160156,
+   "calibrated": 76.16161346435547
+  },
+  {
+   "utt": "000490092",
+   "features": {
+    "pause_ratio": 0.18421052396297455,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": 42.0,
+    "scored_ratio": 1.0,
+    "snr_db": 39.2475471496582,
+    "speech_rate_wpm": 105.2631607055664,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 70.97077941894531,
+   "calibrated": 71.84210205078125
+  },
+  {
+   "utt": "000490157",
+   "features": {
+    "pause_ratio": 0.34545454382896423,
+    "phone_accuracy": 1.0,
+    "prosody_0_100": null,
+    "scored_ratio": 1.0,
+    "snr_db": 39.61772155761719,
+    "speech_rate_wpm": 163.63636779785156,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.0,
+    "word_accuracy": 1.0
+   },
+   "raw": 76.89479064941406,
+   "calibrated": 78.35164642333984
+  },
+  {
+   "utt": "000920040",
+   "features": {
+    "pause_ratio": 0.0,
+    "phone_accuracy": 0.9230769276618958,
+    "prosody_0_100": 92.0,
+    "scored_ratio": 1.0,
+    "snr_db": 47.31262969970703,
+    "speech_rate_wpm": 153.84616088867188,
+    "stress_accuracy": null,
+    "weighted_error_load": 0.07692307978868484,
+    "word_accuracy": 1.0
+   },
+   "raw": 70.98577117919922,
+   "calibrated": 71.84210205078125
+  }
+ ]
+}

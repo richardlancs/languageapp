@@ -1,0 +1,219 @@
+{
+ "model": "intel-v0.1.0-so762",
+ "alpha": 10.0,
+ "cv_pearson_oof_raw": {
+  "0.01": 0.8137621044116473,
+  "0.1": 0.8137642482496128,
+  "1.0": 0.8137833428744675,
+  "3.0": 0.8138134095236085,
+  "10.0": 0.8138433455714779,
+  "30.0": 0.8130901612332558,
+  "100.0": 0.8119084506872707
+ },
+ "train_oof_calibrated": {
+  "pearson_total": 0.8391969631260797,
+  "mae_total": 6.870441688525199
+ },
+ "n_train": 2500,
+ "n_test": 2500,
+ "residual_sd": 9.075047885691276,
+ "test": {
+  "total": {
+   "pearson": 0.7343585238113504,
+   "pearson_ci95": [
+    0.6664999831127322,
+    0.7860166129149714
+   ],
+   "spearman": 0.6409841732507068,
+   "spearman_ci95": [
+    0.5641799830120525,
+    0.7036243831377242
+   ],
+   "mae": 7.843505479123848
+  },
+  "accuracy": {
+   "pearson": 0.7062680870004727,
+   "pearson_ci95": [
+    0.6313106115617843,
+    0.7617319196185584
+   ],
+   "spearman": 0.6005487145071252,
+   "spearman_ci95": [
+    0.5176889185369989,
+    0.6703400491404273
+   ],
+   "mae": 8.812817636898304
+  },
+  "fluency": {
+   "pearson": 0.73273034997447,
+   "spearman": 0.6704354130693686
+  },
+  "prosodic": {
+   "pearson": 0.7170854154765781,
+   "spearman": 0.6563144620841553
+  },
+  "interval80_coverage_total": 0.7804,
+  "bias_by_speaker_level": {
+   "low": {
+    "speakers": 42,
+    "utts": 840,
+    "human_mean": 57.61904761904762,
+    "pred_mean": 63.104573136438745,
+    "bias": 5.485525517391124,
+    "pearson": 0.6722159665024949
+   },
+   "mid": {
+    "speakers": 39,
+    "utts": 780,
+    "human_mean": 76.43589743589743,
+    "pred_mean": 75.60179461813583,
+    "bias": -0.8341028177616029,
+    "pearson": 0.27324535945196043
+   },
+   "high": {
+    "speakers": 44,
+    "utts": 880,
+    "human_mean": 83.5909090909091,
+    "pred_mean": 79.95842624725931,
+    "bias": -3.632482843649775,
+    "pearson": 0.21310944005845078
+   }
+  },
+  "bias_by_age": {
+   "child_le_12": {
+    "utts": 1040,
+    "bias": -1.0184970904708859,
+    "pearson": 0.5901628376753487
+   },
+   "teen_adult_ge_13": {
+    "utts": 1460,
+    "bias": 1.2465022660495977,
+    "pearson": 0.8031490930959411
+   }
+  },
+  "speaker_level_pearson_total": 0.9069358006904584
+ },
+ "baselines_single_input_test": {
+  "phone_accuracy": {
+   "pearson_total": 0.6503995711589868,
+   "pearson_accuracy": 0.6243197471642262
+  },
+  "weighted_error_load": {
+   "pearson_total": -0.6435829492136419,
+   "pearson_accuracy": -0.6175236125205489
+  },
+  "word_accuracy": {
+   "pearson_total": 0.5276127747801878,
+   "pearson_accuracy": 0.49123732587878677
+  },
+  "stress_accuracy": {
+   "pearson_total": NaN,
+   "pearson_accuracy": NaN
+  },
+  "prosody": {
+   "pearson_total": 0.10680971832023767,
+   "pearson_accuracy": 0.08626203124249682
+  },
+  "speech_rate": {
+   "pearson_total": 0.4852248460775192,
+   "pearson_accuracy": 0.4628528412064148
+  },
+  "pause_ratio": {
+   "pearson_total": -0.45325822035401087,
+   "pearson_accuracy": -0.4186102186173436
+  },
+  "snr": {
+   "pearson_total": 0.06454230961275427,
+   "pearson_accuracy": 0.05925859630825209
+  }
+ },
+ "weights": {
+  "intercept": -33.19782638549805,
+  "phone_accuracy": 91.37692260742188,
+  "weighted_error_load": 0.0,
+  "word_accuracy": 0.0,
+  "stress_accuracy": 0.00019531250291038305,
+  "prosody": 3.769266128540039,
+  "speech_rate": 10.672097206115723,
+  "pause_ratio": -1.92851984500885,
+  "snr": 0.11166788637638092,
+  "hinges": [
+   {
+    "feature": "prosody",
+    "knot": 0.9399999976158142,
+    "sign": 1.0,
+    "weight": 3.727846384048462
+   },
+   {
+    "feature": "speech_rate",
+    "knot": 1.1728570461273193,
+    "sign": 1.0,
+    "weight": -1.5842019319534302
+   },
+   {
+    "feature": "speech_rate",
+    "knot": 1.5957446098327637,
+    "sign": 1.0,
+    "weight": -2.170596122741699
+   },
+   {
+    "feature": "speech_rate",
+    "knot": 2.0,
+    "sign": 1.0,
+    "weight": -2.844945192337036
+   },
+   {
+    "feature": "pause_ratio",
+    "knot": 0.13265305757522583,
+    "sign": 1.0,
+    "weight": -2.1026103496551514
+   },
+   {
+    "feature": "pause_ratio",
+    "knot": 0.31724828481674194,
+    "sign": 1.0,
+    "weight": -18.913686752319336
+   }
+  ],
+  "imputation": {
+   "stress_accuracy": 1.0,
+   "prosody_0_100": 87.0,
+   "speech_rate_wpm": 159.574462890625,
+   "pause_ratio": 0.13265305757522583
+  },
+  "input_range": [
+   [
+    0.4428340494632721,
+    1.0
+   ],
+   [
+    0.0,
+    0.46259790658950806
+   ],
+   [
+    0.5,
+    1.0
+   ],
+   [
+    1.0,
+    1.0
+   ],
+   [
+    0.25999999046325684,
+    1.0
+   ],
+   [
+    0.3699818551540375,
+    3.2226099967956543
+   ],
+   [
+    0.0,
+    0.7197012901306152
+   ],
+   [
+    2.405184030532837,
+    7.581531524658203
+   ]
+  ]
+ }
+}
