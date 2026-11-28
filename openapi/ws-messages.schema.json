@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://clearspeak.app/schemas/ws-messages.v1.json",
   "title": "Clearspeak WebSocket messages v1",
-  "description": "JSON text frames on GET /v1/ws. Every frame is an envelope {type, id, ts, payload}. Shared shapes (ScoringResult, FeedbackTip, ErrorCode, AttemptStatus) are referenced from openapi.yaml so there is one definition. Unknown `type` values must be ignored by clients (forward compatibility).",
+  "description": "JSON text frames on GET /v1/ws. Every frame is an envelope {type, id, ts, payload}. Shared shapes (ScoringResult, FeedbackTip, ErrorCode, AttemptStatus) are referenced from openapi.yaml so there is one definition. Unknown `type` values must be ignored by clients (forward compatibility). Phase 3 (1.2) adds audio streaming: one stream at a time per connection, opened with stream.start; audio then travels in binary frames, each a 4-byte big-endian sequence number (from 0) followed by at most 65536 bytes of audio in the announced codec; the client keeps at most 5 s of audio unacknowledged (stream.ack), ends with stream.end and gets free_speech.result.",
   "oneOf": [
     { "$ref": "#/$defs/ServerMessage" },
     { "$ref": "#/$defs/ClientMessage" }
@@ -16,14 +16,22 @@
         { "$ref": "#/$defs/CoachDeltaMessage" },
         { "$ref": "#/$defs/CoachDoneMessage" },
         { "$ref": "#/$defs/ErrorMessage" },
-        { "$ref": "#/$defs/PongMessage" }
+        { "$ref": "#/$defs/PongMessage" },
+        { "$ref": "#/$defs/StreamAckMessage" },
+        { "$ref": "#/$defs/StreamPartialMessage" },
+        { "$ref": "#/$defs/FreeSpeechResultMessage" },
+        { "$ref": "#/$defs/ConversationTurnMessage" },
+        { "$ref": "#/$defs/ConversationStatusMessage" }
       ]
     },
     "ClientMessage": {
       "description": "Client to server.",
       "oneOf": [
         { "$ref": "#/$defs/PingMessage" },
-        { "$ref": "#/$defs/AudioChunkMessage" }
+        { "$ref": "#/$defs/AudioChunkMessage" },
+        { "$ref": "#/$defs/StreamStartMessage" },
+        { "$ref": "#/$defs/StreamEndMessage" },
+        { "$ref": "#/$defs/StreamCancelMessage" }
       ]
     },
     "Envelope": {
@@ -241,7 +249,7 @@
       ]
     },
     "AudioChunkMessage": {
-      "description": "PROVISIONAL, Phase 3 (P3-BE-2). Streaming audio for long answers. The JSON frame announces a chunk; the next binary frame carries its bytes (Opus packets in WebM or Ogg). The final chunk has final=true. Servers reject it before Phase 3 with an error message.",
+      "description": "WITHDRAWN in 1.2 (never implemented): use stream.start plus binary frames instead. Servers answer it with an error message.",
       "allOf": [{ "$ref": "#/$defs/Envelope" }],
       "properties": {
         "type": { "const": "audio.chunk" },
@@ -264,6 +272,562 @@
           "id": "c3d4e5f6-a7b8-4c9d-8e0f-2a3b4c5d6e7f",
           "ts": "2026-11-27T10:01:00Z",
           "payload": { "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10", "seq": 0, "codec": "webm_opus", "byte_length": 3920, "final": false }
+        }
+      ]
+    },
+    "StreamCodec": {
+      "type": "string",
+      "description": "Codec of the binary audio frames. Browsers with MediaRecorder send webm_opus (Chrome, Firefox, Edge) or mp4_aac (Safari); pcm16le_16k is raw 16 kHz mono from an AudioWorklet.",
+      "enum": [
+        "webm_opus",
+        "ogg_opus",
+        "mp4_aac",
+        "pcm16le_16k"
+      ]
+    },
+    "StreamStartMessage": {
+      "description": "Phase 3 (P3-BE-2). Opens an audio stream. The server creates the attempt (consent, age and daily-quota checks as for POST /v1/attempts; failures come back as an error message with in_reply_to) and answers stream.ack. For a conversation turn, first call POST /v1/conversations/{id}/turns with audio null and pass its attempt_id here.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "stream.start"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "stream_id",
+            "task",
+            "item_id",
+            "conversation_id",
+            "attempt_id",
+            "codec"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Client-chosen UUID; later frames refer to it."
+            },
+            "task": {
+              "$ref": "openapi.yaml#/components/schemas/FreeSpeechTask"
+            },
+            "item_id": {
+              "description": "Prompt item (tasks other than conversation_turn).",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "conversation_id": {
+              "description": "Set for conversation_turn.",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attempt_id": {
+              "description": "Attempt from POST /v1/conversations/{id}/turns; null lets the server create one.",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "codec": {
+              "$ref": "#/$defs/StreamCodec"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stream.start",
+          "id": "f1a2b3c4-d5e6-4f7a-8b9c-0d1e2f3a4b5c",
+          "ts": "2026-11-27T10:01:00Z",
+          "payload": {
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "task": "open_question",
+            "item_id": "2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b",
+            "conversation_id": null,
+            "attempt_id": null,
+            "codec": "webm_opus"
+          }
+        }
+      ]
+    },
+    "StreamEndMessage": {
+      "description": "Phase 3. End of speech: no more binary frames. The server finishes scoring and sends free_speech.result (target: within 3 s for a 60 s answer).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "stream.end"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "stream_id",
+            "last_seq"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "last_seq": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Sequence number of the last binary frame sent."
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stream.end",
+          "id": "a2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d",
+          "ts": "2026-11-27T10:02:00Z",
+          "payload": {
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "last_seq": 119
+          }
+        }
+      ]
+    },
+    "StreamCancelMessage": {
+      "description": "Phase 3. Abandon the stream; the attempt becomes failed and its audio is deleted.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "stream.cancel"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "stream_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stream.cancel",
+          "id": "b3c4d5e6-f7a8-4b9c-8d0e-2f3a4b5c6d7e",
+          "ts": "2026-11-27T10:01:30Z",
+          "payload": {
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b"
+          }
+        }
+      ]
+    },
+    "StreamAckMessage": {
+      "description": "Phase 3. Sent after stream.start and then at least every second while audio arrives. Backpressure: the client pauses sending while more than 5 s of audio is unacknowledged. When received_ms reaches max_duration_ms the server stops reading and finishes as if stream.end had arrived.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "stream.ack"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "stream_id",
+            "attempt_id",
+            "received_seq",
+            "received_ms",
+            "max_duration_ms"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "attempt_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "received_seq": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Highest binary frame received; null before the first."
+            },
+            "received_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_duration_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90000
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stream.ack",
+          "id": "c4d5e6f7-a8b9-4c0d-9e1f-3a4b5c6d7e8f",
+          "ts": "2026-11-27T10:01:05Z",
+          "payload": {
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+            "received_seq": 24,
+            "received_ms": 5000,
+            "max_duration_ms": 90000
+          }
+        }
+      ]
+    },
+    "StreamPartialMessage": {
+      "description": "Phase 3. Partial free-speech result as segments close (target: under 1 s behind speech). Each partial replaces the previous one; words and regions only grow.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "stream.partial"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "stream_id",
+            "result"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "stream_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "result": {
+              "$ref": "openapi.yaml#/components/schemas/FreeSpeechResult"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stream.partial",
+          "id": "d5e6f7a8-b9c0-4d1e-8f2a-4b5c6d7e8f90",
+          "ts": "2026-11-27T10:01:06Z",
+          "payload": {
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "result": {
+              "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+              "model_version": "freespeech-v0.1.0",
+              "asr_model_version": "whisper-large-v3-turbo-ggml",
+              "task": "open_question",
+              "audio_quality": {
+                "snr_db": 22.0,
+                "clipped": false,
+                "too_short": false
+              },
+              "duration_ms": 4200,
+              "transcript": "I really",
+              "words": [
+                {
+                  "text": "i",
+                  "start_ms": 200,
+                  "end_ms": 320,
+                  "asr_confidence": 0.97,
+                  "score": {
+                    "text": "i",
+                    "start_ms": 200,
+                    "end_ms": 320,
+                    "score_0_100": 92,
+                    "stress": null,
+                    "phones": []
+                  }
+                },
+                {
+                  "text": "really",
+                  "start_ms": 320,
+                  "end_ms": 760,
+                  "asr_confidence": 0.41,
+                  "score": null
+                }
+              ],
+              "low_confidence_regions": [
+                {
+                  "start_ms": 320,
+                  "end_ms": 760,
+                  "word_start": 1,
+                  "word_end": 2,
+                  "reason": "asr_confidence"
+                }
+              ],
+              "prosody": null,
+              "fluency": {
+                "speech_rate_wpm": 0,
+                "articulation_rate_sps": 0,
+                "pause_count": 0,
+                "long_pause_count": 0,
+                "mean_pause_ms": 0,
+                "filled_pause_count": 0
+              },
+              "scored_word_ratio": 0.5,
+              "overall_0_100": null,
+              "intelligibility": null,
+              "is_partial": true
+            }
+          }
+        }
+      ]
+    },
+    "FreeSpeechResultMessage": {
+      "description": "Phase 3. Final free-speech result and tips for an attempt (streamed or uploaded). Same content as GET /v1/attempts/{id}/free-speech. Coach text follows as coach.delta / coach.done.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "free_speech.result"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "attempt_id",
+            "stream_id",
+            "result",
+            "feedback"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "attempt_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "stream_id": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result": {
+              "$ref": "openapi.yaml#/components/schemas/FreeSpeechResult"
+            },
+            "feedback": {
+              "type": "array",
+              "items": {
+                "$ref": "openapi.yaml#/components/schemas/FeedbackTip"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "free_speech.result",
+          "id": "e6f7a8b9-c0d1-4e2f-9a3b-5c6d7e8f90a1",
+          "ts": "2026-11-27T10:02:02Z",
+          "payload": {
+            "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+            "stream_id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+            "result": {
+              "attempt_id": "0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10",
+              "model_version": "freespeech-v0.1.0",
+              "asr_model_version": "whisper-large-v3-turbo-ggml",
+              "task": "open_question",
+              "audio_quality": {
+                "snr_db": 22.0,
+                "clipped": false,
+                "too_short": false
+              },
+              "duration_ms": 4200,
+              "transcript": "I really",
+              "words": [
+                {
+                  "text": "i",
+                  "start_ms": 200,
+                  "end_ms": 320,
+                  "asr_confidence": 0.97,
+                  "score": {
+                    "text": "i",
+                    "start_ms": 200,
+                    "end_ms": 320,
+                    "score_0_100": 92,
+                    "stress": null,
+                    "phones": []
+                  }
+                },
+                {
+                  "text": "really",
+                  "start_ms": 320,
+                  "end_ms": 760,
+                  "asr_confidence": 0.41,
+                  "score": null
+                }
+              ],
+              "low_confidence_regions": [
+                {
+                  "start_ms": 320,
+                  "end_ms": 760,
+                  "word_start": 1,
+                  "word_end": 2,
+                  "reason": "asr_confidence"
+                }
+              ],
+              "prosody": null,
+              "fluency": {
+                "speech_rate_wpm": 0,
+                "articulation_rate_sps": 0,
+                "pause_count": 0,
+                "long_pause_count": 0,
+                "mean_pause_ms": 0,
+                "filled_pause_count": 0
+              },
+              "scored_word_ratio": 0.5,
+              "overall_0_100": null,
+              "intelligibility": null,
+              "is_partial": false
+            },
+            "feedback": []
+          }
+        }
+      ]
+    },
+    "ConversationTurnMessage": {
+      "description": "Phase 3 (P3-ENG-1). A new or updated turn: the learner's turn once transcribed, then the partner's reply text, then the same partner turn again with audio_url once the first sentence is synthesised (the client starts playback then).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "conversation.turn"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "conversation_id",
+            "turn"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "turn": {
+              "$ref": "openapi.yaml#/components/schemas/ConversationTurn"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "conversation.turn",
+          "id": "f7a8b9c0-d1e2-4f3a-8b4c-6d7e8f90a1b2",
+          "ts": "2026-11-27T10:02:03Z",
+          "payload": {
+            "conversation_id": "3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76",
+            "turn": {
+              "index": 2,
+              "role": "partner",
+              "text": "I see, really. What was your role in the project?",
+              "attempt_id": null,
+              "audio_url": "/v1/conversations/3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76/turns/2/audio",
+              "recasts": [
+                {
+                  "word": "really",
+                  "skill_id": "contrast:L-R"
+                }
+              ],
+              "latency_ms": 1840,
+              "created_at": "2026-11-27T10:02:03Z"
+            }
+          }
+        }
+      ]
+    },
+    "ConversationStatusMessage": {
+      "description": "Phase 3. Conversation status changed (partner_turn while replying, active when the learner may speak, ended).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "conversation.status"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "conversation_id",
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "conversation_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "status": {
+              "$ref": "openapi.yaml#/components/schemas/ConversationStatus"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "conversation.status",
+          "id": "a8b9c0d1-e2f3-4a4b-9c5d-7e8f90a1b2c3",
+          "ts": "2026-11-27T10:02:01Z",
+          "payload": {
+            "conversation_id": "3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76",
+            "status": "partner_turn"
+          }
         }
       ]
     }

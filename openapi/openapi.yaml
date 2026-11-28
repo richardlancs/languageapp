@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.1.0-draft.2
+  version: 1.2.0-draft.1
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -31,6 +31,12 @@ info:
     `openapi/ws-messages.schema.json`.
 
     **Phase 2 (1.1)**: engine endpoints (sessions, placement, real progress), prosody detail and coach text. No operation is a stub any more; `is_stub` is always `false` and will be removed in v2.
+
+    **Phase 3 (1.2)**: free speech (`GET /v1/attempts/{id}/free-speech`, intelligibility trend),
+    conversations with an AI partner, weekly reports and goals, plans/billing/entitlements
+    (Stripe test mode only) with `402` usage limits, data-subject requests (`/v1/me/dsar`), UI
+    locale and notification preferences on `Me`, and streaming audio on `/v1/ws`. Draft: the
+    new `Me` fields are optional until the backend serves them (required from 1.2.0).
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -61,6 +67,16 @@ tags:
     description: The adaptive placement diagnostic (Phase 2).
   - name: realtime
     description: WebSocket channel for attempt status, results and coach text.
+  - name: free-speech
+    description: Open speaking answers scored with ASR (Phase 3).
+  - name: conversations
+    description: Role-play conversations with an AI partner (Phase 3).
+  - name: reports
+    description: Weekly reports and goals (Phase 3).
+  - name: billing
+    description: Plans, checkout, entitlements and provider webhooks (Phase 3, test mode only).
+  - name: privacy
+    description: Data-subject requests (export, delete) (Phase 3).
 
 paths:
   /v1/config:
@@ -898,6 +914,627 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
 
 
+  /v1/attempts/{attempt_id}/free-speech:
+    get:
+      tags: [free-speech]
+      operationId: getAttemptFreeSpeech
+      summary: Free-speech result of an attempt
+      description: |
+        Phase 3 (P3-ML-1). For an attempt on an item of kind `prompt` (or a conversation turn),
+        the transcript, per-word scores where the pipeline was confident, and the regions it
+        refused to score. `404` until the attempt is `scored` or when it is a read-speech attempt.
+        Prompt attempts accept up to 90 s of audio (read-speech attempts stay at 30 s). Live
+        partial results arrive on `/v1/ws` as `stream.partial` when the audio is streamed.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The free-speech result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FreeSpeechResult' }
+              examples:
+                default: { $ref: '#/components/examples/FreeSpeechResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/progress/intelligibility:
+    get:
+      tags: [progress]
+      operationId: getIntelligibilityTrend
+      summary: Intelligibility trend
+      description: Phase 3 (P3-ML-2). Daily mean of reliable intelligibility scores. `calibration` says what the scores are calibrated against (`so762_proxy` until a listener panel exists).
+      parameters:
+        - $ref: '#/components/parameters/Timezone'
+        - name: days
+          in: query
+          description: Days back from today.
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        '200':
+          description: Trend points, oldest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntelligibilityTrend' }
+              examples:
+                default:
+                  value:
+                    calibration: so762_proxy
+                    model_version: intel-v0.1.0-so762
+                    points:
+                      - { day: '2026-11-26', score_0_100: 68, answers: 3, last_at: '2026-11-26T09:12:00Z' }
+                      - { day: '2026-11-27', score_0_100: 71, answers: 2, last_at: '2026-11-27T10:00:00Z' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/scenarios:
+    get:
+      tags: [conversations]
+      operationId: listScenarios
+      summary: List conversation scenarios
+      description: Phase 3 (P3-ENG-1). Scenarios suited to the learner's level and L1 first.
+      responses:
+        '200':
+          description: Scenarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scenarios]
+                properties:
+                  scenarios:
+                    type: array
+                    items: { $ref: '#/components/schemas/Scenario' }
+              examples:
+                default:
+                  value:
+                    scenarios:
+                      - id: interview-software-01
+                        kind: job_interview
+                        title: Software job interview
+                        description: A first-round interview for a software developer role.
+                        level: B1
+                        partner_role: Hiring manager
+                        learner_role: Candidate
+                        goal: Describe a recent project and your role in it.
+                        opening_line: Thanks for coming in. Could you tell me a little about yourself?
+                        target_words: [really, role, project, three]
+                        target_skills: ['contrast:L-R', 'phone:TH']
+                        max_learner_turns: 8
+                        l1_tags: [ja, ko]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/conversations:
+    post:
+      tags: [conversations]
+      operationId: startConversation
+      summary: Start a conversation
+      description: |
+        Phase 3 (P3-ENG-1). Creates a conversation whose turn 0 is the partner's opening line
+        (text now; audio at `GET /v1/conversations/{id}/turns/0/audio`). Any other `active`
+        conversation of the learner becomes `abandoned`. Counts against `conversation_turns`
+        usage; over the limit answers `402 quota_exceeded`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartConversationRequest' }
+            examples:
+              default:
+                value: { scenario_id: interview-software-01 }
+      responses:
+        '201':
+          description: The new conversation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+              examples:
+                default: { $ref: '#/components/examples/Conversation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/PaymentRequired' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/conversations/{conversation_id}:
+    get:
+      tags: [conversations]
+      operationId: getConversation
+      summary: Get a conversation with its turns
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        '200':
+          description: The conversation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversation' }
+              examples:
+                default: { $ref: '#/components/examples/Conversation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/conversations/{conversation_id}/turns:
+    post:
+      tags: [conversations]
+      operationId: createConversationTurn
+      summary: Submit a learner turn
+      description: |
+        Phase 3. Creates the learner turn's attempt (task `conversation_turn`). Send the audio
+        either with the returned presigned `upload` (then `POST /v1/attempts/{attempt_id}/upload-complete`)
+        or, preferably, stream it on `/v1/ws` (`stream.start` with this `conversation_id`). The
+        partner's reply arrives on `/v1/ws` as `conversation.turn` (text, then audio URL).
+        `409 invalid_state` if the conversation is not `active` (for example the partner is still replying).
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTurnRequest' }
+            examples:
+              default:
+                value: { audio: { content_type: audio/webm, size_bytes: 120000 } }
+      responses:
+        '201':
+          description: Learner turn created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TurnCreated' }
+              examples:
+                default:
+                  value:
+                    turn_index: 1
+                    attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+                    upload: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/PaymentRequired' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/conversations/{conversation_id}/turns/{turn_index}/audio:
+    get:
+      tags: [conversations]
+      operationId: getPartnerTurnAudio
+      summary: Partner turn audio
+      description: Phase 3. TTS audio of a partner turn (Kokoro-82M, synthesised locally). `404` for learner turns or while it is being synthesised.
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/TurnIndex'
+      responses:
+        '200':
+          description: 16-bit PCM WAV, 24 kHz mono.
+          content:
+            audio/wav:
+              schema: { type: string, contentMediaType: audio/wav }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/conversations/{conversation_id}/end:
+    post:
+      tags: [conversations]
+      operationId: endConversation
+      summary: End a conversation
+      description: Phase 3. Ends the conversation (idempotent) and returns the summary, written with the coach's grounding rules.
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        '200':
+          description: Summary.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+              examples:
+                default:
+                  value:
+                    conversation_id: 3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76
+                    learner_turns: 6
+                    speaking_s: 84
+                    words_spoken: 172
+                    average_intelligibility_0_100: 72
+                    focus_words: [really, role]
+                    skills_practised: ['contrast:L-R', 'phone:TH']
+                    text: 'Good answers. Practise "really" and "role": start the R with rounded lips.'
+                    source: template
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/reports/weekly:
+    get:
+      tags: [reports]
+      operationId: listWeeklyReports
+      summary: List weekly reports
+      description: Phase 3 (P3-ENG-2). Newest first. Reports are generated every Monday for the previous ISO week in the learner's time zone.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of reports.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeeklyReportPage' }
+              examples:
+                default:
+                  value:
+                    reports:
+                      - week: 2026-W48
+                        week_start: '2026-11-23T00:00:00+09:00'
+                        practice_minutes: 42
+                        attempts: 61
+                        sessions: 5
+                        conversations: 1
+                        active_days: 4
+                        streak_days: 9
+                        improved: [{ skill_id: 'phone:TH', p_start: 0.4, p_end: 0.55, attempts: 12 }]
+                        focus_next: ['contrast:L-R']
+                        intelligibility: []
+                        intelligibility_change: null
+                        goal: null
+                        next_goal: null
+                        narrative: You practised 42 minutes on 4 days.
+                        narrative_source: template
+                        generated_at: '2026-11-30T06:00:00Z'
+                    next_cursor: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/reports/weekly/{week}:
+    get:
+      tags: [reports]
+      operationId: getWeeklyReport
+      summary: Get one weekly report
+      parameters:
+        - $ref: '#/components/parameters/IsoWeek'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeeklyReport' }
+              examples:
+                default: { $ref: '#/components/examples/WeeklyReport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/goals/current:
+    get:
+      tags: [reports]
+      operationId: getCurrentGoal
+      summary: This week's goal and progress
+      responses:
+        '200':
+          description: The goal, or `null` if none is set.
+          content:
+            application/json:
+              schema:
+                oneOf: [{ $ref: '#/components/schemas/WeeklyGoal' }, { type: 'null' }]
+              examples:
+                default:
+                  value: { kind: practice_minutes, skill_id: null, target: 60, progress: 42, met: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [reports]
+      operationId: setCurrentGoal
+      summary: Set this week's goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoalRequest' }
+            examples:
+              default:
+                value: { kind: practice_minutes, skill_id: null, target: 60 }
+      responses:
+        '200':
+          description: The goal with current progress.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeeklyGoal' }
+              examples:
+                default:
+                  value: { kind: practice_minutes, skill_id: null, target: 60, progress: 42, met: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/plans:
+    get:
+      tags: [billing]
+      operationId: listPlans
+      summary: Plans and regional prices
+      description: Phase 3 (P3-BE-1). Unauthenticated (pricing page). Prices for `region` (ISO 3166 alpha-2), falling back to `default`.
+      security: []
+      parameters:
+        - name: region
+          in: query
+          description: Pricing region; defaults to the request's country when known, else `default`.
+          schema: { type: string, pattern: '^([A-Z]{2}|default)$' }
+      responses:
+        '200':
+          description: Plans.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plans]
+                properties:
+                  plans:
+                    type: array
+                    items: { $ref: '#/components/schemas/Plan' }
+              examples:
+                default:
+                  value:
+                    plans:
+                      - { id: free, name: Free, entitlements: { daily_attempts: 30, daily_free_speech_s: 180, daily_conversation_turns: 10, llm_coach: true, weekly_report: true }, prices: [] }
+                      - { id: plus, name: Plus, entitlements: { daily_attempts: null, daily_free_speech_s: 3600, daily_conversation_turns: 200, llm_coach: true, weekly_report: true }, prices: [{ region: JP, currency: jpy, amount_minor: 1200, interval: month }] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/billing/entitlements:
+    get:
+      tags: [billing]
+      operationId: getEntitlements
+      summary: Effective plan, subscription and today's usage
+      responses:
+        '200':
+          description: Entitlement state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntitlementState' }
+              examples:
+                default:
+                  value:
+                    plan_id: free
+                    entitlements: { daily_attempts: 30, daily_free_speech_s: 180, daily_conversation_turns: 10, llm_coach: true, weekly_report: true }
+                    subscription: null
+                    usage:
+                      - { kind: attempts, used: 12, limit: 30, resets_at: '2026-11-28T00:00:00Z' }
+                      - { kind: free_speech_seconds, used: 60, limit: 180, resets_at: '2026-11-28T00:00:00Z' }
+                      - { kind: conversation_turns, used: 0, limit: 10, resets_at: '2026-11-28T00:00:00Z' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/billing/checkout:
+    post:
+      tags: [billing]
+      operationId: createCheckout
+      summary: Start a hosted checkout
+      description: |
+        Phase 3. Returns a provider-hosted checkout URL (Stripe Checkout, **test mode only**;
+        locally `stripe/stripe-mock`). The subscription becomes active when the verified webhook
+        arrives, not when the browser returns. `409 invalid_state` if already subscribed (use the portal).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+            examples:
+              default:
+                value: { plan_id: plus, interval: month, region: JP }
+      responses:
+        '201':
+          description: Redirect the learner to `url`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedirectUrl' }
+              examples:
+                default:
+                  value: { url: 'https://checkout.example.invalid/c/pay/cs_test_a1b2' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/billing/portal:
+    post:
+      tags: [billing]
+      operationId: createBillingPortal
+      summary: Open the billing portal
+      description: Phase 3. Provider-hosted page to change card, switch interval or cancel. `404` if the learner never subscribed.
+      responses:
+        '201':
+          description: Redirect the learner to `url`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedirectUrl' }
+              examples:
+                default:
+                  value: { url: 'https://billing.example.invalid/p/session/test_a1b2' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/billing/webhooks/stripe:
+    post:
+      tags: [billing]
+      operationId: receiveStripeWebhook
+      summary: Stripe webhook (server to server)
+      description: |
+        Phase 3. Called by Stripe (locally: stripe-mock fixtures or the Stripe CLI forwarder), not
+        by clients. No session auth and no CSRF; authenticity comes from the `Stripe-Signature`
+        header (HMAC-SHA256 over `<t>.<raw body>` with `STRIPE_WEBHOOK_SECRET`, 300 s tolerance).
+        Idempotent on the event `id`. Unknown event types are acknowledged and ignored.
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          description: '`t=<unix>,v1=<hex>`.'
+          schema: { type: string, maxLength: 1024 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A Stripe event object (verified on the raw bytes before parsing).
+              required: [id, type, data]
+              properties:
+                id: { type: string }
+                type: { type: string }
+                data: { type: object }
+            examples:
+              default:
+                value: { id: evt_test_1, type: customer.subscription.updated, data: { object: { id: sub_test_1, status: active } } }
+      responses:
+        '200':
+          description: Event accepted (or already processed).
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/dsar:
+    get:
+      tags: [privacy]
+      operationId: listDsarJobs
+      summary: My data requests
+      description: Phase 3 (P3-SEC-1). Export and deletion requests, newest first.
+      responses:
+        '200':
+          description: Jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs]
+                properties:
+                  jobs:
+                    type: array
+                    items: { $ref: '#/components/schemas/DsarJob' }
+              examples:
+                default:
+                  value:
+                    jobs:
+                      - { id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d, kind: export, status: ready, requested_at: '2026-11-27T10:00:00Z', scheduled_for: null, completed_at: '2026-11-27T10:03:00Z', expires_at: '2026-11-28T10:03:00Z', size_bytes: 18234567 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [privacy]
+      operationId: createDsarJob
+      summary: Request a data export or account deletion
+      description: |
+        Phase 3. `export` queues an archive of everything we hold (JSON plus recordings); its
+        link works for 24 h. `delete` needs the account password (or a fresh OAuth sign-in
+        within 10 minutes, else `403 reauth_required`), signs the learner out everywhere and
+        schedules the erasure 7 days later; it can be cancelled until then. One open job per kind
+        (`409 invalid_state`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DsarRequest' }
+            examples:
+              export:
+                value: { kind: export, password: null }
+      responses:
+        '202':
+          description: Job accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DsarJob' }
+              examples:
+                default: { $ref: '#/components/examples/DsarDeleteScheduled' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/dsar/{job_id}:
+    get:
+      tags: [privacy]
+      operationId: getDsarJob
+      summary: One data request
+      parameters:
+        - $ref: '#/components/parameters/DsarJobId'
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DsarJob' }
+              examples:
+                default: { $ref: '#/components/examples/DsarExportReady' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/dsar/{job_id}/download:
+    get:
+      tags: [privacy]
+      operationId: downloadDsarExport
+      summary: Download an export archive
+      description: Redirects to a short-lived presigned URL of the zip. `404` unless the job is a `ready` export of this learner.
+      parameters:
+        - $ref: '#/components/parameters/DsarJobId'
+      responses:
+        '302':
+          description: Redirect to the archive.
+          headers:
+            Location:
+              description: Presigned URL, valid for 5 minutes.
+              schema: { type: string, format: uri }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/dsar/{job_id}/cancel:
+    post:
+      tags: [privacy]
+      operationId: cancelDsarJob
+      summary: Cancel a scheduled deletion
+      description: Only a `scheduled` delete can be cancelled (`409 invalid_state` otherwise). The learner signs in again to use the account.
+      parameters:
+        - $ref: '#/components/parameters/DsarJobId'
+      responses:
+        '200':
+          description: The cancelled job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DsarJob' }
+              examples:
+                default:
+                  value: { id: 5e4d3c2b-1a09-4f8e-9d7c-6b5a49382716, kind: delete, status: cancelled, requested_at: '2026-11-27T10:00:00Z', scheduled_for: '2026-12-04T10:00:00Z', completed_at: null, expires_at: null, size_bytes: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/ws:
     get:
       tags: [realtime]
@@ -910,7 +1547,10 @@ paths:
 
         Text frames carry JSON messages defined in `openapi/ws-messages.schema.json`:
         server to client `attempt.status`, `attempt.result`, `coach.delta` and `coach.done` (Phase 2),
-        `error`, `pong`; client to server `ping` and `audio.chunk` (Phase 3).
+        `error`, `pong`; client to server `ping`. Phase 3 adds streaming audio (client
+        `stream.start`, binary audio frames, `stream.end`, `stream.cancel`; server `stream.ack`,
+        `stream.partial`, `free_speech.result`) and conversation messages (`conversation.turn`,
+        `conversation.status`). `audio.chunk` is withdrawn in favour of `stream.*`.
 
         Not mockable with Prism; frontend should use a local stub that replays the
         examples in the message schema.
@@ -1010,6 +1650,30 @@ components:
       in: query
       description: IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`.
       schema: { type: string, maxLength: 64, pattern: '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$', default: UTC }
+    ConversationId:
+      name: conversation_id
+      in: path
+      required: true
+      description: Conversation ID.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    TurnIndex:
+      name: turn_index
+      in: path
+      required: true
+      description: Turn index (0 is the partner's opening line).
+      schema: { type: integer, minimum: 0, maximum: 40 }
+    IsoWeek:
+      name: week
+      in: path
+      required: true
+      description: ISO week, for example `2026-W48`.
+      schema: { type: string, pattern: '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$' }
+    DsarJobId:
+      name: job_id
+      in: path
+      required: true
+      description: Data-request job ID.
+      schema: { $ref: '#/components/schemas/Uuid' }
 
   responses:
     BadRequest:
@@ -1089,6 +1753,17 @@ components:
           examples:
             default:
               value: { type: 'https://clearspeak.app/problems/audio_silent', title: No speech detected, status: 422, code: audio_silent, detail: We could not hear any speech. Check your microphone and try again., instance: null, errors: [] }
+    PaymentRequired:
+      description: |
+        Phase 3. The learner's plan does not allow this right now. `code` is `quota_exceeded`
+        (daily limit reached; see `GET /v1/billing/entitlements` for `resets_at`) or
+        `plan_required` (feature not in the plan).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            default:
+              value: { type: 'https://clearspeak.app/problems/quota_exceeded', title: Daily limit reached, status: 402, code: quota_exceeded, detail: You have used today's conversation turns. They reset at midnight., instance: null, errors: [] }
     TooManyRequests:
       description: Rate limited. `code` is `rate_limited`.
       headers:
@@ -1175,6 +1850,11 @@ components:
         - scoring_unavailable
         - scoring_timeout
         - internal
+        - quota_exceeded
+        - plan_required
+        - asr_unavailable
+        - tts_unavailable
+        - reauth_required
 
     Phoneme:
       type: string
@@ -1297,6 +1977,17 @@ components:
           description: One entry per consent type, always all six.
           items: { $ref: '#/components/schemas/Consent' }
         created_at: { $ref: '#/components/schemas/Timestamp' }
+        ui_locale:
+          description: Phase 3. UI language; defaults from `l1` at registration (`yue` -> `zh-Hant`), `en` otherwise.
+          allOf: [{ $ref: '#/components/schemas/UiLocale' }]
+        time_zone:
+          type: [string, 'null']
+          maxLength: 64
+          description: Phase 3. IANA zone for streaks, daily limits and weekly reports; `null` = UTC.
+        notifications: { $ref: '#/components/schemas/NotificationPrefs' }
+        plan_id:
+          description: Phase 3. Effective plan (details at `GET /v1/billing/entitlements`).
+          allOf: [{ $ref: '#/components/schemas/PlanId' }]
     MePatch:
       type: object
       additionalProperties: false
@@ -1320,6 +2011,9 @@ components:
           type: boolean
           const: true
           description: The learner confirms they are 18 or older.
+        ui_locale: { $ref: '#/components/schemas/UiLocale' }
+        time_zone: { type: [string, 'null'], maxLength: 64, pattern: '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$' }
+        notifications: { $ref: '#/components/schemas/NotificationPrefs' }
 
     ReferenceAudio:
       type: object
@@ -1489,6 +2183,13 @@ components:
       type: object
       required: [oauth]
       properties:
+        locales:
+          description: Phase 3. UI locales the server can serve (optional until the backend sends it).
+          type: array
+          items: { $ref: '#/components/schemas/UiLocale' }
+        billing:
+          description: Phase 3. True when a payment provider is configured (stripe-mock or Stripe test mode).
+          type: boolean
         oauth:
           type: object
           required: [google, apple]
@@ -2023,6 +2724,430 @@ components:
         detected_word_index: { type: [integer, 'null'], minimum: 0 }
         correct: { type: boolean }
 
+    # ---- Phase 3 (1.2) ----
+    UiLocale:
+      type: string
+      description: UI language (BCP 47). `en` is the source; the others are machine-drafted and under native-speaker review.
+      enum: [en, zh-Hans, zh-Hant, ja, ko, vi, hi]
+    NotificationPrefs:
+      type: object
+      required: [weekly_report_email]
+      properties:
+        weekly_report_email:
+          type: boolean
+          description: Opt-in. Off by default; the in-app report is always available.
+    PlanId:
+      type: string
+      enum: [free, plus]
+
+    FreeSpeechTask:
+      type: string
+      enum: [picture_description, open_question, interview_answer, conversation_turn]
+    LowConfidenceReason:
+      type: string
+      enum: [asr_confidence, alignment_failed, audio_quality, out_of_vocabulary, no_speech]
+    LowConfidenceRegion:
+      type: object
+      description: A stretch with no verdict. The UI greys it out and says "not scored", never a score.
+      required: [start_ms, end_ms, word_start, word_end, reason]
+      properties:
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        word_start: { type: integer, minimum: 0, description: First word index covered. }
+        word_end: { type: integer, minimum: 0, description: One past the last word index covered. }
+        reason: { $ref: '#/components/schemas/LowConfidenceReason' }
+    FreeSpeechWord:
+      type: object
+      required: [text, start_ms, end_ms, asr_confidence, score]
+      properties:
+        text: { type: string }
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        asr_confidence: { type: number, minimum: 0, maximum: 1 }
+        score:
+          description: '`null` = not scored (inside a `LowConfidenceRegion`).'
+          oneOf: [{ $ref: '#/components/schemas/WordScore' }, { type: 'null' }]
+    FluencyMetrics:
+      type: object
+      required: [speech_rate_wpm, articulation_rate_sps, pause_count, long_pause_count, mean_pause_ms, filled_pause_count]
+      properties:
+        speech_rate_wpm: { type: number, minimum: 0 }
+        articulation_rate_sps: { type: number, minimum: 0 }
+        pause_count: { type: integer, minimum: 0 }
+        long_pause_count: { type: integer, minimum: 0 }
+        mean_pause_ms: { type: integer, minimum: 0 }
+        filled_pause_count: { type: integer, minimum: 0 }
+    IntelligibilityCalibration:
+      type: string
+      description: '`so762_proxy` = calibrated against speechocean762 human sentence scores (no listener panel yet); `listener_panel` later.'
+      enum: [so762_proxy, listener_panel]
+    IntelligibilityScore:
+      type: object
+      required: [score_0_100, ci_low_0_100, ci_high_0_100, model_version, calibration, reliable]
+      properties:
+        score_0_100: { type: integer, minimum: 0, maximum: 100 }
+        ci_low_0_100: { type: integer, minimum: 0, maximum: 100 }
+        ci_high_0_100: { type: integer, minimum: 0, maximum: 100 }
+        model_version: { type: string }
+        calibration: { $ref: '#/components/schemas/IntelligibilityCalibration' }
+        reliable:
+          type: boolean
+          description: False when too little was scored; the UI then shows no number.
+    IntelligibilityPoint:
+      type: object
+      required: [day, score_0_100, answers, last_at]
+      properties:
+        day: { type: string, format: date }
+        score_0_100: { type: integer, minimum: 0, maximum: 100 }
+        answers: { type: integer, minimum: 1 }
+        last_at: { $ref: '#/components/schemas/Timestamp' }
+    IntelligibilityTrend:
+      type: object
+      required: [calibration, model_version, points]
+      properties:
+        calibration: { $ref: '#/components/schemas/IntelligibilityCalibration' }
+        model_version: { type: string }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/IntelligibilityPoint' }
+    FreeSpeechResult:
+      type: object
+      description: Mirrors `clearspeak_domain::FreeSpeechResult`. Also the payload of WS `stream.partial` (`is_partial` true) and `free_speech.result`.
+      required: [attempt_id, model_version, asr_model_version, task, audio_quality, duration_ms, transcript, words, low_confidence_regions, prosody, fluency, scored_word_ratio, overall_0_100, intelligibility, is_partial]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        model_version: { type: string }
+        asr_model_version: { type: string }
+        task: { $ref: '#/components/schemas/FreeSpeechTask' }
+        audio_quality: { $ref: '#/components/schemas/AudioQuality' }
+        duration_ms: { type: integer, minimum: 0, maximum: 90000 }
+        transcript: { type: string }
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/FreeSpeechWord' }
+        low_confidence_regions:
+          type: array
+          items: { $ref: '#/components/schemas/LowConfidenceRegion' }
+        prosody:
+          oneOf: [{ $ref: '#/components/schemas/ProsodyScore' }, { type: 'null' }]
+        fluency: { $ref: '#/components/schemas/FluencyMetrics' }
+        scored_word_ratio: { type: number, minimum: 0, maximum: 1 }
+        overall_0_100:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          description: '`null` when too little could be scored.'
+        intelligibility:
+          oneOf: [{ $ref: '#/components/schemas/IntelligibilityScore' }, { type: 'null' }]
+        is_partial: { type: boolean }
+
+    ScenarioKind:
+      type: string
+      enum: [job_interview, small_talk, presentation_qa, ordering_food, workplace, travel, academic]
+    Scenario:
+      type: object
+      required: [id, kind, title, description, level, partner_role, learner_role, goal, opening_line, target_words, target_skills, max_learner_turns, l1_tags]
+      properties:
+        id: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+        kind: { $ref: '#/components/schemas/ScenarioKind' }
+        title: { type: string }
+        description: { type: string }
+        level: { $ref: '#/components/schemas/CefrLevel' }
+        partner_role: { type: string }
+        learner_role: { type: string }
+        goal: { type: string }
+        opening_line: { type: string }
+        target_words:
+          type: array
+          items: { type: string }
+        target_skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        max_learner_turns: { type: integer, minimum: 1, maximum: 20 }
+        l1_tags:
+          type: array
+          items: { $ref: '#/components/schemas/L1Code' }
+    StartConversationRequest:
+      type: object
+      additionalProperties: false
+      required: [scenario_id]
+      properties:
+        scenario_id: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+    ConversationStatus:
+      type: string
+      description: '`active` waits for the learner; `partner_turn` while the partner replies.'
+      enum: [active, partner_turn, ended, abandoned]
+    TurnRole:
+      type: string
+      enum: [partner, learner]
+    Recast:
+      type: object
+      required: [word, skill_id]
+      properties:
+        word: { type: string }
+        skill_id:
+          oneOf: [{ $ref: '#/components/schemas/SkillId' }, { type: 'null' }]
+    ConversationTurn:
+      type: object
+      required: [index, role, text, attempt_id, audio_url, recasts, latency_ms, created_at]
+      properties:
+        index: { type: integer, minimum: 0 }
+        role: { $ref: '#/components/schemas/TurnRole' }
+        text:
+          type: string
+          description: Partner reply, or the learner's transcript once scored (empty before).
+        attempt_id:
+          description: Learner turns only.
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        audio_url:
+          description: Partner turns only, once synthesised (`GET .../turns/{index}/audio`).
+          type: [string, 'null']
+        recasts:
+          type: array
+          items: { $ref: '#/components/schemas/Recast' }
+        latency_ms:
+          type: [integer, 'null']
+          minimum: 0
+          description: Partner turns, learner end-of-speech to first audio byte.
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    Conversation:
+      type: object
+      required: [id, scenario, status, turns, started_at, ended_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        scenario: { $ref: '#/components/schemas/Scenario' }
+        status: { $ref: '#/components/schemas/ConversationStatus' }
+        turns:
+          type: array
+          items: { $ref: '#/components/schemas/ConversationTurn' }
+        started_at: { $ref: '#/components/schemas/Timestamp' }
+        ended_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+    CreateTurnRequest:
+      type: object
+      additionalProperties: false
+      required: [audio]
+      properties:
+        audio:
+          description: '`null` when the audio will be streamed on `/v1/ws`.'
+          oneOf: [{ $ref: '#/components/schemas/AudioDescriptor' }, { type: 'null' }]
+    TurnCreated:
+      type: object
+      required: [turn_index, attempt_id, upload]
+      properties:
+        turn_index: { type: integer, minimum: 1 }
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        upload:
+          oneOf: [{ $ref: '#/components/schemas/UploadTarget' }, { type: 'null' }]
+    ConversationSummary:
+      type: object
+      required: [conversation_id, learner_turns, speaking_s, words_spoken, average_intelligibility_0_100, focus_words, skills_practised, text, source]
+      properties:
+        conversation_id: { $ref: '#/components/schemas/Uuid' }
+        learner_turns: { type: integer, minimum: 0 }
+        speaking_s: { type: integer, minimum: 0 }
+        words_spoken: { type: integer, minimum: 0 }
+        average_intelligibility_0_100: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        focus_words:
+          type: array
+          items: { type: string }
+        skills_practised:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        text: { type: string }
+        source: { $ref: '#/components/schemas/CoachSource' }
+
+    SkillDelta:
+      type: object
+      required: [skill_id, p_start, p_end, attempts]
+      properties:
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        p_start: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        p_end: { type: number, minimum: 0, maximum: 1 }
+        attempts: { type: integer, minimum: 0 }
+    GoalKind:
+      type: string
+      enum: [practice_minutes, active_days, skill_mastery, intelligibility]
+    WeeklyGoal:
+      type: object
+      required: [kind, skill_id, target, progress, met]
+      properties:
+        kind: { $ref: '#/components/schemas/GoalKind' }
+        skill_id:
+          oneOf: [{ $ref: '#/components/schemas/SkillId' }, { type: 'null' }]
+        target: { type: number, minimum: 0 }
+        progress: { type: number, minimum: 0 }
+        met: { type: boolean }
+    GoalRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, target]
+      properties:
+        kind: { $ref: '#/components/schemas/GoalKind' }
+        skill_id:
+          description: Required for `skill_mastery`, otherwise `null`.
+          oneOf: [{ $ref: '#/components/schemas/SkillId' }, { type: 'null' }]
+        target:
+          type: number
+          minimum: 0
+          maximum: 10080
+          description: Minutes (`practice_minutes`, at most 10080), days 1-7, `p_mastery` 0-1, or score 0-100.
+    WeeklyReport:
+      type: object
+      description: Every number comes from stored data; `narrative` may only mention those numbers.
+      required: [week, week_start, practice_minutes, attempts, sessions, conversations, active_days, streak_days, improved, focus_next, intelligibility, intelligibility_change, goal, next_goal, narrative, narrative_source, generated_at]
+      properties:
+        week: { type: string, pattern: '^[0-9]{4}-W[0-9]{2}$' }
+        week_start: { $ref: '#/components/schemas/Timestamp' }
+        practice_minutes: { type: integer, minimum: 0 }
+        attempts: { type: integer, minimum: 0 }
+        sessions: { type: integer, minimum: 0 }
+        conversations: { type: integer, minimum: 0 }
+        active_days: { type: integer, minimum: 0, maximum: 7 }
+        streak_days: { type: integer, minimum: 0 }
+        improved:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SkillDelta' }
+        focus_next:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SkillId' }
+        intelligibility:
+          type: array
+          items: { $ref: '#/components/schemas/IntelligibilityPoint' }
+        intelligibility_change: { type: [integer, 'null'], minimum: -100, maximum: 100 }
+        goal:
+          oneOf: [{ $ref: '#/components/schemas/WeeklyGoal' }, { type: 'null' }]
+        next_goal:
+          oneOf: [{ $ref: '#/components/schemas/WeeklyGoal' }, { type: 'null' }]
+        narrative: { type: string }
+        narrative_source: { $ref: '#/components/schemas/CoachSource' }
+        generated_at: { $ref: '#/components/schemas/Timestamp' }
+    WeeklyReportPage:
+      type: object
+      required: [reports, next_cursor]
+      properties:
+        reports:
+          type: array
+          items: { $ref: '#/components/schemas/WeeklyReport' }
+        next_cursor: { type: [string, 'null'] }
+
+    BillingInterval:
+      type: string
+      enum: [month, year]
+    PlanPrice:
+      type: object
+      required: [region, currency, amount_minor, interval]
+      properties:
+        region: { type: string, pattern: '^([A-Z]{2}|default)$' }
+        currency: { type: string, pattern: '^[a-z]{3}$', description: 'ISO 4217, lowercase.' }
+        amount_minor: { type: integer, minimum: 0, description: Minor units (whole units for zero-decimal currencies such as JPY). }
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+    Entitlements:
+      type: object
+      description: '`null` limits mean unlimited.'
+      required: [daily_attempts, daily_free_speech_s, daily_conversation_turns, llm_coach, weekly_report]
+      properties:
+        daily_attempts: { type: [integer, 'null'], minimum: 0 }
+        daily_free_speech_s: { type: [integer, 'null'], minimum: 0 }
+        daily_conversation_turns: { type: [integer, 'null'], minimum: 0 }
+        llm_coach: { type: boolean }
+        weekly_report: { type: boolean }
+    Plan:
+      type: object
+      required: [id, name, entitlements, prices]
+      properties:
+        id: { $ref: '#/components/schemas/PlanId' }
+        name: { type: string }
+        entitlements: { $ref: '#/components/schemas/Entitlements' }
+        prices:
+          type: array
+          items: { $ref: '#/components/schemas/PlanPrice' }
+    SubscriptionStatus:
+      type: string
+      description: '`trialing`, `active` and `past_due` grant the paid entitlements.'
+      enum: [incomplete, trialing, active, past_due, canceled, unpaid]
+    Subscription:
+      type: object
+      required: [plan_id, status, interval, current_period_end, cancel_at_period_end]
+      properties:
+        plan_id: { $ref: '#/components/schemas/PlanId' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+        current_period_end: { $ref: '#/components/schemas/Timestamp' }
+        cancel_at_period_end: { type: boolean }
+    UsageKind:
+      type: string
+      enum: [attempts, free_speech_seconds, conversation_turns]
+    UsageCounter:
+      type: object
+      required: [kind, used, limit, resets_at]
+      properties:
+        kind: { $ref: '#/components/schemas/UsageKind' }
+        used: { type: integer, minimum: 0 }
+        limit: { type: [integer, 'null'], minimum: 0 }
+        resets_at: { $ref: '#/components/schemas/Timestamp' }
+    EntitlementState:
+      type: object
+      required: [plan_id, entitlements, subscription, usage]
+      properties:
+        plan_id: { $ref: '#/components/schemas/PlanId' }
+        entitlements: { $ref: '#/components/schemas/Entitlements' }
+        subscription:
+          oneOf: [{ $ref: '#/components/schemas/Subscription' }, { type: 'null' }]
+        usage:
+          type: array
+          items: { $ref: '#/components/schemas/UsageCounter' }
+    CheckoutRequest:
+      type: object
+      additionalProperties: false
+      required: [plan_id, interval]
+      properties:
+        plan_id: { type: string, const: plus }
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+        region: { type: [string, 'null'], pattern: '^([A-Z]{2}|default)$' }
+    RedirectUrl:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri }
+
+    DsarKind:
+      type: string
+      enum: [export, delete]
+    DsarStatus:
+      type: string
+      description: '`scheduled` (delete grace period) -> `queued` -> `running` -> `ready` (export) or `completed`; `cancelled`, `failed`.'
+      enum: [scheduled, queued, running, ready, completed, cancelled, failed]
+    DsarRequest:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { $ref: '#/components/schemas/DsarKind' }
+        password:
+          type: [string, 'null']
+          writeOnly: true
+          maxLength: 256
+          description: Required for `delete` on password accounts.
+    DsarJob:
+      type: object
+      required: [id, kind, status, requested_at, scheduled_for, completed_at, expires_at, size_bytes]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        kind: { $ref: '#/components/schemas/DsarKind' }
+        status: { $ref: '#/components/schemas/DsarStatus' }
+        requested_at: { $ref: '#/components/schemas/Timestamp' }
+        scheduled_for:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        completed_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        expires_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        size_bytes: { type: [integer, 'null'], minimum: 0 }
+
+
   examples:
     Me:
       value:
@@ -2244,3 +3369,89 @@ components:
           - { word_index: 0, syllable_index: 0, start_ms: 0, end_ms: 210, expected_stress: 1, prominence: 0.38, detected_primary: false }
           - { word_index: 0, syllable_index: 1, start_ms: 210, end_ms: 480, expected_stress: 0, prominence: 0.62, detected_primary: true }
         nuclear_stress: null
+    FreeSpeechResult:
+      value:
+        attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+        model_version: freespeech-v0.1.0
+        asr_model_version: whisper-large-v3-turbo-ggml
+        task: open_question
+        audio_quality: { snr_db: 22.0, clipped: false, too_short: false }
+        duration_ms: 4200
+        transcript: I really like my work
+        words:
+          - { text: i, start_ms: 200, end_ms: 320, asr_confidence: 0.97, score: { text: i, start_ms: 200, end_ms: 320, score_0_100: 92, stress: null, phones: [{ expected: AY, recognized: AY, start_ms: 200, end_ms: 320, gop: -0.3, score_0_100: 92, error: null, confidence: 0.9 }] } }
+          - { text: really, start_ms: 320, end_ms: 760, asr_confidence: 0.91, score: { text: really, start_ms: 320, end_ms: 760, score_0_100: 48, stress: null, phones: [{ expected: R, recognized: L, start_ms: 320, end_ms: 420, gop: -4.2, score_0_100: 30, error: substitution, confidence: 0.82 }] } }
+          - { text: like, start_ms: 760, end_ms: 1040, asr_confidence: 0.42, score: null }
+          - { text: my, start_ms: 1040, end_ms: 1200, asr_confidence: 0.95, score: { text: my, start_ms: 1040, end_ms: 1200, score_0_100: 88, stress: null, phones: [] } }
+          - { text: work, start_ms: 1200, end_ms: 1650, asr_confidence: 0.93, score: { text: work, start_ms: 1200, end_ms: 1650, score_0_100: 75, stress: null, phones: [] } }
+        low_confidence_regions:
+          - { start_ms: 760, end_ms: 1040, word_start: 2, word_end: 3, reason: asr_confidence }
+        prosody: null
+        fluency: { speech_rate_wpm: 71.4, articulation_rate_sps: 3.9, pause_count: 1, long_pause_count: 0, mean_pause_ms: 420, filled_pause_count: 0 }
+        scored_word_ratio: 0.8
+        overall_0_100: 76
+        intelligibility: { score_0_100: 71, ci_low_0_100: 62, ci_high_0_100: 80, model_version: intel-v0.1.0-so762, calibration: so762_proxy, reliable: true }
+        is_partial: false
+    Conversation:
+      value:
+        id: 3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76
+        scenario:
+          id: interview-software-01
+          kind: job_interview
+          title: Software job interview
+          description: A first-round interview for a software developer role.
+          level: B1
+          partner_role: Hiring manager
+          learner_role: Candidate
+          goal: Describe a recent project and your role in it.
+          opening_line: Thanks for coming in. Could you tell me a little about yourself?
+          target_words: [really, role, project, three]
+          target_skills: ['contrast:L-R', 'phone:TH']
+          max_learner_turns: 8
+          l1_tags: [ja, ko]
+        status: active
+        turns:
+          - { index: 0, role: partner, text: 'Thanks for coming in. Could you tell me a little about yourself?', attempt_id: null, audio_url: '/v1/conversations/3c9a7f10-5b2e-4d1a-8f3c-2e1d0c9b8a76/turns/0/audio', recasts: [], latency_ms: null, created_at: '2026-11-27T10:00:00Z' }
+        started_at: '2026-11-27T10:00:00Z'
+        ended_at: null
+    WeeklyReport:
+      value:
+        week: 2026-W48
+        week_start: '2026-11-23T00:00:00+09:00'
+        practice_minutes: 42
+        attempts: 61
+        sessions: 5
+        conversations: 1
+        active_days: 4
+        streak_days: 9
+        improved:
+          - { skill_id: 'phone:TH', p_start: 0.4, p_end: 0.55, attempts: 12 }
+        focus_next: ['contrast:L-R', 'phone:V']
+        intelligibility:
+          - { day: '2026-11-26', score_0_100: 68, answers: 3, last_at: '2026-11-26T09:12:00Z' }
+        intelligibility_change: 3
+        goal: { kind: practice_minutes, skill_id: null, target: 60, progress: 42, met: false }
+        next_goal: { kind: practice_minutes, skill_id: null, target: 60, progress: 0, met: false }
+        narrative: You practised 42 minutes on 4 days. Your TH sound rose to 55%. Next week, focus on L and R.
+        narrative_source: template
+        generated_at: '2026-11-30T06:00:00Z'
+    DsarExportReady:
+      value:
+        id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+        kind: export
+        status: ready
+        requested_at: '2026-11-27T10:00:00Z'
+        scheduled_for: null
+        completed_at: '2026-11-27T10:03:00Z'
+        expires_at: '2026-11-28T10:03:00Z'
+        size_bytes: 18234567
+    DsarDeleteScheduled:
+      value:
+        id: 5e4d3c2b-1a09-4f8e-9d7c-6b5a49382716
+        kind: delete
+        status: scheduled
+        requested_at: '2026-11-27T10:00:00Z'
+        scheduled_for: '2026-12-04T10:00:00Z'
+        completed_at: null
+        expires_at: null
+        size_bytes: null

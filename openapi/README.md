@@ -14,7 +14,7 @@ Owner: backend lead. Frontend and engine owners review every change.
 npx -y @redocly/cli@2 lint --config openapi/redocly.yaml openapi/openapi.yaml
 ```
 
-Expected: valid, three warnings (`/v1/ws` returns `101`, and the two OAuth endpoints return `302`, not `2xx`).
+Expected: valid, four warnings (`/v1/ws` returns `101`; the two OAuth endpoints and `GET /v1/me/dsar/{job_id}/download` return `302`, not `2xx`).
 
 ## Mock server
 
@@ -47,3 +47,4 @@ npx -y @stoplight/prism-cli@5 mock openapi/openapi.yaml -h 127.0.0.1 -p 4010
 - `1.0.0-draft.4` (Schemathesis findings): `ItemMeta.contrast.b` may be `null` (single-phone contrasts); `415` documented on register/login; `cursor` is base64url (`^[A-Za-z0-9_-]+$`, empty rejected); `AudioDescriptor.size_bytes` above 2 MiB is `422 validation_failed`; `MePatch.goals: null` is rejected (the field is not nullable).
 - `1.1.0-draft.1` (Phase 2): sessions, placement, real progress (`streak`, `activity`, skill history; `is_stub` always false), `GET /v1/attempts/{id}/prosody` and `/coach`, final `ProsodyScore`/`StressScore`, WS `coach.done`. Streak days use the `tz` query parameter until profiles store a time zone. `ItemMeta` gains sentence-stress/connected-speech fields in draft.2. Backend must catch up before the Schemathesis job passes again.
 - `1.1.0-draft.2` (Phase 2, additive): `ItemMeta.review_status`, `sentence_stress`, `nuclear_stress`, `lexical_stress`, `connected_speech`, `choices`, `answer_index` (present only when the bank item has them); `ItemMeta.contrast.a`/`b` may be a `StressPattern` (`10`, `01`) with `position: stress`; `415` documented on `POST /v1/sessions` and `POST /v1/placement/{id}/answers`.
+- `1.2.0-draft.1` (Phase 3, additive; see `docs/phase3-plan.md` item 13): free-speech result and intelligibility trend, scenarios and conversations (partner audio as WAV), weekly reports and goals, plans/entitlements/checkout/portal and the Stripe webhook (test mode only), DSAR (`/v1/me/dsar`), `402 PaymentRequired`, error codes `quota_exceeded`, `plan_required`, `asr_unavailable`, `tts_unavailable`, `reauth_required`. `Me.ui_locale`, `time_zone`, `notifications`, `plan_id` and `PublicConfig.locales`/`billing` are optional in draft.1 so Phase 2 contract tests pass, and become required in 1.2.0. WS adds `stream.*` (binary audio frames), `free_speech.result`, `conversation.turn`, `conversation.status`; `audio.chunk` is withdrawn.

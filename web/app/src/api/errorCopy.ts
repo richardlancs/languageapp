@@ -125,6 +125,32 @@ export const ERROR_COPY: Record<AnyErrorCode, ErrorCopy> = {
     body: "This take wasn't counted. Please try again.",
     action: 'retry',
   },
+  // Phase 3 codes (openapi 1.2.0-draft.1). Placeholder copy; phase3/web owns the final wording.
+  quota_exceeded: {
+    title: "You've reached today's limit",
+    body: 'Your daily practice allowance resets at midnight. Upgrade to keep going today.',
+    action: 'open_account',
+  },
+  plan_required: {
+    title: 'This is part of Plus',
+    body: 'Upgrade your plan to use this feature.',
+    action: 'open_account',
+  },
+  asr_unavailable: {
+    title: 'Listening is paused for a moment',
+    body: "We couldn't transcribe that answer right now, so it wasn't counted. Please try again in a minute.",
+    action: 'retry',
+  },
+  tts_unavailable: {
+    title: "Your partner's voice is unavailable",
+    body: 'You can still read the reply and answer. Audio will come back shortly.',
+    action: 'none',
+  },
+  reauth_required: {
+    title: 'Please confirm it is you',
+    body: 'For your safety, sign in again before making this change.',
+    action: 'sign_in',
+  },
   network: {
     title: 'You seem to be offline',
     body: 'Check your internet connection, then try again.',
