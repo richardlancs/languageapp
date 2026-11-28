@@ -8,6 +8,9 @@
 //!                                                   p50/p95 latency on so762 test clips
 //! scoring mdd-eval [--split test] [--n N] [--data DIR] [--l1 zh] [--dump rows.jsonl] [--out summary.json]
 //!                                                   P/R/F1/AUC of the Rust verdicts on so762
+//! scoring prosody-eval [--split test] [--n N] [--shard K/M] [--data DIR] [--cache DIR] [--dump rows.jsonl] [--out summary.json]
+//!                                                   lexical-stress placement accuracy, rhythm
+//!                                                   correlation and prosody latency on so762
 //! ```
 //! All subcommands read the model and lexicon from the environment (see
 //! `clearspeak_scoring::config`). `bench` defaults `--data` to
@@ -22,7 +25,9 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use clearspeak_scoring::audio_source::{AudioSource, BlobAudioSource, FsAudioSource};
 use clearspeak_scoring::config::Config;
-use clearspeak_scoring::{ExpectedPhones, ScoreInput, ScoringService, mdd_eval, so762};
+use clearspeak_scoring::{
+    ExpectedPhones, ScoreInput, ScoringService, mdd_eval, prosody_eval, so762,
+};
 use clearspeak_speech::audio;
 use tracing_subscriber::EnvFilter;
 
@@ -60,6 +65,7 @@ fn main() -> Result<()> {
         "score" => score(&args),
         "bench" => bench(&args),
         "mdd-eval" => mdd_eval(&args),
+        "prosody-eval" => prosody_eval(&args),
         "-h" | "--help" | "help" => {
             println!(
                 "usage: scoring [serve | score --wav F --text T [--l1 L] [--expect 'word=PH PH'] | bench [--n N] [--data DIR]]"
@@ -132,6 +138,7 @@ fn score(args: &Args) -> Result<()> {
         text: text.into(),
         expected,
         l1: args.value("--l1").map(str::to_owned),
+        ..Default::default()
     };
     let (result, t) = scorer.score_timed(&input)?;
     result.validate()?;
@@ -218,6 +225,57 @@ fn mdd_eval(args: &Args) -> Result<()> {
     Ok(())
 }
 
+fn prosody_eval(args: &Args) -> Result<()> {
+    let n: usize = args
+        .value("--n")
+        .map(str::parse)
+        .transpose()?
+        .unwrap_or(usize::MAX);
+    let split = args.value("--split").unwrap_or("test");
+    let data = so762_dir(args)?;
+    let scorer = Config::from_env()?.build_scorer()?;
+    let version = scorer
+        .prosody_model()
+        .map(|m| m.version.clone())
+        .context("prosody is off (PROSODY_MODEL_PATH=off)")?;
+    let mut utts = so762::load(&data, split, n)?;
+    // `--shard k/m` keeps every m-th utterance from k (to fill the cache in parallel).
+    if let Some((k, m)) = args.value("--shard").and_then(|v| v.split_once('/')) {
+        let (k, m): (usize, usize) = (k.parse()?, m.parse()?);
+        utts = utts
+            .into_iter()
+            .enumerate()
+            .filter(|(i, _)| i % m == k)
+            .map(|(_, u)| u)
+            .collect();
+    }
+    let model = scorer.prosody_model().cloned().context("prosody is off")?;
+    let cache = args.value("--cache").map(PathBuf::from);
+    if let Some(c) = &cache {
+        std::fs::create_dir_all(c)?;
+    }
+    let rows = prosody_eval::run(&scorer, &model, &utts, cache.as_deref())?;
+    if let Some(path) = args.value("--dump") {
+        let mut s = String::new();
+        for r in &rows {
+            s.push_str(&serde_json::to_string(r)?);
+            s.push('\n');
+        }
+        std::fs::write(path, s).with_context(|| format!("write {path}"))?;
+    }
+    let summary = serde_json::json!({
+        "prosody_model": version,
+        "split": split,
+        "metrics": prosody_eval::metrics(&rows),
+    });
+    let text = serde_json::to_string_pretty(&summary)?;
+    if let Some(path) = args.value("--out") {
+        std::fs::write(path, &text).with_context(|| format!("write {path}"))?;
+    }
+    println!("{text}");
+    Ok(())
+}
+
 fn bench(args: &Args) -> Result<()> {
     let n: usize = args.value("--n").unwrap_or("50").parse()?;
     let data = so762_dir(args)?;
@@ -225,6 +283,7 @@ fn bench(args: &Args) -> Result<()> {
     let scorer = cfg.build_scorer()?;
     let utts = so762::load(&data, "test", n)?;
     let (mut total, mut per4s, mut inf, mut ali) = (vec![], vec![], vec![], vec![]);
+    let mut pros4s = vec![];
     let mut secs = 0.0;
     let mut lexicon_fallbacks = 0;
     for u in &utts {
@@ -236,6 +295,7 @@ fn bench(args: &Args) -> Result<()> {
             text: u.text.clone(),
             expected: Vec::new(),
             l1: Some("zh".into()),
+            ..Default::default()
         };
         // Full path (lexicon + variants); fall back to the corpus phones for OOV words.
         if scorer.plan(&input.text, &[]).is_err() {
@@ -251,9 +311,10 @@ fn bench(args: &Args) -> Result<()> {
         per4s.push(el * 4.0 / dur);
         inf.push(ms(tm.inference));
         ali.push(ms(tm.plan + tm.align));
+        pros4s.push(ms(tm.prosody) * 4.0 / dur);
         secs += dur;
     }
-    for v in [&mut total, &mut per4s, &mut inf, &mut ali] {
+    for v in [&mut total, &mut per4s, &mut inf, &mut ali, &mut pros4s] {
         v.sort_by(f64::total_cmp);
     }
     let k = utts.len();
@@ -283,6 +344,12 @@ fn bench(args: &Args) -> Result<()> {
         "  text+align+gop+classify:   p50 {:.2} ms  p95 {:.2} ms",
         pct(&ali, 50.0),
         pct(&ali, 95.0)
+    );
+    println!(
+        "  prosody per 4 s of audio:  p50 {:.2} ms  p95 {:.2} ms  max {:.2} ms (P2-ML-1 budget 30 ms)",
+        pct(&pros4s, 50.0),
+        pct(&pros4s, 95.0),
+        pct(&pros4s, 100.0)
     );
     println!(
         "budget (docs/02-system-architecture.md, ~4 s clip): G2P+alignment 150 + recognition 150 + GOP/classify 30 = 330 ms; P0-ML-2 target < 300 ms"

@@ -20,8 +20,8 @@ use clearspeak_core::ports::{
     PresignedPut, ScoreInput, Scorer, ScoringFailure,
 };
 use clearspeak_domain::{
-    AudioQuality, PhoneError, PhoneScore, Phoneme, ProsodyScore, ScoringResult, StressScore,
-    WordScore,
+    AudioQuality, NuclearStress, PhoneError, PhoneScore, Phoneme, ProsodyDetail, ProsodyScore,
+    ScoringResult, Stress, StressScore, SyllableProsody, WordScore,
 };
 use clearspeak_proto::scoring::v1 as pb;
 use tonic::transport::{Channel, Endpoint};
@@ -142,9 +142,12 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
                 detected_syllable: u8::try_from(s.detected_syllable)
                     .map_err(|e| bad(e.to_string()))?,
                 correct: s.correct,
-                // proto 1.0 has neither; P2-ML-1 adds them (proto fields 4 and 5).
-                syllable_count: 0,
-                confidence: 0.0,
+                syllable_count: u8::try_from(s.syllable_count).map_err(|e| bad(e.to_string()))?,
+                confidence: if (0.0..=1.0).contains(&s.confidence) {
+                    s.confidence
+                } else {
+                    return Err(bad(format!("stress.confidence = {}", s.confidence)));
+                },
             }),
         };
         words.push(WordScore {
@@ -156,16 +159,22 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
             phones,
         });
     }
+    // Proto fields 1-3 have no presence: 0 means "not scored".
+    let opt = |field: &str, v: Option<u32>| v.map(|v| u8_score(field, v)).transpose();
+    let nonzero = |v: u32| (v != 0).then_some(v);
     let prosody = match r.prosody {
         None => None,
         Some(p) => Some(ProsodyScore {
-            score_0_100: u8_score("prosody.sentence_stress_0_100", p.sentence_stress_0_100)?,
-            rhythm_npvi: Some(p.rhythm_npvi),
-            intonation_0_100: Some(u8_score("prosody.intonation_0_100", p.intonation_0_100)?),
-            lexical_stress_0_100: None,
-            sentence_stress_0_100: None,
-            rhythm_0_100: None,
-            reference_npvi: None,
+            score_0_100: u8_score("prosody.score_0_100", p.score_0_100.unwrap_or(0))?,
+            rhythm_npvi: (p.rhythm_npvi != 0.0).then_some(p.rhythm_npvi),
+            intonation_0_100: opt("prosody.intonation_0_100", nonzero(p.intonation_0_100))?,
+            lexical_stress_0_100: opt("prosody.lexical_stress_0_100", p.lexical_stress_0_100)?,
+            sentence_stress_0_100: opt(
+                "prosody.sentence_stress_0_100",
+                nonzero(p.sentence_stress_0_100),
+            )?,
+            rhythm_0_100: opt("prosody.rhythm_0_100", p.rhythm_0_100)?,
+            reference_npvi: p.reference_npvi,
         }),
     };
     Ok(ScoringResult {
@@ -179,6 +188,59 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
         words,
         prosody,
         overall_0_100: u8_score("overall_0_100", r.overall_0_100)?,
+    })
+}
+
+/// Convert the wire prosody detail (`ScoringResult.prosody_detail`) to the
+/// domain type: 0.0 F0 becomes `None`, an empty reference list means no
+/// reference. The backend stores it in `attempt_prosody`.
+pub fn prosody_detail_from_proto(
+    attempt_id: uuid::Uuid,
+    d: pb::ProsodyDetail,
+) -> Result<ProsodyDetail, ScoringFailure> {
+    let bad = |m: String| ScoringFailure::InvalidResponse(m);
+    let hz = |v: Vec<f32>| -> Vec<Option<f32>> {
+        v.into_iter()
+            .map(|f| (f.is_finite() && f > 0.0).then_some(f))
+            .collect()
+    };
+    let reference = (!d.reference_f0_hz.is_empty()).then(|| hz(d.reference_f0_hz));
+    if reference
+        .as_ref()
+        .is_some_and(|r| r.len() != d.learner_f0_hz.len())
+    {
+        return Err(bad(
+            "prosody_detail: reference and learner contours differ in length".into(),
+        ));
+    }
+    let mut syllables = Vec::with_capacity(d.syllables.len());
+    for s in d.syllables {
+        let expected_stress = u8::try_from(s.expected_stress)
+            .ok()
+            .and_then(|v| Stress::try_from(v).ok())
+            .ok_or_else(|| bad(format!("syllable.expected_stress = {}", s.expected_stress)))?;
+        syllables.push(SyllableProsody {
+            word_index: s.word_index,
+            syllable_index: u8::try_from(s.syllable_index).map_err(|e| bad(e.to_string()))?,
+            start_ms: s.start_ms,
+            end_ms: s.end_ms,
+            expected_stress,
+            prominence: s.prominence.clamp(0.0, 1.0),
+            detected_primary: s.detected_primary,
+        });
+    }
+    Ok(ProsodyDetail {
+        attempt_id,
+        model_version: d.model_version,
+        frame_ms: u16::try_from(d.frame_ms).map_err(|e| bad(e.to_string()))?,
+        learner_f0_hz: hz(d.learner_f0_hz),
+        reference_f0_hz: reference,
+        syllables,
+        nuclear_stress: d.nuclear_stress.map(|n| NuclearStress {
+            expected_word_index: n.expected_word_index,
+            detected_word_index: n.detected_word_index,
+            correct: n.correct,
+        }),
     })
 }
 
@@ -401,6 +463,7 @@ mod tests {
             }],
             prosody: None,
             overall_0_100: 50,
+            prosody_detail: None,
         };
         let d = from_proto(r.clone()).unwrap();
         assert_eq!(d.attempt_id, id);
@@ -412,6 +475,78 @@ mod tests {
             from_proto(r),
             Err(ScoringFailure::InvalidResponse(_))
         ));
+    }
+
+    #[test]
+    fn prosody_fields_and_detail_from_proto() {
+        let id = uuid::Uuid::new_v4();
+        let r = pb::ScoringResult {
+            attempt_id: id.to_string(),
+            words: vec![pb::WordScore {
+                text: "about".into(),
+                score_0_100: 80,
+                stress: Some(pb::StressScore {
+                    expected_syllable: 1,
+                    detected_syllable: 0,
+                    correct: false,
+                    syllable_count: 2,
+                    confidence: 0.7,
+                }),
+                ..Default::default()
+            }],
+            prosody: Some(pb::ProsodyScore {
+                rhythm_npvi: 48.5,
+                intonation_0_100: 0,
+                sentence_stress_0_100: 0,
+                score_0_100: Some(64),
+                lexical_stress_0_100: Some(0),
+                rhythm_0_100: Some(77),
+                reference_npvi: Some(55.0),
+            }),
+            overall_0_100: 80,
+            ..Default::default()
+        };
+        let d = from_proto(r).unwrap();
+        let s = d.words[0].stress.unwrap();
+        assert_eq!((s.syllable_count, s.confidence), (2, 0.7));
+        let p = d.prosody.unwrap();
+        assert_eq!(p.score_0_100, 64);
+        assert_eq!(p.lexical_stress_0_100, Some(0));
+        assert_eq!(p.intonation_0_100, None, "0 on fields 1-3 means not scored");
+        assert_eq!(p.sentence_stress_0_100, None);
+        assert_eq!((p.rhythm_npvi, p.reference_npvi), (Some(48.5), Some(55.0)));
+
+        let wire = pb::ProsodyDetail {
+            model_version: "prosody-test".into(),
+            frame_ms: 20,
+            learner_f0_hz: vec![0.0, 120.0, 130.0],
+            reference_f0_hz: vec![],
+            syllables: vec![pb::SyllableProsody {
+                word_index: 0,
+                syllable_index: 1,
+                start_ms: 100,
+                end_ms: 300,
+                expected_stress: 1,
+                prominence: 0.8,
+                detected_primary: true,
+            }],
+            nuclear_stress: Some(pb::NuclearStress {
+                expected_word_index: 0,
+                detected_word_index: Some(0),
+                correct: true,
+            }),
+        };
+        let detail = prosody_detail_from_proto(id, wire.clone()).unwrap();
+        assert_eq!(detail.learner_f0_hz, vec![None, Some(120.0), Some(130.0)]);
+        assert!(detail.reference_f0_hz.is_none());
+        assert_eq!(detail.syllables[0].expected_stress, Stress::Primary);
+        assert!(detail.nuclear_stress.unwrap().correct);
+        let mut bad = wire;
+        bad.reference_f0_hz = vec![1.0];
+        assert!(prosody_detail_from_proto(id, bad.clone()).is_err());
+        bad.reference_f0_hz.clear();
+        bad.syllables[0].expected_stress = 7;
+        assert!(prosody_detail_from_proto(id, bad).is_err());
     }
 
     #[test]

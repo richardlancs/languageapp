@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clearspeak.local/qa/benchmark/stress/labels.schema.json",
+  "title": "stress-v0 label row",
+  "description": "One annotator's answer for one item of qa/benchmark/stress/items.jsonl. File: labels.jsonl, one object per line.",
+  "type": "object",
+  "required": ["item_id", "annotator_id", "stressed_syllable", "confidence", "guideline_version", "labelled_at"],
+  "additionalProperties": false,
+  "properties": {
+    "item_id": {"type": "string", "pattern": "^stress-v0-[0-9]{4}$"},
+    "annotator_id": {"type": "string", "description": "Pseudonymous id, e.g. ann-03. No names."},
+    "stressed_syllable": {
+      "description": "0-based index of the syllable the speaker stressed most, or null for can't tell.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "confidence": {"type": "integer", "enum": [1, 2, 3], "description": "1 = guess, 2 = fairly sure, 3 = sure."},
+    "audio_problem": {"type": "boolean", "default": false, "description": "Word cut off, noise, wrong word read."},
+    "guideline_version": {"type": "string", "const": "stress-v0.1"},
+    "labelled_at": {"type": "string", "format": "date-time"},
+    "comment": {"type": "string"}
+  }
+}
