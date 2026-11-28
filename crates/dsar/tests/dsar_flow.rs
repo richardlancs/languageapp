@@ -45,7 +45,12 @@ async fn export_contains_everything_and_nothing_else() {
     assert_eq!(job.status, DsarStatus::Ready);
     assert!(job.size_bytes.unwrap() > 0);
     let exp = job.expires_at.unwrap();
-    assert!((exp - now).whole_hours() == 24);
+    // Expiry is set from the worker's clock and stored at microsecond precision.
+    let left = (exp - now).whole_minutes();
+    assert!(
+        (24 * 60 - 1..=24 * 60 + 1).contains(&left),
+        "expires in {left} min"
+    );
 
     // Another learner cannot see or download it.
     assert_eq!(svc.get(b.user, job.id).await, Err(DsarError::NotFound));
