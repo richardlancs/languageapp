@@ -12,4 +12,14 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+rusty-s3 = { version = "0.10", default-features = false, features = ["rustcrypto"] }
 thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+url = "2"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

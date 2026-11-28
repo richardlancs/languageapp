@@ -13,4 +13,7 @@ workspace = true
 
 [dependencies]
 clearspeak-domain.workspace = true
+opus-pure = "0.2.5"
+rubato = "5.1.0"
+symphonia = { version = "0.6.1", default-features = false, features = ["mkv", "ogg", "wav", "pcm", "isomp4", "aac"] }
 thiserror.workspace = true
