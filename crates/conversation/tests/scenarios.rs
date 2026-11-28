@@ -76,7 +76,7 @@ fn four_scenarios_with_complete_extras() {
         );
         assert!(x.min_learner_turns >= 1 && x.min_learner_turns <= s.max_learner_turns);
         assert!(s.max_learner_turns >= 6 && s.target_words.len() >= 8);
-        assert_eq!(x.vocabulary_for(CefrLevel::C2, &[]).is_empty(), false);
+        assert!(!x.vocabulary_for(CefrLevel::C2, &[]).is_empty());
         // Every scripted line passes the guardrails it backs up.
         for (i, line) in x.fallback_lines.iter().enumerate() {
             let mut r = request(&bank, &s.id, "Okay.", 3);

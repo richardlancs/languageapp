@@ -251,10 +251,8 @@ fn matches_anchor(word: &str, anchors: &[String]) -> bool {
 /// A light English stem: drops `-s`, `-es`, `-ed`, `-ing` from longer words.
 fn stem(w: &str) -> String {
     for suf in ["ing", "es", "ed", "s"] {
-        if let Some(s) = w.strip_suffix(suf) {
-            if s.len() >= 3 {
-                return s.to_owned();
-            }
+        if let Some(s) = w.strip_suffix(suf).filter(|s| s.len() >= 3) {
+            return s.to_owned();
         }
     }
     w.to_owned()

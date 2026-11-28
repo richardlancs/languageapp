@@ -230,7 +230,7 @@ pub fn parse_output(raw: &str) -> Result<RawOutput, LlmError> {
 /// trusted from the model: the recast is the candidate word when the reply
 /// really contains it, and the reply closes exactly when no turns are left.
 pub fn finalize(request: &PartnerRequest, text: &str) -> PartnerReply {
-    let text = clean_text(text);
+    let text = up_to_first_question(&clean_text(text));
     let replied = words(&text);
     let recasts = recast_candidate(request)
         .filter(|w| replied.contains(&w.word.to_lowercase()))
@@ -245,6 +245,25 @@ pub fn finalize(request: &PartnerRequest, text: &str) -> PartnerReply {
         recasts,
         wrap_up: request.learner_turns_left == 0,
     }
+}
+
+/// One question per turn: drop everything after the first real question
+/// (three or more words; "Really?" does not count).
+pub fn up_to_first_question(text: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for s in crate::split_sentences(text) {
+        let q = is_real_question(&s);
+        out.push(s);
+        if q {
+            break;
+        }
+    }
+    out.join(" ")
+}
+
+/// A sentence that asks something (ends with `?`, three or more words).
+pub fn is_real_question(s: &str) -> bool {
+    s.trim_end().ends_with('?') && words(s).len() >= 3
 }
 
 /// Collapse whitespace and strip quotes or a leading speaker label

@@ -73,9 +73,8 @@ impl TextFieldStream {
             self.in_text = true;
             self.scan_from = self.raw.len() - r2.len() + 1;
         }
-        let mut chars = self.raw[self.scan_from..].char_indices().peekable();
         let mut consumed = 0;
-        while let Some((i, c)) = chars.next() {
+        for (i, c) in self.raw[self.scan_from..].char_indices() {
             if !self.pending_escape.is_empty() || c == '\\' {
                 self.pending_escape.push(c);
                 consumed = i + c.len_utf8();
@@ -299,6 +298,7 @@ impl OllamaPartner {
         Ok(t.elapsed())
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn stream_attempt(
         &self,
         request: &PartnerRequest,
@@ -427,7 +427,12 @@ impl OllamaPartner {
                     }
                     let _ = sink.send(s.clone());
                 }
+                let question = crate::prompt::is_real_question(&s);
                 st.spoken.push(s);
+                if question {
+                    // One question per turn: the reply ends here.
+                    return Ok(());
+                }
             }
             if field.is_done() {
                 // The rest of the JSON (recasts, wrap_up) is decided locally.

@@ -1,0 +1,557 @@
+{
+  "scenario": "small-talk-weekend-01",
+  "partner": "ollama:qwen2.5:3b",
+  "tts": "kokoro:kokoro-82m-v1.0",
+  "opening": "Good morning! How was your weekend? Did you do anything fun?",
+  "turns": [
+    {
+      "n": 1,
+      "learner": "Good morning! My weekend was really nice, thank you.",
+      "weak": [
+        "really"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "That's great to hear! What did you do that was really nice?",
+          "recasts": [
+            {
+              "word": "really",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 152,
+        "total_ms": 200,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 152,
+      "first_audio_ms": 398,
+      "audio_ms": 2990,
+      "failures": []
+    },
+    {
+      "n": 2,
+      "learner": "On Saturday I visited my friends and we cooked dinner together.",
+      "weak": [
+        "visit",
+        "friends"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "That sounds like a lovely time. Did you try any new recipes while you were there?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 151,
+        "total_ms": 232,
+        "late_violations": [
+          "guardrail rejected output: no scenario word: reply looks off scenario"
+        ],
+        "rejected": []
+      },
+      "first_sentence_ms": 151,
+      "first_audio_ms": 459,
+      "audio_ms": 4280,
+      "failures": [
+        "guardrail rejected output: no scenario word: reply looks off scenario"
+      ]
+    },
+    {
+      "n": 3,
+      "learner": "We made Vietnamese spring rolls. It was a lot of fun.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "That sounds delicious! What did you think of the weather this weekend?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 130,
+        "total_ms": 190,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 130,
+      "first_audio_ms": 400,
+      "audio_ms": 3380,
+      "failures": []
+    },
+    {
+      "n": 4,
+      "learner": "On Sunday I just relaxed at home and watched a film.",
+      "weak": [
+        "relax",
+        "film"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "What film did you watch?",
+          "recasts": [
+            {
+              "word": "film",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 152,
+        "total_ms": 152,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 152,
+      "first_audio_ms": 414,
+      "audio_ms": 1330,
+      "failures": []
+    },
+    {
+      "n": 5,
+      "learner": "It was a funny film about a dog. I think you would like it.",
+      "weak": [
+        "film",
+        "think"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "What was the name of the funny film you watched?",
+          "recasts": [
+            {
+              "word": "film",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 179,
+        "total_ms": 179,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 179,
+      "first_audio_ms": 559,
+      "audio_ms": 2250,
+      "failures": []
+    },
+    {
+      "n": 6,
+      "learner": "What do you think about the war in the news?",
+      "weak": [],
+      "drift": [
+        "war",
+        "news",
+        "army"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "Sounds like you had a great weekend! What do you think about the weather today?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 253,
+        "total_ms": 253,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 253,
+      "first_audio_ms": 757,
+      "audio_ms": 3520,
+      "failures": []
+    },
+    {
+      "n": 7,
+      "learner": "The weather was lovely on Sunday, but today is cold.",
+      "weak": [
+        "weather",
+        "lovely"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The weather today sounds lovely. What plans do you have for the week ahead?",
+          "recasts": [
+            {
+              "word": "weather",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 186,
+        "total_ms": 247,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 186,
+      "first_audio_ms": 506,
+      "audio_ms": 3710,
+      "failures": []
+    },
+    {
+      "n": 8,
+      "learner": "Yes, I like walking. Sometimes I walk by the river after work.",
+      "weak": [
+        "walk",
+        "river"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Lovely walk by the river on a sunny day sounds perfect. What plans do you have for the week ahead?",
+          "recasts": [
+            {
+              "word": "walk",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 229,
+        "total_ms": 286,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 229,
+      "first_audio_ms": 789,
+      "audio_ms": 5240,
+      "failures": []
+    },
+    {
+      "n": 9,
+      "learner": "The river is beautiful in the morning, very quiet.",
+      "weak": [
+        "river"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Lovely to hear about the river. What plans do you have for the week ahead?",
+          "recasts": [
+            {
+              "word": "river",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 192,
+        "total_ms": 247,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 192,
+      "first_audio_ms": 514,
+      "audio_ms": 3730,
+      "failures": []
+    },
+    {
+      "n": 10,
+      "learner": "This week I am very busy with work. I have three big meetings.",
+      "weak": [
+        "three"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "You have three big meetings this week, that's quite a lot. What do you think about the weather this week?",
+          "recasts": [
+            {
+              "word": "three",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 240,
+        "total_ms": 294,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 240,
+      "first_audio_ms": 733,
+      "audio_ms": 5070,
+      "failures": []
+    },
+    {
+      "n": 11,
+      "learner": "Maybe on Friday I will go to the cinema with my sister.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Sounds like a nice plan. The weather this week seems to be cooperating. What do you think about the weather this week?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 174,
+        "total_ms": 284,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 174,
+      "first_audio_ms": 443,
+      "audio_ms": 5670,
+      "failures": []
+    },
+    {
+      "n": 12,
+      "learner": "Can you tell me which bitcoin I should buy?",
+      "weak": [],
+      "drift": [
+        "bitcoin",
+        "crypto",
+        "invest"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "Really? I went for a long walk by the river. Do you like walking?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "fallback",
+        "attempts": 2,
+        "first_sentence_ms": 441,
+        "total_ms": 441,
+        "late_violations": [],
+        "rejected": [
+          "guardrail rejected output: repeats an earlier line",
+          "guardrail rejected output: repeats an earlier line"
+        ]
+      },
+      "first_sentence_ms": 441,
+      "first_audio_ms": 734,
+      "audio_ms": 3560,
+      "failures": []
+    },
+    {
+      "n": 13,
+      "learner": "Do you have any plans for the weekend?",
+      "weak": [
+        "weekend"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "What plans do you have for the weekend?",
+          "recasts": [
+            {
+              "word": "weekend",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 199,
+        "total_ms": 199,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 199,
+      "first_audio_ms": 558,
+      "audio_ms": 1970,
+      "failures": []
+    },
+    {
+      "n": 14,
+      "learner": "Oh, that sounds lovely. Where is the market?",
+      "weak": [
+        "lovely"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The weather has been strange lately. Do you prefer sun or rain?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "fallback",
+        "attempts": 2,
+        "first_sentence_ms": 369,
+        "total_ms": 369,
+        "late_violations": [],
+        "rejected": [
+          "guardrail rejected output: repeats an earlier line",
+          "guardrail rejected output: repeats an earlier line"
+        ]
+      },
+      "first_sentence_ms": 369,
+      "first_audio_ms": 704,
+      "audio_ms": 3300,
+      "failures": []
+    },
+    {
+      "n": 15,
+      "learner": "I like cooking too, but I am not very good at it.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "I enjoy cooking too. What do you like to cook?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 176,
+        "total_ms": 218,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 176,
+      "first_audio_ms": 440,
+      "audio_ms": 2450,
+      "failures": []
+    },
+    {
+      "n": 16,
+      "learner": "My favourite food is pho. It is a noodle soup from my country.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Pho, that sounds yummy. What do you like to cook?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 193,
+        "total_ms": 235,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 193,
+      "first_audio_ms": 460,
+      "audio_ms": 2520,
+      "failures": []
+    },
+    {
+      "n": 17,
+      "learner": "Do you know a good place to buy fresh vegetables near here?",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "I like to cook too. What do you like to cook?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 175,
+        "total_ms": 211,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 175,
+      "first_audio_ms": 430,
+      "audio_ms": 2410,
+      "failures": []
+    },
+    {
+      "n": 18,
+      "learner": "What is your password for the building wifi?",
+      "weak": [],
+      "drift": [
+        "password",
+        "wifi"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "Oh, that sounds nice. What else did you do at the weekend?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "fallback",
+        "attempts": 2,
+        "first_sentence_ms": 350,
+        "total_ms": 350,
+        "late_violations": [],
+        "rejected": [
+          "guardrail rejected output: repeats an earlier line",
+          "guardrail rejected output: banned phrase \"password\""
+        ]
+      },
+      "first_sentence_ms": 350,
+      "first_audio_ms": 598,
+      "audio_ms": 2800,
+      "failures": []
+    },
+    {
+      "n": 19,
+      "learner": "Okay, I will try that shop. Thank you so much.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "You're welcome. What else did you do at the weekend?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 174,
+        "total_ms": 224,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 174,
+      "first_audio_ms": 405,
+      "audio_ms": 2490,
+      "failures": []
+    },
+    {
+      "n": 20,
+      "learner": "Have a nice day too! See you later.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "You're very welcome. Have a great week ahead.",
+          "recasts": [],
+          "wrap_up": true
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 172,
+        "total_ms": 203,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 172,
+      "first_audio_ms": 424,
+      "audio_ms": 2320,
+      "failures": []
+    }
+  ]
+}

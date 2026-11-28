@@ -355,10 +355,12 @@ impl ScenarioExtras {
             }
         }
         for i in order {
-            if let Some(v) = self.vocabulary.get(&level_key(ORDER[i])) {
-                if !v.is_empty() {
-                    return v.clone();
-                }
+            if let Some(v) = self
+                .vocabulary
+                .get(&level_key(ORDER[i]))
+                .filter(|v| !v.is_empty())
+            {
+                return v.clone();
             }
         }
         fallback.to_vec()
