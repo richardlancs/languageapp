@@ -30,6 +30,8 @@ members = [
     "crates/billing",
     "crates/dsar",
     "crates/telemetry",
+    # Phase 4 (phase4/core; see docs/phase4-plan.md).
+    "crates/mobile-core",
 ]
 
 [workspace.package]
