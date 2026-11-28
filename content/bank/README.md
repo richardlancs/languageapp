@@ -40,3 +40,7 @@ python select_p2.py --zipf-only   # after editing any hand-written text source
 python build_bank.py
 npm install && npm run validate
 ```
+
+## Free-speech prompts
+
+`content/prompts/prompts.jsonl` (kind `prompt`, 40 interview questions + 40 text-only scene descriptions) is built by `content/tools/build_prompts.py` and loaded by `clearspeak-seed` (`--prompts`, default `../prompts`). Prompts have no phones, skills or reference audio; `meta.task` is `interview_answer` or `picture_description`, scenes carry `meta.scene` and `image_alt` (`image_url` null). All are `review_status: pending`.

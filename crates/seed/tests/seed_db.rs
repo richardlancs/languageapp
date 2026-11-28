@@ -127,3 +127,70 @@ async fn seeding_is_idempotent() {
         .unwrap();
     result
 }
+
+#[test]
+fn prompts_load_and_validate() {
+    let items =
+        bank::load_prompts(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/prompts"))
+            .unwrap();
+    let task = |t: &str| {
+        items
+            .iter()
+            .filter(|i| i.extra_meta.as_ref().is_some_and(|m| m["task"] == t))
+            .count()
+    };
+    assert_eq!(task("interview_answer"), 40);
+    assert_eq!(task("picture_description"), 40);
+    assert!(
+        items
+            .iter()
+            .all(|i| i.kind == "prompt" && i.skills.is_empty())
+    );
+}
+
+#[tokio::test]
+async fn prompt_seeding_is_idempotent() {
+    let Ok(admin) = std::env::var("SEED_TEST_ADMIN_URL") else {
+        eprintln!("SEED_TEST_ADMIN_URL not set: skipping the database test");
+        return;
+    };
+    let name = format!("cs_seed_prompts_{}", std::process::id());
+    let mut conn = PgConnection::connect(&admin).await.unwrap();
+    sqlx::query(&format!("CREATE DATABASE {name}"))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    let url = format!("{}/{name}", admin.rsplit_once('/').unwrap().0);
+    let pool = PgPoolOptions::new()
+        .max_connections(2)
+        .connect(&url)
+        .await
+        .unwrap();
+    let result = async {
+        sqlx::migrate!("../store/migrations")
+            .run(&pool)
+            .await
+            .unwrap();
+        let items = bank::load_prompts(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content/prompts"),
+        )
+        .unwrap();
+        let r1 = db::upsert_items(&pool, &items).await.unwrap();
+        assert_eq!((r1.inserted, r1.updated), (80, 0));
+        let r2 = db::upsert_items(&pool, &items).await.unwrap();
+        assert_eq!((r2.inserted, r2.updated, r2.unchanged), (0, 0, 80));
+        let (n,): (i64,) =
+            sqlx::query_as("SELECT count(*) FROM items WHERE kind = 'prompt' AND primary_skill IS NULL AND retired_at IS NULL")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(n, 80);
+    }
+    .await;
+    pool.close().await;
+    sqlx::query(&format!("DROP DATABASE {name} WITH (FORCE)"))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    result
+}

@@ -20,6 +20,7 @@ use sqlx::postgres::PgPoolOptions;
 struct Args {
     database_url: Option<String>,
     bank: Option<PathBuf>,
+    prompts: Option<PathBuf>,
     manifest: Option<PathBuf>,
     s3: bool,
     migrate: bool,
@@ -27,7 +28,7 @@ struct Args {
     prune_audio: bool,
 }
 
-const USAGE: &str = "usage: clearspeak-seed --database-url <url> --bank <dir> [--audio-manifest <file>] [--s3] [--migrate] [--retire-missing] [--prune-audio]";
+const USAGE: &str = "usage: clearspeak-seed --database-url <url> --bank <dir> [--prompts <dir>] [--audio-manifest <file>] [--s3] [--migrate] [--retire-missing] [--prune-audio]";
 
 fn parse_args() -> Result<Args> {
     let mut a = Args::default();
@@ -36,6 +37,7 @@ fn parse_args() -> Result<Args> {
         match arg.as_str() {
             "--database-url" => a.database_url = it.next(),
             "--bank" | "--content" => a.bank = it.next().map(PathBuf::from),
+            "--prompts" => a.prompts = it.next().map(PathBuf::from),
             "--audio-manifest" => a.manifest = it.next().map(PathBuf::from),
             "--s3" => a.s3 = true,
             "--migrate" => a.migrate = true,
@@ -70,8 +72,15 @@ async fn main() -> Result<()> {
         .context("--database-url (or DATABASE_URL) is required")?;
     let bank_dir = args.bank.clone().context("--bank is required")?;
 
-    let items = bank::load_bank(&bank_dir)?;
+    let mut items = bank::load_bank(&bank_dir)?;
     tracing::info!(items = items.len(), "bank loaded and validated");
+    // Free-speech prompts: `--prompts <dir>`, default `<bank>/../prompts` when it exists.
+    let prompts_dir = args
+        .prompts
+        .clone()
+        .unwrap_or_else(|| bank_dir.join("../prompts"));
+    let prompts = bank::load_prompts(&prompts_dir)?;
+    tracing::info!(prompts = prompts.len(), "free-speech prompts loaded");
     let audio = match &args.manifest {
         Some(p) => Some((p.clone(), bank::load_manifest(p, &items)?)),
         None => {
@@ -82,6 +91,8 @@ async fn main() -> Result<()> {
         }
     };
 
+    // Prompts have no reference audio, so they join the list after the manifest check.
+    items.extend(prompts);
     let pool = PgPoolOptions::new()
         .max_connections(4)
         .connect(&url)

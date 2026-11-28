@@ -37,7 +37,7 @@ pub async fn upsert_items(pool: &PgPool, items: &[BankItem]) -> Result<Report> {
         let row: Option<(bool,)> = sqlx::query_as(
             r#"
             INSERT INTO items (id, content_id, kind, text, phones, skills, primary_skill, level, l1_tags, phones_uk, meta, stress_marks)
-            VALUES ($1, $2, $3, $4, $5, $6::text[]::skill_id[], $7::text::skill_id, $8::text::cefr_level, $9::text[]::l1_code[], $10, $11, $12)
+            VALUES ($1, $2, $3, $4, $5, $6::text[]::skill_id[], NULLIF($7, '')::skill_id, $8::text::cefr_level, $9::text[]::l1_code[], $10, $11, $12)
             ON CONFLICT (content_id) DO UPDATE SET
                 kind = EXCLUDED.kind, text = EXCLUDED.text, phones = EXCLUDED.phones, skills = EXCLUDED.skills,
                 primary_skill = EXCLUDED.primary_skill, level = EXCLUDED.level, l1_tags = EXCLUDED.l1_tags,

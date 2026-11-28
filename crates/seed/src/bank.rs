@@ -138,7 +138,14 @@ const BANK_FILES: [&str; 5] = [
     "perception.jsonl",
 ];
 
-const KINDS: [&str; 5] = ["minimal_pair", "word", "phrase", "sentence", "perception"];
+const KINDS: [&str; 6] = [
+    "minimal_pair",
+    "word",
+    "phrase",
+    "sentence",
+    "perception",
+    "prompt",
+];
 
 /// Load and validate every item in the bank directory.
 pub fn load_bank(dir: &Path) -> Result<Vec<BankItem>> {
@@ -166,6 +173,65 @@ pub fn load_bank(dir: &Path) -> Result<Vec<BankItem>> {
     Ok(items)
 }
 
+/// Tasks a prompt item may carry in `meta.task` (the free-speech tasks that have a catalogue item).
+const PROMPT_TASKS: [&str; 3] = ["picture_description", "open_question", "interview_answer"];
+
+#[derive(Deserialize)]
+struct PromptRow {
+    content_id: String,
+    id: Uuid,
+    text: String,
+    level: String,
+    l1_tags: Vec<String>,
+    meta: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Load `content/prompts/prompts.jsonl` (free-speech prompts, built by `content/tools/build_prompts.py`) as items
+/// of kind `prompt`: no phones, no skills. A missing file is an empty list.
+pub fn load_prompts(dir: &Path) -> Result<Vec<BankItem>> {
+    let path = dir.join("prompts.jsonl");
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let text =
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    let mut items = Vec::new();
+    for (n, line) in text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+    {
+        let r: PromptRow =
+            serde_json::from_str(line).with_context(|| format!("{}:{}", path.display(), n + 1))?;
+        let item = BankItem {
+            content_id: r.content_id,
+            id: r.id,
+            kind: "prompt".into(),
+            text: r.text,
+            phones: BankPhones {
+                us: String::new(),
+                uk: String::new(),
+            },
+            primary_skill: String::new(),
+            skills: Vec::new(),
+            l1_tags: r.l1_tags,
+            level: r.level,
+            words: Vec::new(),
+            target_phonemes: Vec::new(),
+            pair: None,
+            extra_meta: Some(r.meta),
+        };
+        check_item(&item)
+            .with_context(|| format!("{}:{} ({})", path.display(), n + 1, item.content_id))?;
+        items.push(item);
+    }
+    let mut ids: Vec<&str> = items.iter().map(|i| i.content_id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ensure!(ids.len() == items.len(), "duplicate content_id in prompts");
+    Ok(items)
+}
+
 /// Structural checks that mirror the database constraints and the domain types.
 pub fn check_item(item: &BankItem) -> Result<()> {
     ensure!(
@@ -185,6 +251,20 @@ pub fn check_item(item: &BankItem) -> Result<()> {
         (1..=2000).contains(&item.text.chars().count()),
         "bad text length"
     );
+    if item.kind == "prompt" {
+        let m = item.extra_meta.as_ref().context("prompt items need meta")?;
+        ensure!(
+            m.get("task")
+                .and_then(|t| t.as_str())
+                .is_some_and(|t| PROMPT_TASKS.contains(&t)),
+            "prompt items need a valid meta.task"
+        );
+        ensure!(
+            ["A1", "A2", "B1", "B2", "C1", "C2"].contains(&item.level.as_str()),
+            "bad level"
+        );
+        return Ok(());
+    }
     for (accent, phones) in [("us", &item.phones.us), ("uk", &item.phones.uk)] {
         for half in phones.split(" / ") {
             let toks =

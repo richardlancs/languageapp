@@ -229,6 +229,8 @@ impl Core {
             return Ok(bank.clone());
         }
         let rows = repo::items::list_active(&self.pool).await?;
+        // Free-speech prompts are not drills: the planner never sees them.
+        let rows: Vec<_> = rows.into_iter().filter(|r| r.kind != "prompt").collect();
         let items: Vec<Item> = rows.iter().filter_map(item_from_row).collect();
         if items.len() < rows.len() {
             tracing::warn!(

@@ -68,7 +68,8 @@ impl FreeSpeechService {
         }
     }
 
-    /// Build from the environment: the ASR from `ASR_PROVIDER` (see
+    /// Build from the environment (final results carry an intelligibility score from
+    /// `INTELLIGIBILITY_MODEL_PATH`, default the shipped model): the ASR from `ASR_PROVIDER` (see
     /// `clearspeak_asr::from_env`) over `scorer`, audio from
     /// [`crate::audio_source::from_env`]. ASR problems do not stop the binary:
     /// the service then answers `asr_unavailable` and read-speech scoring keeps
@@ -88,7 +89,12 @@ impl FreeSpeechService {
                     version = asr.model_version(),
                     "free-speech ASR ready"
                 );
-                Self::new(Arc::new(Pipeline::new(asr, scorer)), audio)
+                Self::new(
+                    Arc::new(
+                        Pipeline::new(asr, scorer).with_intelligibility(intelligibility_from_env()),
+                    ),
+                    audio,
+                )
             }
             Ok(None) => {
                 tracing::warn!("ASR_PROVIDER=off: free speech answers asr_unavailable");
@@ -433,6 +439,28 @@ impl Interceptor for SharedSecret {
             Ok(req)
         } else {
             Err(Status::unauthenticated("missing or invalid credentials"))
+        }
+    }
+}
+
+/// The intelligibility scorer for final results: `INTELLIGIBILITY_MODEL_PATH`, else the
+/// shipped model. A bad path logs and falls back to the shipped model, never to no score.
+pub fn intelligibility_from_env() -> Option<Arc<dyn crate::backend::IntelligibilityHook>> {
+    let model = clearspeak_intelligibility::IntelligibilityModel::from_env().unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "INTELLIGIBILITY_MODEL_PATH unusable: using the shipped model");
+        clearspeak_intelligibility::IntelligibilityModel::shipped()
+    });
+    tracing::info!(version = %model.version, "intelligibility model");
+    Some(Arc::new(model))
+}
+
+#[cfg(test)]
+mod intelligibility_env_tests {
+    #[test]
+    fn default_env_yields_a_hook() {
+        // Unset in the test environment: the shipped model is used.
+        if std::env::var("INTELLIGIBILITY_MODEL_PATH").is_err() {
+            assert!(super::intelligibility_from_env().is_some());
         }
     }
 }
