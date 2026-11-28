@@ -664,8 +664,15 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "clearspeak-domain",
+ "clearspeak-engine",
+ "clearspeak-llm",
+ "proptest",
+ "serde",
+ "serde_json",
  "thiserror",
  "time",
+ "tokio",
+ "tracing",
  "uuid",
 ]
 

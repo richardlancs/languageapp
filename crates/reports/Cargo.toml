@@ -13,10 +13,17 @@ workspace = true
 
 [dependencies]
 clearspeak-domain.workspace = true
+clearspeak-llm.workspace = true
+clearspeak-engine.workspace = true
 async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 time.workspace = true
+uuid.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
-uuid.workspace = true
 time = { workspace = true, features = ["macros"] }
+tokio.workspace = true
+proptest = { version = "1", default-features = false, features = ["std"] }
