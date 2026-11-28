@@ -12,7 +12,7 @@ computes, plus context and L1-prior features. The ensemble is exported to one JS
 | `check_onnx.py` | Checks that the ONNX export of model A (what Rust runs) gives the same features as the PyTorch model. |
 | `train.py` | Cross-validation, calibration, threshold, final fit, test evaluation, JSON export and the Rust parity fixture. |
 | `mddmetrics.py` | Shared helpers (P/R/F1, threshold search, input matrix). |
-| `hidden_head.py` | Step 3 experiment: an MLP head over pooled wav2vec2 hidden states. |
+| `hidden_head.py`, `ft_top.py` | Step 3 experiments: an MLP head over pooled wav2vec2 hidden states, and fine-tuning the top 4 layers of model A on MPS (`ft_top.py cache`, then `ft_top.py train`). Neither was adopted. |
 | `model/mdd-gbdt-v1.json` | The exported model (committed; see the report for its size). |
 
 `out/` holds features, runs and candidate models. It is gitignored, and none of it is committed.

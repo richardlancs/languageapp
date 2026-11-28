@@ -87,10 +87,13 @@ def main():
         oof[vam], ep = fit(x, y[trm], xv, y[vam], dev)
         eps.append(ep)
         print(f"fold {k} done {time.time() - t0:.0f}s", flush=True)
+    np.save(Path(a.run) / f"hidden_head_L{a.layer}_oof.npy", oof)
     gb = np.load(Path(a.run) / "oof.npy")
     res = {"layer": a.layer, "mlp_oof_ap": average_precision_score(y, oof), "mlp_oof_auc": roc_auc_score(y, oof),
            "mlp_oof_f1": best_threshold(y, oof)[1], "best_epochs": eps, "gbdt_oof_ap": average_precision_score(y, gb),
-           "gbdt_oof_f1": best_threshold(y, gb)[1], "secs": time.time() - t0}
+           "gbdt_oof_f1": best_threshold(y, gb)[1],
+           "mean_with_gbdt_oof_ap": average_precision_score(y, (oof + gb) / 2),
+           "mean_with_gbdt_oof_f1": best_threshold(y, (oof + gb) / 2)[1], "secs": time.time() - t0}
     if a.test:
         thr, _ = best_threshold(y, oof)
         x, mu, sd = make_x(tr, a.layer, subs)
