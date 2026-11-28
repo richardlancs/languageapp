@@ -1,0 +1,539 @@
+//! The scoring pipeline: text -> expected phones -> acoustic model -> CTC
+//! alignment -> GOP features -> classifier -> [`ScoringResult`].
+//!
+//! # Score mapping (v1)
+//!
+//! * Phone: `score_0_100 = round(100 * (1 - p_error))`, where `p_error` comes
+//!   from the classifier. With the Phase 0 threshold baseline,
+//!   `p_error = 1 / (1 + exp(gop - (-7.13)))`, so GOP 0 scores 100, GOP -7.13
+//!   (the bake-off threshold) scores 50 and GOP -12 scores about 1.
+//! * Word: the mean of its phone scores, rounded.
+//! * Overall: the mean of all phone scores in the utterance (so long words
+//!   weigh more than short ones), rounded.
+//! * Times: frame index * 20 ms. A phone spans the frames that the CTC path
+//!   assigns to it; CTC posteriors are peaky, so spans are shorter than the
+//!   acoustic phone and gaps between phones belong to blank. A word runs from
+//!   its first phone's start to its last phone's end.
+//! * Insertions (extra phones) are not reported in v1: we align against the
+//!   expected phones only.
+//! * Audio under 200 ms, or too short to align the expected phones, gives
+//!   `audio_quality.too_short = true`, no words and an overall score of 0.
+
+use std::time::{Duration, Instant};
+
+use clearspeak_domain::{AudioQuality, PhoneScore, PhoneToken, ScoringResult, WordScore};
+use clearspeak_inference::{AcousticModel, InferenceError, LogPosteriors, MIN_SAMPLES, Vocab};
+use clearspeak_mdd::Classifier;
+use clearspeak_speech::align::Emission;
+use clearspeak_speech::gop::align_utterance;
+use clearspeak_speech::lexicon::{Lexicon, parse_phones};
+use clearspeak_speech::text::{TextWord, lexicon_key, pronounce, tokenize};
+use clearspeak_speech::tokens::PhoneVocab;
+use clearspeak_speech::{SpeechError, audio};
+use uuid::Uuid;
+
+/// Something that turns 16 kHz audio into frame log-posteriors. Implemented by
+/// [`AcousticModel`]; tests use a fake.
+pub trait AcousticBackend: Send + Sync {
+    /// Model vocabulary.
+    fn vocab(&self) -> &Vocab;
+    /// Version string for `ScoringResult.model_version`.
+    fn version(&self) -> &str;
+    /// Frame-level `log_softmax` for raw samples in -1..1.
+    fn log_posteriors(&self, samples: &[f32]) -> Result<LogPosteriors, InferenceError>;
+}
+
+impl AcousticBackend for AcousticModel {
+    fn vocab(&self) -> &Vocab {
+        AcousticModel::vocab(self)
+    }
+    fn version(&self) -> &str {
+        AcousticModel::version(self)
+    }
+    fn log_posteriors(&self, samples: &[f32]) -> Result<LogPosteriors, InferenceError> {
+        AcousticModel::log_posteriors(self, samples)
+    }
+}
+
+/// Errors from [`Scorer::score`], each mapped to one gRPC status code.
+#[derive(Debug, thiserror::Error)]
+pub enum ScoreError {
+    /// Bad request: empty text, unknown word, invalid phones, undecodable audio.
+    #[error("{0}")]
+    InvalidArgument(String),
+    /// The model failed.
+    #[error("inference failed: {0}")]
+    Internal(String),
+}
+
+impl From<SpeechError> for ScoreError {
+    fn from(e: SpeechError) -> Self {
+        match e {
+            SpeechError::MissingToken(_) | SpeechError::Lexicon { .. } => {
+                ScoreError::Internal(e.to_string())
+            }
+            other => ScoreError::InvalidArgument(other.to_string()),
+        }
+    }
+}
+
+/// Caller-supplied phones for one word (`ScoreRequest.expected`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpectedPhones {
+    /// The word as written.
+    pub text: String,
+    /// ARPAbet phones, vowels may carry a stress digit.
+    pub phones: Vec<String>,
+}
+
+/// One scoring request in domain terms.
+#[derive(Debug, Clone)]
+pub struct ScoreInput {
+    /// Attempt id echoed into the result.
+    pub attempt_id: Uuid,
+    /// 16 kHz mono samples in -1..1.
+    pub samples: Vec<f32>,
+    /// Item text.
+    pub text: String,
+    /// Per-word phone overrides.
+    pub expected: Vec<ExpectedPhones>,
+    /// Learner L1 code, if known.
+    pub l1: Option<String>,
+}
+
+/// A word ready for alignment.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlannedWord {
+    /// The word as written.
+    pub text: String,
+    /// Pronunciation variants to align against.
+    pub variants: Vec<Vec<PhoneToken>>,
+}
+
+/// Wall-clock split of one [`Scorer::score_timed`] call.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Timings {
+    /// Text planning (lexicon lookups).
+    pub plan: Duration,
+    /// Acoustic model.
+    pub inference: Duration,
+    /// Alignment, GOP and classification.
+    pub align: Duration,
+}
+
+/// The scoring pipeline.
+pub struct Scorer {
+    model: Box<dyn AcousticBackend>,
+    vocab: PhoneVocab,
+    lexicon: Lexicon,
+    classifier: Classifier,
+}
+
+impl std::fmt::Debug for Scorer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Scorer")
+            .field("model", &self.model.version())
+            .field("lexicon_words", &self.lexicon.len())
+            .field("classifier", &self.classifier.version())
+            .finish()
+    }
+}
+
+impl Scorer {
+    /// Build a scorer. Fails if the model vocabulary lacks a token the phone
+    /// mapping needs.
+    pub fn new(
+        model: Box<dyn AcousticBackend>,
+        lexicon: Lexicon,
+        classifier: Classifier,
+    ) -> Result<Self, SpeechError> {
+        let v = model.vocab();
+        let vocab = PhoneVocab::new(v.blank_id, &v.labels)?;
+        Ok(Self {
+            model,
+            vocab,
+            lexicon,
+            classifier,
+        })
+    }
+
+    /// `ScoringResult.model_version`: acoustic model and classifier versions.
+    pub fn model_version(&self) -> String {
+        format!("{}+{}", self.model.version(), self.classifier.version())
+    }
+
+    /// Turn the item text and overrides into words with pronunciation variants.
+    /// Words come from `text`; an override replaces the lexicon for the first
+    /// unused text word with the same lexicon key. With empty `text`, the
+    /// override words themselves are the utterance.
+    pub fn plan(
+        &self,
+        text: &str,
+        expected: &[ExpectedPhones],
+    ) -> Result<Vec<PlannedWord>, ScoreError> {
+        let mut overrides: Vec<(String, &ExpectedPhones, bool)> = expected
+            .iter()
+            .map(|e| (lexicon_key(&e.text), e, false))
+            .collect();
+        let parse = |e: &ExpectedPhones| -> Result<Vec<PhoneToken>, ScoreError> {
+            parse_phones(&e.phones.join(" ")).map_err(|reason| {
+                ScoreError::InvalidArgument(
+                    SpeechError::InvalidPhones {
+                        word: e.text.clone(),
+                        reason,
+                    }
+                    .to_string(),
+                )
+            })
+        };
+        let words: Vec<TextWord> = tokenize(text);
+        if words.is_empty() {
+            if expected.is_empty() {
+                return Err(SpeechError::EmptyText.into());
+            }
+            return expected
+                .iter()
+                .map(|e| {
+                    Ok(PlannedWord {
+                        text: e.text.clone(),
+                        variants: vec![parse(e)?],
+                    })
+                })
+                .collect();
+        }
+        let mut out = Vec::with_capacity(words.len());
+        for w in &words {
+            let hit = overrides
+                .iter_mut()
+                .find(|(k, _, used)| !used && *k == w.key);
+            let variants = match hit {
+                Some((_, e, used)) => {
+                    *used = true;
+                    vec![parse(e)?]
+                }
+                None => pronounce(&self.lexicon, w)?,
+            };
+            out.push(PlannedWord {
+                text: w.text.clone(),
+                variants,
+            });
+        }
+        if let Some((_, e, _)) = overrides.iter().find(|(_, _, used)| !used) {
+            return Err(ScoreError::InvalidArgument(format!(
+                "expected word {:?} does not match any word of target_text",
+                e.text
+            )));
+        }
+        Ok(out)
+    }
+
+    /// Score one attempt.
+    pub fn score(&self, input: &ScoreInput) -> Result<ScoringResult, ScoreError> {
+        self.score_timed(input).map(|(r, _)| r)
+    }
+
+    /// Score one attempt and report where the time went.
+    pub fn score_timed(&self, input: &ScoreInput) -> Result<(ScoringResult, Timings), ScoreError> {
+        let mut timings = Timings::default();
+        let t0 = Instant::now();
+        let words = self.plan(&input.text, &input.expected)?;
+        timings.plan = t0.elapsed();
+
+        let mut quality = audio::quality(&input.samples);
+        let empty = |quality: AudioQuality| ScoringResult {
+            attempt_id: input.attempt_id,
+            model_version: self.model_version(),
+            audio_quality: AudioQuality {
+                too_short: true,
+                ..quality
+            },
+            words: Vec::new(),
+            prosody: None,
+            overall_0_100: 0,
+        };
+        if quality.too_short || input.samples.len() < MIN_SAMPLES {
+            return Ok((empty(quality), timings));
+        }
+
+        let t1 = Instant::now();
+        let lp = self
+            .model
+            .log_posteriors(&input.samples)
+            .map_err(|e| match e {
+                InferenceError::TooShort(_) => ScoreError::InvalidArgument(e.to_string()),
+                other => ScoreError::Internal(other.to_string()),
+            })?;
+        timings.inference = t1.elapsed();
+
+        let t2 = Instant::now();
+        let em = Emission::new(&lp.data, lp.frames, lp.vocab);
+        let variants: Vec<Vec<Vec<PhoneToken>>> =
+            words.iter().map(|w| w.variants.clone()).collect();
+        let aligned = match align_utterance(&em, &self.vocab, &variants) {
+            Ok(a) => a,
+            Err(SpeechError::TooShort { .. }) => {
+                quality.too_short = true;
+                return Ok((empty(quality), timings));
+            }
+            Err(e) => return Err(e.into()),
+        };
+
+        let l1 = input.l1.as_deref().filter(|s| !s.is_empty());
+        let mut out_words: Vec<WordScore> = words
+            .iter()
+            .map(|w| WordScore {
+                text: w.text.clone(),
+                start_ms: 0,
+                end_ms: 0,
+                score_0_100: 0,
+                stress: None,
+                phones: Vec::new(),
+            })
+            .collect();
+        for p in &aligned.phones {
+            let v = self.classifier.classify(&p.features, l1);
+            let p_error = if v.p_error.is_finite() {
+                v.p_error.clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let confidence = if v.confidence.is_finite() {
+                v.confidence.clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            out_words[p.word].phones.push(PhoneScore {
+                expected: p.token.phoneme,
+                recognized: v.recognized,
+                start_ms: p.start_ms(),
+                end_ms: p.end_ms(),
+                gop: p.features.gop,
+                score_0_100: phone_score(p_error),
+                error: v.error,
+                confidence,
+            });
+        }
+        let mut all = Vec::new();
+        for w in &mut out_words {
+            let scores: Vec<u8> = w.phones.iter().map(|p| p.score_0_100).collect();
+            w.score_0_100 = mean_score(&scores);
+            w.start_ms = w.phones.first().map_or(0, |p| p.start_ms);
+            w.end_ms = w.phones.last().map_or(0, |p| p.end_ms);
+            all.extend(scores);
+        }
+        timings.align = t2.elapsed();
+        let result = ScoringResult {
+            attempt_id: input.attempt_id,
+            model_version: self.model_version(),
+            audio_quality: quality,
+            words: out_words,
+            prosody: None,
+            overall_0_100: mean_score(&all),
+        };
+        debug_assert!(result.validate().is_ok());
+        Ok((result, timings))
+    }
+}
+
+/// Phone score from the classifier's error probability (see module docs).
+pub fn phone_score(p_error: f32) -> u8 {
+    (100.0 * (1.0 - p_error.clamp(0.0, 1.0))).round() as u8
+}
+
+/// Rounded mean of 0-100 scores (0 for none).
+pub fn mean_score(s: &[u8]) -> u8 {
+    if s.is_empty() {
+        return 0;
+    }
+    let sum: u32 = s.iter().map(|&v| v as u32).sum();
+    ((sum as f32 / s.len() as f32).round() as u32).min(100) as u8
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use clearspeak_domain::Phoneme;
+
+    /// A fake acoustic model: the vocabulary is blank plus every token the phone
+    /// mapping needs; posteriors spell out `script` (one token per 20 ms frame,
+    /// cycling) with probability 0.999. Optionally sleeps to test deadlines.
+    pub(crate) struct FakeModel {
+        vocab: Vocab,
+        pub(crate) script: Vec<Option<&'static str>>,
+        pub(crate) delay: Duration,
+    }
+
+    impl FakeModel {
+        pub(crate) fn new(script: Vec<Option<&'static str>>) -> Self {
+            let mut labels = vec!["<pad>".to_owned()];
+            for p in Phoneme::ALL {
+                for t in clearspeak_speech::tokens::posterior_tokens(p) {
+                    labels.push(t.to_owned());
+                }
+            }
+            Self {
+                vocab: Vocab {
+                    blank_id: 0,
+                    labels,
+                },
+                script,
+                delay: Duration::ZERO,
+            }
+        }
+    }
+
+    impl AcousticBackend for FakeModel {
+        fn vocab(&self) -> &Vocab {
+            &self.vocab
+        }
+        fn version(&self) -> &str {
+            "fake"
+        }
+        fn log_posteriors(&self, samples: &[f32]) -> Result<LogPosteriors, InferenceError> {
+            std::thread::sleep(self.delay);
+            let frames = samples.len() / 320;
+            let v = self.vocab.labels.len();
+            let lo = (0.001f32 / (v - 1) as f32).ln();
+            let mut data = vec![lo; frames * v];
+            for t in 0..frames {
+                let id = match self.script[t % self.script.len()] {
+                    None => 0,
+                    Some(tok) => self.vocab.labels.iter().position(|l| l == tok).unwrap(),
+                };
+                data[t * v + id] = 0.999f32.ln();
+            }
+            Ok(LogPosteriors {
+                frames,
+                vocab: v,
+                data,
+            })
+        }
+    }
+
+    pub(crate) fn lexicon() -> Lexicon {
+        Lexicon::parse_cmudict("cat K AE1 T\nthe DH AH0\nthe(2) DH IY0\ncar K AA1 R\n").unwrap()
+    }
+
+    pub(crate) fn speech(secs: f32) -> Vec<f32> {
+        (0..(16000.0 * secs) as usize)
+            .map(|i| (i as f32 * 0.05).sin() * 0.3)
+            .collect()
+    }
+
+    pub(crate) fn scorer(script: Vec<Option<&'static str>>) -> Scorer {
+        Scorer::new(
+            Box::new(FakeModel::new(script)),
+            lexicon(),
+            Classifier::threshold_baseline(),
+        )
+        .unwrap()
+    }
+
+    fn input(text: &str, secs: f32) -> ScoreInput {
+        ScoreInput {
+            attempt_id: Uuid::nil(),
+            samples: speech(secs),
+            text: text.into(),
+            expected: Vec::new(),
+            l1: Some("zh".into()),
+        }
+    }
+
+    #[test]
+    fn scores_a_clean_utterance_and_validates() {
+        // "the cat": ð ə k æ t, then silence (10 frames, 0.2 s), over 0.4 s.
+        let s = scorer(vec![
+            None,
+            Some("ð"),
+            Some("ə"),
+            None,
+            Some("k"),
+            Some("æ"),
+            Some("æ"),
+            Some("t"),
+            None,
+            None,
+        ]);
+        let r = s.score(&input("The cat.", 0.2)).unwrap();
+        r.validate().unwrap();
+        assert_eq!(r.model_version, "fake+mdd-threshold-p0");
+        assert_eq!(r.words.len(), 2);
+        assert_eq!(r.words[0].text, "The");
+        assert_eq!(r.words[0].phones.len(), 2);
+        assert_eq!(r.words[1].phones[0].expected, Phoneme::K);
+        assert_eq!(r.words[1].start_ms, 80);
+        assert_eq!(r.words[1].end_ms, 160);
+        assert!(r.overall_0_100 >= 99, "{}", r.overall_0_100);
+        assert!(
+            r.words
+                .iter()
+                .flat_map(|w| &w.phones)
+                .all(|p| p.error.is_none())
+        );
+    }
+
+    #[test]
+    fn flags_a_substituted_vowel() {
+        // "cat" spoken with ɛ instead of æ.
+        let mut script = vec![None, Some("k"), Some("ɛ"), Some("t")];
+        script.extend([None; 6]);
+        let s = scorer(script);
+        let r = s.score(&input("cat", 0.2)).unwrap();
+        let ae = &r.words[0].phones[1];
+        assert_eq!(ae.expected, Phoneme::Ae);
+        assert_eq!(ae.error, Some(clearspeak_domain::PhoneError::Substitution));
+        assert_eq!(ae.recognized, Some(Phoneme::Eh));
+        assert!(ae.score_0_100 < 50);
+        assert!(r.words[0].score_0_100 < 100);
+    }
+
+    #[test]
+    fn plan_errors_and_overrides() {
+        let s = scorer(vec![None]);
+        assert!(matches!(
+            s.plan("  ", &[]),
+            Err(ScoreError::InvalidArgument(_))
+        ));
+        let e = s.plan("the zorblat", &[]).unwrap_err();
+        assert!(e.to_string().contains("zorblat"), "{e}");
+        let ov = ExpectedPhones {
+            text: "Zorblat".into(),
+            phones: vec!["Z".into(), "AO1".into(), "R".into()],
+        };
+        let p = s.plan("the zorblat", std::slice::from_ref(&ov)).unwrap();
+        assert_eq!(p[1].variants.len(), 1);
+        assert_eq!(p[0].variants.len(), 2);
+        let bad = ExpectedPhones {
+            text: "cat".into(),
+            phones: vec!["K".into(), "XX".into()],
+        };
+        assert!(matches!(
+            s.plan("cat", &[bad]),
+            Err(ScoreError::InvalidArgument(_))
+        ));
+        let stray = ExpectedPhones {
+            text: "dog".into(),
+            phones: vec!["D".into()],
+        };
+        assert!(s.plan("cat", std::slice::from_ref(&stray)).is_err());
+        assert_eq!(s.plan("", &[stray]).unwrap()[0].text, "dog");
+    }
+
+    #[test]
+    fn short_audio_is_too_short_not_an_error() {
+        let s = scorer(vec![None]);
+        let r = s.score(&input("cat", 0.1)).unwrap();
+        assert!(r.audio_quality.too_short);
+        assert!(r.words.is_empty());
+        r.validate().unwrap();
+    }
+
+    #[test]
+    fn score_mapping() {
+        assert_eq!(phone_score(0.0), 100);
+        assert_eq!(phone_score(0.5), 50);
+        assert_eq!(phone_score(1.0), 0);
+        assert_eq!(mean_score(&[100, 50]), 75);
+        assert_eq!(mean_score(&[]), 0);
+    }
+}

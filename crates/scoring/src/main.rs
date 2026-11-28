@@ -1,7 +1,221 @@
-//! `scoring` binary entry point (Phase 0 stub).
+//! `scoring` binary.
+//!
+//! ```text
+//! scoring [serve]                                   gRPC server on SCORING_GRPC_ADDR
+//! scoring score --wav f.wav --text "..." [--l1 zh] [--expect "word=P1 P2"]...
+//!                                                   print ScoringResult JSON
+//! scoring bench [--n 50] [--data <speechocean762 dir>]
+//!                                                   p50/p95 latency on so762 test clips
+//! ```
+//! All subcommands read the model and lexicon from the environment (see
+//! `clearspeak_scoring::config`). `bench` defaults `--data` to
+//! `$CLEARSPEAK_ML_DIR/data/speechocean762`.
 
 #![forbid(unsafe_code)]
 
-fn main() {
-    println!("scoring: Phase 0 stub, not implemented yet");
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, bail};
+use clearspeak_scoring::audio_source::{AudioSource, FsAudioSource};
+use clearspeak_scoring::config::Config;
+use clearspeak_scoring::{ExpectedPhones, ScoreInput, ScoringService, so762};
+use clearspeak_speech::audio;
+use tracing_subscriber::EnvFilter;
+
+struct Args(Vec<String>);
+
+impl Args {
+    fn value(&self, flag: &str) -> Option<&str> {
+        self.0
+            .iter()
+            .position(|a| a == flag)
+            .and_then(|i| self.0.get(i + 1))
+            .map(String::as_str)
+    }
+    fn values(&self, flag: &str) -> Vec<&str> {
+        self.0
+            .windows(2)
+            .filter(|w| w[0] == flag)
+            .map(|w| w[1].as_str())
+            .collect()
+    }
+}
+
+fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,ort=warn")),
+        )
+        .with_writer(std::io::stderr)
+        .init();
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let cmd = argv.first().map(String::as_str).unwrap_or("serve");
+    let args = Args(argv.iter().skip(1).cloned().collect());
+    match cmd {
+        "serve" => serve(),
+        "score" => score(&args),
+        "bench" => bench(&args),
+        "-h" | "--help" | "help" => {
+            println!(
+                "usage: scoring [serve | score --wav F --text T [--l1 L] [--expect 'word=PH PH'] | bench [--n N] [--data DIR]]"
+            );
+            Ok(())
+        }
+        other => bail!("unknown subcommand {other:?} (try --help)"),
+    }
+}
+
+fn serve() -> Result<()> {
+    let cfg = Config::from_env()?;
+    let scorer = Arc::new(cfg.build_scorer()?);
+    let audio: Option<Arc<dyn AudioSource>> = cfg
+        .audio_dir
+        .as_ref()
+        .map(|d| Arc::new(FsAudioSource::new(d)) as Arc<dyn AudioSource>);
+    let svc = ScoringService::new(scorer, audio);
+    let rt = tokio::runtime::Runtime::new()?;
+    rt.block_on(async move {
+        tracing::info!(addr = %cfg.grpc_addr, "scoring gRPC listening");
+        tonic::transport::Server::builder()
+            .add_service(svc.into_server())
+            .serve_with_shutdown(cfg.grpc_addr, async {
+                let _ = tokio::signal::ctrl_c().await;
+            })
+            .await
+    })?;
+    Ok(())
+}
+
+fn score(args: &Args) -> Result<()> {
+    let wav = args.value("--wav").context("--wav is required")?;
+    let text = args.value("--text").unwrap_or("");
+    let expected = args
+        .values("--expect")
+        .into_iter()
+        .map(|e| {
+            let (w, p) = e
+                .split_once('=')
+                .context("--expect takes 'word=PH PH ...'")?;
+            Ok(ExpectedPhones {
+                text: w.trim().into(),
+                phones: p.split_whitespace().map(str::to_owned).collect(),
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let bytes = std::fs::read(wav).with_context(|| format!("read {wav}"))?;
+    let samples = audio::decode_wav(&bytes)?;
+    let scorer = Config::from_env()?.build_scorer()?;
+    let input = ScoreInput {
+        attempt_id: args
+            .value("--attempt-id")
+            .map(str::parse)
+            .transpose()?
+            .unwrap_or_default(),
+        samples,
+        text: text.into(),
+        expected,
+        l1: args.value("--l1").map(str::to_owned),
+    };
+    let (result, t) = scorer.score_timed(&input)?;
+    result.validate()?;
+    eprintln!(
+        "timing: plan {:.1} ms, inference {:.1} ms, align+gop+classify {:.2} ms",
+        ms(t.plan),
+        ms(t.inference),
+        ms(t.align)
+    );
+    println!("{}", serde_json::to_string_pretty(&result)?);
+    Ok(())
+}
+
+fn ms(d: Duration) -> f64 {
+    d.as_secs_f64() * 1000.0
+}
+
+fn pct(sorted: &[f64], p: f64) -> f64 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    let i = ((p / 100.0) * (sorted.len() - 1) as f64).round() as usize;
+    sorted[i.min(sorted.len() - 1)]
+}
+
+fn bench(args: &Args) -> Result<()> {
+    let n: usize = args.value("--n").unwrap_or("50").parse()?;
+    let data = match args.value("--data") {
+        Some(d) => PathBuf::from(d),
+        None => PathBuf::from(
+            std::env::var("CLEARSPEAK_ML_DIR").context("pass --data or set CLEARSPEAK_ML_DIR")?,
+        )
+        .join("data/speechocean762"),
+    };
+    let cfg = Config::from_env()?;
+    let scorer = cfg.build_scorer()?;
+    let utts = so762::load(&data, "test", n)?;
+    let (mut total, mut per4s, mut inf, mut ali) = (vec![], vec![], vec![], vec![]);
+    let mut secs = 0.0;
+    let mut lexicon_fallbacks = 0;
+    for u in &utts {
+        let samples = audio::decode_wav(&std::fs::read(&u.wav)?)?;
+        let dur = samples.len() as f64 / 16_000.0;
+        let mut input = ScoreInput {
+            attempt_id: Default::default(),
+            samples,
+            text: u.text.clone(),
+            expected: Vec::new(),
+            l1: Some("zh".into()),
+        };
+        // Full path (lexicon + variants); fall back to the corpus phones for OOV words.
+        if scorer.plan(&input.text, &[]).is_err() {
+            input.expected = u.words.clone();
+            input.text.clear();
+            lexicon_fallbacks += 1;
+        }
+        let t = Instant::now();
+        let (r, tm) = scorer.score_timed(&input)?;
+        let el = ms(t.elapsed());
+        r.validate()?;
+        total.push(el);
+        per4s.push(el * 4.0 / dur);
+        inf.push(ms(tm.inference));
+        ali.push(ms(tm.plan + tm.align));
+        secs += dur;
+    }
+    for v in [&mut total, &mut per4s, &mut inf, &mut ali] {
+        v.sort_by(f64::total_cmp);
+    }
+    let k = utts.len();
+    println!(
+        "model: {} | threads: {} | clips: {k} (speechocean762 test, mean {:.2} s audio, {lexicon_fallbacks} used corpus phones for OOV)",
+        scorer.model_version(),
+        cfg.model.intra_threads,
+        secs / k.max(1) as f64
+    );
+    println!(
+        "end-to-end score() per clip: p50 {:.1} ms  p95 {:.1} ms  max {:.1} ms",
+        pct(&total, 50.0),
+        pct(&total, 95.0),
+        pct(&total, 100.0)
+    );
+    println!(
+        "normalised to a 4 s clip:    p50 {:.1} ms  p95 {:.1} ms",
+        pct(&per4s, 50.0),
+        pct(&per4s, 95.0)
+    );
+    println!(
+        "  inference:                 p50 {:.1} ms  p95 {:.1} ms",
+        pct(&inf, 50.0),
+        pct(&inf, 95.0)
+    );
+    println!(
+        "  text+align+gop+classify:   p50 {:.2} ms  p95 {:.2} ms",
+        pct(&ali, 50.0),
+        pct(&ali, 95.0)
+    );
+    println!(
+        "budget (docs/02-system-architecture.md, ~4 s clip): G2P+alignment 150 + recognition 150 + GOP/classify 30 = 330 ms; P0-ML-2 target < 300 ms"
+    );
+    Ok(())
 }
