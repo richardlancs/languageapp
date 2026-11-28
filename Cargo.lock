@@ -433,6 +433,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearspeak-asr"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-domain",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "clearspeak-audio"
 version = "0.0.0"
 dependencies = [
@@ -441,6 +451,19 @@ dependencies = [
  "rubato",
  "symphonia",
  "thiserror",
+]
+
+[[package]]
+name = "clearspeak-billing"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-domain",
+ "serde",
+ "thiserror",
+ "time",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -455,6 +478,19 @@ dependencies = [
  "time",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "clearspeak-conversation"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-domain",
+ "clearspeak-llm",
+ "serde",
+ "serde_yaml",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -498,6 +534,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearspeak-dsar"
+version = "0.0.0"
+dependencies = [
+ "clearspeak-domain",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "uuid",
+]
+
+[[package]]
 name = "clearspeak-engine"
 version = "0.0.0"
 dependencies = [
@@ -530,6 +578,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearspeak-freespeech"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-asr",
+ "clearspeak-domain",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "clearspeak-inference"
 version = "0.0.0"
 dependencies = [
@@ -538,6 +597,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "clearspeak-intelligibility"
+version = "0.0.0"
+dependencies = [
+ "clearspeak-domain",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -576,6 +645,17 @@ dependencies = [
  "tonic",
  "tonic-prost",
  "tonic-prost-build",
+]
+
+[[package]]
+name = "clearspeak-reports"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-domain",
+ "thiserror",
+ "time",
+ "uuid",
 ]
 
 [[package]]
@@ -655,6 +735,25 @@ dependencies = [
  "time",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "clearspeak-telemetry"
+version = "0.0.0"
+dependencies = [
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "clearspeak-tts"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "clearspeak-domain",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]

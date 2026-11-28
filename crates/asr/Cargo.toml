@@ -1,0 +1,20 @@
+[package]
+name = "clearspeak-asr"
+description = "Asr trait for free speech: Whisper large-v3-turbo via whisper.cpp (feature-gated) and a deterministic fake."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clearspeak-domain.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

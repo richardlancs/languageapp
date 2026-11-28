@@ -1,0 +1,20 @@
+[package]
+name = "clearspeak-freespeech"
+description = "Free-speech pipeline (P3-ML-1): ASR, segmentation, per-segment read-speech scoring, low-confidence regions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clearspeak-domain.workspace = true
+clearspeak-asr.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+

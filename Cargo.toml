@@ -20,6 +20,16 @@ members = [
     "crates/mdd",
     "crates/seed",
     "crates/sim",
+    # Phase 3 (added on phase3/foundation; see docs/phase3-plan.md for owners).
+    "crates/asr",
+    "crates/tts",
+    "crates/freespeech",
+    "crates/intelligibility",
+    "crates/conversation",
+    "crates/reports",
+    "crates/billing",
+    "crates/dsar",
+    "crates/telemetry",
 ]
 
 [workspace.package]
@@ -74,6 +84,15 @@ clearspeak-audio = { path = "crates/audio" }
 clearspeak-blobstore = { path = "crates/blobstore" }
 clearspeak-mdd = { path = "crates/mdd" }
 clearspeak-sim = { path = "crates/sim" }
+clearspeak-asr = { path = "crates/asr" }
+clearspeak-tts = { path = "crates/tts" }
+clearspeak-freespeech = { path = "crates/freespeech" }
+clearspeak-intelligibility = { path = "crates/intelligibility" }
+clearspeak-conversation = { path = "crates/conversation" }
+clearspeak-reports = { path = "crates/reports" }
+clearspeak-billing = { path = "crates/billing" }
+clearspeak-dsar = { path = "crates/dsar" }
+clearspeak-telemetry = { path = "crates/telemetry" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
