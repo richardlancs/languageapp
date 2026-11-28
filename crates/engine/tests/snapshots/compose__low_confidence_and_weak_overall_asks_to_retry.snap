@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:TH"
+  word_index: ~
+  phone_index: ~
+  severity: info
+  message: "I could not hear any single sound clearly enough to give advice. Try again, a little slower."

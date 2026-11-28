@@ -1,0 +1,14 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:T@coda"
+  word_index: 0
+  phone_index: 2
+  severity: major
+  message: "In \"light\", the /t/ sound was left out. Why this happens: Mandarin allows only n and ng in the coda. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air. This came up 2 times in this sentence."
+- skill_id: "phone:T@cluster"
+  word_index: 2
+  phone_index: 3
+  severity: major
+  message: "In \"kept\", the /t/ sound was left out. This is a common pattern for Mandarin Chinese speakers, so you are not alone. Say every consonant in the group, one right after the other. To say /t/ (as in \"top\"): touch the tip of your tongue to the ridge behind your teeth and release with a puff of air."

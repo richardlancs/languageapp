@@ -1,0 +1,9 @@
+---
+source: crates/engine/tests/compose.rs
+expression: tips
+---
+- skill_id: "phone:IH"
+  word_index: ~
+  phone_index: ~
+  severity: info
+  message: Great job. That sounded clear and easy to understand.
