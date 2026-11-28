@@ -201,6 +201,11 @@ impl OidcClient {
         crate::push::es256_jws(&header, &claims, key).map(Some)
     }
 
+    /// Whether the provider posts its callback.
+    pub fn form_post(&self) -> bool {
+        self.cfg.form_post
+    }
+
     async fn discovery(&self) -> CoreResult<&Discovery> {
         self.discovery
             .get_or_try_init(|| async {
@@ -270,7 +275,8 @@ impl OidcClient {
             .append_pair("code_challenge", code_challenge)
             .append_pair("code_challenge_method", "S256");
         if self.cfg.form_post {
-            u.query_pairs_mut().append_pair("response_mode", "form_post");
+            u.query_pairs_mut()
+                .append_pair("response_mode", "form_post");
         }
         Ok(u.into())
     }
@@ -382,6 +388,12 @@ impl Core {
     /// Whether this provider is configured.
     pub fn oidc_enabled(&self, provider: &str) -> bool {
         self.oidc.contains_key(provider)
+    }
+
+    /// Whether the provider answers with a cross-site `form_post` (its state cookie must then
+    /// be `SameSite=None`).
+    pub fn oidc_form_post(&self, provider: &str) -> bool {
+        self.oidc.get(provider).is_some_and(OidcClient::form_post)
     }
 
     fn oidc_client(&self, provider: &str) -> CoreResult<&OidcClient> {

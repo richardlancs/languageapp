@@ -204,7 +204,10 @@ impl PushPolicy {
         if !u.username().is_empty() || u.password().is_some() {
             return Err("Endpoint must not carry credentials.");
         }
-        let host = u.host_str().ok_or("Endpoint has no host.")?.to_ascii_lowercase();
+        let host = u
+            .host_str()
+            .ok_or("Endpoint has no host.")?
+            .to_ascii_lowercase();
         let local = matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]");
         if local {
             return if self.allow_local && matches!(u.scheme(), "http" | "https") {
@@ -293,12 +296,8 @@ pub fn encrypt_with(
     );
     let mut buf = plaintext.to_vec();
     buf.push(2); // last-record delimiter, no padding
-    key.seal_in_place_append_tag(
-        Nonce::assume_unique_for_key(nonce),
-        Aad::empty(),
-        &mut buf,
-    )
-    .map_err(|_| PushError::Rejected("seal".into()))?;
+    key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf)
+        .map_err(|_| PushError::Rejected("seal".into()))?;
     let mut body = Vec::with_capacity(86 + buf.len());
     body.extend_from_slice(salt);
     body.extend_from_slice(&4096u32.to_be_bytes());
@@ -309,7 +308,11 @@ pub fn encrypt_with(
 }
 
 /// Encrypt with a fresh ephemeral key and random salt.
-pub fn encrypt(plaintext: &[u8], ua_public: &[u8], auth_secret: &[u8]) -> Result<Vec<u8>, PushError> {
+pub fn encrypt(
+    plaintext: &[u8],
+    ua_public: &[u8],
+    auth_secret: &[u8],
+) -> Result<Vec<u8>, PushError> {
     let secret = random_bytes(32).map_err(|_| PushError::Rejected("rng".into()))?;
     // A random 32-byte string is a valid P-256 scalar except with negligible probability.
     let as_private = PrivateKey::from_private_key(&ECDH_P256, &secret)
@@ -321,7 +324,11 @@ pub fn encrypt(plaintext: &[u8], ua_public: &[u8], auth_secret: &[u8]) -> Result
 
 /// The user-agent side of [`encrypt`] (RFC 8291 section 4): used by tests and the fake push
 /// service to read what the application server sent.
-pub fn decrypt(body: &[u8], ua_private: &PrivateKey, auth_secret: &[u8]) -> Result<Vec<u8>, PushError> {
+pub fn decrypt(
+    body: &[u8],
+    ua_private: &PrivateKey,
+    auth_secret: &[u8],
+) -> Result<Vec<u8>, PushError> {
     let ua_public = ua_private
         .compute_public_key()
         .map_err(|_| PushError::Rejected("ua public".into()))?;
@@ -392,7 +399,11 @@ pub fn generate_vapid_keys() -> CoreResult<VapidKeys> {
 
 /// Sign a compact ES256 JWS over `header` and `claims` (both JSON).
 pub fn es256_jws(header: &str, claims: &str, key: &EcdsaKeyPair) -> CoreResult<String> {
-    let signing_input = format!("{}.{}", b64url(header.as_bytes()), b64url(claims.as_bytes()));
+    let signing_input = format!(
+        "{}.{}",
+        b64url(header.as_bytes()),
+        b64url(claims.as_bytes())
+    );
     let sig = key
         .sign(&SystemRandom::new(), signing_input.as_bytes())
         .map_err(CoreError::internal)?;
@@ -464,7 +475,11 @@ impl WebPush {
             "exp": now.unix_timestamp() + 12 * 3600,
             "sub": self.subject,
         });
-        let jwt = es256_jws(r#"{"typ":"JWT","alg":"ES256"}"#, &claims.to_string(), &self.key)?;
+        let jwt = es256_jws(
+            r#"{"typ":"JWT","alg":"ES256"}"#,
+            &claims.to_string(),
+            &self.key,
+        )?;
         Ok(format!("vapid t={jwt}, k={}", self.public))
     }
 }
@@ -532,12 +547,14 @@ mod tests {
 
     // RFC 8291 appendix A.
     const UA_PRIVATE: &str = "q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94";
-    const UA_PUBLIC: &str = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcx aOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
+    const UA_PUBLIC: &str =
+        "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcx aOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
     const AS_PRIVATE: &str = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
     const AUTH: &str = "BTBZMqHH6r4Tts7J_aSIgg";
     const SALT: &str = "DGv6ra1nlYgDCS1FRnbzlw";
     const HEADER: &str = "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z 9KsN6nGRTbVYI_c7VJSPQTBtkgcy27ml mlMoZIIgDll6e3vCYLocInmYWAmS6Tlz AC8wEqKK6PBru3jl7A8";
-    const CIPHERTEXT: &str = "8pfeW0KbunFT06SuDKoJH9Ql87S1QUrd irN6GcG7sFz1y1sqLgVi1VhjVkHsUoEs bI_0LpXMuGvnzQ";
+    const CIPHERTEXT: &str =
+        "8pfeW0KbunFT06SuDKoJH9Ql87S1QUrd irN6GcG7sFz1y1sqLgVi1VhjVkHsUoEs bI_0LpXMuGvnzQ";
     const PLAINTEXT: &[u8] = b"When I grow up, I want to be a watermelon";
 
     #[test]
@@ -592,14 +609,23 @@ mod tests {
     #[test]
     fn endpoint_policy_blocks_unknown_hosts() {
         let p = PushPolicy::default();
-        assert!(p.check_endpoint("https://fcm.googleapis.com/fcm/send/x").is_ok());
+        assert!(
+            p.check_endpoint("https://fcm.googleapis.com/fcm/send/x")
+                .is_ok()
+        );
         assert!(p.check_endpoint("https://web.push.apple.com/x").is_ok());
-        assert!(p.check_endpoint("https://updates.push.services.mozilla.com/wpush/v2/x").is_ok());
+        assert!(
+            p.check_endpoint("https://updates.push.services.mozilla.com/wpush/v2/x")
+                .is_ok()
+        );
         assert!(p.check_endpoint("http://fcm.googleapis.com/x").is_err());
         assert!(p.check_endpoint("https://evilgoogleapis.com/x").is_err());
         assert!(p.check_endpoint("https://169.254.169.254/latest").is_err());
         assert!(p.check_endpoint("http://127.0.0.1:9/x").is_err());
-        assert!(p.check_endpoint("https://user:pw@fcm.googleapis.com/x").is_err());
+        assert!(
+            p.check_endpoint("https://user:pw@fcm.googleapis.com/x")
+                .is_err()
+        );
         let local = PushPolicy {
             allow_local: true,
             ..PushPolicy::default()

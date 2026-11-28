@@ -150,7 +150,11 @@ impl Core {
         match platform {
             "web" => {
                 if req.token.is_some() {
-                    v.push("/token", "unexpected", "Web devices send web_push_subscription.");
+                    v.push(
+                        "/token",
+                        "unexpected",
+                        "Web devices send web_push_subscription.",
+                    );
                 }
                 match &req.web_push_subscription {
                     None => v.push(
@@ -239,7 +243,10 @@ impl Core {
         if repo::mobile::device_delete(&self.pool, user_id, id).await? {
             Ok(())
         } else {
-            Err(CoreError::with_detail(ErrorCode::NotFound, "No such device."))
+            Err(CoreError::with_detail(
+                ErrorCode::NotFound,
+                "No such device.",
+            ))
         }
     }
 

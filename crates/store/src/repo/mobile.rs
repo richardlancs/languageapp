@@ -190,8 +190,9 @@ struct DeviceWithFlag {
 
 /// The user's devices, newest first.
 pub async fn devices_for(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<Vec<DeviceRow>> {
-    let sql =
-        format!("SELECT {DEVICE_COLS} FROM devices WHERE user_id = $1 ORDER BY created_at DESC, id");
+    let sql = format!(
+        "SELECT {DEVICE_COLS} FROM devices WHERE user_id = $1 ORDER BY created_at DESC, id"
+    );
     Ok(sqlx::query_as(&sql).bind(user_id).fetch_all(ex).await?)
 }
 
@@ -358,17 +359,4 @@ pub async fn reminder_delivered(
         .execute(ex)
         .await?;
     Ok(())
-}
-
-/// The learner's `(ui_locale, l1, target_accent, time_zone)` for building a pack or a push.
-pub async fn profile_basics(
-    ex: impl PgExecutor<'_>,
-    user_id: Uuid,
-) -> StoreResult<Option<(Option<String>, String)>> {
-    Ok(sqlx::query_as(
-        "SELECT l1::text, target_accent::text FROM user_profiles WHERE user_id = $1",
-    )
-    .bind(user_id)
-    .fetch_optional(ex)
-    .await?)
 }
