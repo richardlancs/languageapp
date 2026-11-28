@@ -1,9 +1,35 @@
-//! P2-ENG-3 exercise selector and session planning. Placeholder bodies on
-//! `phase2/foundation` (serve unserved items in bank order).
+//! P2-ENG-3 exercise selector and session planning.
+//!
+//! Each candidate item (not yet served in the session) is scored by
+//!
+//! ```text
+//! gain = Σ_skills priority(s) × (1 − p_mastery(s)) × learnability(s) × due_boost(s) × focus_boost(s)
+//!        × band(expected_success) × ladder(kind) × l1_boost
+//! ```
+//!
+//! * `learnability`: mean over the skill's prerequisites of `min(1, p / 0.6)`
+//!   (floor 0.2), 1 without prerequisites.
+//! * `due_boost` [`DUE_BOOST`] for review skills, `focus_boost` [`FOCUS_BOOST`]
+//!   for focus skills.
+//! * `band`: 1 when [`predict_success`] on the target skill lies in
+//!   `success_low..=success_high`, else `exp(−BAND_PENALTY × distance)`.
+//! * `ladder`: the progression perception → word → minimal pair → phrase →
+//!   sentence → free speech. Each `p_mastery` maps to a target rung; an item is
+//!   penalised by the distance of its kind to that rung, beyond the closest kind
+//!   the bank has for the skill.
+//! * `l1_boost` [`L1_BOOST`] when the item is tagged with the learner's L1.
+//!
+//! Rules: never more than `max_same_skill_run` items in a row on one target
+//! skill; in practice sessions, after `new_per_review` non-review items the next
+//! slot goes to a due review skill not yet reviewed; never the same item twice,
+//! except one [`ChoiceReason::Retry`] right after an attempt scored below
+//! [`RETRY_BELOW`]. Ties break on content ID, so picks are deterministic.
+
+use std::collections::BTreeSet;
 
 use clearspeak_domain::{
-    ChoiceReason, Item, ItemChoice, LearnerState, SessionKind, SessionPlan, SessionStatus,
-    SessionStep, SessionSummary,
+    ChoiceReason, Item, ItemChoice, ItemKind, LearnerState, MasteryChange, SessionKind,
+    SessionPlan, SessionStatus, SessionStep, SessionSummary, SkillId,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -11,7 +37,20 @@ use uuid::Uuid;
 
 use crate::EngineConfig;
 use crate::bank::ItemBank;
+use crate::learner::{self, predict_success};
 use crate::skills::SkillTable;
+use crate::{progress, scheduler};
+
+/// A served item scored below this gets one retry.
+pub const RETRY_BELOW: u8 = 40;
+/// Multiplier for skills due for review.
+pub const DUE_BOOST: f32 = 1.5;
+/// Multiplier for the session's focus skills.
+pub const FOCUS_BOOST: f32 = 1.5;
+/// Multiplier for items tagged with the learner's L1.
+pub const L1_BOOST: f32 = 1.1;
+/// Steepness of the penalty outside the success band.
+pub const BAND_PENALTY: f32 = 3.0;
 
 /// Selector tunables.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -47,15 +86,22 @@ impl Default for SelectorConfig {
     }
 }
 
-/// Plan a new session. Placeholder: default budget, no focus or review skills.
+/// Plan a new session: focus skills from [`progress::focus_skills`] and the
+/// review skills the scheduler says are due at `now`.
 pub fn plan_session(
     state: &LearnerState,
     kind: SessionKind,
     session_id: Uuid,
     now: OffsetDateTime,
-    _skills: &SkillTable,
+    skills: &SkillTable,
     config: &EngineConfig,
 ) -> SessionPlan {
+    let review_skills = scheduler::due_skills(state, now, &config.scheduler);
+    let focus_skills = if kind == SessionKind::Review {
+        Vec::new()
+    } else {
+        progress::focus_skills(state, skills, usize::from(config.selector.max_focus_skills))
+    };
     SessionPlan {
         session_id,
         user_id: state.user_id,
@@ -63,11 +109,158 @@ pub fn plan_session(
         status: SessionStatus::Active,
         time_budget_s: config.selector.time_budget_s,
         target_items: config.selector.target_items,
-        focus_skills: Vec::new(),
-        review_skills: Vec::new(),
+        focus_skills,
+        review_skills,
         steps: Vec::new(),
         started_at: now,
         ended_at: None,
+    }
+}
+
+/// Rung of an item kind on the progression ladder.
+pub fn rung(kind: ItemKind) -> u8 {
+    match kind {
+        ItemKind::Perception => 0,
+        ItemKind::Word => 1,
+        ItemKind::MinimalPair => 2,
+        ItemKind::Phrase => 3,
+        ItemKind::Sentence => 4,
+        ItemKind::Prompt => 5,
+    }
+}
+
+/// Target rung for a mastery estimate.
+pub fn target_rung(p_mastery: f32) -> u8 {
+    match p_mastery {
+        p if p < 0.3 => 0,
+        p if p < 0.45 => 1,
+        p if p < 0.6 => 2,
+        p if p < 0.7 => 3,
+        p if p < 0.85 => 4,
+        _ => 5,
+    }
+}
+
+fn target_of(item: &Item) -> Option<&SkillId> {
+    item.primary_skill.as_ref().or_else(|| item.skills.first())
+}
+
+struct Ctx<'a> {
+    state: &'a LearnerState,
+    session: &'a SessionPlan,
+    skills: &'a SkillTable,
+    config: &'a EngineConfig,
+}
+
+impl Ctx<'_> {
+    fn p(&self, s: &SkillId) -> f32 {
+        progress::p_of(self.state, self.skills, s)
+    }
+
+    fn learnability(&self, s: &SkillId) -> f32 {
+        let Some(info) = self.skills.get(s) else {
+            return 1.0;
+        };
+        if info.prerequisites.is_empty() {
+            return 1.0;
+        }
+        let sum: f32 = info
+            .prerequisites
+            .iter()
+            .map(|pr| (self.p(pr) / 0.6).clamp(0.2, 1.0))
+            .sum();
+        sum / info.prerequisites.len() as f32
+    }
+
+    fn skill_gain(&self, s: &SkillId) -> f32 {
+        let l1 = self.state.l1.as_deref();
+        let due = if self.session.review_skills.contains(s) {
+            DUE_BOOST
+        } else {
+            1.0
+        };
+        let focus = if self.session.focus_skills.contains(s) {
+            FOCUS_BOOST
+        } else {
+            1.0
+        };
+        self.skills.priority(s, l1) * (1.0 - self.p(s)) * self.learnability(s) * due * focus
+    }
+
+    fn band(&self, expected: f32) -> f32 {
+        let (lo, hi) = (
+            self.config.selector.success_low,
+            self.config.selector.success_high,
+        );
+        let dist = if expected < lo {
+            lo - expected
+        } else if expected > hi {
+            expected - hi
+        } else {
+            0.0
+        };
+        (-BAND_PENALTY * dist).exp()
+    }
+
+    fn mastery(&self, s: &SkillId) -> clearspeak_domain::MasteryState {
+        learner::mastery_or_prior(self.state, s, self.skills, &self.config.learner)
+    }
+}
+
+struct Scored<'a> {
+    item: &'a Item,
+    target: &'a SkillId,
+    gain: f32,
+    expected: f32,
+}
+
+/// Steps in a row (most recent first) on `skill`.
+fn trailing_run(session: &SessionPlan, skill: &SkillId) -> usize {
+    session
+        .steps
+        .iter()
+        .rev()
+        .take_while(|s| &s.skill_id == skill)
+        .count()
+}
+
+fn lower_first(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_lowercase().chain(c).collect(),
+        None => String::new(),
+    }
+}
+
+fn kind_name(kind: ItemKind) -> &'static str {
+    match kind {
+        ItemKind::Perception => "listening exercise",
+        ItemKind::Word => "word",
+        ItemKind::MinimalPair => "word pair",
+        ItemKind::Phrase => "phrase",
+        ItemKind::Sentence => "sentence",
+        ItemKind::Prompt => "free-speaking prompt",
+    }
+}
+
+/// The learner-facing "why this" sentence. English only until Phase 3 (i18n).
+pub fn why_text(
+    reason: ChoiceReason,
+    skill: &SkillId,
+    kind: ItemKind,
+    skills: &SkillTable,
+    _ui_lang: &str,
+) -> String {
+    let name = lower_first(&skills.display_name(skill));
+    match reason {
+        ChoiceReason::Focus => format!("Focus: {name} is one of your top sounds to improve."),
+        ChoiceReason::Review => format!("Review: {name} is due today."),
+        ChoiceReason::Progression => {
+            format!("Next step: {name} in a {}.", kind_name(kind))
+        }
+        ChoiceReason::Retry => "Let's try that one again.".to_owned(),
+        ChoiceReason::Placement => "This helps us find your focus sounds.".to_owned(),
+        ChoiceReason::Explore => format!("New: let's see how you do with {name}."),
     }
 }
 
@@ -75,22 +268,190 @@ pub fn plan_session(
 /// the pick (call [`record_served`]). Never returns an item already served in
 /// this session unless the reason is `Retry`.
 pub fn next_item(
-    _state: &LearnerState,
+    state: &LearnerState,
     session: &SessionPlan,
     bank: &ItemBank,
-    _skills: &SkillTable,
-    _config: &EngineConfig,
-    _ui_lang: &str,
+    skills: &SkillTable,
+    config: &EngineConfig,
+    ui_lang: &str,
 ) -> Option<ItemChoice> {
     if session.status != SessionStatus::Active
         || session.steps.len() >= usize::from(session.target_items)
     {
         return None;
     }
-    bank.items()
+    let cx = Ctx {
+        state,
+        session,
+        skills,
+        config,
+    };
+    let max_run = usize::from(config.selector.max_same_skill_run.max(1));
+
+    // Retry once after a poor attempt.
+    if let Some(last) = session.steps.last()
+        && last.reason != ChoiceReason::Retry
+        && last.overall_0_100.is_some_and(|o| o < RETRY_BELOW)
+        && trailing_run(session, &last.skill_id) < max_run
+        && let Some(item) = bank.get(last.item_id)
+    {
+        let m = cx.mastery(&last.skill_id);
+        return Some(ItemChoice {
+            item_id: item.id,
+            content_id: item.content_id.clone(),
+            skill_id: last.skill_id.clone(),
+            reason: ChoiceReason::Retry,
+            why: why_text(
+                ChoiceReason::Retry,
+                &last.skill_id,
+                item.kind,
+                skills,
+                ui_lang,
+            ),
+            expected_success: predict_success(&m, item),
+            gain: 0.0,
+        });
+    }
+
+    let served: BTreeSet<Uuid> = session.steps.iter().map(|s| s.item_id).collect();
+    let blocked: Option<&SkillId> = session
+        .steps
+        .last()
+        .map(|s| &s.skill_id)
+        .filter(|s| trailing_run(session, s) >= max_run);
+    let reviewed: BTreeSet<&SkillId> = session
+        .steps
         .iter()
-        .filter(|item| session.steps.iter().all(|s| s.item_id != item.id))
-        .find_map(|item| choice_for(item, ChoiceReason::Explore, "Practice this item."))
+        .filter(|s| s.reason == ChoiceReason::Review)
+        .map(|s| &s.skill_id)
+        .collect();
+    let pending_reviews: Vec<&SkillId> = session
+        .review_skills
+        .iter()
+        .filter(|s| !reviewed.contains(s))
+        .collect();
+    let since_review = session
+        .steps
+        .iter()
+        .rev()
+        .take_while(|s| s.reason != ChoiceReason::Review)
+        .filter(|s| s.reason != ChoiceReason::Retry)
+        .count();
+    let review_slot = !pending_reviews.is_empty()
+        && match session.kind {
+            SessionKind::Review => true,
+            _ => since_review >= usize::from(config.selector.new_per_review.max(1)),
+        };
+
+    let l1 = state.l1.as_deref();
+    let mut scored: Vec<Scored<'_>> = bank
+        .items()
+        .iter()
+        .filter(|i| !served.contains(&i.id))
+        .filter_map(|item| {
+            let target = target_of(item)?;
+            if blocked == Some(target) {
+                return None;
+            }
+            let mut seen = BTreeSet::new();
+            let base: f32 = item
+                .skills
+                .iter()
+                .filter(|s| seen.insert(*s))
+                .map(|s| cx.skill_gain(s))
+                .sum();
+            let expected = predict_success(&cx.mastery(target), item);
+            let l1_boost = if l1.is_some_and(|l| item.l1_tags.iter().any(|t| t == l)) {
+                L1_BOOST
+            } else {
+                1.0
+            };
+            Some(Scored {
+                item,
+                target,
+                gain: base * cx.band(expected) * l1_boost,
+                expected,
+            })
+        })
+        .collect();
+
+    // Ladder: penalise distance to the target rung beyond the best the bank offers per skill.
+    let mut best_dist: std::collections::BTreeMap<&SkillId, u8> = Default::default();
+    for c in &scored {
+        let d = rung(c.item.kind).abs_diff(target_rung(cx.p(c.target)));
+        best_dist
+            .entry(c.target)
+            .and_modify(|b| *b = (*b).min(d))
+            .or_insert(d);
+    }
+    for c in &mut scored {
+        let d = rung(c.item.kind).abs_diff(target_rung(cx.p(c.target)));
+        let excess = f32::from(d - best_dist[c.target]);
+        c.gain *= 1.0 / (1.0 + 0.5 * excess);
+        c.gain = c.gain.max(0.0);
+    }
+
+    let pick = |pool: &mut dyn Iterator<Item = &Scored<'_>>| -> Option<usize> {
+        let mut best: Option<(usize, &Scored<'_>)> = None;
+        for (i, c) in pool.enumerate() {
+            let better = match best {
+                None => true,
+                Some((_, b)) => {
+                    c.gain > b.gain
+                        || (c.gain == b.gain
+                            && (c.item.content_id.as_str(), c.item.id)
+                                < (b.item.content_id.as_str(), b.item.id))
+                }
+            };
+            if better {
+                best = Some((i, c));
+            }
+        }
+        best.map(|(i, _)| i)
+    };
+
+    let mut chosen: Option<(&Scored<'_>, bool)> = None;
+    if review_slot {
+        let pool: Vec<&Scored<'_>> = scored
+            .iter()
+            .filter(|c| pending_reviews.contains(&c.target))
+            .collect();
+        if let Some(i) = pick(&mut pool.iter().copied()) {
+            chosen = Some((pool[i], true));
+        } else if session.kind == SessionKind::Review {
+            return None;
+        }
+    } else if session.kind == SessionKind::Review && !session.review_skills.is_empty() {
+        // All due skills reviewed: the review session is over.
+        return None;
+    }
+    if chosen.is_none() {
+        let pool: Vec<&Scored<'_>> = scored.iter().collect();
+        chosen = pick(&mut pool.iter().copied()).map(|i| (pool[i], false));
+    }
+    let (c, from_review_slot) = chosen?;
+
+    let m = cx.mastery(c.target);
+    let reason = if from_review_slot {
+        ChoiceReason::Review
+    } else if session.focus_skills.contains(c.target) {
+        ChoiceReason::Focus
+    } else if session.review_skills.contains(c.target) && !reviewed.contains(c.target) {
+        ChoiceReason::Review
+    } else if m.attempts == 0 {
+        ChoiceReason::Explore
+    } else {
+        ChoiceReason::Progression
+    };
+    Some(ItemChoice {
+        item_id: c.item.id,
+        content_id: c.item.content_id.clone(),
+        skill_id: c.target.clone(),
+        reason,
+        why: why_text(reason, c.target, c.item.kind, skills, ui_lang),
+        expected_success: c.expected,
+        gain: c.gain,
+    })
 }
 
 /// Record that a choice was served.
@@ -114,6 +475,13 @@ pub fn record_result(
     attempt_id: Uuid,
     overall_0_100: u8,
 ) -> bool {
+    if session
+        .steps
+        .iter()
+        .any(|s| s.attempt_id == Some(attempt_id))
+    {
+        return false;
+    }
     match session
         .steps
         .iter_mut()
@@ -152,37 +520,72 @@ pub fn is_finished(session: &SessionPlan, now: OffsetDateTime) -> bool {
         || (now - session.started_at).whole_seconds() >= i64::from(session.time_budget_s)
 }
 
-/// End-of-session summary. Placeholder: counts and duration only.
+/// End-of-session summary: counts, duration, mean overall score, distinct
+/// skills practised (first-served order) and the change in `p_mastery` of
+/// every skill whose estimate moved, largest change first. Skills with no
+/// state in `before` are left out (their L1 prior is not stored in the state;
+/// the caller can seed `before` with [`learner::initial_mastery`]).
 pub fn summarize(
     session: &SessionPlan,
-    _before: &LearnerState,
-    _after: &LearnerState,
+    before: &LearnerState,
+    after: &LearnerState,
     now: OffsetDateTime,
 ) -> SessionSummary {
     let end = session.ended_at.unwrap_or(now);
+    let scored: Vec<u8> = session
+        .steps
+        .iter()
+        .filter(|s| s.attempt_id.is_some())
+        .filter_map(|s| s.overall_0_100)
+        .collect();
     let completed = session
         .steps
         .iter()
         .filter(|s| s.attempt_id.is_some())
         .count();
+    let average = (!scored.is_empty()).then(|| {
+        let sum: u32 = scored.iter().map(|&o| u32::from(o)).sum();
+        u8::try_from((sum + scored.len() as u32 / 2) / scored.len() as u32).unwrap_or(100)
+    });
+    let mut skills_practised: Vec<SkillId> = Vec::new();
+    for s in session.steps.iter().filter(|s| s.attempt_id.is_some()) {
+        if !skills_practised.contains(&s.skill_id) {
+            skills_practised.push(s.skill_id.clone());
+        }
+    }
+    let mut mastery_changes: Vec<MasteryChange> = after
+        .skills
+        .iter()
+        .filter_map(|(id, m)| {
+            let b = before.skills.get(id)?;
+            ((m.p_mastery - b.p_mastery).abs() > 1e-6).then(|| MasteryChange {
+                skill_id: id.clone(),
+                p_before: b.p_mastery,
+                p_after: m.p_mastery,
+            })
+        })
+        .collect();
+    mastery_changes.sort_by(|a, b| {
+        (b.p_after - b.p_before)
+            .abs()
+            .total_cmp(&(a.p_after - a.p_before).abs())
+            .then_with(|| a.skill_id.cmp(&b.skill_id))
+    });
     SessionSummary {
         session_id: session.session_id,
         kind: session.kind,
         items_completed: u32::try_from(completed).unwrap_or(u32::MAX),
         duration_s: u32::try_from((end - session.started_at).whole_seconds().max(0))
             .unwrap_or(u32::MAX),
-        average_overall_0_100: None,
-        skills_practised: Vec::new(),
-        mastery_changes: Vec::new(),
+        average_overall_0_100: average,
+        skills_practised,
+        mastery_changes,
     }
 }
 
 /// An `ItemChoice` for an item, targeting its primary (else first) skill.
 pub(crate) fn choice_for(item: &Item, reason: ChoiceReason, why: &str) -> Option<ItemChoice> {
-    let skill_id = item
-        .primary_skill
-        .clone()
-        .or_else(|| item.skills.first().cloned())?;
+    let skill_id = target_of(item)?.clone();
     Some(ItemChoice {
         item_id: item.id,
         content_id: item.content_id.clone(),
