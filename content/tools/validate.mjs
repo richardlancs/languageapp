@@ -257,7 +257,7 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
     }
     const tp = new Set(); for (const s of [it.primary_skill]) for (const p of skills.get(s)?.phonemes ?? []) tp.add(p);
     for (const p of tp) if (!it.target_phonemes.includes(p)) err(f, `target_phonemes must include ${p} (from primary skill)`);
-    for (const k of ["us", "uk"]) if (it.reference_audio[k] !== `ref/${k}/${it.content_id}.wav`) err(f, `reference_audio.${k} must be ref/${k}/<content_id>.wav`);
+    if (it.reference_audio.slice().sort().join() !== "uk,us") err(f, "reference_audio must list us and uk");
   }
   // reference audio manifest
   const mpath = argVal("--audio-manifest") ?? path.resolve(root, "../ml/tts/out/manifest.json");

@@ -125,7 +125,7 @@ def main():
 
     def finish(item):
         item["id"] = str(uuid.uuid5(NS, item["content_id"]))
-        item["reference_audio"] = {a: f"ref/{a}/{item['content_id']}.wav" for a in ("us", "uk")}
+        item["reference_audio"] = ["us", "uk"]  # accents that need reference audio (files: ml/tts/generate.py)
         return item
 
     def targets(skill_ids):
