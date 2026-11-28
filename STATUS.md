@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 05:20 UTC. Phase 1 PRs #9-#18 open; integration PR follows after security fixes. Phase 2 in progress.
+Updated: 2026-11-28 05:50 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Updated: 2026-11-28 05:20 UTC. Phase 1 PRs #9-#18 open; integration PR follows a
 | Seed bank + reference audio | P1-CON-1, P1-CON-2 | Sonnet | `phase1/content` | done | 800 items, 1600 placeholder clips, idempotent seed loader |
 | Feedback composer | P1-ENG-1 | Sonnet | `phase1/engine` | done | Rule-based L1-aware tips, 27 tests pass |
 | Local stack + CI | P1-OPS-1 | Sonnet | `phase1/ops` | done | Dockerfiles, compose profiles, dev.sh/staging.sh, CI jobs |
-| Integration | — | Sonnet (security fixes) | `phase1/integration` | running | Fixing security review findings: audio retention sweeper, upload size cap, scoring auth |
+| Integration | — | Opus + Sonnet | `phase1/integration` (PR #19) | done | Everything merged, security fixes in, all checks green locally |
 | QA | P1-QA-1 | Sonnet | `phase1/qa` | done | Schemathesis contract tests (1045 cases), core-loop e2e, 60-clip scoring regression; CI jobs |
 
 
