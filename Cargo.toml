@@ -19,6 +19,7 @@ members = [
     "crates/blobstore",
     "crates/mdd",
     "crates/seed",
+    "crates/sim",
 ]
 
 [workspace.package]
@@ -52,6 +53,13 @@ prost = "0.14"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time", "json", "macros", "migrate"] }
 serde_yaml = "0.9"
 
+# Phase 2 (added on phase2/foundation; unused until a branch opts in with `workspace = true`).
+async-nats = "0.53"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+rand = "0.9"
+# P2-ENG-2 adopts this only if it passes the checks in docs/phase2-plan.md item 3.
+fsrs = "7"
+
 # Internal crates
 clearspeak-domain = { path = "crates/domain" }
 clearspeak-core = { path = "crates/core" }
@@ -65,6 +73,7 @@ clearspeak-proto = { path = "crates/proto" }
 clearspeak-audio = { path = "crates/audio" }
 clearspeak-blobstore = { path = "crates/blobstore" }
 clearspeak-mdd = { path = "crates/mdd" }
+clearspeak-sim = { path = "crates/sim" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

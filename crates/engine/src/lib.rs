@@ -19,11 +19,27 @@
 //!
 //! If the audio was too short to score (`audio_quality.too_short`), no tips are
 //! produced: the API layer reports that condition itself.
+//!
+//! Phase 2 adds the adaptive engine as pure, deterministic functions (frozen
+//! signatures; bodies are placeholders on `phase2/foundation`, filled in on
+//! `phase2/engine`): [`learner`] (P2-ENG-1), [`scheduler`] (P2-ENG-2, FSRS-6),
+//! [`selector`] (P2-ENG-3), [`placement`] (P2-ENG-4) and [`progress`], configured
+//! by [`EngineConfig`] and fed by [`skills::SkillTable`] and [`bank::ItemBank`].
 
 #![forbid(unsafe_code)]
 
+pub mod bank;
+mod config;
+pub mod learner;
 mod load;
+pub mod placement;
+pub mod progress;
+pub mod scheduler;
+pub mod selector;
+pub mod skills;
 mod text;
+
+pub use config::EngineConfig;
 
 use std::collections::HashMap;
 use std::path::Path;

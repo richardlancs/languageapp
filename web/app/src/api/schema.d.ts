@@ -278,6 +278,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/attempts/{attempt_id}/prosody": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pitch contour and per-syllable prosody of an attempt
+         * @description Phase 2 (P2-ML-1, P2-FE-2). The detail behind `ScoringResult.prosody` and
+         *     `WordScore.stress`, for the stress dots and the pitch-contour overlay. `404 not_found`
+         *     until the attempt is scored, and when the scorer produced no prosody for it.
+         */
+        get: operations["getAttemptProsody"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attempts/{attempt_id}/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coach text for an attempt
+         * @description Phase 2 (P2-ENG-5). Same content as the final `coach.done` WebSocket message, for
+         *     clients that reconnect or reload. `404 not_found` while the coach is still writing,
+         *     when the coach is turned off, or when the attempt is not scored.
+         */
+        get: operations["getAttemptCoach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an engine-planned session
+         * @description Creates a learning session planned by the engine (P2-ENG-3) and returns it. Any other
+         *     `active` session of the learner becomes `abandoned`. Get items with
+         *     `GET /v1/sessions/{session_id}/next`; record each with `POST /v1/attempts` and this
+         *     `session_id`; finish with `POST /v1/sessions/{session_id}/end`. The placement
+         *     diagnostic uses `POST /v1/placement` instead.
+         */
+        post: operations["startSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a session and its steps */
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{session_id}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The item to practise now
+         * @description Returns the current step. If the last served item has no scored attempt yet and was
+         *     not skipped, the same item is returned again (safe to retry and reload). Otherwise
+         *     the engine picks a new item and records it. When the session is finished (time
+         *     budget or item target reached), `done` is `true`, `choice` and `item` are `null`, and
+         *     the client calls `POST /v1/sessions/{session_id}/end`. `409 invalid_state` if the
+         *     session is not `active`.
+         */
+        get: operations["getNextSessionItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{session_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip the current item
+         * @description Marks the pending step skipped (no evidence is recorded) and returns the next step. Idempotent when nothing is pending. `409 invalid_state` if the session is not `active`.
+         */
+        post: operations["skipSessionItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{session_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a session and get its summary
+         * @description Idempotent. Marks the session `completed` (publishes `session.completed` once) and returns its summary; calling it again returns the same summary.
+         */
+        post: operations["endSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the placement diagnostic
+         * @description Starts the adaptive placement test (P2-ENG-4; about 3 minutes, 12 to 20 items). A
+         *     placement is a session of kind `placement`: `placement_id` is that session's ID, so
+         *     create attempts for placement items with `session_id = placement_id`. After each
+         *     attempt is scored, submit it with `POST /v1/placement/{placement_id}/answers` to get
+         *     the next step. Starting again abandons an unfinished placement. Works without `Me.l1`
+         *     (generic priors), but is far shorter with it.
+         */
+        post: operations["startPlacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/placement/{placement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current placement step
+         * @description For resuming. Returns the pending item, or the result once done.
+         */
+        get: operations["getPlacement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/placement/{placement_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a scored placement attempt
+         * @description The attempt must be the learner's, have `session_id = placement_id`, be for the item
+         *     currently served and be `scored`; otherwise `409 invalid_state` (for a `failed`
+         *     attempt, record the same item again). Idempotent on `attempt_id`. When the placement
+         *     finishes, the learner model is initialised and `placement.completed` is published.
+         */
+        post: operations["answerPlacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/progress/summary": {
         parameters: {
             query?: never;
@@ -312,6 +530,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/progress/skills/{skill_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily mastery of one skill */
+        get: operations["getSkillHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/progress/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Practice per day and the streak */
+        get: operations["getProgressActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ws": {
         parameters: {
             query?: never;
@@ -326,7 +578,7 @@ export interface paths {
          *     authenticated user's own attempts.
          *
          *     Text frames carry JSON messages defined in `openapi/ws-messages.schema.json`:
-         *     server to client `attempt.status`, `attempt.result`, `coach.delta` (Phase 2),
+         *     server to client `attempt.status`, `attempt.result`, `coach.delta` and `coach.done` (Phase 2),
          *     `error`, `pong`; client to server `ping` and `audio.chunk` (Phase 3).
          *
          *     Not mockable with Prism; frontend should use a local stub that replays the
@@ -531,7 +783,8 @@ export interface components {
             /** @description Minimal pairs only; `null` otherwise. */
             contrast: {
                 a: components["schemas"]["Phoneme"];
-                b: components["schemas"]["Phoneme"];
+                /** @description `null` for a single-phone contrast (the phone against its absence, e.g. coda T in "bet / bee"). */
+                b: components["schemas"]["Phoneme"] | null;
                 position?: string;
             } | null;
             /** @description True while the UK transcription is rule-derived and unreviewed. */
@@ -550,7 +803,7 @@ export interface components {
         };
         AudioDescriptor: {
             content_type: components["schemas"]["AudioContentType"];
-            /** @description Expected size; the presigned URL enforces at most this many bytes. */
+            /** @description Expected size. Above 2 MiB the request fails with `422 validation_failed`; upload-complete rejects a larger object with `413`. */
             size_bytes?: number;
         };
         CreateAttemptRequest: {
@@ -639,10 +892,15 @@ export interface components {
             stress: components["schemas"]["StressScore"] | null;
             phones: components["schemas"]["PhoneScore"][];
         };
+        /** @description Lexical stress of one word (P2-ML-1). Present only for words of two or more syllables; `null` for monosyllables. */
         StressScore: {
             expected_syllable: number;
             detected_syllable: number;
             correct: boolean;
+            /** @description Syllables in the word (lexicon). `0` only in results stored before 1.1. */
+            syllable_count: number;
+            /** @description Confidence in `detected_syllable`. Below 0.5 the client shows no verdict. */
+            confidence: number;
         };
         PhoneScore: {
             expected: components["schemas"]["Phoneme"];
@@ -660,32 +918,223 @@ export interface components {
         };
         /** @enum {string} */
         PhoneError: "substitution" | "deletion" | "insertion" | "distortion";
-        /** @description PROVISIONAL (Phase 2, P2-ML-1). Consumers must tolerate `null` and new fields. */
+        /** @description Utterance-level prosody (P2-ML-1). A sub-score is `null` when the item does not exercise it. Clients must tolerate new fields. */
         ProsodyScore: {
             score_0_100: components["schemas"]["Score0To100"];
+            /** @description nPVI of the learner's vocalic intervals. */
             rhythm_npvi: number | null;
             intonation_0_100: components["schemas"]["Score0To100"] | null;
+            /** @description Share of polysyllabic words stressed correctly. */
+            lexical_stress_0_100: components["schemas"]["Score0To100"] | null;
+            /** @description Nuclear-stress score, for items marked with it. */
+            sentence_stress_0_100: components["schemas"]["Score0To100"] | null;
+            rhythm_0_100: components["schemas"]["Score0To100"] | null;
+            /** @description nPVI of the reference audio. */
+            reference_npvi: number | null;
         };
         ProgressSummary: {
             attempts_total: number;
             attempts_last_7_days: number;
             average_overall_0_100: components["schemas"]["Score0To100"] | null;
+            /** @description Same as `streak.current_days` (kept for 1.0 clients). */
             streak_days: number;
             focus_skills: components["schemas"]["SkillId"][];
-            /** @description True while values are placeholders (until Phase 2). */
+            /** @description Always `false` from 1.1; removed in v2. */
             is_stub: boolean;
+            streak: components["schemas"]["Streak"];
+            minutes_last_7_days: number;
+            /** @description Skills due for review now (capped by the daily budget). */
+            due_reviews: number;
+            placement_done: boolean;
+            /** @description The learner's `active` session, to resume it. */
+            active_session_id: components["schemas"]["Uuid"] | null;
         };
         SkillProgress: {
             skill_id: components["schemas"]["SkillId"];
+            /** @description From `content/skills.yaml` (English). */
+            display_name: string;
             p_mastery: number | null;
             uncertainty: number | null;
             trend: ("improving" | "stable" | "declining") | null;
             attempts: number;
             last_practiced_at: components["schemas"]["Timestamp"] | null;
+            /** @description FSRS memory stability; `null` before the first review. */
+            stability_days: number | null;
+            due_at: components["schemas"]["Timestamp"] | null;
         };
         SkillProgressList: {
             skills: components["schemas"]["SkillProgress"][];
+            /** @description Always `false` from 1.1; removed in v2. */
             is_stub: boolean;
+        };
+        Streak: {
+            /** @description Consecutive days with at least one scored attempt, ending today or yesterday. */
+            current_days: number;
+            best_days: number;
+            practised_today: boolean;
+            /** @description Time zone used to cut days. */
+            timezone: string;
+        };
+        ActivityDay: {
+            /** Format: date */
+            date: string;
+            attempts: number;
+            minutes: number;
+        };
+        Activity: {
+            days: components["schemas"]["ActivityDay"][];
+            streak: components["schemas"]["Streak"];
+        };
+        SkillHistoryPoint: {
+            /** Format: date */
+            date: string;
+            p_mastery: number;
+            attempts: number;
+        };
+        SkillHistory: {
+            skill_id: components["schemas"]["SkillId"];
+            points: components["schemas"]["SkillHistoryPoint"][];
+        };
+        /** @enum {string} */
+        SessionKind: "practice" | "review" | "placement";
+        /** @enum {string} */
+        SessionStatus: "active" | "completed" | "abandoned";
+        /**
+         * @description Why the engine picked the item (for an icon); `ItemChoice.why` has the sentence.
+         * @enum {string}
+         */
+        ChoiceReason: "focus" | "review" | "progression" | "retry" | "placement" | "explore";
+        StartSessionRequest: {
+            /** @enum {string} */
+            kind: "practice" | "review";
+            /** @default 600 */
+            time_budget_s: number;
+            /** @description Optional learner-chosen focus; otherwise the engine picks. */
+            focus_skills?: components["schemas"]["SkillId"][];
+        };
+        /** @description Mirrors `clearspeak_domain::ItemChoice`. */
+        ItemChoice: {
+            item_id: components["schemas"]["Uuid"];
+            content_id: string;
+            skill_id: components["schemas"]["SkillId"];
+            reason: components["schemas"]["ChoiceReason"];
+            /** @description One short learner-facing sentence, in the UI language. */
+            why: string;
+            expected_success: number;
+            /** @description Ranking score (diagnostic). */
+            gain: number;
+        };
+        SessionStep: {
+            item_id: components["schemas"]["Uuid"];
+            skill_id: components["schemas"]["SkillId"];
+            reason: components["schemas"]["ChoiceReason"];
+            served_at: components["schemas"]["Timestamp"];
+            attempt_id: components["schemas"]["Uuid"] | null;
+            overall_0_100: components["schemas"]["Score0To100"] | null;
+            skipped: boolean;
+        };
+        /** @description Mirrors `clearspeak_domain::SessionPlan` (without `user_id`). */
+        Session: {
+            session_id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["SessionKind"];
+            status: components["schemas"]["SessionStatus"];
+            time_budget_s: number;
+            target_items: number;
+            focus_skills: components["schemas"]["SkillId"][];
+            review_skills: components["schemas"]["SkillId"][];
+            steps: components["schemas"]["SessionStep"][];
+            started_at: components["schemas"]["Timestamp"];
+            ended_at: components["schemas"]["Timestamp"] | null;
+        };
+        SessionNext: {
+            session_id: components["schemas"]["Uuid"];
+            done: boolean;
+            choice: components["schemas"]["ItemChoice"] | null;
+            /** @description The chosen item with fresh reference-audio URLs. */
+            item: components["schemas"]["Item"] | null;
+            /** @description Steps answered or skipped. */
+            steps_done: number;
+            target_items: number;
+            elapsed_s: number;
+        };
+        MasteryChange: {
+            skill_id: components["schemas"]["SkillId"];
+            p_before: number;
+            p_after: number;
+        };
+        SessionSummary: {
+            session_id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["SessionKind"];
+            items_completed: number;
+            duration_s: number;
+            average_overall_0_100: components["schemas"]["Score0To100"] | null;
+            skills_practised: components["schemas"]["SkillId"][];
+            mastery_changes: components["schemas"]["MasteryChange"][];
+        };
+        PlacementAnswerRequest: {
+            attempt_id: components["schemas"]["Uuid"];
+        };
+        PlacementResult: {
+            /** @description "Your top 3 focus sounds", highest priority first. */
+            focus_skills: components["schemas"]["SkillId"][];
+            level_estimate: components["schemas"]["CefrLevel"] | null;
+            items_answered: number;
+            converged: boolean;
+        };
+        PlacementStep: {
+            placement_id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "in_progress" | "done";
+            /** @description Set when `status` is `in_progress`. */
+            choice: components["schemas"]["ItemChoice"] | null;
+            /** @description Set when `status` is `in_progress`. */
+            item: components["schemas"]["Item"] | null;
+            items_answered: number;
+            max_items: number;
+            /** @description Set when `status` is `done`. */
+            result: components["schemas"]["PlacementResult"] | null;
+        };
+        /**
+         * @description `llm` fresh, `cache` cached, `template` rule fallback.
+         * @enum {string}
+         */
+        CoachSource: "llm" | "cache" | "template";
+        CoachMessage: {
+            attempt_id: components["schemas"]["Uuid"];
+            /** @description Validated coach text in the UI language. */
+            text: string;
+            source: components["schemas"]["CoachSource"];
+        };
+        /** @description Mirrors `clearspeak_domain::ProsodyDetail`. */
+        ProsodyDetail: {
+            attempt_id: components["schemas"]["Uuid"];
+            model_version: string;
+            frame_ms: number;
+            /** @description Learner F0 in Hz every `frame_ms` from 0 ms; `null` = unvoiced. */
+            learner_f0_hz: (number | null)[];
+            /** @description Reference F0 time-warped onto the learner's frames (same length), or `null` without reference audio. */
+            reference_f0_hz: (number | null)[] | null;
+            syllables: components["schemas"]["SyllableProsody"][];
+            nuclear_stress: components["schemas"]["NuclearStress"] | null;
+        };
+        SyllableProsody: {
+            word_index: number;
+            syllable_index: number;
+            start_ms: number;
+            end_ms: number;
+            /**
+             * @description CMUdict stress digit (0 none, 1 primary, 2 secondary).
+             * @enum {integer}
+             */
+            expected_stress: 0 | 1 | 2;
+            /** @description Relative within the word. */
+            prominence: number;
+            detected_primary: boolean;
+        };
+        NuclearStress: {
+            expected_word_index: number;
+            detected_word_index: number | null;
+            correct: boolean;
         };
     };
     responses: {
@@ -807,6 +1256,14 @@ export interface components {
         OAuthProvider: "google" | "apple";
         /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
         IdempotencyKey: string;
+        /** @description Learning-session ID. */
+        SessionId: components["schemas"]["Uuid"];
+        /** @description Placement ID (the placement session's ID). */
+        PlacementId: components["schemas"]["Uuid"];
+        /** @description Skill ID, percent-encoded if your client requires it (`phone%3ATH`). */
+        SkillIdPath: components["schemas"]["SkillId"];
+        /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
+        Timezone: string;
     };
     requestBodies: never;
     headers: {
@@ -866,6 +1323,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
@@ -896,6 +1354,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
@@ -1222,16 +1681,302 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    getProgressSummary: {
+    getAttemptProsody: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                /** @description Attempt ID. */
+                attempt_id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prosody detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProsodyDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getAttemptCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Attempt ID. */
+                attempt_id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Coach message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description The new session. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Learning-session ID. */
+                session_id: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getNextSessionItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Learning-session ID. */
+                session_id: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current step. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionNext"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    skipSessionItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Learning-session ID. */
+                session_id: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The next step. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionNext"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Learning-session ID. */
+                session_id: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startPlacement: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The first step. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStep"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPlacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Placement ID (the placement session's ID). */
+                placement_id: components["parameters"]["PlacementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current step. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStep"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    answerPlacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Placement ID (the placement session's ID). */
+                placement_id: components["parameters"]["PlacementId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacementAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description The next step. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStep"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProgressSummary: {
+        parameters: {
+            query?: {
+                /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
+                tz?: components["parameters"]["Timezone"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Progress summary. Until Phase 2 only the attempt counts are real. */
+            /** @description Progress summary. Days (streak, last 7 days) are counted in `tz`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1240,6 +1985,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProgressSummary"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
         };
@@ -1253,7 +1999,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Per-skill mastery. Until Phase 2, `p_mastery` and `uncertainty` are `null`. */
+            /** @description Skills with any evidence, plus the learner's focus skills. `p_mastery` is `null` only for a focus skill without evidence. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1262,6 +2008,66 @@ export interface operations {
                     "application/json": components["schemas"]["SkillProgressList"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getSkillHistory: {
+        parameters: {
+            query?: {
+                /** @description How many days back, including today. */
+                days?: number;
+                /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
+                tz?: components["parameters"]["Timezone"];
+            };
+            header?: never;
+            path: {
+                /** @description Skill ID, percent-encoded if your client requires it (`phone%3ATH`). */
+                skill_id: components["parameters"]["SkillIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One point per day with evidence, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillHistory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProgressActivity: {
+        parameters: {
+            query?: {
+                /** @description How many days back, including today. */
+                days?: number;
+                /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
+                tz?: components["parameters"]["Timezone"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Days with any practice, oldest first, and the streak. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
         };

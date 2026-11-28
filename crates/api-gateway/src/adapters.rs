@@ -142,6 +142,9 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
                 detected_syllable: u8::try_from(s.detected_syllable)
                     .map_err(|e| bad(e.to_string()))?,
                 correct: s.correct,
+                // proto 1.0 has neither; P2-ML-1 adds them (proto fields 4 and 5).
+                syllable_count: 0,
+                confidence: 0.0,
             }),
         };
         words.push(WordScore {
@@ -159,6 +162,10 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
             score_0_100: u8_score("prosody.sentence_stress_0_100", p.sentence_stress_0_100)?,
             rhythm_npvi: Some(p.rhythm_npvi),
             intonation_0_100: Some(u8_score("prosody.intonation_0_100", p.intonation_0_100)?),
+            lexical_stress_0_100: None,
+            sentence_stress_0_100: None,
+            rhythm_0_100: None,
+            reference_npvi: None,
         }),
     };
     Ok(ScoringResult {

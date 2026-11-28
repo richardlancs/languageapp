@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.0.0-draft.4
+  version: 1.1.0-draft.1
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -30,7 +30,7 @@ info:
     **Realtime**: `GET /v1/ws` upgrades to a WebSocket. Message shapes are in
     `openapi/ws-messages.schema.json`.
 
-    **Stubs**: operations marked `x-stub: true` return placeholder data until Phase 2.
+    **Phase 2 (1.1)**: engine endpoints (sessions, placement, real progress), prosody detail and coach text. No operation is a stub any more; `is_stub` is always `false` and will be removed in v2.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -54,7 +54,11 @@ tags:
   - name: attempts
     description: Recording attempts and their scores.
   - name: progress
-    description: Learner progress (stubs until Phase 2).
+    description: "Learner progress: mastery per skill, streaks, activity."
+  - name: sessions
+    description: Engine-planned practice sessions (Phase 2).
+  - name: placement
+    description: The adaptive placement diagnostic (Phase 2).
   - name: realtime
     description: WebSocket channel for attempt status, results and coach text.
 
@@ -502,15 +506,288 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+  /v1/attempts/{attempt_id}/prosody:
+    get:
+      tags: [attempts]
+      operationId: getAttemptProsody
+      summary: Pitch contour and per-syllable prosody of an attempt
+      description: |
+        Phase 2 (P2-ML-1, P2-FE-2). The detail behind `ScoringResult.prosody` and
+        `WordScore.stress`, for the stress dots and the pitch-contour overlay. `404 not_found`
+        until the attempt is scored, and when the scorer produced no prosody for it.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Prosody detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProsodyDetail' }
+              examples:
+                default: { $ref: '#/components/examples/ProsodyDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/attempts/{attempt_id}/coach:
+    get:
+      tags: [attempts]
+      operationId: getAttemptCoach
+      summary: Coach text for an attempt
+      description: |
+        Phase 2 (P2-ENG-5). Same content as the final `coach.done` WebSocket message, for
+        clients that reconnect or reload. `404 not_found` while the coach is still writing,
+        when the coach is turned off, or when the attempt is not scored.
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: Coach message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoachMessage' }
+              examples:
+                default:
+                  value:
+                    attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+                    text: Nice vowel in "think". For "th", rest the tip of your tongue between your teeth and blow gently; you said "s".
+                    source: llm
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/sessions:
+    post:
+      tags: [sessions]
+      operationId: startSession
+      summary: Start an engine-planned session
+      description: |
+        Creates a learning session planned by the engine (P2-ENG-3) and returns it. Any other
+        `active` session of the learner becomes `abandoned`. Get items with
+        `GET /v1/sessions/{session_id}/next`; record each with `POST /v1/attempts` and this
+        `session_id`; finish with `POST /v1/sessions/{session_id}/end`. The placement
+        diagnostic uses `POST /v1/placement` instead.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartSessionRequest' }
+            examples:
+              default:
+                value: { kind: practice, time_budget_s: 600, focus_skills: [] }
+      responses:
+        '201':
+          description: The new session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+              examples:
+                default: { $ref: '#/components/examples/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/sessions/{session_id}:
+    get:
+      tags: [sessions]
+      operationId: getSession
+      summary: Get a session and its steps
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+              examples:
+                default: { $ref: '#/components/examples/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/sessions/{session_id}/next:
+    get:
+      tags: [sessions]
+      operationId: getNextSessionItem
+      summary: The item to practise now
+      description: |
+        Returns the current step. If the last served item has no scored attempt yet and was
+        not skipped, the same item is returned again (safe to retry and reload). Otherwise
+        the engine picks a new item and records it. When the session is finished (time
+        budget or item target reached), `done` is `true`, `choice` and `item` are `null`, and
+        the client calls `POST /v1/sessions/{session_id}/end`. `409 invalid_state` if the
+        session is not `active`.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The current step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionNext' }
+              examples:
+                default: { $ref: '#/components/examples/SessionNext' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/sessions/{session_id}/skip:
+    post:
+      tags: [sessions]
+      operationId: skipSessionItem
+      summary: Skip the current item
+      description: Marks the pending step skipped (no evidence is recorded) and returns the next step. Idempotent when nothing is pending. `409 invalid_state` if the session is not `active`.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The next step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionNext' }
+              examples:
+                default: { $ref: '#/components/examples/SessionNext' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/sessions/{session_id}/end:
+    post:
+      tags: [sessions]
+      operationId: endSession
+      summary: End a session and get its summary
+      description: Idempotent. Marks the session `completed` (publishes `session.completed` once) and returns its summary; calling it again returns the same summary.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Session summary.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionSummary' }
+              examples:
+                default:
+                  value:
+                    session_id: 3c9d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+                    kind: practice
+                    items_completed: 18
+                    duration_s: 604
+                    average_overall_0_100: 74
+                    skills_practised: ['contrast:L-R', 'phone:TH']
+                    mastery_changes:
+                      - { skill_id: 'contrast:L-R', p_before: 0.31, p_after: 0.42 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/placement:
+    post:
+      tags: [placement]
+      operationId: startPlacement
+      summary: Start the placement diagnostic
+      description: |
+        Starts the adaptive placement test (P2-ENG-4; about 3 minutes, 12 to 20 items). A
+        placement is a session of kind `placement`: `placement_id` is that session's ID, so
+        create attempts for placement items with `session_id = placement_id`. After each
+        attempt is scored, submit it with `POST /v1/placement/{placement_id}/answers` to get
+        the next step. Starting again abandons an unfinished placement. Works without `Me.l1`
+        (generic priors), but is far shorter with it.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: The first step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacementStep' }
+              examples:
+                default: { $ref: '#/components/examples/PlacementInProgress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/placement/{placement_id}:
+    get:
+      tags: [placement]
+      operationId: getPlacement
+      summary: The current placement step
+      description: For resuming. Returns the pending item, or the result once done.
+      parameters:
+        - $ref: '#/components/parameters/PlacementId'
+      responses:
+        '200':
+          description: The current step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacementStep' }
+              examples:
+                in_progress: { $ref: '#/components/examples/PlacementInProgress' }
+                done: { $ref: '#/components/examples/PlacementDone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/placement/{placement_id}/answers:
+    post:
+      tags: [placement]
+      operationId: answerPlacement
+      summary: Submit a scored placement attempt
+      description: |
+        The attempt must be the learner's, have `session_id = placement_id`, be for the item
+        currently served and be `scored`; otherwise `409 invalid_state` (for a `failed`
+        attempt, record the same item again). Idempotent on `attempt_id`. When the placement
+        finishes, the learner model is initialised and `placement.completed` is published.
+      parameters:
+        - $ref: '#/components/parameters/PlacementId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlacementAnswerRequest' }
+            examples:
+              default:
+                value: { attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10 }
+      responses:
+        '200':
+          description: The next step.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacementStep' }
+              examples:
+                in_progress: { $ref: '#/components/examples/PlacementInProgress' }
+                done: { $ref: '#/components/examples/PlacementDone' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/progress/summary:
     get:
       tags: [progress]
       operationId: getProgressSummary
       summary: Headline progress numbers
-      x-stub: true
+      parameters:
+        - $ref: '#/components/parameters/Timezone'
       responses:
         '200':
-          description: Progress summary. Until Phase 2 only the attempt counts are real.
+          description: Progress summary. Days (streak, last 7 days) are counted in `tz`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ProgressSummary' }
@@ -522,7 +799,13 @@ paths:
                     average_overall_0_100: 71
                     streak_days: 3
                     focus_skills: ['contrast:L-R', 'phone:TH']
-                    is_stub: true
+                    is_stub: false
+                    streak: { current_days: 3, best_days: 9, practised_today: true, timezone: Asia/Tokyo }
+                    minutes_last_7_days: 46
+                    due_reviews: 4
+                    placement_done: true
+                    active_session_id: null
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -531,10 +814,9 @@ paths:
       tags: [progress]
       operationId: getProgressSkills
       summary: Mastery per skill
-      x-stub: true
       responses:
         '200':
-          description: Per-skill mastery. Until Phase 2, `p_mastery` and `uncertainty` are `null`.
+          description: Skills with any evidence, plus the learner's focus skills. `p_mastery` is `null` only for a focus skill without evidence.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SkillProgressList' }
@@ -543,14 +825,76 @@ paths:
                   value:
                     skills:
                       - skill_id: phone:TH
-                        p_mastery: null
-                        uncertainty: null
-                        trend: null
+                        display_name: The TH sound
+                        p_mastery: 0.42
+                        uncertainty: 0.12
+                        trend: improving
                         attempts: 9
                         last_practiced_at: '2026-11-26T08:12:00Z'
-                    is_stub: true
+                        stability_days: 3.5
+                        due_at: '2026-11-29T08:00:00Z'
+                    is_stub: false
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/progress/skills/{skill_id}/history:
+    get:
+      tags: [progress]
+      operationId: getSkillHistory
+      summary: Daily mastery of one skill
+      parameters:
+        - $ref: '#/components/parameters/SkillIdPath'
+        - name: days
+          in: query
+          description: How many days back, including today.
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: One point per day with evidence, oldest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillHistory' }
+              examples:
+                default:
+                  value:
+                    skill_id: phone:TH
+                    points:
+                      - { date: '2026-11-25', p_mastery: 0.35, attempts: 4 }
+                      - { date: '2026-11-26', p_mastery: 0.42, attempts: 5 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/progress/activity:
+    get:
+      tags: [progress]
+      operationId: getProgressActivity
+      summary: Practice per day and the streak
+      parameters:
+        - name: days
+          in: query
+          description: How many days back, including today.
+          schema: { type: integer, minimum: 1, maximum: 365, default: 90 }
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: Days with any practice, oldest first, and the streak.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+              examples:
+                default:
+                  value:
+                    days:
+                      - { date: '2026-11-25', attempts: 14, minutes: 9 }
+                      - { date: '2026-11-26', attempts: 20, minutes: 12 }
+                    streak: { current_days: 3, best_days: 9, practised_today: true, timezone: Asia/Tokyo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
 
   /v1/ws:
     get:
@@ -563,7 +907,7 @@ paths:
         authenticated user's own attempts.
 
         Text frames carry JSON messages defined in `openapi/ws-messages.schema.json`:
-        server to client `attempt.status`, `attempt.result`, `coach.delta` (Phase 2),
+        server to client `attempt.status`, `attempt.result`, `coach.delta` and `coach.done` (Phase 2),
         `error`, `pong`; client to server `ping` and `audio.chunk` (Phase 3).
 
         Not mockable with Prism; frontend should use a local stub that replays the
@@ -641,6 +985,29 @@ components:
       required: false
       description: Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt.
       schema: { type: string, minLength: 8, maxLength: 128 }
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      description: Learning-session ID.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    PlacementId:
+      name: placement_id
+      in: path
+      required: true
+      description: Placement ID (the placement session's ID).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    SkillIdPath:
+      name: skill_id
+      in: path
+      required: true
+      description: Skill ID, percent-encoded if your client requires it (`phone%3ATH`).
+      schema: { $ref: '#/components/schemas/SkillId' }
+    Timezone:
+      name: tz
+      in: query
+      description: IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`.
+      schema: { type: string, maxLength: 64, pattern: '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$', default: UTC }
 
   responses:
     BadRequest:
@@ -1198,11 +1565,22 @@ components:
           items: { $ref: '#/components/schemas/PhoneScore' }
     StressScore:
       type: object
-      required: [expected_syllable, detected_syllable, correct]
+      description: Lexical stress of one word (P2-ML-1). Present only for words of two or more syllables; `null` for monosyllables.
+      required: [expected_syllable, detected_syllable, correct, syllable_count, confidence]
       properties:
         expected_syllable: { type: integer, minimum: 0, maximum: 255 }
         detected_syllable: { type: integer, minimum: 0, maximum: 255 }
         correct: { type: boolean }
+        syllable_count:
+          type: integer
+          minimum: 0
+          maximum: 255
+          description: Syllables in the word (lexicon). `0` only in results stored before 1.1.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Confidence in `detected_syllable`. Below 0.5 the client shows no verdict.
     PhoneScore:
       type: object
       required: [expected, recognized, start_ms, end_ms, gop, score_0_100, error, confidence]
@@ -1230,34 +1608,62 @@ components:
       enum: [substitution, deletion, insertion, distortion]
     ProsodyScore:
       type: object
-      description: PROVISIONAL (Phase 2, P2-ML-1). Consumers must tolerate `null` and new fields.
-      required: [score_0_100, rhythm_npvi, intonation_0_100]
+      description: Utterance-level prosody (P2-ML-1). A sub-score is `null` when the item does not exercise it. Clients must tolerate new fields.
+      required: [score_0_100, rhythm_npvi, intonation_0_100, lexical_stress_0_100, sentence_stress_0_100, rhythm_0_100, reference_npvi]
       properties:
         score_0_100: { $ref: '#/components/schemas/Score0To100' }
-        rhythm_npvi: { type: [number, 'null'] }
+        rhythm_npvi:
+          type: [number, 'null']
+          description: nPVI of the learner's vocalic intervals.
         intonation_0_100:
           oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        lexical_stress_0_100:
+          description: Share of polysyllabic words stressed correctly.
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        sentence_stress_0_100:
+          description: Nuclear-stress score, for items marked with it.
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        rhythm_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        reference_npvi:
+          type: [number, 'null']
+          description: nPVI of the reference audio.
 
     ProgressSummary:
       type: object
-      required: [attempts_total, attempts_last_7_days, average_overall_0_100, streak_days, focus_skills, is_stub]
+      required: [attempts_total, attempts_last_7_days, average_overall_0_100, streak_days, focus_skills, is_stub, streak, minutes_last_7_days, due_reviews, placement_done, active_session_id]
       properties:
         attempts_total: { type: integer, minimum: 0 }
         attempts_last_7_days: { type: integer, minimum: 0 }
         average_overall_0_100:
           oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
-        streak_days: { type: integer, minimum: 0 }
+        streak_days:
+          type: integer
+          minimum: 0
+          description: Same as `streak.current_days` (kept for 1.0 clients).
         focus_skills:
           type: array
+          maxItems: 3
           items: { $ref: '#/components/schemas/SkillId' }
         is_stub:
           type: boolean
-          description: True while values are placeholders (until Phase 2).
+          description: Always `false` from 1.1; removed in v2.
+        streak: { $ref: '#/components/schemas/Streak' }
+        minutes_last_7_days: { type: integer, minimum: 0 }
+        due_reviews:
+          type: integer
+          minimum: 0
+          description: Skills due for review now (capped by the daily budget).
+        placement_done: { type: boolean }
+        active_session_id:
+          description: The learner's `active` session, to resume it.
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
     SkillProgress:
       type: object
-      required: [skill_id, p_mastery, uncertainty, trend, attempts, last_practiced_at]
+      required: [skill_id, display_name, p_mastery, uncertainty, trend, attempts, last_practiced_at, stability_days, due_at]
       properties:
         skill_id: { $ref: '#/components/schemas/SkillId' }
+        display_name: { type: string, description: From `content/skills.yaml` (English). }
         p_mastery: { type: [number, 'null'], minimum: 0, maximum: 1 }
         uncertainty: { type: [number, 'null'], minimum: 0, maximum: 1 }
         trend:
@@ -1268,6 +1674,12 @@ components:
         attempts: { type: integer, minimum: 0 }
         last_practiced_at:
           oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        stability_days:
+          type: [number, 'null']
+          minimum: 0
+          description: FSRS memory stability; `null` before the first review.
+        due_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
     SkillProgressList:
       type: object
       required: [skills, is_stub]
@@ -1275,7 +1687,258 @@ components:
         skills:
           type: array
           items: { $ref: '#/components/schemas/SkillProgress' }
-        is_stub: { type: boolean }
+        is_stub:
+          type: boolean
+          description: Always `false` from 1.1; removed in v2.
+
+    Streak:
+      type: object
+      required: [current_days, best_days, practised_today, timezone]
+      properties:
+        current_days: { type: integer, minimum: 0, description: 'Consecutive days with at least one scored attempt, ending today or yesterday.' }
+        best_days: { type: integer, minimum: 0 }
+        practised_today: { type: boolean }
+        timezone: { type: string, description: Time zone used to cut days. }
+    ActivityDay:
+      type: object
+      required: [date, attempts, minutes]
+      properties:
+        date: { type: string, format: date }
+        attempts: { type: integer, minimum: 0 }
+        minutes: { type: integer, minimum: 0 }
+    Activity:
+      type: object
+      required: [days, streak]
+      properties:
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/ActivityDay' }
+        streak: { $ref: '#/components/schemas/Streak' }
+    SkillHistoryPoint:
+      type: object
+      required: [date, p_mastery, attempts]
+      properties:
+        date: { type: string, format: date }
+        p_mastery: { type: number, minimum: 0, maximum: 1 }
+        attempts: { type: integer, minimum: 0 }
+    SkillHistory:
+      type: object
+      required: [skill_id, points]
+      properties:
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/SkillHistoryPoint' }
+
+    SessionKind:
+      type: string
+      enum: [practice, review, placement]
+    SessionStatus:
+      type: string
+      enum: [active, completed, abandoned]
+    ChoiceReason:
+      type: string
+      description: Why the engine picked the item (for an icon); `ItemChoice.why` has the sentence.
+      enum: [focus, review, progression, retry, placement, explore]
+    StartSessionRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [practice, review]
+        time_budget_s:
+          type: integer
+          minimum: 60
+          maximum: 3600
+          default: 600
+        focus_skills:
+          type: array
+          maxItems: 3
+          description: Optional learner-chosen focus; otherwise the engine picks.
+          items: { $ref: '#/components/schemas/SkillId' }
+    ItemChoice:
+      type: object
+      description: Mirrors `clearspeak_domain::ItemChoice`.
+      required: [item_id, content_id, skill_id, reason, why, expected_success, gain]
+      properties:
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        content_id: { type: string }
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        reason: { $ref: '#/components/schemas/ChoiceReason' }
+        why:
+          type: string
+          maxLength: 160
+          description: One short learner-facing sentence, in the UI language.
+        expected_success: { type: number, minimum: 0, maximum: 1 }
+        gain: { type: number, minimum: 0, description: Ranking score (diagnostic). }
+    SessionStep:
+      type: object
+      required: [item_id, skill_id, reason, served_at, attempt_id, overall_0_100, skipped]
+      properties:
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        reason: { $ref: '#/components/schemas/ChoiceReason' }
+        served_at: { $ref: '#/components/schemas/Timestamp' }
+        attempt_id:
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        overall_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        skipped: { type: boolean }
+    Session:
+      type: object
+      description: Mirrors `clearspeak_domain::SessionPlan` (without `user_id`).
+      required: [session_id, kind, status, time_budget_s, target_items, focus_skills, review_skills, steps, started_at, ended_at]
+      properties:
+        session_id: { $ref: '#/components/schemas/Uuid' }
+        kind: { $ref: '#/components/schemas/SessionKind' }
+        status: { $ref: '#/components/schemas/SessionStatus' }
+        time_budget_s: { type: integer, minimum: 0 }
+        target_items: { type: integer, minimum: 0 }
+        focus_skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        review_skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/SessionStep' }
+        started_at: { $ref: '#/components/schemas/Timestamp' }
+        ended_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+    SessionNext:
+      type: object
+      required: [session_id, done, choice, item, steps_done, target_items, elapsed_s]
+      properties:
+        session_id: { $ref: '#/components/schemas/Uuid' }
+        done: { type: boolean }
+        choice:
+          oneOf: [{ $ref: '#/components/schemas/ItemChoice' }, { type: 'null' }]
+        item:
+          description: The chosen item with fresh reference-audio URLs.
+          oneOf: [{ $ref: '#/components/schemas/Item' }, { type: 'null' }]
+        steps_done: { type: integer, minimum: 0, description: Steps answered or skipped. }
+        target_items: { type: integer, minimum: 0 }
+        elapsed_s: { type: integer, minimum: 0 }
+    MasteryChange:
+      type: object
+      required: [skill_id, p_before, p_after]
+      properties:
+        skill_id: { $ref: '#/components/schemas/SkillId' }
+        p_before: { type: number, minimum: 0, maximum: 1 }
+        p_after: { type: number, minimum: 0, maximum: 1 }
+    SessionSummary:
+      type: object
+      required: [session_id, kind, items_completed, duration_s, average_overall_0_100, skills_practised, mastery_changes]
+      properties:
+        session_id: { $ref: '#/components/schemas/Uuid' }
+        kind: { $ref: '#/components/schemas/SessionKind' }
+        items_completed: { type: integer, minimum: 0 }
+        duration_s: { type: integer, minimum: 0 }
+        average_overall_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        skills_practised:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        mastery_changes:
+          type: array
+          items: { $ref: '#/components/schemas/MasteryChange' }
+
+    PlacementAnswerRequest:
+      type: object
+      required: [attempt_id]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+    PlacementResult:
+      type: object
+      required: [focus_skills, level_estimate, items_answered, converged]
+      properties:
+        focus_skills:
+          type: array
+          maxItems: 3
+          description: '"Your top 3 focus sounds", highest priority first.'
+          items: { $ref: '#/components/schemas/SkillId' }
+        level_estimate:
+          oneOf: [{ $ref: '#/components/schemas/CefrLevel' }, { type: 'null' }]
+        items_answered: { type: integer, minimum: 0 }
+        converged: { type: boolean }
+    PlacementStep:
+      type: object
+      required: [placement_id, status, choice, item, items_answered, max_items, result]
+      properties:
+        placement_id: { $ref: '#/components/schemas/Uuid' }
+        status:
+          type: string
+          enum: [in_progress, done]
+        choice:
+          description: Set when `status` is `in_progress`.
+          oneOf: [{ $ref: '#/components/schemas/ItemChoice' }, { type: 'null' }]
+        item:
+          description: Set when `status` is `in_progress`.
+          oneOf: [{ $ref: '#/components/schemas/Item' }, { type: 'null' }]
+        items_answered: { type: integer, minimum: 0 }
+        max_items: { type: integer, minimum: 1 }
+        result:
+          description: Set when `status` is `done`.
+          oneOf: [{ $ref: '#/components/schemas/PlacementResult' }, { type: 'null' }]
+
+    CoachSource:
+      type: string
+      description: '`llm` fresh, `cache` cached, `template` rule fallback.'
+      enum: [llm, cache, template]
+    CoachMessage:
+      type: object
+      required: [attempt_id, text, source]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        text: { type: string, description: Validated coach text in the UI language. }
+        source: { $ref: '#/components/schemas/CoachSource' }
+
+    ProsodyDetail:
+      type: object
+      description: Mirrors `clearspeak_domain::ProsodyDetail`.
+      required: [attempt_id, model_version, frame_ms, learner_f0_hz, reference_f0_hz, syllables, nuclear_stress]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        model_version: { type: string }
+        frame_ms: { type: integer, minimum: 1, maximum: 100 }
+        learner_f0_hz:
+          type: array
+          description: Learner F0 in Hz every `frame_ms` from 0 ms; `null` = unvoiced.
+          items: { type: [number, 'null'] }
+        reference_f0_hz:
+          description: Reference F0 time-warped onto the learner's frames (same length), or `null` without reference audio.
+          oneOf:
+            - type: array
+              items: { type: [number, 'null'] }
+            - type: 'null'
+        syllables:
+          type: array
+          items: { $ref: '#/components/schemas/SyllableProsody' }
+        nuclear_stress:
+          oneOf: [{ $ref: '#/components/schemas/NuclearStress' }, { type: 'null' }]
+    SyllableProsody:
+      type: object
+      required: [word_index, syllable_index, start_ms, end_ms, expected_stress, prominence, detected_primary]
+      properties:
+        word_index: { type: integer, minimum: 0 }
+        syllable_index: { type: integer, minimum: 0, maximum: 255 }
+        start_ms: { type: integer, minimum: 0 }
+        end_ms: { type: integer, minimum: 0 }
+        expected_stress:
+          type: integer
+          enum: [0, 1, 2]
+          description: CMUdict stress digit (0 none, 1 primary, 2 secondary).
+        prominence: { type: number, minimum: 0, maximum: 1, description: Relative within the word. }
+        detected_primary: { type: boolean }
+    NuclearStress:
+      type: object
+      required: [expected_word_index, detected_word_index, correct]
+      properties:
+        expected_word_index: { type: integer, minimum: 0 }
+        detected_word_index: { type: [integer, 'null'], minimum: 0 }
+        correct: { type: boolean }
 
   examples:
     Me:
@@ -1387,3 +2050,114 @@ components:
             phone_index: 0
             severity: major
             message: Put the tip of your tongue lightly between your teeth and blow air for "th". You said "s".
+    Session:
+      value:
+        session_id: 3c9d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+        kind: practice
+        status: active
+        time_budget_s: 600
+        target_items: 20
+        focus_skills: ['contrast:L-R', 'phone:TH']
+        review_skills: ['phone:V']
+        steps:
+          - item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+            skill_id: contrast:TH-S
+            reason: focus
+            served_at: '2026-11-27T10:00:00Z'
+            attempt_id: null
+            overall_0_100: null
+            skipped: false
+        started_at: '2026-11-27T10:00:00Z'
+        ended_at: null
+    SessionNext:
+      value:
+        session_id: 3c9d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+        done: false
+        choice:
+          item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+          content_id: mp-th-s-0001
+          skill_id: contrast:TH-S
+          reason: focus
+          why: Your TH sound is one of your focus sounds today.
+          expected_success: 0.76
+          gain: 0.41
+        item:
+          id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+          content_id: mp-th-s-0001
+          type: minimal_pair
+          text: think / sink
+          phones: TH IH1 NG K / S IH1 NG K
+          skills: ['contrast:TH-S', 'phone:TH']
+          primary_skill: contrast:TH-S
+          level: A2
+          l1_tags: [zh, yue, ja, ko, vi]
+          phones_uk: TH IH1 NG K / S IH1 NG K
+          words:
+            - { word: think, us: [TH, IH1, NG, K], uk: [TH, IH1, NG, K] }
+            - { word: sink, us: [S, IH1, NG, K], uk: [S, IH1, NG, K] }
+          meta: { target_phonemes: [TH, S], contrast: { a: TH, b: S, position: onset }, uk_needs_review: true }
+          reference_audio:
+            - accent: us
+              voice: us-a
+              url: https://audio.example.invalid/ref/mp-th-s-0001/us-a.wav?X-Amz-Signature=redacted
+              mime_type: audio/wav
+              duration_ms: 1450
+              expires_at: '2026-11-27T10:15:00Z'
+        steps_done: 0
+        target_items: 20
+        elapsed_s: 4
+    PlacementInProgress:
+      value:
+        placement_id: 4d0e3f5a-6b7c-4d8e-9f01-1b2c3d4e5f60
+        status: in_progress
+        choice:
+          item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+          content_id: mp-th-s-0001
+          skill_id: contrast:TH-S
+          reason: placement
+          why: This helps us find your focus sounds.
+          expected_success: 0.5
+          gain: 0.3
+        item:
+          id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+          content_id: mp-th-s-0001
+          type: minimal_pair
+          text: think / sink
+          phones: TH IH1 NG K / S IH1 NG K
+          skills: ['contrast:TH-S', 'phone:TH']
+          primary_skill: contrast:TH-S
+          level: A2
+          l1_tags: [zh, yue, ja, ko, vi]
+          phones_uk: TH IH1 NG K / S IH1 NG K
+          words:
+            - { word: think, us: [TH, IH1, NG, K], uk: [TH, IH1, NG, K] }
+            - { word: sink, us: [S, IH1, NG, K], uk: [S, IH1, NG, K] }
+          meta: { target_phonemes: [TH, S], contrast: { a: TH, b: S, position: onset }, uk_needs_review: true }
+          reference_audio: []
+        items_answered: 0
+        max_items: 20
+        result: null
+    PlacementDone:
+      value:
+        placement_id: 4d0e3f5a-6b7c-4d8e-9f01-1b2c3d4e5f60
+        status: done
+        choice: null
+        item: null
+        items_answered: 14
+        max_items: 20
+        result:
+          focus_skills: ['contrast:L-R', 'phone:TH', 'phone:V']
+          level_estimate: B1
+          items_answered: 14
+          converged: true
+    ProsodyDetail:
+      value:
+        attempt_id: 0b7e6f1e-2f43-4d7a-9a51-3f0f6f1d2c10
+        model_version: prosody-v1.0.0
+        frame_ms: 10
+        learner_f0_hz: [null, 182.5, 186.0, 179.25, null]
+        reference_f0_hz: [null, 175.0, 190.5, 170.0, null]
+        syllables:
+          - { word_index: 0, syllable_index: 0, start_ms: 0, end_ms: 210, expected_stress: 1, prominence: 0.38, detected_primary: false }
+          - { word_index: 0, syllable_index: 1, start_ms: 210, end_ms: 480, expected_stress: 0, prominence: 0.62, detected_primary: true }
+        nuclear_stress: null

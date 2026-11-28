@@ -1,6 +1,6 @@
 [package]
 name = "clearspeak-domain"
-description = "Shared domain types: Phoneme, SkillId, Item, Attempt, ScoringResult, MasteryState."
+description = "Shared domain types: phonemes, skills, items, attempts, scoring, learner model, sessions, placement, coach."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

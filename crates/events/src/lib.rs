@@ -1,18 +1,71 @@
-//! Event schemas and publishing.
+//! Event schemas, NATS subjects and the publisher/handler ports (P2-BE-2).
 //!
-//! Owns: `attempt.scored`, `consent.revoked` (and later `mastery.updated`,
-//! `session.completed`) payloads and the [`EventPublisher`] port. Phase 1 runs
-//! without NATS, so the gateway uses [`LogPublisher`]; a JetStream publisher
-//! implements the same trait when NATS joins the local stack. Consumers must be
-//! idempotent (dedupe on [`Event::dedupe_key`]).
+//! Subjects and JetStream layout are in [`subjects`] and [`jetstream`]. A
+//! message body is the JSON of [`Event`] (`{"subject": ..., "data": {...}}`),
+//! with header `Nats-Msg-Id` set to [`Event::dedupe_key`]. Delivery is
+//! at-least-once; handlers must be idempotent on the dedupe key. Without
+//! `NATS_URL` the gateway uses [`LogPublisher`].
 
 #![forbid(unsafe_code)]
 
 use std::sync::Mutex;
 
+use clearspeak_domain::{SessionKind, SkillId};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
+
+pub mod subjects {
+    //! NATS subject names, one per event type.
+
+    /// [`super::AttemptScored`].
+    pub const ATTEMPT_SCORED: &str = "attempt.scored";
+    /// [`super::ConsentRevoked`].
+    pub const CONSENT_REVOKED: &str = "consent.revoked";
+    /// [`super::MasteryUpdated`].
+    pub const MASTERY_UPDATED: &str = "mastery.updated";
+    /// [`super::SessionCompleted`].
+    pub const SESSION_COMPLETED: &str = "session.completed";
+    /// [`super::PlacementCompleted`].
+    pub const PLACEMENT_COMPLETED: &str = "placement.completed";
+    /// Every subject.
+    pub const ALL: [&str; 5] = [
+        ATTEMPT_SCORED,
+        CONSENT_REVOKED,
+        MASTERY_UPDATED,
+        SESSION_COMPLETED,
+        PLACEMENT_COMPLETED,
+    ];
+}
+
+pub mod jetstream {
+    //! JetStream layout, created idempotently by the backend at startup.
+
+    /// The one stream holding every Clearspeak event (limits retention, file storage).
+    pub const STREAM: &str = "CLEARSPEAK_EVENTS";
+    /// Subjects bound to [`STREAM`].
+    pub const STREAM_SUBJECTS: [&str; 5] = super::subjects::ALL;
+    /// Retention, days.
+    pub const MAX_AGE_DAYS: u32 = 30;
+    /// Publish dedupe window, seconds.
+    pub const DUPLICATE_WINDOW_S: u64 = 120;
+    /// Durable consumer updating the learner model (filter: `attempt.scored`).
+    pub const CONSUMER_ENGINE: &str = "engine-learner";
+    /// Durable consumer writing the analytics store (all subjects).
+    pub const CONSUMER_ANALYTICS: &str = "analytics-sink";
+    /// Ack wait, seconds.
+    pub const ACK_WAIT_S: u64 = 30;
+    /// Deliveries before a message is left for inspection.
+    pub const MAX_DELIVER: i64 = 10;
+    /// Header carrying [`super::Event::dedupe_key`].
+    pub const HEADER_MSG_ID: &str = "Nats-Msg-Id";
+    /// Header carrying [`SCHEMA_VERSION`].
+    pub const HEADER_SCHEMA_VERSION: &str = "Cs-Schema-Version";
+    /// Current payload schema version.
+    pub const SCHEMA_VERSION: &str = "1";
+    /// Env var with the NATS URL (empty = no NATS, use the log publisher).
+    pub const ENV_NATS_URL: &str = "NATS_URL";
+}
 
 /// `attempt.scored { user_id, item_id, scoring_result_ref, ts }`
 /// (docs/02-system-architecture.md, contract 2).
@@ -47,8 +100,67 @@ pub struct ConsentRevoked {
     pub ts: OffsetDateTime,
 }
 
-/// Every event the backend publishes.
+/// `mastery.updated`: one skill's state changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MasteryUpdated {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Skill.
+    pub skill_id: SkillId,
+    /// New `p_mastery`.
+    pub p_mastery: f32,
+    /// New uncertainty.
+    pub uncertainty: f32,
+    /// New FSRS stability, days.
+    pub stability: f32,
+    /// Next review time.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub due_at: Option<OffsetDateTime>,
+    /// What caused it: the attempt ID (or placement ID).
+    pub cause_id: Uuid,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `session.completed { user_id, session_id, items, duration_s }`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SessionCompleted {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Session.
+    pub session_id: Uuid,
+    /// Kind.
+    pub kind: SessionKind,
+    /// Items with a scored attempt.
+    pub items: u32,
+    /// Duration, seconds.
+    pub duration_s: u32,
+    /// Mean overall score.
+    pub average_overall_0_100: Option<u8>,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `placement.completed`: the learner model was initialised.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlacementCompleted {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Placement (= session) ID.
+    pub placement_id: Uuid,
+    /// Focus skills, highest priority first.
+    pub focus_skills: Vec<SkillId>,
+    /// Answers used.
+    pub items_answered: u8,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// Every event the backend publishes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "subject", content = "data")]
 pub enum Event {
     /// An attempt result was persisted.
@@ -57,23 +169,62 @@ pub enum Event {
     /// A consent was revoked.
     #[serde(rename = "consent.revoked")]
     ConsentRevoked(ConsentRevoked),
+    /// A skill's mastery changed.
+    #[serde(rename = "mastery.updated")]
+    MasteryUpdated(MasteryUpdated),
+    /// A session ended.
+    #[serde(rename = "session.completed")]
+    SessionCompleted(SessionCompleted),
+    /// A placement finished.
+    #[serde(rename = "placement.completed")]
+    PlacementCompleted(PlacementCompleted),
 }
 
 impl Event {
     /// The subject (NATS subject name).
     pub fn subject(&self) -> &'static str {
         match self {
-            Event::AttemptScored(_) => "attempt.scored",
-            Event::ConsentRevoked(_) => "consent.revoked",
+            Event::AttemptScored(_) => subjects::ATTEMPT_SCORED,
+            Event::ConsentRevoked(_) => subjects::CONSENT_REVOKED,
+            Event::MasteryUpdated(_) => subjects::MASTERY_UPDATED,
+            Event::SessionCompleted(_) => subjects::SESSION_COMPLETED,
+            Event::PlacementCompleted(_) => subjects::PLACEMENT_COMPLETED,
         }
     }
 
-    /// Stable dedupe key for consumers.
+    /// Stable dedupe key (also the `Nats-Msg-Id` header).
     pub fn dedupe_key(&self) -> String {
         match self {
             Event::AttemptScored(e) => format!("attempt.scored:{}", e.attempt_id),
             Event::ConsentRevoked(e) => format!("consent.revoked:{}", e.consent_id),
+            Event::MasteryUpdated(e) => format!(
+                "mastery.updated:{}:{}:{}",
+                e.user_id, e.skill_id, e.cause_id
+            ),
+            Event::SessionCompleted(e) => format!("session.completed:{}", e.session_id),
+            Event::PlacementCompleted(e) => format!("placement.completed:{}", e.placement_id),
         }
+    }
+
+    /// The learner the event is about.
+    pub fn user_id(&self) -> Uuid {
+        match self {
+            Event::AttemptScored(e) => e.user_id,
+            Event::ConsentRevoked(e) => e.user_id,
+            Event::MasteryUpdated(e) => e.user_id,
+            Event::SessionCompleted(e) => e.user_id,
+            Event::PlacementCompleted(e) => e.user_id,
+        }
+    }
+
+    /// Message body.
+    pub fn to_json_bytes(&self) -> Result<Vec<u8>, serde_json::Error> {
+        serde_json::to_vec(self)
+    }
+
+    /// Parse a message body.
+    pub fn from_json_bytes(bytes: &[u8]) -> Result<Self, serde_json::Error> {
+        serde_json::from_slice(bytes)
     }
 }
 
@@ -95,6 +246,35 @@ impl std::error::Error for PublishError {}
 pub trait EventPublisher: Send + Sync + 'static {
     /// Publish one event.
     async fn publish(&self, event: Event) -> Result<(), PublishError>;
+}
+
+/// A handler failure. `retryable` decides nak (redeliver) or term.
+#[derive(Debug, Clone)]
+pub struct HandleError {
+    /// What went wrong.
+    pub message: String,
+    /// True to redeliver.
+    pub retryable: bool,
+}
+
+impl std::fmt::Display for HandleError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "event handling failed: {}", self.message)
+    }
+}
+
+impl std::error::Error for HandleError {}
+
+/// Consumes events from one durable consumer. Must be idempotent on
+/// [`Event::dedupe_key`] (record it in the same transaction as the change).
+#[async_trait::async_trait]
+pub trait EventHandler: Send + Sync + 'static {
+    /// Durable consumer name (one of `jetstream::CONSUMER_*`).
+    fn consumer(&self) -> &'static str;
+    /// Subjects to receive.
+    fn subjects(&self) -> &'static [&'static str];
+    /// Handle one event.
+    async fn handle(&self, event: &Event) -> Result<(), HandleError>;
 }
 
 /// Logs events at `info` (IDs only). Used until NATS is wired.
@@ -154,5 +334,23 @@ mod tests {
         assert_eq!(json["subject"], "attempt.scored");
         assert_eq!(ev.subject(), "attempt.scored");
         assert!(ev.dedupe_key().ends_with(&Uuid::nil().to_string()));
+    }
+
+    #[test]
+    fn mastery_updated_round_trips() {
+        let ev = Event::MasteryUpdated(MasteryUpdated {
+            user_id: Uuid::nil(),
+            skill_id: "contrast:L-R".parse().unwrap(),
+            p_mastery: 0.25,
+            uncertainty: 0.125,
+            stability: 2.0,
+            due_at: None,
+            cause_id: Uuid::nil(),
+            ts: OffsetDateTime::UNIX_EPOCH,
+        });
+        let bytes = ev.to_json_bytes().unwrap();
+        assert_eq!(Event::from_json_bytes(&bytes).unwrap(), ev);
+        assert_eq!(ev.subject(), subjects::MASTERY_UPDATED);
+        assert!(subjects::ALL.contains(&ev.subject()));
     }
 }
