@@ -83,7 +83,7 @@ impl Core {
                 .ok_or_else(|| bad("limit"))?,
         };
         if let Some(c) = q.cursor {
-            let raw = (c.len() <= 512)
+            let raw = (!c.is_empty() && c.len() <= 512)
                 .then(|| b64url_decode(&c))
                 .flatten()
                 .ok_or_else(|| bad("cursor"))?;

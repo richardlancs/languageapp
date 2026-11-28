@@ -348,6 +348,9 @@ async fn patch_me_updates_profile_and_versioned_consents(pool: PgPool) {
     t.send(patch(json!({"l1": null})))
         .await
         .assert_problem(422, "validation_failed");
+    t.send(patch(json!({"goals": null})))
+        .await
+        .assert_problem(422, "validation_failed");
     t.send(patch(json!({"age_confirmed": false})))
         .await
         .assert_problem(422, "validation_failed");
@@ -392,6 +395,11 @@ async fn unknown_routes_are_problems(pool: PgPool) {
 
 #[test]
 fn contract_validator_is_not_vacuous() {
+    // Single-phone contrasts carry `b: null` (the phone against its absence).
+    contract().assert_schema(
+        "ItemMeta",
+        &json!({"target_phonemes": ["T"], "contrast": {"a": "T", "b": null, "position": "coda"}, "uk_needs_review": false}),
+    );
     let bad_me = json!({ "id": "not-a-uuid", "email": "x" });
     assert!(std::panic::catch_unwind(|| contract().assert_schema("Me", &bad_me)).is_err());
     let bad_problem = json!({ "type": "https://clearspeak.app/problems/x", "title": "t", "status": 400,

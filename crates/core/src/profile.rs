@@ -139,7 +139,6 @@ impl Core {
                     profile.level = Some(s.clone())
                 }
                 ("level", _) => v.push("/level", "invalid_value", "Must be a CEFR level or null."),
-                ("goals", Value::Null) => profile.goals = Vec::new(),
                 ("goals", Value::Array(items)) => {
                     if items.len() > 10 {
                         v.push("/goals", "too_many", "At most 10 goals.");

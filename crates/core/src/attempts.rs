@@ -219,10 +219,13 @@ impl Core {
                     "Must be at least 1.",
                 ));
             }
+            // A declared size out of range is a field error; an actual oversized
+            // body (multipart, upload-complete) is 413.
             Some(n) if n > max => {
-                return Err(CoreError::with_detail(
-                    ErrorCode::PayloadTooLarge,
-                    "Recordings are limited to 2 MiB.",
+                return Err(CoreError::field(
+                    "/audio/size_bytes",
+                    "too_large",
+                    "Recordings are limited to 2 MiB (2097152 bytes).",
                 ));
             }
             Some(n) => n,

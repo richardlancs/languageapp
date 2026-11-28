@@ -22,10 +22,7 @@ access is covered by the Rust handler tests and the e2e) and `positive_data_acce
 consents, opaque cursors, undecodable audio legitimately reject schema-valid input).
 Not covered: logout, OAuth, `/v1/ws` (covered by e2e against `ws-messages.schema.json`), progress, config.
 
-`qa/contract/baseline.json` records known failures so CI is green but regressions fail. Currently accepted (change requests):
-1. `GET /v1/items`, `/v1/items/{id}`: `ItemMeta.contrast.b` is `null` for single-phone contrasts (e.g. `{"a":"T","b":null,"position":"coda"}`), which the schema's `oneOf` rejects. Fix the schema or the data.
-2. `POST /v1/auth/login`, `/v1/auth/register`: 415 on a missing/wrong Content-Type is undocumented.
-3. `PATCH /v1/me`, `POST /v1/attempts`: negative-data cases accepted (200) or answered 413 where 4xx other than documented is expected.
+`qa/contract/baseline.json` records known failures so CI is green but regressions fail. It is empty as of OpenAPI 1.0.0-draft.4 (the contrast, 415, negative-data and cursor findings were fixed in the spec or the gateway).
 Update after fixing: `BASELINE_UPDATE=1 qa/contract/run.sh`.
 
 ## End to end (`qa/e2e/run.sh`)

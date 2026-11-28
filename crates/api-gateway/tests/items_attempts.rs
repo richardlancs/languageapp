@@ -118,6 +118,7 @@ async fn items_list_filter_paginate_and_get(pool: PgPool) {
         "limit=101",
         "skill=phone:th",
         "cursor=%%%",
+        "cursor=",
     ] {
         t.get(&format!("/v1/items?{bad}"), &s)
             .await
@@ -392,7 +393,7 @@ async fn attempts_are_private_and_inputs_are_checked(pool: PgPool) {
         json!({"item_id": item, "audio": {"content_type": "audio/webm", "size_bytes": 3_000_000}}),
     )
     .await
-    .assert_problem(413, "payload_too_large");
+    .assert_problem(422, "validation_failed");
     post(json!({"item_id": Uuid::new_v4(), "audio": {"content_type": "audio/webm"}}))
         .await
         .assert_problem(404, "not_found");
