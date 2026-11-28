@@ -1,0 +1,183 @@
+# Phase 2 sentence-stress and rhythm items (original text). One sentence per line.
+# Content words are stressed automatically (build_bank.py FUNCTION list); the last stressed word is the nuclear stress.
+# Mark words by hand with *word* (stressed) or **word** (nuclear / contrastive focus); once a line has any mark, only marked words count.
+# Format: rhythm:sentence | sentence
+rhythm:sentence | The cat sat on the mat.
+rhythm:sentence | She wants to go to the store.
+rhythm:sentence | I can see a bird in the tree.
+rhythm:sentence | Please give me a cup of tea.
+rhythm:sentence | The train leaves at half past nine.
+rhythm:sentence | We were waiting for the bus.
+rhythm:sentence | He bought a book and a pen.
+rhythm:sentence | They ate lunch in the park.
+rhythm:sentence | Tom is going to call his mother.
+rhythm:sentence | What did you have for breakfast?
+rhythm:sentence | Where are you going this weekend?
+rhythm:sentence | Can I borrow your pen for a minute?
+rhythm:sentence | I have been learning English for two years.
+rhythm:sentence | The weather was cold, but the sun was bright.
+rhythm:sentence | She was reading a book when I called.
+rhythm:sentence | Do you want to sit by the window?
+rhythm:sentence | My brother lives in a small town.
+rhythm:sentence | It takes about twenty minutes to walk home.
+rhythm:sentence | We should leave before it gets dark.
+rhythm:sentence | I would like a glass of water, please.
+rhythm:sentence | The children are playing in the garden.
+rhythm:sentence | He forgot to bring his umbrella.
+rhythm:sentence | There is some milk in the fridge.
+rhythm:sentence | I'll send you the file tomorrow morning.
+rhythm:sentence | She works at a bank in the city.
+rhythm:sentence | The store opens at eight in the morning.
+rhythm:sentence | Turn left at the next corner.
+rhythm:sentence | We need to buy bread and eggs.
+rhythm:sentence | Their house has a big green door.
+rhythm:sentence | I don't know where my keys are.
+rhythm:sentence | The movie starts at seven thirty.
+rhythm:sentence | Could you open the window a little?
+rhythm:sentence | He is better at math than science.
+rhythm:sentence | It was the best meal of the trip.
+rhythm:sentence | A friend of mine has a small boat.
+rhythm:sentence | Most of the students passed the test.
+rhythm:sentence | She said that she would be late.
+rhythm:sentence | The teacher asked us to open our books.
+rhythm:sentence | I think it might rain this afternoon.
+rhythm:sentence | They have lived here for ten years.
+rhythm:sentence | Put the plates on the kitchen table.
+rhythm:sentence | The doctor told him to rest for a week.
+rhythm:sentence | Everyone in the office likes the new manager.
+rhythm:sentence | We stayed at a hotel near the beach.
+rhythm:sentence | The price of vegetables went up last month.
+rhythm:sentence | I usually drink coffee before work.
+rhythm:sentence | It is easier to learn with a friend.
+rhythm:sentence | The bus was full, so we walked.
+rhythm:sentence | Please write your name at the top of the page.
+rhythm:sentence | He ran as fast as he could.
+rhythm:sentence | My phone fell on the floor and broke.
+rhythm:sentence | The garden is full of red and yellow flowers.
+rhythm:sentence | Would you like some more soup?
+rhythm:sentence | She has a lot of work to finish today.
+rhythm:sentence | We talked about our plans for the summer.
+rhythm:sentence | The library closes early on Saturdays.
+rhythm:sentence | I was surprised by how quiet the town was.
+rhythm:sentence | He asked me to wait outside for a moment.
+rhythm:sentence | There are many ways to learn a language.
+rhythm:sentence | A small dog ran across the road.
+rhythm:sentence | Let me know if you need any help.
+rhythm:sentence | I left my bag on the train yesterday.
+rhythm:sentence | The new restaurant on Main Street is very good.
+rhythm:sentence | She gave her sister a book for her birthday.
+rhythm:sentence | I'd rather stay home than go to the party.
+rhythm:sentence | The meeting was longer than we expected.
+rhythm:sentence | Don't forget to lock the door when you leave.
+rhythm:sentence | He has been working here since January.
+rhythm:sentence | Our flight was delayed because of the snow.
+rhythm:sentence | My favorite season is autumn.
+rhythm:sentence | You can find the bank next to the post office.
+rhythm:sentence | I need to finish this report by Friday.
+rhythm:sentence | Water boils at one hundred degrees.
+rhythm:sentence | The baby slept through the whole night.
+rhythm:sentence | She is taller than her older brother.
+rhythm:sentence | We didn't have enough time to see everything.
+rhythm:sentence | He picked up the phone and called a taxi.
+rhythm:sentence | Maria speaks three languages very well.
+rhythm:sentence | The farmer grows corn and wheat.
+rhythm:sentence | Remember to take your medicine after dinner.
+rhythm:sentence | The lake is a good place for a picnic.
+rhythm:sentence | This is the first time I've been here.
+rhythm:sentence | I could hear music from the next room.
+rhythm:sentence | She walked home because the weather was nice.
+rhythm:sentence | Can you tell me how to get to the station?
+rhythm:sentence | The soup needs a little more salt.
+rhythm:sentence | They are building a new bridge over the river.
+rhythm:sentence | I'm looking for a gift for my father.
+rhythm:sentence | It's important to drink enough water.
+rhythm:sentence | He took a photo of the mountains at sunrise.
+rhythm:sentence | The manager will give a short talk at noon.
+rhythm:sentence | I think we should ask someone for directions.
+rhythm:sentence | Every morning, she feeds the birds in the yard.
+rhythm:sentence | The online class begins in five minutes.
+rhythm:sentence | I'm sorry I'm late, the traffic was terrible.
+rhythm:sentence | My sister's favorite subject is history.
+rhythm:sentence | A warm bath helps me relax after work.
+rhythm:sentence | The package should arrive by Wednesday.
+rhythm:sentence | Please turn off the lights when you leave.
+rhythm:sentence | They were surprised to see snow in April.
+rhythm:sentence | Can you speak a little more slowly?
+rhythm:sentence | We found a quiet table in the corner.
+rhythm:sentence | I'll have the chicken salad and a glass of juice.
+rhythm:sentence | The hotel has a pool and a small gym.
+rhythm:sentence | She is studying to become a nurse.
+rhythm:sentence | Our neighbors are very kind and helpful.
+rhythm:sentence | I wrote down the address so I wouldn't forget.
+rhythm:sentence | Did you hear the news about the new school?
+rhythm:sentence | He has to catch the early train to work.
+rhythm:sentence | There was a long line outside the store.
+rhythm:sentence | The coffee here is strong and hot.
+rhythm:sentence | We watched the sun go down behind the hills.
+rhythm:sentence | My teacher says I am making good progress.
+rhythm:sentence | I can't find the book that you lent me.
+rhythm:sentence | The class is about to start.
+rhythm:sentence | She put her coat on and went outside.
+rhythm:sentence | I'm thinking of taking a trip next month.
+rhythm:sentence | The street was quiet after the rain.
+rhythm:sentence | I'd like to book a table for four.
+rhythm:sentence | We have a lot to talk about.
+rhythm:sentence | A cup of tea is just what I need.
+rhythm:sentence | I **didn't** take your keys.
+rhythm:sentence | I didn't **take** your keys.
+rhythm:sentence | I didn't take **your** keys.
+rhythm:sentence | I didn't take your **keys**.
+rhythm:sentence | **I** want the red one.
+rhythm:sentence | I **want** the red one.
+rhythm:sentence | I want the **red** one.
+rhythm:sentence | I want the red **one**.
+rhythm:sentence | She **said** she'd call, not text.
+rhythm:sentence | She said she'd **call**, not text.
+rhythm:sentence | **Tom** made the cake, not Anna.
+rhythm:sentence | Tom **made** the cake, not bought it.
+rhythm:sentence | Tom made the **cake**, not the pie.
+rhythm:sentence | We're meeting on **Tuesday**, not Thursday.
+rhythm:sentence | We're **meeting** on Tuesday, not calling.
+rhythm:sentence | He drove **to** the city, not from it.
+rhythm:sentence | I said a **blue** shirt, not a green one.
+rhythm:sentence | I said a blue **shirt**, not a blue coat.
+rhythm:sentence | It's **my** turn, not yours.
+rhythm:sentence | It's my **turn**, not yours.
+rhythm:sentence | Is it **hot** or cold outside?
+rhythm:sentence | Is it hot or **cold** outside?
+rhythm:sentence | Do you want **tea** or coffee?
+rhythm:sentence | Do you want tea or **coffee**?
+rhythm:sentence | I **like** it, but I can't buy it.
+rhythm:sentence | I like it, but I **can't** buy it.
+rhythm:sentence | I **can** swim, but I don't want to.
+rhythm:sentence | He **was** here, but he left early.
+rhythm:sentence | She **did** finish the test.
+rhythm:sentence | The *White* *House* is in *Washington*.
+rhythm:sentence | They *went* to the *lake* with their *friends*.
+rhythm:sentence | *First* we *eat*, then we *walk*.
+rhythm:sentence | *Please* *call* me *back* *soon*.
+rhythm:sentence | He *can* *come*, but he *can't* *stay*.
+rhythm:sentence | *Buy* *milk*, *eggs*, *bread* and *butter*.
+rhythm:sentence | We need *paper*, *pens*, *glue* and *scissors*.
+rhythm:sentence | I *saw* her *twice* this *week*.
+rhythm:sentence | She *left* the *keys* on the *table*.
+rhythm:sentence | I'm *sure* it's *fine*.
+rhythm:sentence | *Nobody* *knew* the *answer*.
+rhythm:sentence | It *depends* on the *weather*.
+rhythm:sentence | What *time* does the *bank* *open*?
+rhythm:sentence | How *much* is this *scarf*?
+rhythm:sentence | Who *left* the *door* *open*?
+rhythm:sentence | Why *are* you *so* *late*?
+rhythm:sentence | Which *bus* goes to the *airport*?
+rhythm:sentence | Is this *seat* *free*?
+rhythm:sentence | Are you *ready* to *order*?
+rhythm:sentence | Have you *ever* been to *Canada*?
+rhythm:sentence | The *older* *brother* is *taller*.
+rhythm:sentence | *Beautiful* *flowers* *grow* in *spring*.
+rhythm:sentence | *Slowly*, she *opened* the *letter*.
+rhythm:sentence | The *students* *finished* the *exam* *early*.
+rhythm:sentence | An *apple* a *day* keeps the *doctor* *away*.
+rhythm:sentence | The *early* *bird* *catches* the *worm*.
+rhythm:sentence | Practice makes perfect, so keep trying.
+rhythm:sentence | *Better* *late* than *never*.
+rhythm:sentence | *Time* *flies* when you're having *fun*.

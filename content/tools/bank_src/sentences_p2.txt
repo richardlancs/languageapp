@@ -1,0 +1,223 @@
+# Phase 2 sentences (original text written for Clearspeak). Format: primary_skill[+extra_skill...] | sentence
+# 4-12 words, everyday topics, every word in CMUdict. build_bank.py checks that every targeted phone occurs.
+# Level is computed. Needs human review before release (review_status: pending in COVERAGE.md).
+contrast:UW-UH | Could you pull the food cart over to the pool?
+contrast:UW-UH | The cook took a good look at the new book.
+contrast:UW-UH | He would choose a soft wool suit for the afternoon.
+contrast:UW-UH | I put the full bowl of fruit on the school bus.
+contrast:UW-UH | The room was full of cool air and good music.
+contrast:UW-UH | She shook her foot and then took a shoe off.
+contrast:UW-UH | Some youth stood in the woods to look at the moon.
+contrast:UW-UH | You should pull the blue boots out of the room.
+contrast:UW-UH | Soon the cook would push the wooden cart.
+contrast:UW-UH | The woman put two cups on the cooking stool.
+contrast:DH-Z | Then the teacher drew a zero on the board.
+contrast:DH-Z | They breathe fresh air with a breeze from the lake.
+contrast:DH-Z | The weather was fine, so we went to the zoo.
+contrast:DH-Z | Those clothes are close to the zipper they sell.
+contrast:DH-Z | My brother lives on the other side of the zoo.
+contrast:DH-Z | Soothe the baby and then close the doors.
+contrast:DH-Z | There is a breeze, and this season is the best.
+contrast:DH-Z | These shoes are the best ones for the zoo.
+contrast:TH-F | The fourth person finished the first thirty pages.
+contrast:TH-F | My father thinks the fruit is fresh and fine.
+contrast:TH-F | I thought the free gift was for the fifth friend.
+contrast:TH-F | Three friends found the thin coffee thick and funny.
+contrast:TH-F | Thank you for the fine photo of the family.
+contrast:TH-F | The fish and the fruit were both fresh on Thursday.
+contrast:TH-F | Please finish the work before the third Friday.
+contrast:TH-F | Both of us felt fine after the fourth fresh fish.
+contrast:TH-F | The first thing I found was the thick fur.
+contrast:TH-F | My thumb feels better after the fall.
+phone:ZH | The television showed a vision of the garage.
+phone:ZH | It was a pleasure to measure the treasure box.
+phone:ZH | The usual decision seems casual to me.
+phone:ZH | We have a leisure plan for the winter vacation.
+phone:ZH | A sudden confusion came after the television news.
+phone:ZH | Please do not make a rash decision on the division.
+phone:ZH | I usually wear a beige shirt for casual days.
+phone:ZH | The visual display was a surprise to everyone.
+phone:ZH | The garage is large enough for two cars and a bike.
+phone:ZH | He made the decision after a long conversation.
+phone:OY | The boy enjoyed the noisy toy store.
+phone:OY | Join us at noon to enjoy the choir.
+phone:OY | A coin fell in the oil and made a noise.
+phone:OY | Roy and Joy enjoy a boiled egg on toast.
+phone:OY | The employer has a point about the choice of voice.
+phone:OY | The soil is moist after the rain, so avoid the path.
+phone:OY | We enjoyed the loyal boy and his toy boat.
+phone:OY | That noise is annoying while I enjoy my coffee.
+phone:AW | How about a bowl of brown rice downtown?
+phone:AW | The loud sound came from out of the house.
+phone:AW | Now I found the mouse on the ground.
+phone:AW | We have a round table in our house near the town.
+phone:AW | The crowd cheered loudly out in the mountains.
+phone:AW | Our cousin showed us how to count the cows.
+phone:AW | She wore a gown and a brown scarf around town.
+phone:AW | The cloud is about to bring down some rain.
+phone:AY | I like to ride my bike at night.
+phone:AY | My wife might buy nice white flowers.
+phone:AY | Why do I try to find time for lunch?
+phone:AY | The pilot flies high in the bright sky.
+phone:AY | Five wide lines were drawn on the side of the island.
+phone:AY | The price is right, but I might wait.
+phone:Y | Yesterday you used a yellow notebook for the review.
+phone:Y | Did you hear the beautiful music in the yard?
+phone:Y | The young man used a unique view of the universe.
+phone:Y | I have a few cute questions for you.
+phone:Y | You usually use a huge computer at the university.
+phone:Y | The yogurt was good for the whole year.
+phone:M | My mom makes me a warm meal every morning.
+phone:M | Many men met at my home for the meeting.
+phone:M | I may need more time to move my room.
+phone:M | Maybe my mother will make some medium tomatoes.
+phone:M | Mark came home from the market with some money.
+phone:M | The moon came out in the middle of the summer.
+phone:ER | The girl heard a bird in the early morning.
+phone:ER | I prefer to work, learn and earn in the third week.
+phone:ER | Her purple shirt is worth the dollar.
+phone:ER | The nurse works early on Thursday and Saturday.
+phone:ER | The first person to search the church was Earl.
+phone:ER | She learned a word from her teacher every Thursday.
+phone:ER | It hurts when I turn my head.
+phone:ER | Please serve the burger while it is still warm.
+phone:HH | He has a happy home on the high hill.
+phone:HH | Hold her hand and help her behind the house.
+phone:HH | Hurry, the horse is hungry.
+phone:HH | I hope he heard how heavy the hat was.
+phone:G | The girl got a gift and a good green bag.
+phone:G | Go get the grey dog a big glass of water.
+phone:G | A group of guests began to give gifts.
+phone:G | I forgot my grocery bag again.
+phone:G@coda | The big dog dug a hole near the bag and the log.
+phone:G@coda | A frog sat on the log in the fog.
+phone:G@coda | She put a big egg in the bag.
+phone:T@coda | I met a great student who ate at the market.
+phone:T@coda | Sit down and put that hat on the seat.
+phone:T@coda | Wait, I forgot the right route to the boat.
+phone:T@coda | The best hotel is just a short walk away.
+phone:T@coda | Eat what you want, but do not forget the meat.
+phone:K@coda | Pick up the black book and take a look.
+phone:K@coda | The park is quiet and the lake is back there.
+phone:K@coda | Mike took a break to speak with Jack.
+phone:K@coda | I like to cook and drink milk for the week.
+phone:P@coda | Stop at the shop and keep the map and the cup.
+phone:P@coda | Please keep the map and help me up the step.
+phone:P@coda | I hope the trip will not stop at the top.
+phone:P@coda | Keep the cheap cap in the shop for the group.
+phone:S@coda | The bus passes the office by the nice house.
+phone:S@coda | I missed the class, so I must ask for the notes.
+phone:S@coda | This is the nicest place in the house.
+phone:Z@coda | The boys use his keys to open the doors.
+phone:Z@coda | She sees the clothes and goes to the shops.
+phone:Z@coda | These days he hears the news on his phones.
+phone:N@coda | I can run to the station in ten minutes.
+phone:N@coda | Dan began to learn the lesson in the kitchen.
+phone:N@coda | The green pan is on the stone in the garden.
+phone:L@coda | The girl will feel well and call about the deal.
+phone:L@coda | I will tell you all about the little hotel.
+phone:L@coda | Bill felt cold, so he made a bowl of soup.
+phone:D@coda | I had a good friend who needed food.
+phone:D@coda | Please read and hold the red card and bread.
+phone:D@coda | The old road ended at a wide bridge.
+phone:B@coda | The club has a job for a web designer.
+phone:B@coda | The cab driver let me grab a sub at the pub.
+phone:V@coda | I love to give and have the five above.
+phone:V@coda | I have to move the olive tree above the drive.
+phone:NG@coda | The king was singing a long song.
+phone:NG@coda | I am going to bring a young friend along.
+phone:NG@coda | We were playing and laughing all morning long.
+contrast:TH-S+phone:TH | I think the thing is that Seth sings every night.
+contrast:TH-S+phone:TH | The thick sweater is worth three hundred dollars.
+contrast:TH-S+phone:TH | Thank you for showing me the south path.
+contrast:TH-S | I think the south sea looks thick today.
+contrast:TH-S | This month, Sam and Beth both sing songs.
+contrast:TH-T+phone:TH | Tom thinks the tooth is thin.
+contrast:TH-T+phone:TH | The third tooth is a tough thing to take.
+contrast:DH-D+phone:DH | That day the dog and the duck were there.
+contrast:DH-D+phone:DH | My mother and father will do this together.
+contrast:V-W | We will have a very wet winter in the west.
+contrast:V-W | The wild wolf won the village vote.
+contrast:V-W | Every Wednesday we visit the wonderful valley.
+contrast:V-B | The very best bottle of water was in the van.
+contrast:V-B | Our very best bakery is by the river.
+contrast:V-B | Bob buys vegetables at the village market.
+contrast:F-P | I prefer a plain pie with fine pepper.
+contrast:F-P | The pilot found a fast path to the field.
+contrast:IY-IH | The sheep sit in the green field.
+contrast:IY-IH | Please eat a little bit of this green cheese.
+contrast:IY-IH | He will sit in the seat and read.
+contrast:EH-AE | The man said that the bed is bad.
+contrast:EH-AE | I had a bad headache at the end of the week.
+contrast:EH-AE | Ten black cats ran to the bench.
+contrast:AE-AH | My uncle has a black cat and a rough dog.
+contrast:AE-AH | My uncle had a rough cat in the cap.
+contrast:AA-AH | Tom put the cup on the hot stove top.
+contrast:AA-AH | The doctor was not much of a drummer.
+contrast:S-SH | She sells sea shells on the seashore.
+contrast:S-SH | She should save the shirt and the ship.
+contrast:Z-JH | Jim has a job at the zoo near the zipper factory.
+contrast:S-Z | The zebra sat in the sun by the zoo.
+contrast:CH-SH | The cheap chairs are in the shop near the church.
+contrast:CH-SH | Which shoe should I choose for church?
+contrast:N-L | Nick needs a light for the long night.
+contrast:N-L | Nick lost the nine lines in the news.
+contrast:EY-EH | The waiter said the table would be ready late.
+contrast:OW-AO | I saw the old coat in the small hall.
+contrast:R-W | It was a wrong turn, not the right way.
+contrast:R-W | We read the rule on the wall in the room.
+contrast:F-HH | He fed the horse and found his hat in the hall.
+contrast:P-B | The big pig put the pie in the bag.
+contrast:AA-AO | The doctor caught a cold on the long walk.
+contrast:AE-AA | The band had a hot meal after the show.
+contrast:N-NG | The singer sang a song in the morning.
+contrast:L-R | Please read the long lesson on the red road.
+contrast:L-R | The lovely rose grew along the right river.
+contrast:L-R | Larry really likes to travel by rail.
+contrast:L-R | I rarely lose the list of rules.
+phone:R@onset | Rita ran around the room right before dinner.
+phone:R@onset | The rabbit crossed the road in the rain.
+phone:R@coda | The car is near the door of the garage.
+phone:R@coda | Her sister wore a sweater for the winter.
+phone:L@onset | The lady laughed and looked at the lovely lamp.
+phone:L@onset | Let the little lamb lie on the lawn.
+phone:S@cluster | The strong storm stopped the school sports.
+phone:S@cluster | She is a student who speaks Spanish and Swedish.
+phone:S@cluster | Stella sent a small gift to the street shop.
+phone:T@cluster | I asked and he worked the next night.
+phone:T@cluster | The soft text looked just right at first.
+phone:D@cluster | He opened and closed the window and called us.
+phone:D@cluster | The friend turned around and held his hand.
+phone:AH@unstressed | The banana in the bag was about to be eaten.
+phone:AH@unstressed | A cat sat on the sofa again today.
+phone:AH@unstressed | Another album about America came out in Canada.
+phone:AA | The father got a calm job in a large bar.
+phone:AE | Dad had a map and a bag at the camp.
+phone:AO | The tall dog saw all the small coffee on the floor.
+phone:EH | I bet the best friend left the red pen.
+phone:IH | Jim is ill, and his sister did not visit him.
+phone:IY | He feels we need to see these three teams.
+phone:OW | No, don't go home alone in the snow.
+phone:EY | Wait a day and take the train to the lake.
+phone:UH | He could put a good wooden hook in the book.
+phone:UW | You do not need to move the blue shoes to the room.
+phone:AH | Some of my cousins come once a month for lunch.
+phone:B | Bring the big blue ball to Bob.
+phone:P | Pat put the paper in the purple pocket.
+phone:D | Dad did a deed in the garden today.
+phone:T | Ten tall trees touched the top of the tent.
+phone:K | Kate can keep the cake in a clean kitchen.
+phone:CH | Charlie chose a cheap chair at the church.
+phone:JH | Jack just joined the gym in June.
+phone:F | Fred found five fine fish for the family.
+phone:V | Victor gave a very nice view of the river.
+phone:S | Steve saw seven sheep on the street.
+phone:Z | Zoe has zero zebras and too many toys.
+phone:SH | She shut the shop for a short shower.
+phone:W | We were walking in the woods when it was warm.
+phone:N | Nina knew nine neighbors on the next street.
+phone:NG | The singer brought a long string ring.
+phone:L | Lily likes to listen to the little radio.
+phone:R | Rob drove the red truck around the corner.
+phone:DH | The weather is nicer than the other day.
+phone:TH | Thirty thin teachers thought about the theater.

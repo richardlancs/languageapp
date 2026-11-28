@@ -107,6 +107,8 @@ const ajv = new Ajv2020({ allErrors: true });
 const validate = ajv.compile(JSON.parse(read("schema/l1_profile.schema.json")));
 const SECTIONS = ["substitutions", "deletions", "insertions", "vowel_mergers", "distortions", "prosody"];
 let todo = 0, entries = 0;
+// Phones that a high/medium profile entry flags for an L1 (used by the coverage matrix).
+const flagged = Object.fromEntries(LAUNCH_L1S.map((l) => [l, new Set()]));
 const perL1 = [];
 const files = fs.readdirSync(pdir).filter((f) => f.endsWith(".yaml") && !f.startsWith("_")).sort();
 for (const l1 of LAUNCH_L1S) if (!files.includes(`${l1}.yaml`)) err("l1_profiles", `missing launch profile ${l1}.yaml`);
@@ -120,6 +122,7 @@ for (const file of files) {
     (doc[key] ?? []).forEach((e, i) => {
       const where = `${f} ${key}[${i}]`;
       n++;
+      if (key !== "prosody" && (e.likelihood === "high" || e.likelihood === "medium")) [e.target, ...(e.pair ?? [])].filter(Boolean).forEach((p) => flagged[doc.l1]?.add(p));
       [e.target, ...(e.replacements ?? []), ...(e.pair ?? []), ...(e.inserted ?? [])].filter(Boolean).forEach((p) => checkPhone(where, p));
       if (e.replacements?.includes(e.target)) err(where, "replacement equals target");
       for (const s of [e.skill, ...(e.also_skills ?? [])].filter(Boolean)) if (!skills.has(s)) err(where, `unknown skill ${s}`);
@@ -148,7 +151,8 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
   const args = process.argv.slice(2);
   const argVal = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   const bdir = path.join(root, "bank");
-  const KINDS = { minimal_pair: ["minimal_pairs.jsonl", 300], word: ["words.jsonl", 300], sentence: ["sentences.jsonl", 200] };
+  const KINDS = { minimal_pair: "minimal_pairs.jsonl", word: "words.jsonl", sentence: "sentences.jsonl", phrase: "phrases.jsonl", perception: "perception.jsonl" };
+  const MIN_ITEMS = 3000, MIN_CELL = 20;
   const L1_SET = new Set(LAUNCH_L1S);
   const LEVELS = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
   const NS = "bank.content.clearspeak.invalid";
@@ -171,10 +175,9 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
   const isV = (t) => vowels.has(baseOf(t));
   const items = [];
   const counts = {};
-  for (const [kind, [file, want]] of Object.entries(KINDS)) {
+  for (const [kind, file] of Object.entries(KINDS)) {
     const lines = fs.readFileSync(path.join(bdir, file), "utf8").split("\n").filter(Boolean);
     counts[kind] = lines.length;
-    if (lines.length !== want) err(`bank/${file}`, `expected ${want} items, found ${lines.length}`);
     lines.forEach((l, n) => {
       let it;
       try { it = JSON.parse(l); } catch (e) { return err(`bank/${file}:${n + 1}`, `bad JSON ${e.message}`); }
@@ -203,31 +206,65 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
       const joined = it.words.map((w) => w[a]).join(it.kind === "minimal_pair" ? " / " : " ");
       if (joined !== it.phones[a]) err(f, `phones.${a} does not equal the joined word phones`);
     }
-    const textWords = it.text.toLowerCase().match(/[a-z']+/g) ?? [];
+    const textWords = it.text.toLowerCase().replace(/\([^)]*\)/g, " ").match(/[a-z']+/g) ?? [];
     if (textWords.join(" ") !== it.words.map((w) => w.word).join(" ")) err(f, "words[] does not match text");
     for (const w of it.words) {
       const le = lexicon[w.word];
       if (!le) err(f, `word '${w.word}' is not in lexicon_subset.json`);
-      else if (le.us !== w.us || le.uk !== w.uk) err(f, `word '${w.word}' phones differ from lexicon_subset.json`);
+      else if (w.variant !== undefined && (le.variants?.[String(w.variant)]?.us !== w.us || le.variants?.[String(w.variant)]?.uk !== w.uk)) {
+        if (!(le.us === w.us && le.uk === w.uk)) err(f, `word '${w.word}' variant ${w.variant} differs from lexicon_subset.json variants`);
+      } else if (w.variant === undefined && (le.us !== w.us || le.uk !== w.uk)) err(f, `word '${w.word}' phones differ from lexicon_subset.json`);
       if (block.has(w.word)) err(f, `blocked word '${w.word}'`);
       if (w.uk_needs_review !== true) err(f, "UK variants are rule-derived and must keep uk_needs_review=true until a person reviews them");
     }
     // per-kind rules
     if (it.kind === "sentence" && !(it.words.length >= 4 && it.words.length <= 12)) err(f, "sentence must have 4-12 words");
-    if (it.kind === "word" && it.words.length !== 1) err(f, "word item must have one word");
+    if (it.kind === "phrase" && !(it.words.length >= 2 && it.words.length <= 6)) err(f, "phrase must have 2-6 words");
+    if ((it.kind === "word" || it.kind === "perception") && it.words.length !== 1) err(f, `${it.kind} item must have one word`);
+    if (it.kind === "perception") {
+      const ch = it.meta?.choices, ai = it.meta?.answer_index;
+      if (!ch || ai === undefined || ch[ai] !== it.words[0].word || it.text !== it.words[0].word) err(f, "perception: meta.choices[answer_index] must be the played word (text)");
+      else if (!it.pair || [...ch].sort().join() !== [...it.pair.words].sort().join()) err(f, "perception: choices must be the pair's two words");
+    }
+    {
+      const m = it.meta ?? {};
+      const nw = it.words.length;
+      if (m.sentence_stress) {
+        if (!m.sentence_stress.every((i) => i < nw)) err(f, "meta.sentence_stress index out of range");
+        if (m.nuclear_stress === undefined || !m.sentence_stress.includes(m.nuclear_stress)) err(f, "meta.nuclear_stress must be one of sentence_stress");
+        if (it.primary_skill !== "rhythm:sentence") err(f, "sentence_stress items must use rhythm:sentence");
+      }
+      if (m.connected_speech) {
+        const cs = m.connected_speech;
+        toks(cs.expected_phones.us).forEach((t) => checkToken(`${f} expected_phones`, t));
+        const idx = [...(cs.linking ?? []).flat(), ...(cs.schwa ?? []), ...(cs.glide ?? []).map((g) => g.after), ...(cs.reduction ?? []).flatMap((r) => r.words), ...(cs.elision ?? []).flatMap((r) => r.words), ...(cs.assimilation ?? []).flatMap((r) => r.words)];
+        if (!idx.every((i) => i < nw)) err(f, "connected_speech word index out of range");
+        for (const t of cs.types) if (!(cs[t]?.length > 0)) err(f, `connected_speech.types lists ${t} but it has no entries`);
+        if (!it.skills.includes("rhythm:sentence")) err(f, "connected-speech items must carry rhythm:sentence");
+      }
+      if (m.lexical_stress) {
+        const ls = m.lexical_stress;
+        const pats = it.words.map((w) => toks(w.us).filter(isV).map((t) => t.slice(-1)).join(""));
+        if (ls.patterns.join() !== pats.join()) err(f, `meta.lexical_stress.patterns ${ls.patterns} do not match the phones ${pats}`);
+        if (ls.primary_syllables.some((s, i) => pats[i][s - 1] !== "1")) err(f, "meta.lexical_stress.primary_syllables does not point at a stress-1 vowel");
+      }
+    }
     if (it.kind === "minimal_pair") {
       if (it.words.length !== 2 || !it.pair || it.pair.words.join() !== it.words.map((w) => w.word).join()) err(f, "minimal_pair needs exactly two words matching pair.words");
       else {
         const [x, y] = it.words.map((w) => toks(w.us));
         const { a, b } = it.pair.contrast;
         let ok = false;
-        if (b === null) ok = x.length === y.length + 1 && x.slice(0, -1).join() === y.join() && baseOf(x.at(-1)) === a;
+        if (it.pair.contrast.position === "stress") {
+          const pats = it.words.map((w) => toks(w.us).filter(isV).map((t) => t.slice(-1)).join(""));
+          ok = pats[0] === a && pats[1] === b && a !== b && it.primary_skill === "stress:lexical";
+        } else if (b === null) ok = x.length === y.length + 1 && x.slice(0, -1).join() === y.join() && baseOf(x.at(-1)) === a;
         else if (x.length === y.length) {
           const d = x.map((t, i) => i).filter((i) => x[i] !== y[i]);
           ok = d.length === 1 && baseOf(x[d[0]]) === a && baseOf(y[d[0]]) === b;
         }
         if (!ok) err(f, `words do not differ by exactly the stated contrast ${a}-${b}`);
-        if (!(it.skills[0].startsWith("contrast:") || it.pair.contrast.position === "coda")) err(f, "minimal pair must have a contrast skill (or a coda skill for deletion pairs)");
+        if (!(it.skills[0].startsWith("contrast:") || it.pair.contrast.position === "coda" || it.pair.contrast.position === "stress")) err(f, "minimal pair must have a contrast skill (or a coda skill for deletion pairs)");
       }
     }
     // each target skill must be exercised by the phones
@@ -247,18 +284,42 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
         if (!ok && (explicit || ctx === undefined)) err(f, `skill ${s} is not exercised by the phones`);
         else if (!ok && ctx) err(f, `skill ${s} is not exercised by the phones`);
       } else if (m[5]) {
-        const ok = it.kind === "minimal_pair" ? true : (s === it.primary_skill && it.kind === "sentence") ? (has((t) => baseOf(t) === m[5]) && has((t) => baseOf(t) === m[6])) : has((t) => baseOf(t) === m[5] || baseOf(t) === m[6]);
+        const ok = it.kind === "minimal_pair" ? true : (s === it.primary_skill && (it.kind === "sentence" || it.kind === "phrase")) ? (has((t) => baseOf(t) === m[5]) && has((t) => baseOf(t) === m[6])) : has((t) => baseOf(t) === m[5] || baseOf(t) === m[6]);
         if (!ok) err(f, `skill ${s} is not exercised by the phones`);
       } else if (s === "stress:lexical") {
         if (!wordToks.some((ws) => ws.filter(isV).length >= 2)) err(f, "stress:lexical needs a polysyllabic word");
       } else if (s === "rhythm:sentence") {
-        if (it.kind !== "sentence") err(f, "rhythm:sentence only applies to sentences");
+        if (it.kind !== "sentence" && it.kind !== "phrase") err(f, "rhythm:sentence only applies to sentences and phrases");
       }
     }
     const tp = new Set(); for (const s of [it.primary_skill]) for (const p of skills.get(s)?.phonemes ?? []) tp.add(p);
     for (const p of tp) if (!it.target_phonemes.includes(p)) err(f, `target_phonemes must include ${p} (from primary skill)`);
     if (it.reference_audio.slice().sort().join() !== "uk,us") err(f, "reference_audio must list us and uk");
   }
+  // Phase 1 IDs must be unchanged
+  const p1 = fs.readFileSync(path.join(root, "tools/bank_src/phase1_ids.txt"), "utf8").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(" "));
+  const byCid = new Map(items.map((i) => [i.content_id, i.id]));
+  for (const [c, id] of p1) if (byCid.get(c) !== id) err("bank", `Phase 1 item ${c} is missing or its id changed`);
+  if (items.length < MIN_ITEMS) err("bank", `expected at least ${MIN_ITEMS} items, found ${items.length}`);
+  // coverage matrix: target phone x L1, every cell >= MIN_CELL (counts as in build_bank.py: tagged for the L1, or a phone no profile flags for the L1)
+  const matrix = {};
+  let minCell = Infinity;
+  for (const p of phones) {
+    matrix[p] = {};
+    for (const l of LAUNCH_L1S) {
+      const n = items.filter((i) => i.target_phonemes.includes(p) && (i.l1_tags.includes(l) || !flagged[l].has(p))).length;
+      matrix[p][l] = n;
+      minCell = Math.min(minCell, n);
+      if (n < MIN_CELL) err("bank coverage", `phone ${p} x L1 ${l} has ${n} items (< ${MIN_CELL})`);
+    }
+  }
+  try {
+    const cov = JSON.parse(read("bank/coverage.json"));
+    if (JSON.stringify(cov.coverage_matrix) !== JSON.stringify(matrix)) err("bank/coverage.json", "coverage_matrix is stale: run content/tools/build_bank.py");
+    if (cov.total_items !== items.length) err("bank/coverage.json", "total_items is stale: run content/tools/build_bank.py");
+  } catch (e) { err("bank/coverage.json", `unreadable: ${e.message}`); }
+  counts.total = items.length;
+  counts.min_cell = minCell;
   // reference audio manifest
   const mpath = argVal("--audio-manifest") ?? path.resolve(root, "../ml/tts/out/manifest.json");
   let audioMsg = "audio manifest: not checked (not found; run ml/tts/generate.py)";

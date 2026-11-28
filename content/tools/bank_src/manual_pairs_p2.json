@@ -1,0 +1,787 @@
+[
+{
+"skill": "contrast:UW-UH",
+"a": "pool",
+"b": "pull"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "fool",
+"b": "full"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "who'd",
+"b": "hood"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "suit",
+"b": "soot"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "pooled",
+"b": "pulled"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "pools",
+"b": "pulls"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "wooed",
+"b": "wood"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "cooed",
+"b": "could"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "stewed",
+"b": "stood"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "kooky",
+"b": "cookie"
+},
+{
+"skill": "contrast:UW-UH",
+"a": "nooks",
+"b": "nukes"
+},
+{
+"skill": "contrast:TH-F",
+"a": "three",
+"b": "free"
+},
+{
+"skill": "contrast:TH-F",
+"a": "thin",
+"b": "fin"
+},
+{
+"skill": "contrast:TH-F",
+"a": "thought",
+"b": "fought"
+},
+{
+"skill": "contrast:TH-F",
+"a": "thirst",
+"b": "first"
+},
+{
+"skill": "contrast:TH-F",
+"a": "threat",
+"b": "fret"
+},
+{
+"skill": "contrast:TH-F",
+"a": "throw",
+"b": "fro"
+},
+{
+"skill": "contrast:TH-F",
+"a": "death",
+"b": "deaf"
+},
+{
+"skill": "contrast:TH-F",
+"a": "wreath",
+"b": "reef"
+},
+{
+"skill": "contrast:TH-F",
+"a": "thrill",
+"b": "frill"
+},
+{
+"skill": "contrast:TH-F",
+"a": "thresh",
+"b": "fresh"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "then",
+"b": "zen"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "thee",
+"b": "zee"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "bathe",
+"b": "bays"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "clothe",
+"b": "close"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "lathe",
+"b": "lays"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "loathe",
+"b": "lows"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "tithe",
+"b": "ties"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "soothe",
+"b": "sues"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "breathe",
+"b": "breeze"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "teethe",
+"b": "tease"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "seethe",
+"b": "seize"
+},
+{
+"skill": "contrast:DH-Z",
+"a": "lithe",
+"b": "lies"
+},
+{
+"skill": "contrast:DH-D",
+"a": "then",
+"b": "den"
+},
+{
+"skill": "contrast:DH-D",
+"a": "they",
+"b": "day"
+},
+{
+"skill": "contrast:DH-D",
+"a": "though",
+"b": "dough"
+},
+{
+"skill": "contrast:DH-D",
+"a": "dare",
+"b": "there"
+},
+{
+"skill": "contrast:DH-D",
+"a": "rather",
+"b": "rudder"
+},
+{
+"skill": "contrast:DH-D",
+"a": "lather",
+"b": "ladder"
+},
+{
+"skill": "contrast:DH-D",
+"a": "breathe",
+"b": "breed"
+},
+{
+"skill": "contrast:DH-D",
+"a": "loathe",
+"b": "load"
+},
+{
+"skill": "contrast:DH-D",
+"a": "those",
+"b": "doze"
+},
+{
+"skill": "contrast:DH-D",
+"a": "bathe",
+"b": "bade"
+},
+{
+"skill": "contrast:DH-D",
+"a": "worthy",
+"b": "wordy"
+},
+{
+"skill": "contrast:DH-D",
+"a": "thine",
+"b": "dine"
+},
+{
+"skill": "contrast:V-W",
+"a": "vet",
+"b": "wet"
+},
+{
+"skill": "contrast:V-W",
+"a": "vest",
+"b": "west"
+},
+{
+"skill": "contrast:V-W",
+"a": "vine",
+"b": "wine"
+},
+{
+"skill": "contrast:V-W",
+"a": "veil",
+"b": "wail"
+},
+{
+"skill": "contrast:V-W",
+"a": "verse",
+"b": "worse"
+},
+{
+"skill": "contrast:V-W",
+"a": "vow",
+"b": "wow"
+},
+{
+"skill": "contrast:V-W",
+"a": "vile",
+"b": "while"
+},
+{
+"skill": "contrast:V-W",
+"a": "vane",
+"b": "wane"
+},
+{
+"skill": "contrast:V-W",
+"a": "vary",
+"b": "wary"
+},
+{
+"skill": "contrast:V-W",
+"a": "vent",
+"b": "went"
+},
+{
+"skill": "contrast:V-W",
+"a": "viper",
+"b": "wiper"
+},
+{
+"skill": "contrast:V-W",
+"a": "veal",
+"b": "wheel"
+},
+{
+"skill": "contrast:V-W",
+"a": "visor",
+"b": "wiser"
+},
+{
+"skill": "contrast:V-W",
+"a": "very",
+"b": "wary"
+},
+{
+"skill": "contrast:V-W",
+"a": "veer",
+"b": "we're"
+},
+{
+"skill": "contrast:V-W",
+"a": "vicar",
+"b": "wicker"
+},
+{
+"skill": "contrast:V-W",
+"a": "vale",
+"b": "whale"
+},
+{
+"skill": "contrast:V-W",
+"a": "vim",
+"b": "whim"
+},
+{
+"skill": "contrast:V-W",
+"a": "vows",
+"b": "wows"
+},
+{
+"skill": "contrast:ZH-JH",
+"a": "lesion",
+"b": "legion"
+},
+{
+"skill": "contrast:ZH-JH",
+"a": "lesions",
+"b": "legions"
+},
+{
+"skill": "contrast:ZH-JH",
+"a": "leisure",
+"b": "ledger"
+},
+{
+"skill": "contrast:N-NG",
+"a": "sin",
+"b": "sing"
+},
+{
+"skill": "contrast:N-NG",
+"a": "thin",
+"b": "thing"
+},
+{
+"skill": "contrast:N-NG",
+"a": "ban",
+"b": "bang"
+},
+{
+"skill": "contrast:N-NG",
+"a": "ran",
+"b": "rang"
+},
+{
+"skill": "contrast:N-NG",
+"a": "sun",
+"b": "sung"
+},
+{
+"skill": "contrast:N-NG",
+"a": "win",
+"b": "wing"
+},
+{
+"skill": "contrast:N-NG",
+"a": "kin",
+"b": "king"
+},
+{
+"skill": "contrast:N-NG",
+"a": "fan",
+"b": "fang"
+},
+{
+"skill": "contrast:N-NG",
+"a": "gone",
+"b": "gong"
+},
+{
+"skill": "contrast:N-NG",
+"a": "run",
+"b": "rung"
+},
+{
+"skill": "contrast:N-NG",
+"a": "ton",
+"b": "tongue"
+},
+{
+"skill": "contrast:N-NG",
+"a": "pan",
+"b": "pang"
+},
+{
+"skill": "contrast:N-NG",
+"a": "sinner",
+"b": "singer"
+},
+{
+"skill": "contrast:N-NG",
+"a": "winner",
+"b": "winger"
+},
+{
+"skill": "contrast:N-NG",
+"a": "banned",
+"b": "banged"
+},
+{
+"skill": "contrast:N-NG",
+"a": "hands",
+"b": "hangs"
+},
+{
+"skill": "contrast:N-NG",
+"a": "bans",
+"b": "bangs"
+},
+{
+"skill": "contrast:N-NG",
+"a": "tons",
+"b": "tongues"
+},
+{
+"skill": "contrast:N-NG",
+"a": "stun",
+"b": "stung"
+},
+{
+"skill": "contrast:N-NG",
+"a": "wins",
+"b": "wings"
+},
+{
+"skill": "contrast:N-NG",
+"a": "lawn",
+"b": "long"
+},
+{
+"skill": "contrast:N-NG",
+"a": "tan",
+"b": "tang"
+},
+{
+"skill": "contrast:N-NG",
+"a": "clan",
+"b": "clang"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thick",
+"b": "sick"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thin",
+"b": "sin"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thank",
+"b": "sank"
+},
+{
+"skill": "contrast:TH-S",
+"a": "think",
+"b": "sink"
+},
+{
+"skill": "contrast:TH-S",
+"a": "theme",
+"b": "seam"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thing",
+"b": "sing"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thumb",
+"b": "some"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thigh",
+"b": "sigh"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thaw",
+"b": "saw"
+},
+{
+"skill": "contrast:TH-S",
+"a": "path",
+"b": "pass"
+},
+{
+"skill": "contrast:TH-S",
+"a": "bath",
+"b": "bass"
+},
+{
+"skill": "contrast:TH-S",
+"a": "math",
+"b": "mass"
+},
+{
+"skill": "contrast:TH-S",
+"a": "moth",
+"b": "moss"
+},
+{
+"skill": "contrast:TH-S",
+"a": "mouth",
+"b": "mouse"
+},
+{
+"skill": "contrast:TH-S",
+"a": "tenth",
+"b": "tense"
+},
+{
+"skill": "contrast:TH-S",
+"a": "truth",
+"b": "truce"
+},
+{
+"skill": "contrast:TH-S",
+"a": "worth",
+"b": "worse"
+},
+{
+"skill": "contrast:TH-S",
+"a": "youth",
+"b": "use"
+},
+{
+"skill": "contrast:TH-S",
+"a": "forth",
+"b": "force"
+},
+{
+"skill": "contrast:TH-S",
+"a": "faith",
+"b": "face"
+},
+{
+"skill": "contrast:TH-S",
+"a": "myth",
+"b": "miss"
+},
+{
+"skill": "contrast:TH-S",
+"a": "sinks",
+"b": "thinks"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thumbs",
+"b": "sums"
+},
+{
+"skill": "contrast:TH-S",
+"a": "thought",
+"b": "sought"
+},
+{
+"skill": "contrast:TH-T",
+"a": "three",
+"b": "tree"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thin",
+"b": "tin"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thank",
+"b": "tank"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thick",
+"b": "tick"
+},
+{
+"skill": "contrast:TH-T",
+"a": "tooth",
+"b": "toot"
+},
+{
+"skill": "contrast:TH-T",
+"a": "bath",
+"b": "bat"
+},
+{
+"skill": "contrast:TH-T",
+"a": "path",
+"b": "pat"
+},
+{
+"skill": "contrast:TH-T",
+"a": "math",
+"b": "mat"
+},
+{
+"skill": "contrast:TH-T",
+"a": "both",
+"b": "boat"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thought",
+"b": "taught"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thread",
+"b": "tread"
+},
+{
+"skill": "contrast:TH-T",
+"a": "threw",
+"b": "true"
+},
+{
+"skill": "contrast:TH-T",
+"a": "thrill",
+"b": "trill"
+},
+{
+"skill": "contrast:TH-T",
+"a": "death",
+"b": "debt"
+},
+{
+"skill": "contrast:TH-T",
+"a": "tenth",
+"b": "tent"
+},
+{
+"skill": "contrast:TH-T",
+"a": "fourth",
+"b": "fort"
+},
+{
+"skill": "contrast:TH-T",
+"a": "booth",
+"b": "boot"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fat",
+"b": "hat"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fit",
+"b": "hit"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fill",
+"b": "hill"
+},
+{
+"skill": "contrast:F-HH",
+"a": "feat",
+"b": "heat"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fair",
+"b": "hair"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fall",
+"b": "hall"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fold",
+"b": "hold"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fire",
+"b": "hire"
+},
+{
+"skill": "contrast:F-HH",
+"a": "fed",
+"b": "head"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "pain",
+"b": "pen"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "late",
+"b": "let"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "wait",
+"b": "wet"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "tale",
+"b": "tell"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "bait",
+"b": "bet"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "main",
+"b": "men"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "sale",
+"b": "sell"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "age",
+"b": "edge"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "gate",
+"b": "get"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "fail",
+"b": "fell"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "raid",
+"b": "red"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "paste",
+"b": "pest"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "taste",
+"b": "test"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "wail",
+"b": "well"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "trade",
+"b": "tread"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "mate",
+"b": "met"
+},
+{
+"skill": "contrast:EY-EH",
+"a": "date",
+"b": "debt"
+}
+]
