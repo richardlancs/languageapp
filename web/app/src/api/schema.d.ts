@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/v1/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public feature flags
+         * @description Unauthenticated. Lets clients hide sign-in buttons for providers that are not configured.
+         */
+        get: operations["getPublicConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -66,6 +86,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start an OAuth / OIDC sign-in
+         * @description Redirects (302) to the provider's authorization endpoint with `state`, `nonce`
+         *     and a PKCE `S256` challenge, and sets a short-lived `cs_oauth_state` cookie
+         *     that binds the callback to this browser. Configured per provider through
+         *     `OAUTH_<PROVIDER>_CLIENT_ID`, `_CLIENT_SECRET` and `_REDIRECT_URL`; an
+         *     unconfigured provider answers `404 not_found`.
+         */
+        get: operations["oauthStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/oauth/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish an OAuth / OIDC sign-in
+         * @description The provider redirects here. The server checks `state` against the stored
+         *     login and the `cs_oauth_state` cookie, exchanges the code with the PKCE
+         *     verifier, and validates the ID token (signature, `iss`, `aud`, `exp`, `nonce`).
+         *     It then signs in the linked account, links the identity to an existing account
+         *     only when both sides have a verified email, or creates a new account. New OAuth
+         *     accounts start with `l1: null`, no consents and `age_confirmed: false`; the
+         *     client completes onboarding with `PATCH /v1/me` before recording.
+         *     On success it sets the session cookies and redirects to the web app
+         *     (`WEB_BASE_URL` + `return_to`).
+         */
+        get: operations["oauthCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -87,6 +159,8 @@ export interface paths {
          *     records a new grant (no-op if an active grant with the same `policy_version`
          *     exists); `granted: false` revokes the active grant. Revoking a required
          *     consent is allowed; afterwards attempt endpoints return `consent_required`.
+         *     `age_confirmed: true` records the 18+ attestation (needed by OAuth sign-ups,
+         *     which skip the registration form); it cannot be withdrawn here.
          */
         patch: operations["updateMe"];
         trace?: never;
@@ -152,7 +226,7 @@ export interface paths {
          *     (`attempt.status`, `attempt.result`) and are also readable via
          *     `GET /v1/attempts/{attempt_id}`.
          *
-         *     Accepted audio: WebM/Opus, Ogg/Opus or WAV, at most 30 s and 2 MiB.
+         *     Accepted audio: WebM/Opus, Ogg/Opus, WAV or MP4/AAC-LC (Safari), at most 30 s and 2 MiB.
          *     Requires active `audio_processing` consent and a confirmed age, otherwise `403`.
          */
         post: operations["createAttempt"];
@@ -337,7 +411,7 @@ export interface components {
          */
         AttemptStatus: "created" | "uploaded" | "scoring" | "scored" | "failed";
         /** @enum {string} */
-        AudioContentType: "audio/webm" | "audio/ogg" | "audio/wav";
+        AudioContentType: "audio/webm" | "audio/ogg" | "audio/wav" | "audio/mp4";
         ConsentDecision: {
             type: components["schemas"]["ConsentType"];
             /** @description Version of the policy text the learner saw. */
@@ -386,7 +460,8 @@ export interface components {
             email: string;
             email_verified: boolean;
             display_name: string | null;
-            l1: components["schemas"]["L1Code"];
+            /** @description `null` only for OAuth accounts that have not finished onboarding. */
+            l1: components["schemas"]["L1Code"] | null;
             target_accent: components["schemas"]["Accent"];
             level: components["schemas"]["CefrLevel"] | null;
             goals: string[];
@@ -404,6 +479,11 @@ export interface components {
             goals?: string[];
             country_code?: string | null;
             consents?: components["schemas"]["ConsentDecision"][];
+            /**
+             * @description The learner confirms they are 18 or older.
+             * @constant
+             */
+            age_confirmed?: true;
         };
         ReferenceAudio: {
             accent: components["schemas"]["Accent"];
@@ -423,13 +503,45 @@ export interface components {
             content_id: string;
             type: components["schemas"]["ItemKind"];
             text: string;
-            /** @description ARPAbet with stress digits; words separated by spaces, minimal-pair halves by ` / `. */
+            /**
+             * @description General American ARPAbet with stress digits. Phones are separated by single spaces and word
+             *     boundaries are not marked; minimal-pair halves are separated by ` / `. Use `words` for phones per word.
+             */
             phones: string;
+            /** @description RP transcription in the same format as `phones`; empty when unknown. Rule-derived while `meta.uk_needs_review`. */
+            phones_uk: string;
+            /** @description Phones per word, in text order. Empty when the bank has no word split. */
+            words: components["schemas"]["ItemWord"][];
+            meta: components["schemas"]["ItemMeta"];
             skills: components["schemas"]["SkillId"][];
             primary_skill: components["schemas"]["SkillId"] | null;
             level: components["schemas"]["CefrLevel"];
             l1_tags: components["schemas"]["L1Code"][];
             reference_audio: components["schemas"]["ReferenceAudio"][];
+        };
+        ItemWord: {
+            word: string;
+            /** @description General American phones (ARPAbet, vowels with stress digits). */
+            us: string[];
+            /** @description RP phones. */
+            uk: string[];
+        };
+        ItemMeta: {
+            target_phonemes: components["schemas"]["Phoneme"][];
+            /** @description Minimal pairs only; `null` otherwise. */
+            contrast: {
+                a: components["schemas"]["Phoneme"];
+                b: components["schemas"]["Phoneme"];
+                position?: string;
+            } | null;
+            /** @description True while the UK transcription is rule-derived and unreviewed. */
+            uk_needs_review: boolean;
+        };
+        PublicConfig: {
+            oauth: {
+                google: boolean;
+                apple: boolean;
+            };
         };
         ItemPage: {
             items: components["schemas"]["Item"][];
@@ -449,7 +561,7 @@ export interface components {
         CreateAttemptMultipart: {
             item_id: components["schemas"]["Uuid"];
             session_id?: components["schemas"]["Uuid"];
-            /** @description The recording (WebM/Opus, Ogg/Opus or WAV). */
+            /** @description The recording (WebM/Opus, Ogg/Opus, WAV or MP4/AAC). */
             audio: string;
         };
         UploadTarget: {
@@ -691,6 +803,8 @@ export interface components {
         Limit: number;
         /** @description Opaque cursor from a previous page's `next_cursor`. */
         Cursor: string;
+        /** @description OIDC provider. `google` in Phase 1; `apple` later. */
+        OAuthProvider: "google" | "apple";
         /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
         IdempotencyKey: string;
     };
@@ -705,6 +819,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getPublicConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feature flags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicConfig"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -784,6 +920,74 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    oauthStart: {
+        parameters: {
+            query?: {
+                /** @description In-app path (starting with a single `/`) to land on after sign-in. Default `/`. */
+                return_to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description OIDC provider. `google` in Phase 1; `apple` later. */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the provider. */
+            302: {
+                headers: {
+                    /** @description Provider authorization URL. */
+                    Location?: string;
+                    /** @description `cs_oauth_state` (HttpOnly, 10 minutes). */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    oauthCallback: {
+        parameters: {
+            query?: {
+                /** @description Authorization code. */
+                code?: string;
+                /** @description State from `start`. */
+                state?: string;
+                /** @description Provider error (for example `access_denied`). */
+                error?: string;
+            };
+            header?: never;
+            path: {
+                /** @description OIDC provider. `google` in Phase 1; `apple` later. */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed in; redirect into the web app. */
+            302: {
+                headers: {
+                    /** @description Web app URL. */
+                    Location?: string;
+                    "Set-Cookie": components["headers"]["SetSessionCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -833,6 +1037,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
@@ -849,6 +1054,8 @@ export interface operations {
                 level?: components["schemas"]["CefrLevel"];
                 /** @description Only items tagged for this L1. */
                 l1?: components["schemas"]["L1Code"];
+                /** @description Only items that exercise this phone (`phone:P`, `phone:P@context`, or a contrast involving P). */
+                phoneme?: components["schemas"]["Phoneme"];
                 /** @description Page size. */
                 limit?: components["parameters"]["Limit"];
                 /** @description Opaque cursor from a previous page's `next_cursor`. */
@@ -980,8 +1187,10 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["AudioRejected"];
             500: components["responses"]["InternalError"];
         };

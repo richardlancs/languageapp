@@ -22,7 +22,7 @@ export const REQUIRED_CONSENTS = ['terms_of_service', 'privacy_policy', 'audio_p
 /** Signed in and has what POST /v1/attempts needs (required consents, confirmed age). */
 export function isOnboarded(me: Me): boolean {
   const granted = new Set(me.consents.filter((c) => c.granted).map((c) => c.type));
-  return me.age_confirmed && REQUIRED_CONSENTS.every((t) => granted.has(t));
+  return !!me.l1 && me.age_confirmed && REQUIRED_CONSENTS.every((t) => granted.has(t));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

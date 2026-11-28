@@ -56,6 +56,7 @@ export function ConsentStep() {
           ...(draft.l1 ? { l1: draft.l1 } : {}),
           target_accent: draft.accent,
           ...(draft.goal ? { goals: [draft.goal] } : {}),
+          ...(me && !me.age_confirmed ? { age_confirmed: true as const } : {}),
           consents: decisions(),
         });
       }
@@ -119,10 +120,6 @@ export function ConsentStep() {
         <h2>Age</h2>
         {me?.age_confirmed ? (
           <p className="muted">You have confirmed you are 18 or older.</p>
-        ) : !signingUp ? (
-          <div className="notice">
-            <p>Age confirmation for existing accounts is not available in this version yet. Contact support to finish setting up.</p>
-          </div>
         ) : (
           <div>
             <label className="check">

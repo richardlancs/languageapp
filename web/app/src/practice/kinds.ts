@@ -1,4 +1,4 @@
-import type { ItemKind } from '../api/types';
+import type { Accent, Item, ItemKind } from '../api/types';
 
 /** Kinds the Phase 1 drill can record. `prompt` and `perception` come later. */
 export const PRACTICE_KINDS: { value: ItemKind; label: string }[] = [
@@ -27,4 +27,17 @@ export function skillLabel(skill: string | null): string | null {
     return ctx ? `${p} (${ctx.replace(/_/g, ' ')})` : p;
   }
   return rest.replace(/_/g, ' ');
+}
+
+/**
+ * Phonetic hint for the prompt in the learner's target accent: per word from `item.words`
+ * ("TH IH NG K / S IH NG K" for a minimal pair, words joined by " · " otherwise).
+ */
+export function phonesHint(item: Item, accent: Accent): string {
+  const strip = (s: string) => s.replace(/([A-Z]+)[0-2]/g, '$1');
+  if (item.words.length > 0) {
+    const sep = item.type === 'minimal_pair' ? ' / ' : ' · ';
+    return item.words.map((w) => strip((accent === 'uk' && w.uk.length ? w.uk : w.us).join(' '))).join(sep);
+  }
+  return strip(accent === 'uk' && item.phones_uk ? item.phones_uk : item.phones);
 }

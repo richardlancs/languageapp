@@ -14,7 +14,7 @@ export function Account() {
   const [saving, setSaving] = useState<ConsentType | null>(null);
   if (!me) return null;
 
-  const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1;
+  const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1 ?? 'Not set';
   const granted = (t: ConsentType) => me.consents.find((c) => c.type === t)?.granted ?? false;
 
   async function toggle(type: ConsentType, value: boolean) {

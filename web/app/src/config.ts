@@ -1,7 +1,5 @@
 /** Build-time configuration. Every value here is public (VITE_*). */
 export const config = {
-  oauthGoogleEnabled: import.meta.env.VITE_OAUTH_GOOGLE_ENABLED === 'true',
-  oauthGoogleStartUrl: import.meta.env.VITE_OAUTH_GOOGLE_START_URL || '/v1/auth/oauth/google/start',
   /** Version of the policy texts shown on the consent screen. */
   policyVersion: '2026-11-01',
   /** Phase 1 recording limit (OpenAPI: at most 30 s and 2 MiB). */

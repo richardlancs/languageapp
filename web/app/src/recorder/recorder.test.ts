@@ -169,9 +169,10 @@ describe('mime types', () => {
       }),
     ).toBe('');
   });
-  it('maps recorded types to accepted upload types; mp4 needs WAV conversion', () => {
+  it('maps recorded types to accepted upload types (Safari mp4 is accepted as is)', () => {
     expect(uploadTypeFor('audio/webm;codecs=opus')).toBe('audio/webm');
     expect(uploadTypeFor('audio/ogg; codecs=opus')).toBe('audio/ogg');
-    expect(uploadTypeFor('audio/mp4')).toBeNull();
+    expect(uploadTypeFor('audio/mp4')).toBe('audio/mp4');
+    expect(uploadTypeFor('audio/mpeg')).toBeNull();
   });
 });

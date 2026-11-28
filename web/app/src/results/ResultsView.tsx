@@ -61,6 +61,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
 
   // Move focus to the result and announce it once (aria-live content set after mount is read reliably).
   useEffect(() => {
+    performance.mark?.('cs:results-shown');
     headingRef.current?.focus();
     const t = setTimeout(() => setAnnounce(`Results ready. Overall score ${result.overall_0_100} out of 100. ${summary.lead}`), 50);
     return () => clearTimeout(t);

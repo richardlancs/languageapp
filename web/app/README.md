@@ -12,6 +12,7 @@ Vite + React 19 + TypeScript SPA (see `../design/stack-decision.md`). Styling us
 | `pnpm build` / `pnpm typecheck` / `pnpm lint` | Production build, `tsc -b`, ESLint (incl. jsx-a11y, react-hooks). |
 | `pnpm test` | Vitest + Testing Library. |
 | `pnpm e2e` | Playwright against the mocks; starts Prism and Vite itself. Uses the installed Google Chrome (`channel: chrome`) with a fake microphone, at desktop size and at 360 px. `PW_ALL_BROWSERS=1` adds Firefox and WebKit if their Playwright builds are installed. |
+| `pnpm e2e:real` | One Playwright test against the real stack: Vite (no mocks) on :5181 proxying to the api-gateway at `VITE_API_URL` (default :8080), which must already be running with scoring, Postgres and S3 (see `docs/runbook-local.md`; allow `http://localhost:5181` in `CORS_ALLOWED_ORIGINS`, `SESSION_COOKIE_SECURE=false`). Chrome's fake mic plays a padded TTS clip from `ml/tts/out` (`E2E_REAL_CONTENT_ID`, default `s-0636f237`); the test logs stop-to-results latency. |
 | `pnpm gen:api` | Regenerate `src/api/schema.d.ts` after a contract change. |
 
 ## Mock mode (`MOCK=1`)
@@ -27,10 +28,11 @@ WebSocket behaviour (used by the e2e tests).
 - Sign-up order: email/password are collected first, then L1, goal/accent and consent; the account is
   created (`POST /v1/auth/register`) on the consent step because register needs L1, consents and age.
   The password is held in memory only.
-- Recording: `audio/webm;codecs=opus`, else `audio/mp4` (Safari), else `audio/ogg`. Formats the API
-  does not accept (mp4) are converted in the browser to 16 kHz mono WAV before upload.
+- Recording: `audio/webm;codecs=opus`, else `audio/mp4` (Safari, uploaded as is), else `audio/ogg`.
 - Upload: multipart `POST /v1/attempts` with an `Idempotency-Key`, retried on network/5xx errors.
   The result comes from `attempt.result` on `/v1/ws`; `GET /v1/attempts/{id}` polling starts after 2.5 s
   (or at once if the socket is down), and gives up after 30 s with `scoring_timeout`.
 - The learner's recording stays in memory only, for slice playback on the results page.
-- "Continue with Google" shows only when `VITE_OAUTH_GOOGLE_ENABLED=true`.
+- "Continue with Google" shows only when `GET /v1/config` reports `oauth.google: true`; it links to
+  `/v1/auth/oauth/google/start?return_to=/`. OAuth accounts finish onboarding with `PATCH /v1/me`
+  (L1, accent, goals, consents, `age_confirmed`).

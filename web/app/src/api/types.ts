@@ -19,6 +19,8 @@ export type PhoneScore = S['PhoneScore'];
 export type FeedbackTip = S['FeedbackTip'];
 export type ReferenceAudio = S['ReferenceAudio'];
 export type RegisterRequest = S['RegisterRequest'];
+export type PublicConfig = S['PublicConfig'];
+export type ItemWord = S['ItemWord'];
 
 /** Server-to-client WebSocket frames (openapi/ws-messages.schema.json). */
 export type WsEnvelope<T extends string, P> = { type: T; id: string; ts: string; payload: P };

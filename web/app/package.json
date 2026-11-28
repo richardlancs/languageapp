@@ -13,7 +13,8 @@
     "e2e": "playwright test --trace off",
     "gen:api": "openapi-typescript ../../openapi/openapi.yaml -o src/api/schema.d.ts",
     "mock": "node mock/run-mocks.mjs",
-    "dev:mock": "node mock/run-mocks.mjs --with-vite"
+    "dev:mock": "node mock/run-mocks.mjs --with-vite",
+    "e2e:real": "E2E_REAL=1 playwright test --trace off"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0",

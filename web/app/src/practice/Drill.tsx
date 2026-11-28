@@ -12,10 +12,9 @@ import { ErrorNotice, Spinner } from '../components/ui';
 import { uploadTypeFor } from '../recorder/mime';
 import { RecordButton } from '../recorder/RecordButton';
 import { useRecorder } from '../recorder/useRecorder';
-import { transcodeToWav } from '../recorder/wav';
 import { Waveform } from '../recorder/Waveform';
-import { ClipPlayer, stripStress } from '../results/playback';
-import { KIND_LABEL, skillLabel } from './kinds';
+import { ClipPlayer } from '../results/playback';
+import { KIND_LABEL, phonesHint, skillLabel } from './kinds';
 
 type Submit =
   | { kind: 'idle' }
@@ -112,13 +111,12 @@ export function Drill() {
       setLastTake({ blob, mimeType });
       setSubmit({ kind: 'uploading' });
       try {
-        let type = uploadTypeFor(mimeType);
-        let audio = blob;
+        const type = uploadTypeFor(mimeType);
         if (!type) {
-          audio = await transcodeToWav(blob);
-          type = 'audio/wav';
+          setSubmit({ kind: 'error', code: 'unsupported_media_type', detail: null });
+          return;
         }
-        const created = await uploadAttempt(itemId, audio, type);
+        const created = await uploadAttempt(itemId, blob, type);
         if (ac.signal.aborted) return;
         setSubmit({ kind: 'scoring', status: created.status });
         const outcome = await waitForResult(created.attempt_id, {
@@ -143,6 +141,8 @@ export function Drill() {
   useEffect(
     () =>
       recorder.subscribe((s) => {
+        // Latency marker: stop -> results on screen (read by the real-stack e2e test).
+        if (s.kind === 'stopping') performance.mark?.('cs:stop');
         if (s.kind !== 'recorded') return;
         const { blob, mimeType } = s.recording;
         queueMicrotask(() => {
@@ -197,8 +197,8 @@ export function Drill() {
         {item.text}
       </h1>
       {showSounds ? (
-        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={`Sounds: ${stripStress(item.phones)}`}>
-          {stripStress(item.phones)}
+        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={`Sounds: ${phonesHint(item, accent)}`}>
+          {phonesHint(item, accent)}
         </p>
       ) : null}
       <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>

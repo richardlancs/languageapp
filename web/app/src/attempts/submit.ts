@@ -2,7 +2,7 @@ import { ApiError, api, call } from '../api/client';
 import type { AttemptCreated } from '../api/types';
 import type { UploadContentType } from '../recorder/mime';
 
-const EXT: Record<UploadContentType, string> = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav' };
+const EXT: Record<UploadContentType, string> = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mp4': 'm4a' };
 
 function retryable(e: unknown): boolean {
   return e instanceof ApiError && (e.code === 'network' || e.status >= 500);

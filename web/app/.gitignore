@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 .env.local
 *.tsbuildinfo
+e2e/real/.fixtures/
