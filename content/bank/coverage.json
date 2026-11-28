@@ -1,0 +1,381 @@
+{
+ "counts_per_kind": {
+  "minimal_pair": 300,
+  "word": 300,
+  "sentence": 200
+ },
+ "counts_per_level": {
+  "A1": 371,
+  "A2": 163,
+  "B1": 147,
+  "B2": 82,
+  "C1": 37
+ },
+ "counts_per_l1": {
+  "zh": {
+   "minimal_pair": 142,
+   "word": 182,
+   "sentence": 185,
+   "total": 509
+  },
+  "yue": {
+   "minimal_pair": 174,
+   "word": 221,
+   "sentence": 192,
+   "total": 587
+  },
+  "ja": {
+   "minimal_pair": 166,
+   "word": 232,
+   "sentence": 188,
+   "total": 586
+  },
+  "ko": {
+   "minimal_pair": 182,
+   "word": 228,
+   "sentence": 192,
+   "total": 602
+  },
+  "vi": {
+   "minimal_pair": 138,
+   "word": 181,
+   "sentence": 169,
+   "total": 488
+  },
+  "hi": {
+   "minimal_pair": 80,
+   "word": 174,
+   "sentence": 159,
+   "total": 413
+  }
+ },
+ "counts_per_target_phoneme": {
+  "AA": {
+   "minimal_pair": 17,
+   "word": 6,
+   "sentence": 3,
+   "total": 26
+  },
+  "AE": {
+   "minimal_pair": 31,
+   "word": 7,
+   "sentence": 10,
+   "total": 48
+  },
+  "AH": {
+   "minimal_pair": 16,
+   "word": 15,
+   "sentence": 13,
+   "total": 44
+  },
+  "AO": {
+   "minimal_pair": 14,
+   "word": 5,
+   "sentence": 2,
+   "total": 21
+  },
+  "AW": {
+   "word": 3,
+   "total": 3
+  },
+  "AY": {
+   "word": 3,
+   "total": 3
+  },
+  "B": {
+   "minimal_pair": 22,
+   "word": 4,
+   "sentence": 6,
+   "total": 32
+  },
+  "CH": {
+   "minimal_pair": 10,
+   "word": 6,
+   "sentence": 3,
+   "total": 19
+  },
+  "D": {
+   "minimal_pair": 24,
+   "word": 17,
+   "sentence": 14,
+   "total": 55
+  },
+  "DH": {
+   "minimal_pair": 8,
+   "word": 8,
+   "sentence": 8,
+   "total": 24
+  },
+  "EH": {
+   "minimal_pair": 22,
+   "word": 7,
+   "sentence": 11,
+   "total": 40
+  },
+  "ER": {
+   "word": 8,
+   "total": 8
+  },
+  "EY": {
+   "minimal_pair": 6,
+   "word": 5,
+   "sentence": 3,
+   "total": 14
+  },
+  "F": {
+   "minimal_pair": 20,
+   "word": 6,
+   "sentence": 6,
+   "total": 32
+  },
+  "G": {
+   "minimal_pair": 8,
+   "word": 4,
+   "sentence": 1,
+   "total": 13
+  },
+  "HH": {
+   "minimal_pair": 6,
+   "word": 6,
+   "sentence": 3,
+   "total": 15
+  },
+  "IH": {
+   "minimal_pair": 16,
+   "word": 8,
+   "sentence": 10,
+   "total": 34
+  },
+  "IY": {
+   "minimal_pair": 16,
+   "word": 8,
+   "sentence": 10,
+   "total": 34
+  },
+  "JH": {
+   "minimal_pair": 6,
+   "word": 8,
+   "sentence": 3,
+   "total": 17
+  },
+  "K": {
+   "minimal_pair": 12,
+   "word": 6,
+   "sentence": 3,
+   "total": 21
+  },
+  "L": {
+   "minimal_pair": 34,
+   "word": 18,
+   "sentence": 26,
+   "total": 78
+  },
+  "M": {
+   "word": 3,
+   "total": 3
+  },
+  "N": {
+   "minimal_pair": 25,
+   "word": 6,
+   "sentence": 8,
+   "total": 39
+  },
+  "NG": {
+   "minimal_pair": 8,
+   "word": 6,
+   "sentence": 4,
+   "total": 18
+  },
+  "OW": {
+   "minimal_pair": 8,
+   "word": 5,
+   "sentence": 2,
+   "total": 15
+  },
+  "OY": {
+   "word": 2,
+   "total": 2
+  },
+  "P": {
+   "minimal_pair": 21,
+   "word": 4,
+   "sentence": 1,
+   "total": 26
+  },
+  "R": {
+   "minimal_pair": 23,
+   "word": 15,
+   "sentence": 22,
+   "total": 60
+  },
+  "S": {
+   "minimal_pair": 43,
+   "word": 14,
+   "sentence": 21,
+   "total": 78
+  },
+  "SH": {
+   "minimal_pair": 24,
+   "word": 8,
+   "sentence": 8,
+   "total": 40
+  },
+  "T": {
+   "minimal_pair": 32,
+   "word": 18,
+   "sentence": 15,
+   "total": 65
+  },
+  "TH": {
+   "minimal_pair": 36,
+   "word": 9,
+   "sentence": 13,
+   "total": 58
+  },
+  "UH": {
+   "minimal_pair": 6,
+   "word": 5,
+   "sentence": 6,
+   "total": 17
+  },
+  "UW": {
+   "minimal_pair": 6,
+   "word": 5,
+   "sentence": 6,
+   "total": 17
+  },
+  "V": {
+   "minimal_pair": 20,
+   "word": 14,
+   "sentence": 14,
+   "total": 48
+  },
+  "W": {
+   "minimal_pair": 14,
+   "word": 5,
+   "sentence": 11,
+   "total": 30
+  },
+  "Y": {
+   "word": 3,
+   "total": 3
+  },
+  "Z": {
+   "minimal_pair": 19,
+   "word": 8,
+   "sentence": 12,
+   "total": 39
+  },
+  "ZH": {
+   "minimal_pair": 1,
+   "word": 3,
+   "total": 4
+  }
+ },
+ "counts_per_primary_skill": {
+  "contrast:AA-AH": 9,
+  "contrast:AA-AO": 6,
+  "contrast:AE-AA": 5,
+  "contrast:AE-AH": 12,
+  "contrast:CH-SH": 13,
+  "contrast:DH-D": 9,
+  "contrast:DH-Z": 3,
+  "contrast:EH-AE": 24,
+  "contrast:EY-EH": 9,
+  "contrast:F-HH": 9,
+  "contrast:F-P": 8,
+  "contrast:IY-IH": 26,
+  "contrast:L-R": 36,
+  "contrast:N-L": 18,
+  "contrast:N-NG": 11,
+  "contrast:OW-AO": 10,
+  "contrast:P-B": 10,
+  "contrast:R-W": 9,
+  "contrast:S-SH": 19,
+  "contrast:S-Z": 14,
+  "contrast:TH-F": 9,
+  "contrast:TH-S": 22,
+  "contrast:TH-T": 18,
+  "contrast:UW-UH": 12,
+  "contrast:V-B": 17,
+  "contrast:V-W": 16,
+  "contrast:Z-JH": 8,
+  "contrast:ZH-JH": 1,
+  "phone:AA": 6,
+  "phone:AE": 7,
+  "phone:AH": 6,
+  "phone:AH@unstressed": 17,
+  "phone:AO": 5,
+  "phone:AW": 3,
+  "phone:AY": 3,
+  "phone:B@coda": 5,
+  "phone:CH": 6,
+  "phone:D@cluster": 12,
+  "phone:D@coda": 34,
+  "phone:DH": 12,
+  "phone:EH": 7,
+  "phone:ER": 8,
+  "phone:EY": 5,
+  "phone:F": 6,
+  "phone:G@coda": 13,
+  "phone:HH": 6,
+  "phone:IH": 8,
+  "phone:IY": 8,
+  "phone:JH": 8,
+  "phone:K@coda": 13,
+  "phone:L@coda": 15,
+  "phone:L@onset": 9,
+  "phone:M": 3,
+  "phone:N@coda": 10,
+  "phone:NG@coda": 7,
+  "phone:OW": 5,
+  "phone:OY": 2,
+  "phone:P@coda": 8,
+  "phone:R@coda": 6,
+  "phone:R@onset": 9,
+  "phone:S@cluster": 14,
+  "phone:S@coda": 9,
+  "phone:SH": 8,
+  "phone:T@cluster": 13,
+  "phone:T@coda": 20,
+  "phone:TH": 9,
+  "phone:UH": 5,
+  "phone:UW": 5,
+  "phone:V": 9,
+  "phone:V@coda": 6,
+  "phone:W": 5,
+  "phone:Y": 3,
+  "phone:Z@coda": 14,
+  "phone:ZH": 3,
+  "rhythm:sentence": 25,
+  "stress:lexical": 17
+ },
+ "gaps": {
+  "phonemes_with_no_target_item": [],
+  "phonemes_under_5_target_items": [
+   "AW",
+   "AY",
+   "M",
+   "OY",
+   "Y",
+   "ZH"
+  ],
+  "high_likelihood_l1_skills_with_under_3_items": {},
+  "minimal_pair_contrasts_under_quota": [
+   "contrast:DH-Z: 2",
+   "contrast:ZH-JH: 1",
+   "phone:K@coda: 4",
+   "phone:L@coda: 3",
+   "phone:N@coda: 3",
+   "phone:P@coda: 3",
+   "phone:S@coda: 3",
+   "phone:T@coda: 4",
+   "phone:Z@coda: 2"
+  ]
+ },
+ "notes": [
+  "UK phones are derived by rule from CMUdict (content/lexicon.md) and every one needs human review.",
+  "No perception (listen-and-pick) items yet: they can be generated from minimal pairs at serve time.",
+  "L1 tags come from the L1 profiles' high/medium entries, which are pending teacher review."
+ ]
+}
