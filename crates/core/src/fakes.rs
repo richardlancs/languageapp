@@ -160,6 +160,15 @@ impl BlobStore for MemoryBlobStore {
             .map(|(b, _)| b.clone()))
     }
 
+    async fn head(&self, key: &str) -> Result<Option<u64>, BlobError> {
+        Ok(self
+            .objects
+            .lock()
+            .map_err(poisoned)?
+            .get(key)
+            .map(|(b, _)| b.len() as u64))
+    }
+
     async fn presign_put(
         &self,
         key: &str,

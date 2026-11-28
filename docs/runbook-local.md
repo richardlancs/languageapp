@@ -46,6 +46,13 @@ git-ignored; copy it from the content worktree or regenerate it with `ml/tts/` f
 without `S3_ENDPOINT` it falls back to an in-memory store), `CONTENT_DIR` (feedback templates, default
 `./content`), `CORS_ALLOWED_ORIGINS`, `WEB_BASE_URL`, `SESSION_COOKIE_SECURE` and the optional
 `OAUTH_GOOGLE_*`. It applies migrations on start; `api-gateway migrate` applies them and exits.
+`SCORING_SHARED_SECRET` (generated into `.env` by `scripts/dev.sh`) makes the scoring gRPC server require
+`authorization: Bearer <secret>`; the gateway sends it. Leave it empty only on a machine nobody else can reach, and
+keep scoring bound to loopback or the compose network (the compose file publishes it on `127.0.0.1` only). The server
+rejects requests above 8 MiB and, for `audio_key` requests, keys that are not `audio/<uuid>/<uuid>/normalised.wav`.
+`RETENTION_SWEEP_SECS` (default 300, 0 disables) sets how often the gateway deletes recordings past
+`audio_retain_until` and attempts abandoned before upload completed (1 hour); revoking `audio_processing` or
+`audio_storage` deletes the user's stored recordings immediately, and failed deletions are retried by the sweeper.
 Scoring also needs `LEXICON_PATH` (CMUdict) besides `MODEL_PATH`.
 
 ### Pointing at the model

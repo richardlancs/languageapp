@@ -8,7 +8,8 @@ use async_trait::async_trait;
 use bytes::Bytes;
 use reqwest::StatusCode;
 use rusty_s3::actions::{
-    CreateBucket, DeleteBucket, DeleteObject, GetObject, HeadBucket, PutObject, S3Action,
+    CreateBucket, DeleteBucket, DeleteObject, GetObject, HeadBucket, HeadObject, PutObject,
+    S3Action,
 };
 use rusty_s3::{Bucket, Credentials, UrlStyle};
 use time::OffsetDateTime;
@@ -196,6 +197,23 @@ impl BlobStore for S3BlobStore {
             return Err(BlobError::NotFound(key.to_owned()));
         }
         Self::check(resp).await?.bytes().await.map_err(transport)
+    }
+
+    async fn head(&self, key: &str) -> Result<Option<u64>> {
+        check_key(key)?;
+        let url = HeadObject::new(&self.bucket, Some(&self.creds), key).sign(INTERNAL_TTL);
+        let resp = self.http.head(url).send().await.map_err(transport)?;
+        if resp.status() == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let resp = Self::check(resp).await?;
+        let len = resp
+            .headers()
+            .get(reqwest::header::CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok())
+            .ok_or_else(|| BlobError::Transport("HEAD response without content-length".into()))?;
+        Ok(Some(len))
     }
 
     async fn presign_put(

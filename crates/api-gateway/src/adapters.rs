@@ -31,9 +31,27 @@ use tonic::transport::{Channel, Endpoint};
 pub struct GrpcScorer {
     client: pb::scoring_client::ScoringClient<Channel>,
     deadline: Duration,
+    /// `Bearer <SCORING_SHARED_SECRET>` (marked sensitive so it never shows in Debug output).
+    auth: Option<tonic::metadata::MetadataValue<tonic::metadata::Ascii>>,
 }
 
 impl GrpcScorer {
+    /// Send `authorization: Bearer <secret>` with every call (when the secret is non-empty).
+    pub fn with_secret(mut self, secret: Option<&str>) -> anyhow::Result<Self> {
+        self.auth = match secret.filter(|s| !s.is_empty()) {
+            Some(s) => {
+                let mut v: tonic::metadata::MetadataValue<_> =
+                    format!("Bearer {s}").parse().map_err(|_| {
+                        anyhow::anyhow!("SCORING_SHARED_SECRET must be printable ASCII")
+                    })?;
+                v.set_sensitive(true);
+                Some(v)
+            }
+            None => None,
+        };
+        Ok(self)
+    }
+
     /// Lazily connecting client for `addr` (`host:port` or a URL).
     pub fn new(addr: &str, deadline: Duration) -> anyhow::Result<Self> {
         let url = if addr.contains("://") {
@@ -49,6 +67,7 @@ impl GrpcScorer {
         Ok(GrpcScorer {
             client: pb::scoring_client::ScoringClient::new(channel),
             deadline,
+            auth: None,
         })
     }
 }
@@ -200,6 +219,9 @@ impl Scorer for GrpcScorer {
             audio: Some(pb::score_request::Audio::Pcm16Mono16k(input.pcm16)),
         });
         req.set_timeout(self.deadline);
+        if let Some(a) = &self.auth {
+            req.metadata_mut().insert("authorization", a.clone());
+        }
         let mut client = self.client.clone();
         let res = client.score(req).await.map_err(|s| map_status(&s))?;
         from_proto(res.into_inner())
@@ -263,6 +285,10 @@ impl<B: clearspeak_blobstore::BlobStore + 'static> BlobStore for BlobAdapter<B> 
             Err(clearspeak_blobstore::BlobError::NotFound(_)) => Ok(None),
             Err(e) => Err(blob_err(e)),
         }
+    }
+
+    async fn head(&self, key: &str) -> Result<Option<u64>, BlobError> {
+        self.0.head(key).await.map_err(blob_err)
     }
 
     /// S3 presigned PUTs cannot cap the size; core re-checks it at upload-complete.

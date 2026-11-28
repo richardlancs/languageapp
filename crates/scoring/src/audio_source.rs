@@ -70,6 +70,20 @@ impl AudioSource for FsAudioSource {
     }
 }
 
+/// Whether `key` has the layout the gateway writes: `audio/<user uuid>/<attempt uuid>/normalised.wav`
+/// (see `clearspeak_core::attempts::normalised_key`). Anything else is refused so a caller
+/// of the scoring service cannot read arbitrary objects from the bucket.
+pub fn is_gateway_audio_key(key: &str) -> bool {
+    let mut parts = key.split('/');
+    let canonical_uuid =
+        |s: &str| uuid::Uuid::parse_str(s).is_ok_and(|u| u.hyphenated().to_string() == s);
+    matches!(
+        (parts.next(), parts.next(), parts.next(), parts.next(), parts.next()),
+        (Some("audio"), Some(u), Some(a), Some("normalised.wav"), None)
+            if canonical_uuid(u) && canonical_uuid(a)
+    )
+}
+
 /// Serves keys from an object store bucket (S3 / SeaweedFS in local dev).
 pub struct BlobAudioSource {
     store: std::sync::Arc<dyn clearspeak_blobstore::BlobStore>,
@@ -86,7 +100,7 @@ impl BlobAudioSource {
 impl AudioSource for BlobAudioSource {
     async fn fetch(&self, key: &str) -> Result<Vec<u8>, AudioSourceError> {
         use clearspeak_blobstore::BlobError;
-        if key.is_empty() || key.contains("..") {
+        if !is_gateway_audio_key(key) {
             return Err(AudioSourceError::InvalidKey(key.to_owned()));
         }
         match self.store.get(key).await {
@@ -120,5 +134,40 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn blob_source_only_serves_gateway_keys() {
+        use clearspeak_blobstore::{BlobStore, InMemoryBlobStore};
+        let store = std::sync::Arc::new(InMemoryBlobStore::new());
+        let good = "audio/6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10/0a1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f11/normalised.wav";
+        store
+            .put(good, bytes::Bytes::from_static(b"RIFF"), "audio/wav")
+            .await
+            .unwrap();
+        store
+            .put(
+                "secret/other",
+                bytes::Bytes::from_static(b"x"),
+                "text/plain",
+            )
+            .await
+            .unwrap();
+        let src = BlobAudioSource::new(store);
+        assert_eq!(src.fetch(good).await.unwrap(), b"RIFF");
+        for bad in [
+            "",
+            "secret/other",
+            "audio/x/y/normalised.wav",
+            "audio/6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10/0a1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f11/original",
+            "audio/6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10/0a1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f11/normalised.wav/x",
+            "/audio/6f1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f10/0a1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f11/normalised.wav",
+            "audio/6F1C1C3E-1D2B-4C1E-9A55-0D5C8B7B2F10/0a1c1c3e-1d2b-4c1e-9a55-0d5c8b7b2f11/normalised.wav",
+        ] {
+            assert!(
+                matches!(src.fetch(bad).await, Err(AudioSourceError::InvalidKey(_))),
+                "{bad}"
+            );
+        }
     }
 }

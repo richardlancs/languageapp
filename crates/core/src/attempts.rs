@@ -386,9 +386,9 @@ impl Core {
             .audio_mime
             .clone()
             .unwrap_or_else(|| "audio/webm".to_owned());
-        let bytes = self
+        let size = self
             .blobs
-            .get(&original_key(&prefix))
+            .head(&original_key(&prefix))
             .await
             .map_err(CoreError::internal)?
             .ok_or_else(|| {
@@ -397,13 +397,32 @@ impl Core {
                     "No audio was uploaded for this attempt.",
                 )
             })?;
-        let audio = if bytes.len() as u64 > self.cfg.max_audio_bytes {
+        // Check the size before downloading: presigned PUTs cannot cap it.
+        let audio = if size > self.cfg.max_audio_bytes {
             Err(CoreError::with_detail(
                 ErrorCode::PayloadTooLarge,
                 "Recordings are limited to 2 MiB.",
             ))
         } else {
-            self.normalise(bytes, &mime).await
+            let bytes = self
+                .blobs
+                .get(&original_key(&prefix))
+                .await
+                .map_err(CoreError::internal)?
+                .ok_or_else(|| {
+                    CoreError::with_detail(
+                        ErrorCode::InvalidState,
+                        "No audio was uploaded for this attempt.",
+                    )
+                })?;
+            if bytes.len() as u64 > self.cfg.max_audio_bytes {
+                Err(CoreError::with_detail(
+                    ErrorCode::PayloadTooLarge,
+                    "Recordings are limited to 2 MiB.",
+                ))
+            } else {
+                self.normalise(bytes, &mime).await
+            }
         };
         let audio = match audio {
             Ok(a) => a,
@@ -700,22 +719,68 @@ impl Core {
         }
     }
 
-    /// Delete the original and normalised audio and record it. Failures are
-    /// logged; the retention job retries anything left behind.
-    async fn delete_audio(&self, attempt: &AttemptRow) {
+    /// Delete the original and normalised audio and record it. Every key is tried;
+    /// if any fails the attempt is made due immediately so the retention sweeper
+    /// retries it. Returns whether everything was deleted.
+    pub(crate) async fn delete_audio(&self, attempt: &AttemptRow) -> bool {
         let Some(prefix) = &attempt.audio_key else {
-            return;
+            return true;
         };
+        let mut ok = true;
         for key in [original_key(prefix), normalised_key(prefix)] {
             if let Err(e) = self.blobs.delete(&key).await {
                 tracing::warn!(attempt_id = %attempt.id, error = %e, "audio delete failed");
-                return;
+                ok = false;
             }
         }
-        if let Err(e) = repo::attempts::mark_audio_deleted(&self.pool, attempt.id).await {
-            tracing::warn!(attempt_id = %attempt.id, error = %e, "could not record audio deletion");
+        if ok {
+            if let Err(e) = repo::attempts::mark_audio_deleted(&self.pool, attempt.id).await {
+                tracing::warn!(attempt_id = %attempt.id, error = %e, "could not record audio deletion");
+                ok = false;
+            }
+        } else if let Err(e) = repo::attempts::mark_audio_retry(&self.pool, attempt.id).await {
+            tracing::warn!(attempt_id = %attempt.id, error = %e, "could not queue audio delete retry");
         }
+        ok
     }
+
+    /// Delete every stored recording of a user now (consent revoked). Failures are
+    /// queued for the sweeper by [`Self::delete_audio`].
+    pub(crate) async fn purge_user_audio(&self, user_id: Uuid) -> CoreResult<()> {
+        let rows = repo::attempts::list_stored_audio_for_user(&self.pool, user_id).await?;
+        for row in rows {
+            self.delete_audio(&row).await;
+        }
+        Ok(())
+    }
+
+    /// Retention sweep: delete the audio of attempts past `audio_retain_until` and of
+    /// attempts abandoned in `created` beyond the TTL. Idempotent; failed deletions
+    /// stay due and are retried on the next sweep. Handles up to 500 attempts per call.
+    pub async fn sweep_retention(&self) -> CoreResult<SweepStats> {
+        let ttl = time::Duration::try_from(self.cfg.abandoned_attempt_ttl)
+            .unwrap_or(time::Duration::hours(1));
+        let rows = repo::attempts::list_due_audio(&self.pool, OffsetDateTime::now_utc() - ttl, 500)
+            .await?;
+        let mut stats = SweepStats::default();
+        for row in rows {
+            if self.delete_audio(&row).await {
+                stats.deleted += 1;
+            } else {
+                stats.failed += 1;
+            }
+        }
+        Ok(stats)
+    }
+}
+
+/// Outcome of one [`Core::sweep_retention`] pass.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct SweepStats {
+    /// Attempts whose audio was deleted.
+    pub deleted: u64,
+    /// Attempts left for the next sweep.
+    pub failed: u64,
 }
 
 /// Per-word expected phones for `accent` from `items.meta.words`.

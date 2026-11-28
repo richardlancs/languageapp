@@ -89,6 +89,18 @@ pub trait BlobStore: Send + Sync {
     /// Fetch the object, or [`BlobError::NotFound`].
     async fn get(&self, key: &str) -> Result<Bytes>;
 
+    /// Size in bytes of the object, or `None` when it does not exist.
+    ///
+    /// The default implementation downloads the object; real stores override it with a cheap
+    /// metadata request.
+    async fn head(&self, key: &str) -> Result<Option<u64>> {
+        match self.get(key).await {
+            Ok(b) => Ok(Some(b.len() as u64)),
+            Err(BlobError::NotFound(_)) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     /// A URL the client can `PUT` to. The returned headers (always `content-type`) must be sent.
     async fn presign_put(
         &self,

@@ -537,6 +537,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
+ "bytes",
  "clearspeak-blobstore",
  "clearspeak-domain",
  "clearspeak-inference",

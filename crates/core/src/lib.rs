@@ -59,6 +59,8 @@ pub struct CoreConfig {
     pub ui_lang: String,
     /// Idempotency-Key replay window in hours (24).
     pub idempotency_window_hours: i32,
+    /// Attempts left in `created` longer than this have their audio removed (1 hour).
+    pub abandoned_attempt_ttl: Duration,
 }
 
 impl Default for CoreConfig {
@@ -73,6 +75,7 @@ impl Default for CoreConfig {
             audio_storage_retention_days: 365,
             ui_lang: "en".to_owned(),
             idempotency_window_hours: 24,
+            abandoned_attempt_ttl: Duration::from_secs(3600),
         }
     }
 }

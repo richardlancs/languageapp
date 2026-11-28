@@ -29,6 +29,9 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
 
+[dev-dependencies]
+bytes.workspace = true
+
 [[bin]]
 name = "scoring"
 path = "src/main.rs"

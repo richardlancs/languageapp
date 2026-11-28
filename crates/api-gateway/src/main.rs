@@ -90,7 +90,10 @@ async fn main() -> anyhow::Result<()> {
         blobs,
         reference_blobs,
         audio: Arc::new(AudioAdapter::default()),
-        scorer: Arc::new(GrpcScorer::new(&cfg.scoring_addr, cfg.scoring_timeout)?),
+        scorer: Arc::new(
+            GrpcScorer::new(&cfg.scoring_addr, cfg.scoring_timeout)?
+                .with_secret(cfg.scoring_secret.as_deref())?,
+        ),
         feedback: Arc::new(EngineFeedback(composer)),
         notifier: hub.clone(),
         events: Arc::new(LogPublisher),
@@ -101,6 +104,25 @@ async fn main() -> anyhow::Result<()> {
         },
         limiters: Limiters::default(),
     });
+
+    if !cfg.retention_sweep.is_zero() {
+        let core = core.clone();
+        let every = cfg.retention_sweep;
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(every);
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tick.tick().await;
+                match core.sweep_retention().await {
+                    Ok(s) if s.deleted + s.failed > 0 => {
+                        tracing::info!(deleted = s.deleted, failed = s.failed, "retention sweep");
+                    }
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "retention sweep failed"),
+                }
+            }
+        });
+    }
 
     let addr: SocketAddr = cfg.bind_addr.parse()?;
     let state = AppState {
