@@ -1,0 +1,91 @@
+{
+  "asr": "oracle",
+  "asr_model": null,
+  "coverage": {
+    "matched_words": 916,
+    "prompt_words": 916,
+    "scored_share_of_prompt_words": 1.0,
+    "scored_words": 916,
+    "unscored_words_by_reason": {
+      "AsrConfidence": 0
+    }
+  },
+  "latency_60s": {
+    "answers": [
+      {
+        "duration_ms": 60263,
+        "overall": 98,
+        "regions": 0,
+        "scored_word_ratio": 1.0,
+        "stream_final_equals_batch": true,
+        "words": 73
+      },
+      {
+        "duration_ms": 60558,
+        "overall": 100,
+        "regions": 0,
+        "scored_word_ratio": 1.0,
+        "stream_final_equals_batch": true,
+        "words": 102
+      },
+      {
+        "duration_ms": 61489,
+        "overall": 99,
+        "regions": 1,
+        "scored_word_ratio": 1.0,
+        "stream_final_equals_batch": true,
+        "words": 85
+      },
+      {
+        "duration_ms": 62069,
+        "overall": 94,
+        "regions": 2,
+        "scored_word_ratio": 0.9814814925193787,
+        "stream_final_equals_batch": true,
+        "words": 54
+      },
+      {
+        "duration_ms": 62020,
+        "overall": 97,
+        "regions": 1,
+        "scored_word_ratio": 1.0,
+        "stream_final_equals_batch": true,
+        "words": 59
+      }
+    ],
+    "batch_ms_max": 3208.089625,
+    "batch_ms_p50": 2647.187292,
+    "budget_ms": 3000,
+    "partial_processing_ms_p50": 351.964458,
+    "partial_processing_ms_p95": 526.3742500000001,
+    "stream_final_after_end_of_speech_ms_max": 145.53945900000002,
+    "stream_final_after_end_of_speech_ms_p50": 0.08445799999999999
+  },
+  "scorer": "A.onnx+mdd-gbdt-p1-v2",
+  "utterances": 199,
+  "vs_human_labels": {
+    "free_speech": {
+      "f1": 0.06896551724137931,
+      "phones": 2214,
+      "precision": 0.04878048780487805,
+      "recall": 0.11764705882352941
+    },
+    "read_speech_same_phones": {
+      "f1": 0.13793103448275862,
+      "phones": 2214,
+      "precision": 0.0975609756097561,
+      "recall": 0.23529411764705882
+    }
+  },
+  "vs_read_speech": {
+    "free_flags_vs_read_flags": {
+      "f1": 0.7538461538461539,
+      "phones": 2893,
+      "precision": 0.765625,
+      "recall": 0.7424242424242424
+    },
+    "phone_verdict_agreement": 0.9889388178361562,
+    "phones_compared": 2893,
+    "word_score_pearson": 0.9261265012974971
+  }
+}

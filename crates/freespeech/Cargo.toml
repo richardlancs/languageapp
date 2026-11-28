@@ -33,7 +33,5 @@ uuid.workspace = true
 
 [dev-dependencies]
 clearspeak-scoring = { path = "../scoring" }
-clearspeak-inference.workspace = true
-clearspeak-mdd.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
