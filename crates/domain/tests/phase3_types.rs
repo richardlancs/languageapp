@@ -1,4 +1,4 @@
-//! Wire shapes of the Phase 3 domain types (must match openapi 1.2.0-draft.1).
+//! Wire shapes of the Phase 3 domain types (must match openapi 1.2.0-draft.2).
 
 use clearspeak_domain::{
     AudioQuality, DsarStatus, Entitlements, FluencyMetrics, FreeSpeechResult, FreeSpeechTask,

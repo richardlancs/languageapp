@@ -15,6 +15,7 @@
 
 pub mod audio_source;
 pub mod config;
+pub mod freespeech;
 pub mod mdd_eval;
 pub mod prosody;
 pub mod prosody_eval;
@@ -22,5 +23,6 @@ pub mod scorer;
 pub mod service;
 pub mod so762;
 
+pub use freespeech::ReadSpeech;
 pub use scorer::{ExpectedPhones, ScoreError, ScoreInput, Scorer};
 pub use service::ScoringService;

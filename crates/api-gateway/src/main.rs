@@ -289,17 +289,7 @@ fn phase3_deps(
             )?);
         }
     }
-    // TTS: Kokoro lives behind clearspeak-tts feature `kokoro` (phase3/conversation).
-    d.tts = match env(clearspeak_tts::ENV_TTS_PROVIDER).as_deref() {
-        Some("off") => None,
-        Some("kokoro") => {
-            tracing::warn!(
-                "TTS_PROVIDER=kokoro is not built into this binary yet; using the fake TTS"
-            );
-            Some(Arc::new(clearspeak_tts::FakeTts))
-        }
-        _ => Some(Arc::new(clearspeak_tts::FakeTts)),
-    };
+    // Scenarios first: the conversation partner needs the bank.
     let scen = Path::new(&cfg.content_dir).join("scenarios");
     if scen.is_dir() {
         match clearspeak_conversation::ScenarioBank::load(&scen) {
@@ -307,6 +297,34 @@ fn phase3_deps(
             Err(e) => tracing::warn!(error = %e, "scenario bank not loaded"),
         }
     }
+    // Conversation partner: `LLM_PROVIDER` (default local Ollama; `fake`/`off` = scripted).
+    let bank = Arc::new(d.scenarios.clone());
+    match clearspeak_conversation::partner_from_env(bank) {
+        Some(p) => {
+            tracing::info!(
+                provider = p.name(),
+                model = p.model(),
+                "conversation partner"
+            );
+            d.partner = p;
+        }
+        None => tracing::warn!("LLM_PROVIDER off: conversation partner is the scripted fake"),
+    }
+    // TTS: Kokoro needs the `kokoro` build feature; the fake otherwise.
+    d.tts = match env(clearspeak_tts::ENV_TTS_PROVIDER).as_deref() {
+        Some("off") | Some("none") => None,
+        Some("fake") => Some(Arc::new(clearspeak_tts::FakeTts)),
+        Some("kokoro") => Some(real_tts()?),
+        // Unset: Kokoro when this binary has it and the files exist, else the fake.
+        _ if cfg!(feature = "kokoro") => match real_tts() {
+            Ok(t) => Some(t),
+            Err(e) => {
+                tracing::warn!(error = %e, "Kokoro unavailable: using the fake TTS");
+                Some(Arc::new(clearspeak_tts::FakeTts))
+            }
+        },
+        _ => Some(Arc::new(clearspeak_tts::FakeTts)),
+    };
     tracing::info!(
         scenarios = d.scenarios.all().count(),
         "conversation scenarios"
@@ -338,4 +356,19 @@ fn phase3_deps(
     }
     d.dsar = Some(Arc::new(dsar));
     Ok(d)
+}
+
+/// Kokoro over the CMUdict at `LEXICON_PATH` (the same file the scoring service loads).
+fn real_tts() -> anyhow::Result<Arc<dyn clearspeak_tts::Tts>> {
+    let path = std::env::var("LEXICON_PATH")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .context("TTS_PROVIDER=kokoro needs LEXICON_PATH (CMUdict)")?;
+    let lex = clearspeak_speech::lexicon::Lexicon::load_cmudict(Path::new(&path))
+        .map_err(|e| anyhow::anyhow!("LEXICON_PATH: {e}"))?;
+    match clearspeak_tts::tts_from_env(Arc::new(lex)) {
+        Ok(Some(t)) => Ok(t),
+        Ok(None) => anyhow::bail!("TTS off"),
+        Err(e) => Err(anyhow::anyhow!("{e}")),
+    }
 }

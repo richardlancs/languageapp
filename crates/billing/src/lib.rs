@@ -16,12 +16,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod eraser;
 pub mod http;
 pub mod repo;
 pub mod service;
 pub mod stripe;
 pub mod webhook;
 
+pub use eraser::StripeEraser;
 pub use service::{BillingService, QuotaError, UsageDecision, WebhookOutcome};
 pub use stripe::StripeProvider;
 pub use webhook::{sign_webhook, verify_webhook};

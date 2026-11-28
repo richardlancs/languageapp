@@ -11,6 +11,10 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Real Whisper ASR for free speech (needs cmake).
+whisper = ["clearspeak-freespeech/whisper"]
+
 [dependencies]
 clearspeak-domain.workspace = true
 clearspeak-speech.workspace = true

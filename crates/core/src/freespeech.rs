@@ -675,15 +675,6 @@ impl Core {
                 failure: None,
             },
         );
-        self.notifier.notify(
-            attempt.user_id,
-            AttemptUpdate::FreeSpeechResult {
-                attempt_id: attempt.id,
-                stream_id,
-                result: Box::new(result.clone()),
-                feedback: feedback.clone(),
-            },
-        );
         if task != FreeSpeechTask::ConversationTurn {
             let secs = result.duration_ms.div_ceil(1000);
             self.record_usage(
@@ -693,6 +684,15 @@ impl Core {
             )
             .await;
         }
+        self.notifier.notify(
+            attempt.user_id,
+            AttemptUpdate::FreeSpeechResult {
+                attempt_id: attempt.id,
+                stream_id,
+                result: Box::new(result.clone()),
+                feedback: feedback.clone(),
+            },
+        );
         match (conversation_id, item) {
             (Some(conv), _) => {
                 let core = Arc::clone(self);
