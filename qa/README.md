@@ -5,6 +5,9 @@
 | `contract/` | Redocly lint (CI `openapi` job) + Schemathesis against a live api-gateway | job `contract` |
 | `e2e/` | Core loop over HTTP + WebSocket (register, upload WAV, `attempt.result` within 1.5 s) | job `e2e` (fake scorer) |
 | `regression/` | 60 fixed speechocean762 utterances: phone F1/AUC and per-utterance drift | job `regression` (model-free parts; model part skips) |
+| `launch/` | P3-QA-1 launch test plan, bug bar, exploratory charters, bug list, suite results | no |
+| `a11y/` | axe-core WCAG 2.1 AA scan of every web/app route (mock) and web/site page, keyboard notes, `report.md` | no (manual) |
+| `browsers/` | cross-browser/device matrix with what was actually tested | no |
 | `benchmark/`, `annotation/` | benchmark-v0 design and labelling guidelines (P0-QA-1) | no |
 
 Python deps: `pip install -r qa/requirements.txt`. Everything needs `cargo build --release -p clearspeak-api-gateway -p clearspeak-seed [-p clearspeak-scoring]`.
@@ -16,11 +19,13 @@ Starts Postgres-backed api-gateway (in-memory blob store, `S3_ENDPOINT` unset), 
 consented learner and runs Schemathesis (deterministic, `--max-examples 50`) with that bearer token.
 
 Covered: `POST /v1/auth/register`, `POST /v1/auth/login`, `GET|PATCH /v1/me`, `GET /v1/items`, `GET /v1/items/{id}`,
-`POST /v1/attempts` (JSON and multipart), `GET /v1/attempts/{id}`, `POST /v1/attempts/{id}/upload-complete`;
+`POST /v1/attempts` (JSON and multipart), `GET /v1/attempts/{id}`, `POST /v1/attempts/{id}/upload-complete`,
+`GET /v1/attempts/{id}/prosody|coach`, `/v1/sessions` (start, get, next, skip, end), `/v1/placement` (start, get, answers),
+`/v1/progress/summary|skills|skills/{skill_id}/history|activity` (from OpenAPI 1.1.0-draft.1; coach `LLM_PROVIDER=fake`);
 phases examples, coverage, fuzzing and stateful. Checks: all, except `ignored_auth` (a fixed token is injected, unauthenticated
 access is covered by the Rust handler tests and the e2e) and `positive_data_acceptance` (semantic rules such as duplicate
 consents, opaque cursors, undecodable audio legitimately reject schema-valid input).
-Not covered: logout, OAuth, `/v1/ws` (covered by e2e against `ws-messages.schema.json`), progress, config.
+Not covered: logout, OAuth, `/v1/ws` (covered by e2e against `ws-messages.schema.json`), config.
 
 `qa/contract/baseline.json` records known failures so CI is green but regressions fail. It is empty as of OpenAPI 1.0.0-draft.4 (the contrast, 415, negative-data and cursor findings were fixed in the spec or the gateway).
 Update after fixing: `BASELINE_UPDATE=1 qa/contract/run.sh`.

@@ -35,6 +35,10 @@ pub enum EvidenceSource {
     Placement,
     /// A listen-and-choose perception answer.
     Perception,
+    /// A scored free-speech answer (P3-ML-1); noisier, so weighted lower.
+    FreeSpeech,
+    /// A scored conversation turn (P3-ENG-1); weighted lower still.
+    Conversation,
 }
 
 /// One weighted observation of one skill, taken from one scored attempt.

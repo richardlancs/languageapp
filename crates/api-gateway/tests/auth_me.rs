@@ -246,6 +246,7 @@ async fn login_is_rate_limited_per_account(pool: PgPool) {
         pool,
         Opts {
             limiters: Limiters::default(),
+            phase3: Default::default(),
             ..Opts::default()
         },
     );

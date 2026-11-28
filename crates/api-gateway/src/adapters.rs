@@ -20,8 +20,8 @@ use clearspeak_core::ports::{
     PresignedPut, ScoreInput, Scorer, ScoringFailure,
 };
 use clearspeak_domain::{
-    AudioQuality, PhoneError, PhoneScore, Phoneme, ProsodyScore, ScoringResult, StressScore,
-    WordScore,
+    AudioQuality, NuclearStress, PhoneError, PhoneScore, Phoneme, ProsodyDetail, ProsodyScore,
+    ScoringResult, Stress, StressScore, SyllableProsody, WordScore,
 };
 use clearspeak_proto::scoring::v1 as pb;
 use tonic::transport::{Channel, Endpoint};
@@ -161,9 +161,12 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
                 detected_syllable: u8::try_from(s.detected_syllable)
                     .map_err(|e| bad(e.to_string()))?,
                 correct: s.correct,
-                // proto 1.0 has neither; P2-ML-1 adds them (proto fields 4 and 5).
-                syllable_count: 0,
-                confidence: 0.0,
+                syllable_count: u8::try_from(s.syllable_count).map_err(|e| bad(e.to_string()))?,
+                confidence: if (0.0..=1.0).contains(&s.confidence) {
+                    s.confidence
+                } else {
+                    return Err(bad(format!("stress.confidence = {}", s.confidence)));
+                },
             }),
         };
         words.push(WordScore {
@@ -175,16 +178,18 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
             phones,
         });
     }
+    // Every prosody sub-score has presence on the wire: absent = not scored.
+    let opt = |field: &str, v: Option<u32>| v.map(|v| u8_score(field, v)).transpose();
     let prosody = match r.prosody {
         None => None,
         Some(p) => Some(ProsodyScore {
-            score_0_100: u8_score("prosody.sentence_stress_0_100", p.sentence_stress_0_100)?,
-            rhythm_npvi: Some(p.rhythm_npvi),
-            intonation_0_100: Some(u8_score("prosody.intonation_0_100", p.intonation_0_100)?),
-            lexical_stress_0_100: None,
-            sentence_stress_0_100: None,
-            rhythm_0_100: None,
-            reference_npvi: None,
+            score_0_100: u8_score("prosody.score_0_100", p.score_0_100.unwrap_or(0))?,
+            rhythm_npvi: p.rhythm_npvi,
+            intonation_0_100: opt("prosody.intonation_0_100", p.intonation_0_100)?,
+            lexical_stress_0_100: opt("prosody.lexical_stress_0_100", p.lexical_stress_0_100)?,
+            sentence_stress_0_100: opt("prosody.sentence_stress_0_100", p.sentence_stress_0_100)?,
+            rhythm_0_100: opt("prosody.rhythm_0_100", p.rhythm_0_100)?,
+            reference_npvi: p.reference_npvi,
         }),
     };
     Ok(ScoringResult {
@@ -201,9 +206,61 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
     })
 }
 
-#[async_trait::async_trait]
-impl Scorer for GrpcScorer {
-    async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure> {
+/// Convert the wire prosody detail (`ScoringResult.prosody_detail`) to the
+/// domain type: 0.0 F0 becomes `None`, an empty reference list means no
+/// reference. The backend stores it in `attempt_prosody`.
+pub fn prosody_detail_from_proto(
+    attempt_id: uuid::Uuid,
+    d: pb::ProsodyDetail,
+) -> Result<ProsodyDetail, ScoringFailure> {
+    let bad = |m: String| ScoringFailure::InvalidResponse(m);
+    let hz = |v: Vec<f32>| -> Vec<Option<f32>> {
+        v.into_iter()
+            .map(|f| (f.is_finite() && f > 0.0).then_some(f))
+            .collect()
+    };
+    let reference = (!d.reference_f0_hz.is_empty()).then(|| hz(d.reference_f0_hz));
+    if reference
+        .as_ref()
+        .is_some_and(|r| r.len() != d.learner_f0_hz.len())
+    {
+        return Err(bad(
+            "prosody_detail: reference and learner contours differ in length".into(),
+        ));
+    }
+    let mut syllables = Vec::with_capacity(d.syllables.len());
+    for s in d.syllables {
+        let expected_stress = u8::try_from(s.expected_stress)
+            .ok()
+            .and_then(|v| Stress::try_from(v).ok())
+            .ok_or_else(|| bad(format!("syllable.expected_stress = {}", s.expected_stress)))?;
+        syllables.push(SyllableProsody {
+            word_index: s.word_index,
+            syllable_index: u8::try_from(s.syllable_index).map_err(|e| bad(e.to_string()))?,
+            start_ms: s.start_ms,
+            end_ms: s.end_ms,
+            expected_stress,
+            prominence: s.prominence.clamp(0.0, 1.0),
+            detected_primary: s.detected_primary,
+        });
+    }
+    Ok(ProsodyDetail {
+        attempt_id,
+        model_version: d.model_version,
+        frame_ms: u16::try_from(d.frame_ms).map_err(|e| bad(e.to_string()))?,
+        learner_f0_hz: hz(d.learner_f0_hz),
+        reference_f0_hz: reference,
+        syllables,
+        nuclear_stress: d.nuclear_stress.map(|n| NuclearStress {
+            expected_word_index: n.expected_word_index,
+            detected_word_index: n.detected_word_index,
+            correct: n.correct,
+        }),
+    })
+}
+
+impl GrpcScorer {
+    async fn call(&self, input: ScoreInput) -> Result<pb::ScoringResult, ScoringFailure> {
         let accent = if input.target_accent == "uk" {
             pb::Accent::Uk
         } else {
@@ -217,6 +274,8 @@ impl Scorer for GrpcScorer {
             l1: input.l1.unwrap_or_default(),
             target_accent: accent as i32,
             audio: Some(pb::score_request::Audio::Pcm16Mono16k(input.pcm16)),
+            reference_audio_key: input.reference_audio_key.unwrap_or_default(),
+            sentence_stress: input.sentence_stress,
         });
         req.set_timeout(self.deadline);
         if let Some(a) = &self.auth {
@@ -224,7 +283,34 @@ impl Scorer for GrpcScorer {
         }
         let mut client = self.client.clone();
         let res = client.score(req).await.map_err(|s| map_status(&s))?;
-        from_proto(res.into_inner())
+        Ok(res.into_inner())
+    }
+}
+
+#[async_trait::async_trait]
+impl Scorer for GrpcScorer {
+    async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure> {
+        from_proto(self.call(input).await?)
+    }
+
+    /// Scores plus `ScoringResult.prosody_detail`. A malformed detail is dropped
+    /// (logged), never failing the scores.
+    async fn score_detailed(
+        &self,
+        input: ScoreInput,
+    ) -> Result<(ScoringResult, Option<ProsodyDetail>), ScoringFailure> {
+        let mut wire = self.call(input).await?;
+        let detail = wire.prosody_detail.take();
+        let result = from_proto(wire)?;
+        let detail = match detail.map(|d| prosody_detail_from_proto(result.attempt_id, d)) {
+            None => None,
+            Some(Ok(d)) => Some(d),
+            Some(Err(e)) => {
+                tracing::warn!(attempt_id = %result.attempt_id, error = ?e, "prosody detail dropped");
+                None
+            }
+        };
+        Ok((result, detail))
     }
 }
 
@@ -242,7 +328,31 @@ impl AudioNormaliser for AudioAdapter {
         bytes: &[u8],
         content_type: &str,
     ) -> Result<NormalisedAudio, AudioRejection> {
-        match clearspeak_audio::normalise(bytes, content_type, &self.limits) {
+        self.normalise_with(bytes, content_type, &self.limits)
+    }
+
+    fn normalise_max(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        max_duration_ms: u32,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        let limits = clearspeak_audio::Limits {
+            max_duration_ms,
+            ..self.limits.clone()
+        };
+        self.normalise_with(bytes, content_type, &limits)
+    }
+}
+
+impl AudioAdapter {
+    fn normalise_with(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        limits: &clearspeak_audio::Limits,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        match clearspeak_audio::normalise(bytes, content_type, limits) {
             Ok(a) => Ok(NormalisedAudio {
                 duration_ms: a.duration_ms,
                 wav: a.to_wav_bytes(),
@@ -427,6 +537,7 @@ mod tests {
             }],
             prosody: None,
             overall_0_100: 50,
+            prosody_detail: None,
         };
         let d = from_proto(r.clone()).unwrap();
         assert_eq!(d.attempt_id, id);
@@ -441,6 +552,78 @@ mod tests {
     }
 
     #[test]
+    fn prosody_fields_and_detail_from_proto() {
+        let id = uuid::Uuid::new_v4();
+        let r = pb::ScoringResult {
+            attempt_id: id.to_string(),
+            words: vec![pb::WordScore {
+                text: "about".into(),
+                score_0_100: 80,
+                stress: Some(pb::StressScore {
+                    expected_syllable: 1,
+                    detected_syllable: 0,
+                    correct: false,
+                    syllable_count: 2,
+                    confidence: 0.7,
+                }),
+                ..Default::default()
+            }],
+            prosody: Some(pb::ProsodyScore {
+                rhythm_npvi: Some(48.5),
+                intonation_0_100: None,
+                sentence_stress_0_100: Some(0),
+                score_0_100: Some(64),
+                lexical_stress_0_100: Some(0),
+                rhythm_0_100: Some(77),
+                reference_npvi: Some(55.0),
+            }),
+            overall_0_100: 80,
+            ..Default::default()
+        };
+        let d = from_proto(r).unwrap();
+        let s = d.words[0].stress.unwrap();
+        assert_eq!((s.syllable_count, s.confidence), (2, 0.7));
+        let p = d.prosody.unwrap();
+        assert_eq!(p.score_0_100, 64);
+        assert_eq!(p.lexical_stress_0_100, Some(0));
+        assert_eq!(p.intonation_0_100, None, "absent means not scored");
+        assert_eq!(p.sentence_stress_0_100, Some(0), "a real 0 is kept");
+        assert_eq!((p.rhythm_npvi, p.reference_npvi), (Some(48.5), Some(55.0)));
+
+        let wire = pb::ProsodyDetail {
+            model_version: "prosody-test".into(),
+            frame_ms: 20,
+            learner_f0_hz: vec![0.0, 120.0, 130.0],
+            reference_f0_hz: vec![],
+            syllables: vec![pb::SyllableProsody {
+                word_index: 0,
+                syllable_index: 1,
+                start_ms: 100,
+                end_ms: 300,
+                expected_stress: 1,
+                prominence: 0.8,
+                detected_primary: true,
+            }],
+            nuclear_stress: Some(pb::NuclearStress {
+                expected_word_index: 0,
+                detected_word_index: Some(0),
+                correct: true,
+            }),
+        };
+        let detail = prosody_detail_from_proto(id, wire.clone()).unwrap();
+        assert_eq!(detail.learner_f0_hz, vec![None, Some(120.0), Some(130.0)]);
+        assert!(detail.reference_f0_hz.is_none());
+        assert_eq!(detail.syllables[0].expected_stress, Stress::Primary);
+        assert!(detail.nuclear_stress.unwrap().correct);
+        let mut bad = wire;
+        bad.reference_f0_hz = vec![1.0];
+        assert!(prosody_detail_from_proto(id, bad.clone()).is_err());
+        bad.reference_f0_hz.clear();
+        bad.syllables[0].expected_stress = 7;
+        assert!(prosody_detail_from_proto(id, bad).is_err());
+    }
+
+    #[test]
     fn status_mapping() {
         assert_eq!(
             map_status(&tonic::Status::deadline_exceeded("x")),
@@ -449,6 +632,356 @@ mod tests {
         assert!(matches!(
             map_status(&tonic::Status::unavailable("x")),
             ScoringFailure::Unavailable(_)
+        ));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: free speech over gRPC (clearspeak.freespeech.v1)
+// ---------------------------------------------------------------------------
+
+use clearspeak_core::ports::{
+    FreeSpeechConfig, FreeSpeechService, FreeSpeechStream, StreamChunk, StreamUpdate,
+};
+use clearspeak_domain::{
+    FluencyMetrics, FreeSpeechResult, FreeSpeechTask, FreeSpeechWord, IntelligibilityCalibration,
+    IntelligibilityScore, LowConfidenceReason, LowConfidenceRegion,
+};
+use clearspeak_proto::freespeech::v1 as fpb;
+
+/// gRPC client for `clearspeak.freespeech.v1.FreeSpeech` (served by the scoring binary).
+#[derive(Debug, Clone)]
+pub struct GrpcFreeSpeech {
+    client: fpb::free_speech_client::FreeSpeechClient<Channel>,
+    auth: Option<tonic::metadata::MetadataValue<tonic::metadata::Ascii>>,
+}
+
+impl GrpcFreeSpeech {
+    /// Lazily connecting client for `addr` (`host:port` or a URL), sharing the scoring
+    /// service's bearer secret.
+    pub fn new(addr: &str, secret: Option<&str>) -> anyhow::Result<Self> {
+        let url = if addr.contains("://") {
+            addr.to_owned()
+        } else {
+            format!("http://{addr}")
+        };
+        let channel = Endpoint::from_shared(url)?
+            .connect_timeout(Duration::from_millis(500))
+            .tcp_nodelay(true)
+            .connect_lazy();
+        let auth = GrpcScorer::new("127.0.0.1:1", Duration::from_secs(1))?
+            .with_secret(secret)?
+            .auth;
+        Ok(GrpcFreeSpeech {
+            client: fpb::free_speech_client::FreeSpeechClient::new(channel),
+            auth,
+        })
+    }
+
+    fn request<T>(&self, msg: T) -> tonic::Request<T> {
+        let mut r = tonic::Request::new(msg);
+        if let Some(a) = &self.auth {
+            r.metadata_mut().insert("authorization", a.clone());
+        }
+        r
+    }
+}
+
+fn task_to_proto(t: FreeSpeechTask) -> fpb::FreeSpeechTask {
+    match t {
+        FreeSpeechTask::PictureDescription => fpb::FreeSpeechTask::PictureDescription,
+        FreeSpeechTask::OpenQuestion => fpb::FreeSpeechTask::OpenQuestion,
+        FreeSpeechTask::InterviewAnswer => fpb::FreeSpeechTask::InterviewAnswer,
+        FreeSpeechTask::ConversationTurn => fpb::FreeSpeechTask::ConversationTurn,
+    }
+}
+
+fn free_failure(s: &tonic::Status) -> ScoringFailure {
+    if s.code() == tonic::Code::FailedPrecondition
+        || s.message().to_ascii_lowercase().contains("asr")
+    {
+        ScoringFailure::AsrUnavailable(s.message().to_owned())
+    } else {
+        map_status(s)
+    }
+}
+
+/// Convert a wire free-speech result to the domain type (scores validated by
+/// [`from_proto`]'s rules).
+pub fn free_speech_from_proto(
+    r: fpb::FreeSpeechResult,
+) -> Result<FreeSpeechResult, ScoringFailure> {
+    let bad = |m: String| ScoringFailure::InvalidResponse(m);
+    let attempt_id = uuid::Uuid::parse_str(&r.attempt_id).map_err(|e| bad(e.to_string()))?;
+    let task = match fpb::FreeSpeechTask::try_from(r.task).map_err(|e| bad(e.to_string()))? {
+        fpb::FreeSpeechTask::PictureDescription => FreeSpeechTask::PictureDescription,
+        fpb::FreeSpeechTask::OpenQuestion => FreeSpeechTask::OpenQuestion,
+        fpb::FreeSpeechTask::InterviewAnswer => FreeSpeechTask::InterviewAnswer,
+        fpb::FreeSpeechTask::ConversationTurn => FreeSpeechTask::ConversationTurn,
+        fpb::FreeSpeechTask::Unspecified => return Err(bad("task unspecified".into())),
+    };
+    // Reuse the read-speech conversion for the scored words and the prosody.
+    let scored: Vec<pb::WordScore> = r.words.iter().filter_map(|w| w.score.clone()).collect();
+    let conv = from_proto(pb::ScoringResult {
+        attempt_id: r.attempt_id.clone(),
+        model_version: r.model_version.clone(),
+        audio_quality: r.audio_quality,
+        words: scored,
+        prosody: r.prosody,
+        overall_0_100: r.overall_0_100.unwrap_or(0),
+        ..Default::default()
+    })?;
+    let mut scored = conv.words.into_iter();
+    let mut words = Vec::with_capacity(r.words.len());
+    for w in r.words {
+        let score = if w.score.is_some() {
+            Some(scored.next().ok_or_else(|| bad("word count".into()))?)
+        } else {
+            None
+        };
+        words.push(FreeSpeechWord {
+            text: w.text,
+            start_ms: w.start_ms,
+            end_ms: w.end_ms,
+            asr_confidence: w.asr_confidence,
+            score,
+        });
+    }
+    let mut regions = Vec::with_capacity(r.low_confidence_regions.len());
+    for g in r.low_confidence_regions {
+        let reason = match fpb::LowConfidenceReason::try_from(g.reason)
+            .map_err(|e| bad(e.to_string()))?
+        {
+            fpb::LowConfidenceReason::AsrConfidence => LowConfidenceReason::AsrConfidence,
+            fpb::LowConfidenceReason::AlignmentFailed => LowConfidenceReason::AlignmentFailed,
+            fpb::LowConfidenceReason::AudioQuality => LowConfidenceReason::AudioQuality,
+            fpb::LowConfidenceReason::OutOfVocabulary => LowConfidenceReason::OutOfVocabulary,
+            fpb::LowConfidenceReason::NoSpeech => LowConfidenceReason::NoSpeech,
+            fpb::LowConfidenceReason::Unspecified => return Err(bad("reason unspecified".into())),
+        };
+        regions.push(LowConfidenceRegion {
+            start_ms: g.start_ms,
+            end_ms: g.end_ms,
+            word_start: g.word_start,
+            word_end: g.word_end,
+            reason,
+        });
+    }
+    let f = r.fluency.unwrap_or_default();
+    let intelligibility = match r.intelligibility {
+        None => None,
+        Some(i) => Some(IntelligibilityScore {
+            score_0_100: u8_score("intelligibility.score_0_100", i.score_0_100)?,
+            ci_low_0_100: u8_score("intelligibility.ci_low_0_100", i.ci_low_0_100)?,
+            ci_high_0_100: u8_score("intelligibility.ci_high_0_100", i.ci_high_0_100)?,
+            model_version: i.model_version,
+            calibration: match fpb::IntelligibilityCalibration::try_from(i.calibration) {
+                Ok(fpb::IntelligibilityCalibration::ListenerPanel) => {
+                    IntelligibilityCalibration::ListenerPanel
+                }
+                _ => IntelligibilityCalibration::So762Proxy,
+            },
+            reliable: i.reliable,
+        }),
+    };
+    Ok(FreeSpeechResult {
+        attempt_id,
+        model_version: r.model_version,
+        asr_model_version: r.asr_model_version,
+        task,
+        audio_quality: conv.audio_quality,
+        duration_ms: r.duration_ms,
+        transcript: r.transcript,
+        words,
+        low_confidence_regions: regions,
+        prosody: conv.prosody,
+        fluency: FluencyMetrics {
+            speech_rate_wpm: f.speech_rate_wpm,
+            articulation_rate_sps: f.articulation_rate_sps,
+            pause_count: f.pause_count,
+            long_pause_count: f.long_pause_count,
+            mean_pause_ms: f.mean_pause_ms,
+            filled_pause_count: f.filled_pause_count,
+        },
+        scored_word_ratio: r.scored_word_ratio,
+        overall_0_100: r
+            .overall_0_100
+            .map(|o| u8_score("overall_0_100", o))
+            .transpose()?,
+        intelligibility,
+        is_partial: r.is_partial,
+    })
+}
+
+fn stream_config(c: &FreeSpeechConfig) -> fpb::StreamConfig {
+    fpb::StreamConfig {
+        attempt_id: c.attempt_id.to_string(),
+        task: task_to_proto(c.task) as i32,
+        l1: c.l1.clone().unwrap_or_default(),
+        target_accent: if c.target_accent == "uk" {
+            pb::Accent::Uk
+        } else {
+            pb::Accent::Us
+        } as i32,
+        hint: c.hint.clone().unwrap_or_default(),
+        max_duration_ms: c.max_duration_ms,
+    }
+}
+
+#[async_trait::async_trait]
+impl FreeSpeechService for GrpcFreeSpeech {
+    async fn open(&self, config: FreeSpeechConfig) -> Result<FreeSpeechStream, ScoringFailure> {
+        use fpb::free_speech_stream_request::Msg;
+        let (req_tx, req_rx) = tokio::sync::mpsc::channel::<fpb::FreeSpeechStreamRequest>(16);
+        req_tx
+            .send(fpb::FreeSpeechStreamRequest {
+                msg: Some(Msg::Config(stream_config(&config))),
+            })
+            .await
+            .map_err(|_| ScoringFailure::Unavailable("stream closed".into()))?;
+        let outbound = tokio_stream::wrappers::ReceiverStream::new(req_rx);
+        let mut client = self.client.clone();
+        let mut inbound = client
+            .stream_free_speech(self.request(outbound))
+            .await
+            .map_err(|s| free_failure(&s))?
+            .into_inner();
+        let (audio_tx, mut audio_rx) = tokio::sync::mpsc::channel::<StreamChunk>(16);
+        let (up_tx, up_rx) = tokio::sync::mpsc::channel(16);
+        tokio::spawn(async move {
+            while let Some(c) = audio_rx.recv().await {
+                let msg = match c {
+                    StreamChunk::Pcm(b) => Msg::Pcm16Mono16k(b),
+                    StreamChunk::End => Msg::EndOfSpeech(true),
+                };
+                let end = matches!(msg, Msg::EndOfSpeech(_));
+                if req_tx
+                    .send(fpb::FreeSpeechStreamRequest { msg: Some(msg) })
+                    .await
+                    .is_err()
+                    || end
+                {
+                    return; // keep nothing open after end of speech
+                }
+            }
+            // Dropped without End: the request stream ends, the server cancels.
+        });
+        tokio::spawn(async move {
+            loop {
+                let item = match inbound.message().await {
+                    Ok(Some(u)) => u,
+                    Ok(None) => return,
+                    Err(s) => {
+                        let _ = up_tx.send(Err(free_failure(&s))).await;
+                        return;
+                    }
+                };
+                let processed_ms = item.processed_ms;
+                let out = match item.update {
+                    Some(fpb::free_speech_update::Update::Partial(r)) => free_speech_from_proto(r)
+                        .map(|r| StreamUpdate::Partial {
+                            result: Box::new(r),
+                            processed_ms,
+                        }),
+                    Some(fpb::free_speech_update::Update::FinalResult(r)) => {
+                        free_speech_from_proto(r).map(|r| StreamUpdate::Final {
+                            result: Box::new(r),
+                            processed_ms,
+                        })
+                    }
+                    None => continue,
+                };
+                let last = matches!(out, Ok(StreamUpdate::Final { .. }) | Err(_));
+                if up_tx.send(out).await.is_err() || last {
+                    return;
+                }
+            }
+        });
+        Ok(FreeSpeechStream {
+            audio: audio_tx,
+            updates: up_rx,
+        })
+    }
+
+    async fn score(
+        &self,
+        config: FreeSpeechConfig,
+        pcm16: Vec<u8>,
+    ) -> Result<FreeSpeechResult, ScoringFailure> {
+        let c = stream_config(&config);
+        let mut client = self.client.clone();
+        let res = client
+            .score_free_speech(self.request(fpb::FreeSpeechRequest {
+                attempt_id: c.attempt_id,
+                audio: Some(fpb::free_speech_request::Audio::Pcm16Mono16k(pcm16)),
+                task: c.task,
+                l1: c.l1,
+                target_accent: c.target_accent,
+                hint: c.hint,
+            }))
+            .await
+            .map_err(|s| free_failure(&s))?;
+        free_speech_from_proto(res.into_inner())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: erase the learner at the payment provider (security review F-07)
+// ---------------------------------------------------------------------------
+
+pub use clearspeak_billing::StripeEraser;
+
+/// A shared `clearspeak_blobstore::BlobStore`, so the core port and the DSAR worker use
+/// the same store instance.
+#[derive(Clone)]
+pub struct SharedBlob(pub std::sync::Arc<dyn clearspeak_blobstore::BlobStore>);
+
+#[async_trait::async_trait]
+impl clearspeak_blobstore::BlobStore for SharedBlob {
+    async fn put(
+        &self,
+        key: &str,
+        bytes: bytes::Bytes,
+        content_type: &str,
+    ) -> clearspeak_blobstore::Result<()> {
+        self.0.put(key, bytes, content_type).await
+    }
+    async fn get(&self, key: &str) -> clearspeak_blobstore::Result<bytes::Bytes> {
+        self.0.get(key).await
+    }
+    async fn head(&self, key: &str) -> clearspeak_blobstore::Result<Option<u64>> {
+        self.0.head(key).await
+    }
+    async fn presign_put(
+        &self,
+        key: &str,
+        content_type: &str,
+        ttl: Duration,
+    ) -> clearspeak_blobstore::Result<clearspeak_blobstore::PresignedRequest> {
+        self.0.presign_put(key, content_type, ttl).await
+    }
+    async fn presign_get(&self, key: &str, ttl: Duration) -> clearspeak_blobstore::Result<String> {
+        self.0.presign_get(key, ttl).await
+    }
+    async fn delete(&self, key: &str) -> clearspeak_blobstore::Result<()> {
+        self.0.delete(key).await
+    }
+    async fn ensure_bucket(&self) -> clearspeak_blobstore::Result<()> {
+        self.0.ensure_bucket().await
+    }
+}
+
+#[cfg(test)]
+mod status_tests {
+    use super::*;
+
+    #[test]
+    fn queue_full_is_scoring_unavailable() {
+        let f = map_status(&tonic::Status::resource_exhausted("scoring queue is full"));
+        assert!(matches!(f, ScoringFailure::Unavailable(_)));
+        assert!(matches!(
+            map_status(&tonic::Status::deadline_exceeded("late")),
+            ScoringFailure::Timeout
         ));
     }
 }

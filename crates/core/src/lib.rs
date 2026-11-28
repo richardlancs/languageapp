@@ -1,10 +1,15 @@
 //! Core business logic for Clearspeak.
 //!
-//! Owns: users, auth sessions, profiles, consents, the item catalogue, and the
+//! Owns: users, auth sessions, profiles, consents, the item catalogue, the
 //! attempt lifecycle (`created -> uploaded -> scoring -> scored | failed`, see
-//! [`lifecycle`]). Persists through `clearspeak-store`, publishes through
-//! `clearspeak-events`, and reaches audio, blob storage, scoring and the
-//! feedback composer through the traits in [`ports`].
+//! [`lifecycle`]) and, from Phase 2, engine-planned sessions ([`sessions`]),
+//! the placement diagnostic ([`placement`]), real progress ([`progress`]), the
+//! coach stream ([`coach`]) and the event pipeline: a transactional outbox
+//! ([`outbox`]) and the consumers that keep the learner model current
+//! ([`pipeline`]). Persists through `clearspeak-store`, publishes through
+//! `clearspeak-events`, and reaches audio, blob storage, scoring, the feedback
+//! composer and the adaptive engine through the traits in [`ports`] and
+//! [`engine`].
 //!
 //! Handlers in `clearspeak-api-gateway` hold no business logic: they parse
 //! requests, call a method on [`Core`], and render the result.
@@ -13,16 +18,27 @@
 
 pub mod attempts;
 pub mod auth;
+pub mod billing;
+pub mod coach;
+pub mod conversation;
+pub mod dsar;
+pub mod engine;
 pub mod error;
 pub mod fakes;
+pub mod freespeech;
 pub mod items;
 pub mod lifecycle;
 pub mod oidc;
+pub mod outbox;
+pub mod pipeline;
+pub mod placement;
 pub mod ports;
 pub mod profile;
 pub mod progress;
 pub mod ratelimit;
+pub mod reports;
 pub mod security;
+pub mod sessions;
 pub mod validate;
 pub mod views;
 
@@ -31,11 +47,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use clearspeak_events::EventPublisher;
+use clearspeak_llm::Coach;
 use clearspeak_store::PgPool;
+use tokio::sync::{Notify, Semaphore};
 
 pub use error::{CoreError, CoreResult, ErrorCode, FieldError};
 
-use ports::{AttemptNotifier, AudioNormaliser, BlobStore, FeedbackComposer, Scorer};
+use engine::{BankCache, Engine};
+use ports::{
+    AttemptNotifier, AudioNormaliser, BlobStore, FeedbackComposer, FreeSpeechService, Scorer,
+};
 use ratelimit::RateLimiter;
 
 /// Tunables. Defaults follow the spec and the security policy.
@@ -61,6 +82,16 @@ pub struct CoreConfig {
     pub idempotency_window_hours: i32,
     /// Attempts left in `created` longer than this have their audio removed (1 hour).
     pub abandoned_attempt_ttl: Duration,
+    /// Coach calls running at once (the local LLM is slow; the rest queue).
+    pub coach_concurrency: usize,
+    /// Hard limit on scoring one uploaded free-speech answer (Phase 3).
+    pub free_speech_timeout: Duration,
+    /// Time allowed for the final result after end of speech on a stream (Phase 3).
+    pub stream_final_timeout: Duration,
+    /// Hard limit on one partner reply (Phase 3).
+    pub partner_timeout: Duration,
+    /// Hard limit on synthesising one partner turn (Phase 3).
+    pub tts_timeout: Duration,
 }
 
 impl Default for CoreConfig {
@@ -76,6 +107,11 @@ impl Default for CoreConfig {
             ui_lang: "en".to_owned(),
             idempotency_window_hours: 24,
             abandoned_attempt_ttl: Duration::from_secs(3600),
+            coach_concurrency: 2,
+            free_speech_timeout: Duration::from_secs(30),
+            stream_final_timeout: Duration::from_secs(15),
+            partner_timeout: Duration::from_secs(20),
+            tts_timeout: Duration::from_secs(20),
         }
     }
 }
@@ -104,6 +140,53 @@ impl Default for Limiters {
     }
 }
 
+/// Phase 3 dependencies. [`Default`] wires the deterministic fakes (tests, local dev
+/// without the feature services): fake free speech, in-memory billing and DSAR, the
+/// fake partner and fake TTS, no scenarios and no payment provider.
+pub struct Phase3Deps {
+    /// Free-speech scoring (gRPC `clearspeak.freespeech.v1`).
+    pub free_speech: Arc<dyn FreeSpeechService>,
+    /// Hosted checkout and portal (Stripe test mode or stripe-mock; the fake by default).
+    pub payments: Arc<dyn clearspeak_billing::PaymentProvider>,
+    /// Whether a real payment provider is configured (`PublicConfig.billing`).
+    pub billing_configured: bool,
+    /// `STRIPE_WEBHOOK_SECRET` (empty = every webhook is refused).
+    pub webhook_secret: String,
+    /// Mail transport for weekly reports (`None` = no email).
+    pub email: Option<Arc<dyn clearspeak_reports::EmailSender>>,
+    /// Weekly report narrative writer (template by default).
+    pub report_writer: Arc<dyn clearspeak_reports::ReportWriter>,
+    /// Export and deletion jobs (`None` = a service over an in-memory archive store,
+    /// for tests and local dev).
+    pub dsar: Option<Arc<clearspeak_dsar::DsarService>>,
+    /// Conversation partner.
+    pub partner: Arc<dyn clearspeak_conversation::ConversationProvider>,
+    /// Partner speech (`None` = TTS off: partner turns have text only).
+    pub tts: Option<Arc<dyn clearspeak_tts::Tts>>,
+    /// Conversation scenarios.
+    pub scenarios: clearspeak_conversation::ScenarioBank,
+    /// Plan catalogue (`clearspeak_billing::catalogue_from_env` in the binary).
+    pub plans: Vec<clearspeak_domain::Plan>,
+}
+
+impl Default for Phase3Deps {
+    fn default() -> Self {
+        Phase3Deps {
+            free_speech: Arc::new(fakes::FakeFreeSpeech::default()),
+            payments: Arc::new(clearspeak_billing::FakePaymentProvider),
+            billing_configured: false,
+            webhook_secret: String::new(),
+            email: None,
+            report_writer: Arc::new(clearspeak_reports::TemplateWriter),
+            dsar: None,
+            partner: Arc::new(clearspeak_conversation::FakePartner),
+            tts: Some(Arc::new(clearspeak_tts::FakeTts)),
+            scenarios: clearspeak_conversation::ScenarioBank::new(Vec::new()),
+            plans: clearspeak_billing::catalogue(),
+        }
+    }
+}
+
 /// The dependencies a [`Core`] is built from.
 pub struct CoreDeps {
     /// Postgres.
@@ -120,14 +203,20 @@ pub struct CoreDeps {
     pub feedback: Arc<dyn FeedbackComposer>,
     /// WebSocket hub.
     pub notifier: Arc<dyn AttemptNotifier>,
-    /// Event bus.
+    /// Event bus: the outbox relay publishes here (JetStream or the in-process bus).
     pub events: Arc<dyn EventPublisher>,
+    /// The adaptive engine.
+    pub engine: Arc<dyn Engine>,
+    /// The LLM coach (`None` = coach off: no `coach.*` messages).
+    pub coach: Option<Arc<Coach>>,
     /// Configured OIDC providers by name (`google`, later `apple`).
     pub oidc: HashMap<String, oidc::OidcClient>,
     /// Tunables.
     pub config: CoreConfig,
     /// Rate limiters.
     pub limiters: Limiters,
+    /// Phase 3 services.
+    pub phase3: Phase3Deps,
 }
 
 /// The application core. Share it as `Arc<Core>`.
@@ -140,15 +229,42 @@ pub struct Core {
     pub(crate) feedback: Arc<dyn FeedbackComposer>,
     pub(crate) notifier: Arc<dyn AttemptNotifier>,
     pub(crate) events: Arc<dyn EventPublisher>,
+    pub(crate) engine: Arc<dyn Engine>,
+    pub(crate) coach: Option<Arc<Coach>>,
+    pub(crate) coach_slots: Semaphore,
+    pub(crate) bank: BankCache,
+    pub(crate) outbox_kick: Arc<Notify>,
     pub(crate) oidc: HashMap<String, oidc::OidcClient>,
     pub(crate) cfg: CoreConfig,
     pub(crate) limits: Limiters,
+    pub(crate) p3: Phase3Deps,
+    pub(crate) billing: Arc<clearspeak_billing::BillingService>,
+    pub(crate) dsar: Arc<clearspeak_dsar::DsarService>,
 }
 
 impl Core {
     /// Build the core.
     pub fn new(d: CoreDeps) -> Arc<Self> {
+        let billing = Arc::new(clearspeak_billing::BillingService::new(
+            d.pool.clone(),
+            d.phase3.payments.clone(),
+            d.phase3.webhook_secret.clone(),
+            d.phase3.plans.clone(),
+        ));
+        let dsar = d.phase3.dsar.clone().unwrap_or_else(|| {
+            Arc::new(
+                clearspeak_dsar::DsarService::new(
+                    d.pool.clone(),
+                    Arc::new(clearspeak_blobstore::InMemoryBlobStore::new()),
+                    clearspeak_dsar::DsarConfig::new("dev-only-dsar-salt-0000")
+                        .expect("static salt is long enough"),
+                )
+                .with_sink(Arc::new(dsar::OutboxSink(d.pool.clone()))),
+            )
+        });
         Arc::new(Core {
+            billing,
+            dsar,
             pool: d.pool,
             blobs: d.blobs,
             reference_blobs: d.reference_blobs,
@@ -157,9 +273,15 @@ impl Core {
             feedback: d.feedback,
             notifier: d.notifier,
             events: d.events,
+            engine: d.engine,
+            coach: d.coach,
+            coach_slots: Semaphore::new(d.config.coach_concurrency.max(1)),
+            bank: BankCache::default(),
+            outbox_kick: Arc::new(Notify::new()),
             oidc: d.oidc,
             cfg: d.config,
             limits: d.limiters,
+            p3: d.phase3,
         })
     }
 
@@ -168,15 +290,33 @@ impl Core {
         &self.pool
     }
 
+    /// The billing service (the gateway mounts its webhook route).
+    pub fn billing(&self) -> &Arc<clearspeak_billing::BillingService> {
+        &self.billing
+    }
+
+    /// The audio normaliser (the gateway decodes compressed streams with it).
+    pub fn audio(&self) -> &Arc<dyn AudioNormaliser> {
+        &self.audio
+    }
+
+    /// The DSAR service (the gateway runs its worker).
+    pub fn dsar(&self) -> &Arc<clearspeak_dsar::DsarService> {
+        &self.dsar
+    }
+
     /// The configuration.
     pub fn config(&self) -> &CoreConfig {
         &self.cfg
     }
 
-    /// Publish an event, logging (never propagating) failures.
+    /// Publish an event outside a transaction: write it to the outbox and flush.
+    /// Failures are logged (never propagated); the relay retries.
     pub(crate) async fn publish(&self, ev: clearspeak_events::Event) {
-        if let Err(e) = self.events.publish(ev).await {
-            tracing::warn!(error = %e, "event publish failed");
+        if let Err(e) = outbox::enqueue(&self.pool, &ev).await {
+            tracing::warn!(error = %e, "event enqueue failed");
+            return;
         }
+        self.flush_outbox_logged().await;
     }
 }

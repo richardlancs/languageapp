@@ -3,7 +3,7 @@
 #   docker build -f infra/docker/api-gateway.Dockerfile -t clearspeak/api-gateway .
 # cargo-chef caches the dependency layer so source edits do not rebuild every crate.
 
-FROM rust:1-bookworm AS chef
+FROM rust:1-trixie AS chef
 RUN cargo install cargo-chef --locked
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN cargo chef cook --release --recipe-path recipe.json -p clearspeak-api-gatewa
 COPY . .
 RUN cargo build --release -p clearspeak-api-gateway --bin api-gateway
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/* \

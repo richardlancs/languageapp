@@ -7,6 +7,8 @@ import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi, timezone } from '../session/api';
 import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
 import styles from './Progress.module.css';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 /** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
 export function MasteryBar({ skill }: { skill: SkillProgress }) {
@@ -35,7 +37,7 @@ export function SkillTrend({ history }: { history: SkillHistory }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const pts = history.points;
-  if (pts.length === 0) return <p className="muted">No daily history yet.</p>;
+  if (pts.length === 0) return <p className="muted">{t('progress.trend.empty')}</p>;
   const x = (i: number) => (pts.length === 1 ? (CW + CP.l - CP.r) / 2 : CP.l + (i / (pts.length - 1)) * (CW - CP.l - CP.r));
   const y = (p: number) => CP.t + (1 - p) * (CH - CP.t - CP.b);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.p_mastery).toFixed(1)}`).join(' ');
@@ -43,8 +45,8 @@ export function SkillTrend({ history }: { history: SkillHistory }) {
   const last = pts[pts.length - 1];
   const summary =
     pts.length === 1
-      ? `${pct(last.p_mastery)}% on ${dayLabel(last.date)}.`
-      : `From ${pct(first.p_mastery)}% on ${dayLabel(first.date)} to ${pct(last.p_mastery)}% on ${dayLabel(last.date)}.`;
+      ? t('progress.trend.one', { p: pct(last.p_mastery), day: dayLabel(last.date) })
+      : t('progress.trend.range', { from: pct(first.p_mastery), fromDay: dayLabel(first.date), to: pct(last.p_mastery), toDay: dayLabel(last.date) });
   function onMove(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - box.left) / box.width) * CW;
@@ -57,7 +59,7 @@ export function SkillTrend({ history }: { history: SkillHistory }) {
   const h = hover !== null ? pts[hover] : null;
   return (
     <figure className={styles.trend} aria-labelledby={`${id}-c`}>
-      <svg viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={`Mastery over time. ${summary}`} className={styles.trendSvg} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label={t('progress.trend.aria', { summary })} className={styles.trendSvg} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={CP.l} x2={CW - CP.r} y1={y(t)} y2={y(t)} className={styles.grid} />
@@ -80,17 +82,17 @@ export function SkillTrend({ history }: { history: SkillHistory }) {
         ))}
       </svg>
       <p className={styles.readout} aria-hidden="true">
-        {h ? `${dayLabel(h.date)}: ${pct(h.p_mastery)}% · ${h.attempts} takes` : 'Point at the chart to read a day.'}
+        {h ? t('progress.trend.readout', { day: dayLabel(h.date), p: pct(h.p_mastery), takes: h.attempts }) : t('progress.trend.hint')}
       </p>
       <figcaption id={`${id}-c`}>{summary}</figcaption>
       <details>
-        <summary className={styles.summary}>Show as table</summary>
+        <summary className={styles.summary}>{t('progress.trend.table')}</summary>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Mastery</th>
-              <th scope="col">Takes</th>
+              <th scope="col">{t('progress.col.day')}</th>
+              <th scope="col">{t('progress.col.mastery')}</th>
+              <th scope="col">{t('summary.takes')}</th>
             </tr>
           </thead>
           <tbody>
@@ -153,7 +155,7 @@ export function SkillRow({
             <span aria-hidden="true">{trend.icon}</span> {trend.label}
           </>
         ) : null}
-        {skill.attempts ? <span className="muted"> · {skill.attempts} takes</span> : null}
+        {skill.attempts ? <span className="muted"> · {t('progress.takes', { count: skill.attempts })}</span> : null}
       </p>
       {skill.p_mastery !== null ? (
         <button
@@ -161,15 +163,15 @@ export function SkillRow({
           className="btn small"
           aria-expanded={open}
           aria-controls={`${id}-t`}
-          aria-label={`${open ? 'Hide' : 'Show'} trend for ${name}`}
+          aria-label={open ? t('progress.trend.hideFor', { name }) : t('progress.trend.showFor', { name })}
           onClick={toggle}
         >
-          {open ? 'Hide trend' : 'Show trend'}
+          {open ? t('progress.trend.hide') : t('progress.trend.show')}
         </button>
       ) : null}
       <div id={`${id}-t`} hidden={!open}>
-        {open && error ? <p className="muted">Couldn&apos;t load the trend. Try again later.</p> : null}
-        {open && !error && !history ? <Spinner label="Loading trend…" /> : null}
+        {open && error ? <p className="muted">{t('progress.trend.error')}</p> : null}
+        {open && !error && !history ? <Spinner label={t('progress.trend.loading')} /> : null}
         {open && history ? <SkillTrend history={history} /> : null}
       </div>
     </li>
@@ -186,21 +188,22 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
     <div>
       <p className={styles.streakBig}>
         <span aria-hidden="true">🔥 </span>
-        <strong>{s.current_days}</strong> {s.current_days === 1 ? 'day' : 'days'} in a row
-        <span className="muted"> · best {s.best_days}</span>
+        <strong>{s.current_days}</strong> {t('progress.streak.inARow', { count: s.current_days })}
+        <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
       </p>
       <p className="muted" style={{ marginTop: 0 }}>
-        {s.practised_today ? "You've practised today." : s.current_days > 0 ? 'Practise today to keep your streak.' : 'Practise today to start a streak.'}
+        {s.practised_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
       </p>
-      <ol className={styles.calendar} aria-label="Practice in the last 28 days">
+      <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: 28 })}>
         {days.map((d) => {
           const a = byDay.get(d);
           return (
             <li key={d} className={styles.day} data-practised={a ? 'true' : 'false'} data-today={d === today || undefined}>
               <span aria-hidden="true">{a ? '✓' : ''}</span>
               <span className="visually-hidden">
-                {dayLabel(d)}
-                {d === today ? ' (today)' : ''}: {a ? `${a.attempts} takes, ${a.minutes} min` : 'no practice'}
+                {d === today ? t('progress.calendar.dayToday', { day: dayLabel(d) }) : dayLabel(d)}
+                {': '}
+                {a ? t('progress.calendar.practised', { takes: a.attempts, minutes: a.minutes }) : t('progress.calendar.none')}
               </span>
             </li>
           );
@@ -210,13 +213,15 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
         <span className={styles.day} data-practised="true">
           ✓
         </span>{' '}
-        practised <span className={styles.day} data-practised="false" /> no practice <span className={styles.day} data-practised="false" data-today="true" /> today
+        {t('progress.legend.practised')} <span className={styles.day} data-practised="false" /> {t('progress.calendar.none')}{' '}
+        <span className={styles.day} data-practised="false" data-today="true" /> {t('progress.legend.today')}
       </p>
     </div>
   );
 }
 
 export function Progress() {
+  useT();
   const nav = useNavigate();
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
   const [skills, setSkills] = useState<SkillProgress[] | null>(null);
@@ -263,56 +268,54 @@ export function Progress() {
         }}
       />
     );
-  if (!summary || !skills || !activity) return <Spinner label="Loading your progress…" />;
+  if (!summary || !skills || !activity) return <Spinner label={t('progress.loading')} />;
 
   const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id)).filter((s): s is SkillProgress => !!s);
   const others = skills.filter((s) => !summary.focus_skills.includes(s.skill_id));
 
   return (
     <section aria-labelledby="prog-h">
-      <h1 id="prog-h">Your progress</h1>
+      <h1 id="prog-h">{t('progress.title')}</h1>
       <dl className="stat-tiles">
         <div className="card">
-          <dt>Streak</dt>
-          <dd>
-            {summary.streak.current_days} {summary.streak.current_days === 1 ? 'day' : 'days'}
-          </dd>
+          <dt>{t('summary.streak')}</dt>
+          <dd>{t('summary.days', { count: summary.streak.current_days })}</dd>
         </div>
         <div className="card">
-          <dt>This week</dt>
-          <dd>{summary.minutes_last_7_days} min</dd>
+          <dt>{t('progress.week')}</dt>
+          <dd>{t('summary.duration.m', { m: summary.minutes_last_7_days })}</dd>
         </div>
         <div className="card">
-          <dt>Average score</dt>
+          <dt>{t('summary.average')}</dt>
           <dd>{summary.average_overall_0_100 ?? '–'}</dd>
         </div>
         <div className="card">
-          <dt>Due for review</dt>
+          <dt>{t('progress.due')}</dt>
           <dd>{summary.due_reviews}</dd>
         </div>
       </dl>
 
-      <h2>Streak</h2>
+      <h2>{t('summary.streak')}</h2>
       <StreakCalendar activity={activity} now={new Date(now)} tz={tz} />
 
-      <h2>Focus sounds</h2>
+      <h2>{t('today.focus.label')}</h2>
       {focus.length ? (
-        <ul className={styles.skills} aria-label="Focus sounds">
+        <ul className={styles.skills} aria-label={t('today.focus.label')}>
           {focus.map((s) => (
             <SkillRow key={s.skill_id} skill={s} now={now} />
           ))}
         </ul>
       ) : (
         <p className="muted">
-          {summary.placement_done ? 'No focus sounds right now.' : 'Take the 3-minute check to find your focus sounds.'}{' '}
-          {!summary.placement_done ? <Link to="/placement">Start the check</Link> : null}
+          {summary.placement_done ? t('progress.focus.none') : t('progress.focus.check')}{' '}
+          {!summary.placement_done ? <Link to="/placement">{t('progress.focus.start')}</Link> : null}
         </p>
       )}
 
       {others.length ? (
         <>
-          <h2>All sounds you&apos;ve practised</h2>
-          <ul className={styles.skills} aria-label="Other sounds">
+          <h2>{t('progress.others.title')}</h2>
+          <ul className={styles.skills} aria-label={t('progress.others.label')}>
             {others.map((s) => (
               <SkillRow key={s.skill_id} skill={s} now={now} />
             ))}
@@ -320,12 +323,12 @@ export function Progress() {
         </>
       ) : null}
       <p className="muted" style={{ fontSize: 'var(--font-size-xs)' }}>
-        The bar shows our best estimate; the lighter band around it is how sure we are. It narrows as you practise.
+        {t('progress.bandNote')}
       </p>
 
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => void start()} disabled={starting}>
-          {starting ? 'Starting…' : summary.active_session_id ? 'Start a new session' : "Start today's session"}
+          {starting ? t('today.starting') : summary.active_session_id ? t('today.session.new') : t('placement.result.start')}
         </button>
       </div>
     </section>

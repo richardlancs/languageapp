@@ -1,0 +1,11 @@
+# Phase 2: words dropped from the candidate pool after review (news-y proper nouns, grim topics, abbreviations).
+trump twitter texas german russia japan china canada angeles anime cigarettes democrats democratic cancer killed killing
+destroy destroyed attack attacks attacked criminal violence nuclear fighting peter smith ugh mrs toilet hurt broke
+android annoying parties party republican election elections politics political poll polls votes voting
+# crude, rude or sensitive words and short non-words (also in blocklist.txt)
+fuck fucks fucked shit shits shitty suck sucks sucker suckers scum bowel bowels bae dom doms dong hoe hoes nab cum cums
+nigger niggers negro homo retard retarded hump humped screw screwed sperm semen anal anus rectum vagina urine turd fart farts
+alf elle ann linn pas cho poe res ras masse wang ching jing sic sig zig zak bis vis mis bret burt reese vie berg borg burke
+kyle yale lea mor yea chi per coup bali ville mommy tit nat cob nib sac cam pud
+bach wong neal laurel laura sam snyder schneider tommy bailey hayes holt leeds shea mack gus bot mitt gall wrought brig babe hi wee womb
+twain sect hubby bacterial bacteria phenomenal phenomena floral flora aerial area hoax hawks stoke stall sham nuke nukes nooks

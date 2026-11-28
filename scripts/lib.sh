@@ -51,6 +51,7 @@ ensure_env() {
   set_blank S3_FORCE_PATH_STYLE true
   set_blank SCORING_SHARED_SECRET "$(rand_hex 24)"
   set_blank MODEL_VERSION local
+  set_blank DSAR_HASH_SALT "$(rand_hex 16)"
   set_blank RUST_LOG info
   set_blank POSTGRES_PORT 55432
   local pgp s3p

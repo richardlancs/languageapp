@@ -1,0 +1,33 @@
+[package]
+name = "clearspeak-tts"
+description = "Tts trait for the conversation partner: Kokoro-82M ONNX (feature-gated) and a deterministic fake."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Kokoro-82M through ONNX Runtime (same pin as clearspeak-inference).
+kokoro = ["dep:ort", "dep:tracing", "dep:tokio"]
+
+[dependencies]
+clearspeak-domain.workspace = true
+clearspeak-speech.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, optional = true }
+ort = { version = "=2.0.0-rc.13", features = ["download-binaries"], optional = true }
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[[example]]
+name = "kokoro_say"
+path = "examples/kokoro_say.rs"
+required-features = ["kokoro"]

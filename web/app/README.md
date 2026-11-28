@@ -56,3 +56,27 @@ mock clock forward (the e2e test uses it to run out a 10-minute session); scenar
 - "Continue with Google" shows only when `GET /v1/config` reports `oauth.google: true`; it links to
   `/v1/auth/oauth/google/start?return_to=/`. OAuth accounts finish onboarding with `PATCH /v1/me`
   (L1, accent, goals, consents, `age_confirmed`).
+
+## Phase 3 (P3-FE-1, P3-FE-2)
+
+- `/speak`: free-speech prompts (`GET /v1/items?type=prompt`; optional `meta.task`, `meta.image_url`,
+  `meta.image_alt`) and conversation scenarios (`GET /v1/scenarios`).
+- `/speak/free/:itemId`: 60 s recorder that streams audio over `/v1/ws` as it records (`stream.start`,
+  binary frames `u32 BE seq + <= 64 KiB`, `stream.end`; pauses with > 5 s unacknowledged), shows the
+  `stream.partial` transcript live, then `free_speech.result`: intelligibility with its range (no number
+  when `reliable` is false), transcript with low-confidence words greyed as "not sure" (never an error),
+  words to practise, fluency. Falls back to `GET /v1/attempts/{id}/free-speech` after 15 s.
+- `/speak/conversation/:id`: chat turns, partner audio played when `conversation.turn` brings `audio_url`
+  (replay button per turn), recast words highlighted and labelled, turn budget, end summary.
+- `/reports` (weekly reports + this week's goal), `/pricing` (plans, month/year, hosted test-mode
+  checkout redirect), `/account/billing` (plan state, usage, portal), `/account/privacy` (export with
+  download link, deletion with password and 7-day grace, cancel).
+- i18n: `src/i18n/` (ICU MessageFormat via `intl-messageformat`), catalogs in `src/i18n/locales/<tag>.json`
+  (`en` source; zh-Hans, zh-Hant, ja, ko, vi, hi machine drafts with `_meta.review_status: machine_draft`).
+  Locale: `Me.ui_locale`, else the saved choice, else `navigator.languages`; the switcher saves it with
+  `PATCH /v1/me`. Per-locale font stacks and line breaking in `styles/app.css`. `node scripts/review-list.mjs`
+  regenerates `content/i18n/REVIEW.md`.
+- Mock: `mock/phase3-mock.ts` (stateful; streaming over the WS stub, conversations with a generated WAV
+  for partner audio, reports, billing with local `/__mock/checkout` and `/__mock/portal` pages, DSAR).
+- e2e: `e2e/mock/phase3.spec.ts` (free speech, 3-turn conversation, pricing -> checkout, privacy,
+  every locale) at desktop and 360 px.

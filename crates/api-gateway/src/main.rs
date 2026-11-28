@@ -3,7 +3,9 @@
 //! - `api-gateway` (or `api-gateway serve`): apply migrations, then serve HTTP + WebSocket.
 //! - `api-gateway migrate`: apply migrations and exit (used by `scripts/dev.sh`).
 //!
-//! Env: see `.env.example` and [`clearspeak_api_gateway::GatewayConfig`].
+//! Env: see `.env.example` and [`clearspeak_api_gateway::GatewayConfig`]. Phase 2:
+//! `NATS_URL` (JetStream; empty = in-process bus), `LLM_PROVIDER` (`off` turns the
+//! coach off; default local Ollama), `CONTENT_DIR` (skill table for the engine).
 
 #![forbid(unsafe_code)]
 
@@ -13,16 +15,50 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context;
-use clearspeak_api_gateway::adapters::{AudioAdapter, BlobAdapter, EngineFeedback, GrpcScorer};
+use clearspeak_api_gateway::adapters::{
+    AudioAdapter, BlobAdapter, EngineFeedback, GrpcFreeSpeech, GrpcScorer, SharedBlob, StripeEraser,
+};
 use clearspeak_api_gateway::ws::WsHub;
 use clearspeak_api_gateway::{AppState, GatewayConfig, build_router};
 use clearspeak_blobstore::{BlobStore as _, InMemoryBlobStore, S3BlobStore, S3Config};
+use clearspeak_core::engine::{RealEngine, load_skill_table};
 use clearspeak_core::oidc::OidcClient;
+use clearspeak_core::pipeline::{AnalyticsSink, LearnerConsumer};
 use clearspeak_core::ports::BlobStore;
 use clearspeak_core::{Core, CoreConfig, CoreDeps, Limiters};
-use clearspeak_events::LogPublisher;
-use tracing_subscriber::EnvFilter;
+use clearspeak_events::bus::InProcessBus;
+use clearspeak_events::nats::{Layout, NatsBus};
+use clearspeak_events::{EventHandler, EventPublisher, jetstream};
+use clearspeak_llm::{Coach, CoachConfig};
 
+async fn raw_blob_store(
+    bucket: Option<&str>,
+    what: &str,
+) -> anyhow::Result<Arc<dyn clearspeak_blobstore::BlobStore>> {
+    match (
+        std::env::var("S3_ENDPOINT").ok().filter(|v| !v.is_empty()),
+        bucket,
+    ) {
+        (Some(_), Some(bucket)) => {
+            let store = S3BlobStore::new(&S3Config::from_env()?, bucket)?;
+            store
+                .ensure_bucket()
+                .await
+                .with_context(|| format!("S3 bucket {bucket}"))?;
+            tracing::info!(bucket, what, "using S3 bucket");
+            Ok(Arc::new(store))
+        }
+        _ => {
+            tracing::warn!(
+                what,
+                "S3_ENDPOINT or bucket unset: using an in-memory store"
+            );
+            Ok(Arc::new(InMemoryBlobStore::new()))
+        }
+    }
+}
+
+#[allow(dead_code)]
 async fn blob_store(bucket: Option<&str>, what: &str) -> anyhow::Result<Arc<dyn BlobStore>> {
     match (
         std::env::var("S3_ENDPOINT").ok().filter(|v| !v.is_empty()),
@@ -49,13 +85,7 @@ async fn blob_store(bucket: Option<&str>, what: &str) -> anyhow::Result<Arc<dyn 
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=info")),
-        )
-        .json()
-        .init();
+    let _telemetry = clearspeak_telemetry::init("api-gateway")?;
 
     let cmd = std::env::args()
         .nth(1)
@@ -71,7 +101,8 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let hub = Arc::new(WsHub::default());
-    let blobs = blob_store(cfg.audio_bucket.as_deref(), "audio").await?;
+    let audio_raw = raw_blob_store(cfg.audio_bucket.as_deref(), "audio").await?;
+    let blobs: Arc<dyn BlobStore> = Arc::new(BlobAdapter(SharedBlob(audio_raw.clone())));
     let reference_blobs = blob_store(cfg.reference_bucket.as_deref(), "reference").await?;
     let composer = clearspeak_engine::FeedbackComposer::load(Path::new(&cfg.content_dir))
         .with_context(|| {
@@ -85,6 +116,46 @@ async fn main() -> anyhow::Result<()> {
         oidc.insert(p.provider.clone(), OidcClient::new(p.clone())?);
         tracing::info!(provider = %p.provider, "oidc provider enabled");
     }
+    let skills = load_skill_table(Path::new(&cfg.content_dir));
+    tracing::info!(skills = skills.len(), "skill table loaded");
+    let engine = Arc::new(RealEngine::new(
+        skills,
+        clearspeak_engine::EngineConfig::default(),
+    ));
+    let coach = clearspeak_llm::provider_from_env().map(|p| {
+        tracing::info!(
+            provider = p.name(),
+            model = p.model(),
+            paid = p.is_paid(),
+            "coach enabled"
+        );
+        Arc::new(Coach::new(Some(p), CoachConfig::default()))
+    });
+    if coach.is_none() {
+        tracing::info!("coach off (LLM_PROVIDER)");
+    }
+    let nats_url = std::env::var(jetstream::ENV_NATS_URL)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    let (events, nats, local): (
+        Arc<dyn EventPublisher>,
+        Option<NatsBus>,
+        Option<InProcessBus>,
+    ) = match &nats_url {
+        Some(url) => {
+            let bus = NatsBus::connect(url, Layout::default())
+                .await
+                .map_err(|e| anyhow::anyhow!("NATS_URL: {e}"))?;
+            tracing::info!(stream = jetstream::STREAM, "JetStream connected");
+            (Arc::new(bus.clone()), Some(bus), None)
+        }
+        None => {
+            tracing::warn!("NATS_URL unset: events use the in-process bus");
+            let bus = InProcessBus::default();
+            (Arc::new(bus.clone()), None, Some(bus))
+        }
+    };
+    let pool_for_dsar = pool.clone();
     let core = Core::new(CoreDeps {
         pool,
         blobs,
@@ -96,13 +167,16 @@ async fn main() -> anyhow::Result<()> {
         ),
         feedback: Arc::new(EngineFeedback(composer)),
         notifier: hub.clone(),
-        events: Arc::new(LogPublisher),
+        events,
+        engine,
+        coach,
         oidc,
         config: CoreConfig {
             scoring_timeout: cfg.scoring_timeout,
             ..CoreConfig::default()
         },
         limiters: Limiters::default(),
+        phase3: phase3_deps(&cfg, audio_raw.clone(), pool_for_dsar)?,
     });
 
     if !cfg.retention_sweep.is_zero() {
@@ -119,6 +193,46 @@ async fn main() -> anyhow::Result<()> {
                     }
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "retention sweep failed"),
+                }
+            }
+        });
+    }
+    let handlers: [Arc<dyn EventHandler>; 2] =
+        [LearnerConsumer::new(&core), AnalyticsSink::new(&core)];
+    for h in handlers {
+        match (&nats, &local) {
+            (Some(bus), _) => {
+                bus.spawn_consumer(h);
+            }
+            (None, Some(bus)) => bus.register(h),
+            (None, None) => {}
+        }
+    }
+    let _relay = core.spawn_outbox_relay(std::time::Duration::from_secs(2));
+    // DSAR worker: exports, deletions after the grace period, `dsar.completed`.
+    let (_stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    {
+        let dsar = core.dsar().clone();
+        tokio::spawn(async move {
+            dsar.run_forever(std::time::Duration::from_secs(30), stop_rx)
+                .await
+        });
+    }
+    // Weekly reports: Mondays 06:00 learner time for the previous ISO week.
+    {
+        let core = core.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(600));
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tick.tick().await;
+                match core
+                    .run_weekly_reports(time::OffsetDateTime::now_utc())
+                    .await
+                {
+                    Ok(0) => {}
+                    Ok(n) => tracing::info!(reports = n, "weekly reports generated"),
+                    Err(e) => tracing::warn!(error = %e, "weekly report run failed"),
                 }
             }
         });
@@ -143,4 +257,111 @@ async fn main() -> anyhow::Result<()> {
     })
     .await?;
     Ok(())
+}
+
+/// Phase 3 services from the environment (see `.env.example`).
+fn phase3_deps(
+    cfg: &GatewayConfig,
+    audio: Arc<dyn clearspeak_blobstore::BlobStore>,
+    pool: clearspeak_store::PgPool,
+) -> anyhow::Result<clearspeak_core::Phase3Deps> {
+    let env = |k: &str| {
+        std::env::var(k)
+            .ok()
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+    let mut d = clearspeak_core::Phase3Deps::default();
+    // Free speech: the scoring service's FreeSpeech gRPC, or the in-process fake.
+    match env("ASR_PROVIDER").as_deref() {
+        Some("fake") => tracing::warn!("ASR_PROVIDER=fake: free speech uses the in-process fake"),
+        _ => {
+            d.free_speech = Arc::new(GrpcFreeSpeech::new(
+                &cfg.scoring_addr,
+                cfg.scoring_secret.as_deref(),
+            )?);
+        }
+    }
+    // Scenarios first: the conversation partner needs the bank.
+    let scen = Path::new(&cfg.content_dir).join("scenarios");
+    if scen.is_dir() {
+        match clearspeak_conversation::ScenarioBank::load(&scen) {
+            Ok(b) => d.scenarios = b,
+            Err(e) => tracing::warn!(error = %e, "scenario bank not loaded"),
+        }
+    }
+    // Conversation partner: `LLM_PROVIDER` (default local Ollama; `fake`/`off` = scripted).
+    let bank = Arc::new(d.scenarios.clone());
+    match clearspeak_conversation::partner_from_env(bank) {
+        Some(p) => {
+            tracing::info!(
+                provider = p.name(),
+                model = p.model(),
+                "conversation partner"
+            );
+            d.partner = p;
+        }
+        None => tracing::warn!("LLM_PROVIDER off: conversation partner is the scripted fake"),
+    }
+    // TTS: Kokoro needs the `kokoro` build feature; the fake otherwise.
+    d.tts = match env(clearspeak_tts::ENV_TTS_PROVIDER).as_deref() {
+        Some("off") | Some("none") => None,
+        Some("fake") => Some(Arc::new(clearspeak_tts::FakeTts)),
+        Some("kokoro") => Some(real_tts()?),
+        // Unset: Kokoro when this binary has it and the files exist, else the fake.
+        _ if cfg!(feature = "kokoro") => match real_tts() {
+            Ok(t) => Some(t),
+            Err(e) => {
+                tracing::warn!(error = %e, "Kokoro unavailable: using the fake TTS");
+                Some(Arc::new(clearspeak_tts::FakeTts))
+            }
+        },
+        _ => Some(Arc::new(clearspeak_tts::FakeTts)),
+    };
+    tracing::info!(
+        scenarios = d.scenarios.all().count(),
+        "conversation scenarios"
+    );
+    // Billing: Stripe test mode / stripe-mock when a test key is set; otherwise the fake.
+    d.plans = clearspeak_billing::catalogue_from_env();
+    if env(clearspeak_billing::ENV_STRIPE_SECRET_KEY).is_some() {
+        let p = clearspeak_billing::StripeProvider::from_env(d.plans.clone())
+            .map_err(|e| anyhow::anyhow!("STRIPE_SECRET_KEY: {e}"))?;
+        d.payments = Arc::new(p);
+        d.billing_configured = true;
+    }
+    d.webhook_secret = env(clearspeak_billing::ENV_STRIPE_WEBHOOK_SECRET).unwrap_or_default();
+    // DSAR: archives in the audio bucket; erase the Stripe customer before local rows.
+    let dsar_cfg = match clearspeak_dsar::DsarConfig::from_env() {
+        Ok(c) => c,
+        Err(_) => {
+            tracing::warn!("DSAR_HASH_SALT unset: using a development salt");
+            clearspeak_dsar::DsarConfig::new("dev-only-dsar-salt-0000")
+                .map_err(|e| anyhow::anyhow!(e.to_string()))?
+        }
+    };
+    let mut dsar = clearspeak_dsar::DsarService::new(pool.clone(), audio, dsar_cfg)
+        .with_sink(Arc::new(clearspeak_core::dsar::OutboxSink(pool)));
+    if let Some(key) = env(clearspeak_billing::ENV_STRIPE_SECRET_KEY) {
+        let base = env(clearspeak_billing::ENV_STRIPE_API_BASE)
+            .unwrap_or_else(|| clearspeak_billing::DEFAULT_STRIPE_API_BASE.to_owned());
+        dsar = dsar.with_provider_eraser(Arc::new(StripeEraser::new(&base, &key)?));
+    }
+    d.dsar = Some(Arc::new(dsar));
+    Ok(d)
+}
+
+/// Kokoro over the CMUdict at `LEXICON_PATH` (the same file the scoring service loads).
+fn real_tts() -> anyhow::Result<Arc<dyn clearspeak_tts::Tts>> {
+    let path = std::env::var("LEXICON_PATH")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .context("TTS_PROVIDER=kokoro needs LEXICON_PATH (CMUdict)")?;
+    let lex = clearspeak_speech::lexicon::Lexicon::load_cmudict(Path::new(&path))
+        .map_err(|e| anyhow::anyhow!("LEXICON_PATH: {e}"))?;
+    match clearspeak_tts::tts_from_env(Arc::new(lex)) {
+        Ok(Some(t)) => Ok(t),
+        Ok(None) => anyhow::bail!("TTS off"),
+        Err(e) => Err(anyhow::anyhow!("{e}")),
+    }
 }

@@ -1,0 +1,106 @@
+# Feedback templates, Japanese (ja).
+# MACHINE DRAFT: machine-translated from en.yaml, awaiting native-speaker review. Do not treat as final copy.
+# Structure, keys and {placeholders} mirror en.yaml exactly. Missing keys fall back to `en`.
+# English target words, phoneme symbols and placeholders are intentionally left untranslated.
+lang: ja
+version: 1
+review_status: machine_draft
+strings:
+  error:
+    substitution: "\"{word}\" で、{expected} のところが {produced} になっていました。"
+    substitution_unknown: "\"{word}\" で、{expected} の音がはっきり聞こえませんでした。"
+    deletion: "\"{word}\" で、{expected} の音が抜けていました。"
+    insertion: "\"{word}\" で、{expected} の近くに余分な {produced} の音が入っていました。"
+    insertion_unknown: "\"{word}\" で、{expected} の近くに余分な音が入っていました。"
+    distortion: "\"{word}\" で、{expected} の音はおしいです。もう少しではっきりします。"
+  l1:
+    lead: "こうなる理由：{note}"
+    generic: "これは{l1_name}を話す人によくあるパターンです。あなただけではありません。"
+  context:
+    deletion_coda: "短く小さくてもかまわないので、単語の最後の音を残しましょう。聞き手はその音を頼りにしています。"
+    deletion_cluster: "子音のまとまりは、一つずつ続けてすべて発音しましょう。"
+    insertion: "音と音の間に母音を入れずに、そのまま次の音へつなげましょう。"
+  tip:
+    how: "{expected}（\"{example}\" の音）の出し方：{how}"
+    compared: "{produced} との違い：{hints}"
+  merged:
+    more: "この文の中で {count} 回ありました。"
+  positive:
+    perfect: "すばらしいです。はっきりしていて、とても聞き取りやすかったです。"
+    good: "全体的によくできています。あなたの話はわかりやすいです。"
+    try_again: "アドバイスできるほどはっきり聞き取れた音がありませんでした。もう一度、少しゆっくり話してみてください。"
+  hint:
+    place: "{place}で発音します"
+    manner: "{manner}"
+    voicing: "{voicing}"
+    height_up: "舌をもっと高く上げます"
+    height_down: "舌を下げます"
+    backness_front: "舌をもっと前に出します"
+    backness_back: "舌をもっと後ろに引きます"
+    rounded: "唇を丸めます"
+    unrounded: "唇を横に広げ、丸めないようにします"
+    glide: "一つの位置からもう一つの位置へなめらかに移ります。一定の音ではありません"
+    steady: "動かさずに、一定に保ちます"
+    tense: "少し長めに、緊張させて発音します"
+    lax: "短めに、力を抜いて発音します"
+    join: "、そして"
+  place:
+    bilabial: "両唇を合わせて"
+    labiodental: "上の歯を下唇に当てて"
+    dental: "舌先を上の歯に触れさせて"
+    alveolar: "舌先を上の歯の裏の歯ぐきに当てて"
+    postalveolar: "舌先を歯ぐきの少し後ろに置いて"
+    palatal: "舌の中ほどを口の天井に向けて上げて"
+    velar: "舌の奥を口の天井の柔らかい部分に当てて"
+    glottal: "のどだけを使い、舌や唇は触れさせずに"
+    labial-velar: "唇を丸め、舌の奥を上げて"
+  manner:
+    plosive: "息を完全に止めてから、小さく破裂させるように出します"
+    fricative: "せまいすき間を作り、息をシューッと通します"
+    affricate: "息を止めてから、こすれる音へと出します"
+    nasal: "口を閉じて、息を鼻からハミングするように出します"
+    approximant: "口を開けたまま、息をなめらかに流します。こすれる音は出しません"
+    lateral_approximant: "舌の両側から息を流します"
+  voicing:
+    voiced: "声を出します（のどに振動を感じるはずです）"
+    voiceless: "声を出しません（息だけで、振動なし）"
+  phone:
+    AA: {example: "father", how: "あごを大きく開け、舌を低く奥に置き、唇の力を抜きます。"}
+    AE: {example: "cat", how: "あごを開け、舌を低く前に置き、唇を少し横に広げます。"}
+    AH: {example: "cup", how: "口の力を抜き、舌を真ん中に置いて、短く発音します。"}
+    AO: {example: "thought", how: "唇を少し丸め、舌をやや低い位置で後ろに引きます。"}
+    AW: {example: "now", how: "\"father\" のように口を開けて始め、丸めた \"oo\" へなめらかに移ります。"}
+    AY: {example: "my", how: "口を開けて始め、\"ee\" に向かって上へなめらかに移ります。"}
+    B: {example: "bat", how: "両唇を閉じ、声を出しながら開きます。"}
+    CH: {example: "chair", how: "舌を歯ぐきのすぐ後ろに置いて息を止め、\"sh\" の音へと出します。"}
+    D: {example: "dog", how: "舌先を上の歯の裏の歯ぐきに当て、声を出しながら離します。"}
+    DH: {example: "this", how: "舌先を軽く歯の間にはさみ、声を出しながら息を出します。"}
+    EH: {example: "bed", how: "舌を中くらいの高さで前に置き、あごを半分開けます。"}
+    ER: {example: "bird", how: "母音をのばしながら、\"r\" のように舌を巻くか、舌を奥にまとめます。"}
+    EY: {example: "day", how: "\"e\" から始めて、\"ee\" へ上がるようになめらかに移ります。"}
+    F: {example: "fan", how: "上の歯を下唇に当て、声を出さずに息を出します。"}
+    G: {example: "go", how: "舌の奥を軟口蓋に押し当て、声を出しながら離します。"}
+    HH: {example: "hat", how: "口を開けて、そっと息を吐きます。口の中でこすれる音は出しません。"}
+    IH: {example: "sit", how: "舌を高く前に置きますが、力を抜き、\"ee\" より短くします。"}
+    IY: {example: "see", how: "舌を高く前に上げ、唇を横に広げ、緊張させたまま発音します。"}
+    JH: {example: "judge", how: "\"ch\" と同じですが、声を出します。"}
+    K: {example: "cat", how: "舌の奥を軟口蓋に押し当て、息をポンと出して離します。"}
+    L: {example: "light", how: "舌先を上の歯の裏の歯ぐきに当て、舌の両側から息を流します。"}
+    M: {example: "man", how: "唇を閉じて、鼻でハミングします。"}
+    N: {example: "no", how: "舌先を上の歯の裏の歯ぐきに当て、鼻でハミングします。"}
+    NG: {example: "sing", how: "舌の奥を軟口蓋に押し当てて鼻でハミングします。後ろに \"g\" はつけません。"}
+    OW: {example: "go", how: "\"o\" から始めて、丸めた \"oo\" へなめらかに移ります。"}
+    OY: {example: "boy", how: "丸めた \"aw\" から始めて、\"ee\" へなめらかに移ります。"}
+    P: {example: "pen", how: "唇を閉じ、息をポンと出して開きます。"}
+    R: {example: "right", how: "舌先を後ろに巻くか舌を奥にまとめ、どこにも触れさせずに、唇を少し丸めます。"}
+    S: {example: "sun", how: "舌先を上の歯の裏の歯ぐきに近づけ、息をスーッと出します。"}
+    SH: {example: "ship", how: "\"s\" より舌を少し後ろに引き、唇を丸めて「シー」と息を出します。"}
+    T: {example: "top", how: "舌先を上の歯の裏の歯ぐきに当て、息をポンと出して離します。"}
+    TH: {example: "think", how: "舌先を軽く歯の間にはさみ、声を出さずにそっと息を出します。"}
+    UH: {example: "book", how: "唇を軽く丸め、舌を高く奥に置きますが、力は抜きます。"}
+    UW: {example: "food", how: "唇をしっかり丸め、舌を高く奥に置き、緊張させたまま発音します。"}
+    V: {example: "very", how: "上の歯を下唇に当て、声を出しながら息を出します。唇は丸めません。"}
+    W: {example: "we", how: "唇をしっかり丸めてから、次の母音へ開きます。歯は唇に触れません。"}
+    Y: {example: "yes", how: "\"ee\" のように舌を高く前に置いて始め、母音へなめらかに移ります。"}
+    Z: {example: "zoo", how: "\"s\" と同じですが、声を出して振動を感じるようにします。"}
+    ZH: {example: "vision", how: "\"sh\" と同じですが、声を出して振動を感じるようにします。"}

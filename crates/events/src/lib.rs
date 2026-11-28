@@ -3,14 +3,22 @@
 //! Subjects and JetStream layout are in [`subjects`] and [`jetstream`]. A
 //! message body is the JSON of [`Event`] (`{"subject": ..., "data": {...}}`),
 //! with header `Nats-Msg-Id` set to [`Event::dedupe_key`]. Delivery is
-//! at-least-once; handlers must be idempotent on the dedupe key. Without
-//! `NATS_URL` the gateway uses [`LogPublisher`].
+//! at-least-once; handlers must be idempotent on the dedupe key.
+//!
+//! Transports: [`nats::NatsBus`] (JetStream publisher and durable pull consumers)
+//! when `NATS_URL` is set, else [`bus::InProcessBus`] (same contract, in memory).
+//! [`LogPublisher`] and [`MemoryPublisher`] remain for tools and tests.
 
 #![forbid(unsafe_code)]
 
+pub mod bus;
+pub mod nats;
+
 use std::sync::Mutex;
 
-use clearspeak_domain::{SessionKind, SkillId};
+use clearspeak_domain::{
+    DsarKind, FreeSpeechTask, PlanId, SessionKind, SkillId, SubscriptionStatus,
+};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -28,13 +36,28 @@ pub mod subjects {
     pub const SESSION_COMPLETED: &str = "session.completed";
     /// [`super::PlacementCompleted`].
     pub const PLACEMENT_COMPLETED: &str = "placement.completed";
+    /// [`super::FreeSpeechScored`] (Phase 3).
+    pub const FREE_SPEECH_SCORED: &str = "free_speech.scored";
+    /// [`super::ConversationEnded`] (Phase 3).
+    pub const CONVERSATION_ENDED: &str = "conversation.ended";
+    /// [`super::ReportGenerated`] (Phase 3).
+    pub const REPORT_GENERATED: &str = "report.generated";
+    /// [`super::SubscriptionUpdated`] (Phase 3).
+    pub const SUBSCRIPTION_UPDATED: &str = "subscription.updated";
+    /// [`super::DsarCompleted`] (Phase 3).
+    pub const DSAR_COMPLETED: &str = "dsar.completed";
     /// Every subject.
-    pub const ALL: [&str; 5] = [
+    pub const ALL: [&str; 10] = [
         ATTEMPT_SCORED,
         CONSENT_REVOKED,
         MASTERY_UPDATED,
         SESSION_COMPLETED,
         PLACEMENT_COMPLETED,
+        FREE_SPEECH_SCORED,
+        CONVERSATION_ENDED,
+        REPORT_GENERATED,
+        SUBSCRIPTION_UPDATED,
+        DSAR_COMPLETED,
     ];
 }
 
@@ -44,7 +67,7 @@ pub mod jetstream {
     /// The one stream holding every Clearspeak event (limits retention, file storage).
     pub const STREAM: &str = "CLEARSPEAK_EVENTS";
     /// Subjects bound to [`STREAM`].
-    pub const STREAM_SUBJECTS: [&str; 5] = super::subjects::ALL;
+    pub const STREAM_SUBJECTS: [&str; 10] = super::subjects::ALL;
     /// Retention, days.
     pub const MAX_AGE_DAYS: u32 = 30;
     /// Publish dedupe window, seconds.
@@ -159,6 +182,96 @@ pub struct PlacementCompleted {
     pub ts: OffsetDateTime,
 }
 
+/// `free_speech.scored`: a free-speech answer or conversation turn was scored (Phase 3).
+/// The full result is in `attempt_free_speech`; the engine consumer reads it by `attempt_id`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FreeSpeechScored {
+    /// Learner.
+    pub user_id: Uuid,
+    /// The attempt.
+    pub attempt_id: Uuid,
+    /// Prompt item, if any.
+    pub item_id: Option<Uuid>,
+    /// Conversation, for a conversation turn.
+    pub conversation_id: Option<Uuid>,
+    /// Task.
+    pub task: FreeSpeechTask,
+    /// Audio length, milliseconds.
+    pub duration_ms: u32,
+    /// Share of words scored.
+    pub scored_word_ratio: f32,
+    /// Overall score of the scored words.
+    pub overall_0_100: Option<u8>,
+    /// Reliable intelligibility score, if any.
+    pub intelligibility_0_100: Option<u8>,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `conversation.ended` (Phase 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConversationEnded {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Conversation.
+    pub conversation_id: Uuid,
+    /// Scenario.
+    pub scenario_id: String,
+    /// Learner turns.
+    pub learner_turns: u32,
+    /// Wall time, seconds.
+    pub duration_s: u32,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `report.generated` (Phase 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportGenerated {
+    /// Learner.
+    pub user_id: Uuid,
+    /// ISO week, `2026-W48`.
+    pub week: String,
+    /// True if an email was sent (opt-in only).
+    pub emailed: bool,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `subscription.updated`: a verified provider webhook changed a subscription (Phase 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubscriptionUpdated {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Plan.
+    pub plan_id: PlanId,
+    /// New status.
+    pub status: SubscriptionStatus,
+    /// Provider event ID (`evt_...`), the dedupe key.
+    pub provider_event_id: String,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
+/// `dsar.completed`: an export is ready or a deletion finished (Phase 3).
+/// On `delete`, every consumer purges what it holds for `user_id`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DsarCompleted {
+    /// Learner.
+    pub user_id: Uuid,
+    /// Job.
+    pub job_id: Uuid,
+    /// Kind.
+    pub kind: DsarKind,
+    /// Event time.
+    #[serde(with = "time::serde::rfc3339")]
+    pub ts: OffsetDateTime,
+}
+
 /// Every event the backend publishes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "subject", content = "data")]
@@ -178,6 +291,21 @@ pub enum Event {
     /// A placement finished.
     #[serde(rename = "placement.completed")]
     PlacementCompleted(PlacementCompleted),
+    /// A free-speech answer was scored.
+    #[serde(rename = "free_speech.scored")]
+    FreeSpeechScored(FreeSpeechScored),
+    /// A conversation ended.
+    #[serde(rename = "conversation.ended")]
+    ConversationEnded(ConversationEnded),
+    /// A weekly report was generated.
+    #[serde(rename = "report.generated")]
+    ReportGenerated(ReportGenerated),
+    /// A subscription changed.
+    #[serde(rename = "subscription.updated")]
+    SubscriptionUpdated(SubscriptionUpdated),
+    /// A data-subject request finished.
+    #[serde(rename = "dsar.completed")]
+    DsarCompleted(DsarCompleted),
 }
 
 impl Event {
@@ -189,6 +317,11 @@ impl Event {
             Event::MasteryUpdated(_) => subjects::MASTERY_UPDATED,
             Event::SessionCompleted(_) => subjects::SESSION_COMPLETED,
             Event::PlacementCompleted(_) => subjects::PLACEMENT_COMPLETED,
+            Event::FreeSpeechScored(_) => subjects::FREE_SPEECH_SCORED,
+            Event::ConversationEnded(_) => subjects::CONVERSATION_ENDED,
+            Event::ReportGenerated(_) => subjects::REPORT_GENERATED,
+            Event::SubscriptionUpdated(_) => subjects::SUBSCRIPTION_UPDATED,
+            Event::DsarCompleted(_) => subjects::DSAR_COMPLETED,
         }
     }
 
@@ -203,6 +336,13 @@ impl Event {
             ),
             Event::SessionCompleted(e) => format!("session.completed:{}", e.session_id),
             Event::PlacementCompleted(e) => format!("placement.completed:{}", e.placement_id),
+            Event::FreeSpeechScored(e) => format!("free_speech.scored:{}", e.attempt_id),
+            Event::ConversationEnded(e) => format!("conversation.ended:{}", e.conversation_id),
+            Event::ReportGenerated(e) => format!("report.generated:{}:{}", e.user_id, e.week),
+            Event::SubscriptionUpdated(e) => {
+                format!("subscription.updated:{}", e.provider_event_id)
+            }
+            Event::DsarCompleted(e) => format!("dsar.completed:{}", e.job_id),
         }
     }
 
@@ -214,6 +354,11 @@ impl Event {
             Event::MasteryUpdated(e) => e.user_id,
             Event::SessionCompleted(e) => e.user_id,
             Event::PlacementCompleted(e) => e.user_id,
+            Event::FreeSpeechScored(e) => e.user_id,
+            Event::ConversationEnded(e) => e.user_id,
+            Event::ReportGenerated(e) => e.user_id,
+            Event::SubscriptionUpdated(e) => e.user_id,
+            Event::DsarCompleted(e) => e.user_id,
         }
     }
 
@@ -352,5 +497,43 @@ mod tests {
         assert_eq!(Event::from_json_bytes(&bytes).unwrap(), ev);
         assert_eq!(ev.subject(), subjects::MASTERY_UPDATED);
         assert!(subjects::ALL.contains(&ev.subject()));
+    }
+
+    #[test]
+    fn phase3_events_round_trip() {
+        let ts = OffsetDateTime::UNIX_EPOCH;
+        let evs = [
+            Event::FreeSpeechScored(FreeSpeechScored {
+                user_id: Uuid::nil(),
+                attempt_id: Uuid::nil(),
+                item_id: None,
+                conversation_id: Some(Uuid::nil()),
+                task: FreeSpeechTask::ConversationTurn,
+                duration_ms: 12_000,
+                scored_word_ratio: 0.75,
+                overall_0_100: Some(71),
+                intelligibility_0_100: None,
+                ts,
+            }),
+            Event::SubscriptionUpdated(SubscriptionUpdated {
+                user_id: Uuid::nil(),
+                plan_id: PlanId::Plus,
+                status: SubscriptionStatus::Active,
+                provider_event_id: "evt_test_1".into(),
+                ts,
+            }),
+            Event::DsarCompleted(DsarCompleted {
+                user_id: Uuid::nil(),
+                job_id: Uuid::nil(),
+                kind: DsarKind::Delete,
+                ts,
+            }),
+        ];
+        for ev in evs {
+            let back = Event::from_json_bytes(&ev.to_json_bytes().unwrap()).unwrap();
+            assert_eq!(back, ev);
+            assert!(subjects::ALL.contains(&ev.subject()));
+            assert!(ev.dedupe_key().starts_with(ev.subject()));
+        }
     }
 }

@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ErrorNotice, Steps } from '../components/ui';
 import { useOnboarding } from './OnboardingContext';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 import { meterLevel, micQuality, peak, rms, type MicQuality } from '../recorder/level';
 import { micErrorCode, type RecorderErrorCode } from '../recorder/recorder';
 
-const HINTS: Record<MicQuality, { icon: string; text: string; tone: string }> = {
-  waiting: { icon: '…', text: 'Listening. Say the phrase above.', tone: 'v-unsure' },
-  silent: { icon: '✗', text: "We can't hear anything. Check the mic isn't muted and the right one is selected.", tone: 'v-miss' },
-  quiet: { icon: '≈', text: 'Too quiet. Move closer to the mic or raise your input volume.', tone: 'v-close' },
-  noisy: { icon: '≈', text: "It's a bit noisy. Find a quieter spot if you can, or move closer to the mic.", tone: 'v-close' },
-  clipping: { icon: '≈', text: 'Too loud. Move the mic a little further away.', tone: 'v-close' },
-  good: { icon: '✓', text: 'Sounds good', tone: 'v-good' },
+const HINTS: Record<MicQuality, { icon: string; readonly text: string; tone: string }> = {
+  waiting: { icon: '…', get text() { return t('onboarding.mic.waiting'); }, tone: 'v-unsure' },
+  silent: { icon: '✗', get text() { return t('onboarding.mic.silent'); }, tone: 'v-miss' },
+  quiet: { icon: '≈', get text() { return t('onboarding.mic.quiet'); }, tone: 'v-close' },
+  noisy: { icon: '≈', get text() { return t('onboarding.mic.noisy'); }, tone: 'v-close' },
+  clipping: { icon: '≈', get text() { return t('onboarding.mic.clipping'); }, tone: 'v-close' },
+  good: { icon: '✓', get text() { return t('onboarding.mic.good'); }, tone: 'v-good' },
 };
 
 export const MIC_CHECKED_KEY = 'cs.micChecked';
@@ -20,6 +22,7 @@ type Phase = { kind: 'idle' } | { kind: 'requesting' } | { kind: 'live' } | { ki
 
 export function MicCheckStep() {
   const nav = useNavigate();
+  useT();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [level, setLevel] = useState(0);
   const [quality, setQuality] = useState<MicQuality>('waiting');
@@ -87,28 +90,32 @@ export function MicCheckStep() {
   }
 
   const hint = HINTS[quality];
+  // The English phrase stays in English inside the translated sentence.
+  const [leadBefore, leadAfter = ''] = t('onboarding.mic.lead', { phrase: '\u0000' }).split('\u0000');
   const pct = Math.round(level * 100);
 
   return (
     <section aria-labelledby="mic-h">
       <Steps current={4} total={4} />
-      <h1 id="mic-h">Let&apos;s check your microphone</h1>
+      <h1 id="mic-h">{t('onboarding.mic.title')}</h1>
       <p className="lead">
-        Find a quiet spot and say <strong lang="en">&ldquo;Hello, nice to meet you.&rdquo;</strong>
+        {leadBefore}
+        <strong lang="en">&ldquo;Hello, nice to meet you.&rdquo;</strong>
+        {leadAfter}
       </p>
       {phase.kind === 'idle' || phase.kind === 'requesting' ? (
         <div className="card">
-          <p style={{ marginTop: 0 }}>Your browser will ask to use the microphone. Choose Allow. Nothing is recorded or sent during this check.</p>
+          <p style={{ marginTop: 0 }}>{t('onboarding.mic.intro')}</p>
           <button type="button" className="btn primary" onClick={start} disabled={phase.kind === 'requesting'}>
-            {phase.kind === 'requesting' ? 'Waiting for permission…' : 'Start mic check'}
+            {phase.kind === 'requesting' ? t('onboarding.mic.waitingPermission') : t('onboarding.mic.start')}
           </button>
         </div>
       ) : null}
-      {phase.kind === 'error' ? <ErrorNotice code={phase.code} onRetry={start} retryLabel="Try again" /> : null}
+      {phase.kind === 'error' ? <ErrorNotice code={phase.code} onRetry={start} retryLabel={t('common.tryAgain')} /> : null}
       {phase.kind === 'live' ? (
         <div className="card">
           <div className="row spread">
-            <strong id="mic-level-l">Level</strong>
+            <strong id="mic-level-l">{t('onboarding.mic.level')}</strong>
             <span className={`badge ${hint.tone}`} aria-live="polite" data-quality={quality}>
               <span aria-hidden="true">{hint.icon}</span> {hint.text}
             </span>
@@ -129,16 +136,16 @@ export function MicCheckStep() {
       <div className="actions">
         {!passed ? (
           <button type="button" className="btn" onClick={finish}>
-            Skip for now
+            {t('onboarding.mic.skip')}
           </button>
         ) : null}
         <button type="button" className="btn primary" onClick={finish} disabled={!passed} aria-describedby={!passed ? 'mic-continue-hint' : undefined}>
-          Start practising
+          {t('onboarding.mic.startPractising')}
         </button>
       </div>
       {!passed ? (
         <p className="muted" id="mic-continue-hint">
-          &ldquo;Start practising&rdquo; turns on once we can hear you clearly.
+          {t('onboarding.mic.continueHint')}
         </p>
       ) : null}
     </section>

@@ -84,6 +84,7 @@ async fn orchestration_overhead_p95_under_100ms(pool: PgPool) {
     )
     .await;
     let s = t.register("bench@example.com").await;
+    common::grant_plus(&pool, s.user_id).await;
     // ~4 s of 16 kHz PCM16, the size of a typical sentence attempt.
     let clip = vec![7u8; 4 * 16_000 * 2];
 

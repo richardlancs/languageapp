@@ -43,10 +43,12 @@ pub struct AttemptRow {
     pub audio_retain_until: Option<OffsetDateTime>,
     /// Audio deleted.
     pub audio_deleted_at: Option<OffsetDateTime>,
+    /// Free-speech task (Phase 3); `None` = read speech.
+    pub task: Option<String>,
 }
 
 const COLS: &str = "id, user_id, item_id, session_id, status, audio_key, audio_mime, audio_duration_ms, \
-     model_version, failure_code, created_at, updated_at, audio_retain_until, audio_deleted_at";
+     model_version, failure_code, created_at, updated_at, audio_retain_until, audio_deleted_at, task";
 
 /// Fields for a new attempt.
 #[derive(Debug, Clone)]
@@ -65,13 +67,15 @@ pub struct NewAttempt<'a> {
     pub audio_mime: &'a str,
     /// Retention deadline computed from the consents held now.
     pub audio_retain_until: OffsetDateTime,
+    /// Free-speech task (Phase 3); `None` = read speech.
+    pub task: Option<&'a str>,
 }
 
 /// Insert an attempt in `created`.
 pub async fn insert(ex: impl PgExecutor<'_>, a: &NewAttempt<'_>) -> StoreResult<AttemptRow> {
     let sql = format!(
-        "INSERT INTO attempts (id, user_id, item_id, session_id, audio_key, audio_mime, audio_retain_until)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING {COLS}"
+        "INSERT INTO attempts (id, user_id, item_id, session_id, audio_key, audio_mime, audio_retain_until, task)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING {COLS}"
     );
     Ok(sqlx::query_as(&sql)
         .bind(a.id)
@@ -81,6 +85,7 @@ pub async fn insert(ex: impl PgExecutor<'_>, a: &NewAttempt<'_>) -> StoreResult<
         .bind(a.audio_key)
         .bind(a.audio_mime)
         .bind(a.audio_retain_until)
+        .bind(a.task)
         .fetch_one(ex)
         .await?)
 }

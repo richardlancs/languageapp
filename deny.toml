@@ -21,6 +21,8 @@ allow = [
   "MPL-2.0",
   "CDLA-Permissive-2.0",
   "OpenSSL",
+  # whisper-rs / whisper-rs-sys (P3-ML-1, behind the `whisper` feature of clearspeak-asr).
+  "Unlicense",
 ]
 confidence-threshold = 0.9
 

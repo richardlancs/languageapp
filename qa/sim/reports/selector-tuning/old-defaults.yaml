@@ -1,0 +1,5 @@
+# Engine selector defaults before the selector-tuning change (control arm).
+selector:
+  success_low: 0.70
+  success_high: 0.85
+  new_per_review: 3

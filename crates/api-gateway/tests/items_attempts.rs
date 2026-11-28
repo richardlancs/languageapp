@@ -200,12 +200,22 @@ async fn multipart_attempt_is_scored_pushed_persisted_and_audio_deleted(pool: Pg
         .await
         .unwrap();
     assert_eq!(n, 6);
-    // No audio_storage consent: audio deleted after scoring.
-    let (status, _, deleted, retain) = attempt_row(&pool, &id).await;
+    // No audio_storage consent: audio deleted after scoring. Deletion runs after
+    // the result push, so wait for background work first.
+    t.settle().await;
+    let mut row = attempt_row(&pool, &id).await;
+    for _ in 0..200 {
+        if row.2 && t.blobs.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        row = attempt_row(&pool, &id).await;
+    }
+    let (status, _, deleted, retain) = row;
     assert_eq!(status, "scored");
     assert!(deleted);
     assert!(retain.unwrap() < time::OffsetDateTime::now_utc() + time::Duration::days(31));
-    assert!(t.blobs.is_empty());
+    assert!(t.blobs.is_empty(), "blobs left: {}", t.blobs.len());
     assert!(
         t.events
             .events()
@@ -550,7 +560,7 @@ async fn audio_storage_consent_keeps_audio(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
-async fn progress_stubs_count_attempts(pool: PgPool) {
+async fn progress_counts_attempts(pool: PgPool) {
     let (t, s, item) = setup(&pool, Opts::default()).await;
     t.json(
         Method::POST,
@@ -562,7 +572,7 @@ async fn progress_stubs_count_attempts(pool: PgPool) {
     let p = t.get("/v1/progress/summary", &s).await;
     contract().assert_schema("ProgressSummary", &p.body);
     assert_eq!(p.body["attempts_total"], 1);
-    assert_eq!(p.body["is_stub"], true);
+    assert_eq!(p.body["is_stub"], false);
     let k = t.get("/v1/progress/skills", &s).await;
     contract().assert_schema("SkillProgressList", &k.body);
 }

@@ -1,0 +1,229 @@
+# Phase 2 connected-speech items (original text). One line per item; build_bank.py derives the expected connected-speech
+# phones from rules (chunk and weak-form tables in build_bank.py: linking, glide insertion, reduction, schwa, elision,
+# assimilation). Mark a function word that stays strong with *word*. Items are phrases (<=5 words) or sentences.
+pick it up
+turn it off
+take it easy
+check it out
+put it on
+look at it
+come in and sit down
+get a cup of tea
+give it a try
+find out about it
+wake up early
+turn on the light
+switch off the oven
+an apple a day
+read it again
+ask her about it
+call us in an hour
+stand up and open it
+Pick it up and put it in a box.
+I'll turn it off in an hour.
+Take a look at it after lunch.
+Please fill it in and hand it in.
+We ate at eight and left at nine.
+Come over and have a cup of coffee.
+He gave it away and asked for another.
+I'd like an orange and an apple.
+She picked up all of her things.
+Look out for a bus at the end of the road.
+go on
+go away
+go and ask
+do it
+do all of it
+who is it
+who else
+so am I
+too early
+see it
+see us out
+see a doctor
+try it on
+my aunt
+my uncle
+the end of the day
+I am
+we are
+she is out
+they are in
+you are all here
+Now I understand.
+Do I know you?
+How are you?
+Who are all of them?
+They were in a hurry to eat.
+Try it on and I'll see it.
+So I asked Anna and Ella.
+Two of us are here early.
+I'll go and ask a few of them.
+Can you see Eva or Ivy?
+going to
+I'm going to try
+I'm going to be late.
+She is going to call you.
+We are going to eat now.
+It's going to rain tomorrow.
+What are you going to do?
+Are you going to come?
+want to
+I want to go home.
+Do you want to sit down?
+He wants to learn Spanish.
+They want to meet you.
+I don't want to wait.
+got to
+I've got to go.
+You've got to see it.
+We've got to leave.
+have to
+I have to work late.
+You don't have to wait.
+She has to finish her homework.
+We had to run for the train.
+used to
+I used to live in London.
+He used to play the piano.
+We used to walk to school.
+kind of
+It's kind of cold today.
+She is a kind of artist.
+What kind of music do you like?
+a lot of
+a lot of people
+a lot of fun
+There was a lot of traffic.
+I have a lot of work to do.
+He eats a lot of fruit.
+out of
+out of time
+out of milk
+Get out of the car.
+We ran out of bread.
+She is out of town.
+sort of
+It's sort of funny.
+I sort of like it.
+let me
+Let me see.
+Let me help you.
+Let me know when you're ready.
+Let me carry that for you.
+give me
+Give me a call.
+Give me a minute.
+Can you give me a hand?
+Please give me some water.
+Tell him I called.
+Ask him to wait.
+I gave him a book.
+I saw her at the shop.
+Give her my best.
+Tell them to come in.
+Let them know.
+What do you want?
+What do you think?
+What do you do?
+What do you mean by that?
+What are you doing?
+What are you looking for?
+How do you do?
+Where do you live?
+When do you leave?
+Why do you ask?
+Did you eat?
+Did you see that?
+Did you call him?
+Did you hear me?
+Would you help me?
+Would you like some tea?
+Could you wait here?
+Could you close the door?
+Don't you know?
+Don't you like it?
+Won't you stay?
+Meet you at nine.
+Nice to meet you.
+I'll see you tomorrow.
+I'll tell you later.
+Thank you for coming.
+I bet you can.
+Can't you see?
+Haven't you finished?
+Is that your bag?
+Is this your book?
+Where's your coat?
+That's what you said.
+Last night I slept well.
+next day
+Next time, call first.
+Next door is a small shop.
+I just kept going.
+She asked me a question.
+We missed the last bus.
+It was a perfect day.
+He lost his job last month.
+The old man sat down.
+Send me a good map.
+Please hand me the bag.
+The grand piano is on the stage.
+I've found a friend.
+A cold day in the mild month.
+He kept calm and moved forward.
+We talked until midnight.
+I wasn't sure about that.
+First class costs more.
+It's a fast road.
+The best part is the end.
+It's just a test.
+I can swim.
+I can come at six.
+You can sit here.
+Yes, I can.
+He was at home.
+They were at work.
+We were in the park.
+Where were you?
+They're going to meet at eight.
+A glass of water and a piece of bread, please.
+Bread and butter, salt and pepper.
+Fish and chips, tea and cake.
+Black and white, up and down.
+Ladies and gentlemen, welcome to the show.
+You and I should talk to her.
+Come and see.
+I need a bit of time.
+One of them is for you.
+A lot of them are good.
+Some of us have to go.
+Most of the time, it works.
+All of the children are here.
+I'm afraid of the dark.
+She is proud of her son.
+The rest of the day is free.
+He's the best at it.
+I'll look at it for you.
+What's the matter with her today?
+Just a cup of tea for me.
+She asked for a pen and a piece of paper.
+I'd like to talk to the manager.
+We're waiting for a friend.
+They came from a small town.
+He works as a teacher.
+It's more than I thought.
+I have a pen and you have a pencil.
+Do you have a minute?
+Have you got a pen?
+What have you got?
+Why have you come?
+Where have you been?
+How long have you waited?
+What would you do?
+Who could have told you?
+It would have been fun.
+I should have called.
+She must have left.
+They might have gone.
+I could have stayed.

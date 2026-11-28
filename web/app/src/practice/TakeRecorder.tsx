@@ -10,6 +10,7 @@ import { uploadTypeFor } from '../recorder/mime';
 import { RecordButton } from '../recorder/RecordButton';
 import { useRecorder } from '../recorder/useRecorder';
 import { Waveform } from '../recorder/Waveform';
+import { useT } from '../i18n/useT';
 
 type Submit =
   | { kind: 'idle' }
@@ -33,6 +34,7 @@ export interface TakeRecorderProps {
  * straight away; Space toggles recording when focus is not on another control.
  */
 export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint }: TakeRecorderProps) {
+  const { t } = useT();
   const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
   const { recorder, state } = useRecorder();
   const abort = useRef<AbortController | null>(null);
@@ -100,8 +102,8 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' || e.repeat) return;
-      const t = e.target as HTMLElement | null;
-      if (t && t !== document.body && t.closest('button, a, input, select, textarea, [role="switch"]')) return;
+      const el = e.target as HTMLElement | null;
+      if (el && el !== document.body && el.closest('button, a, input, select, textarea, [role="switch"]')) return;
       e.preventDefault();
       if (recorder.getState().kind === 'recording') stop();
       else if (!busy) start();
@@ -118,12 +120,12 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
     <>
       <RecordButton state={state} busy={busy} onStart={start} onStop={stop} />
       <Waveform analyser={recorder.analyser} active={state.kind === 'recording'} />
-      <p className="muted center">{hint ?? 'Tap or press Space. Recording stops when you stop speaking (30 s max).'}</p>
+      <p className="muted center">{hint ?? t('practice.take.hint', { max: 30 })}</p>
 
       <div aria-live="polite">
         {busy ? (
           <div className="card" aria-busy="true">
-            <Spinner label={submit.kind === 'uploading' ? 'Sending your recording…' : 'Listening to your recording…'} />
+            <Spinner label={submit.kind === 'uploading' ? t('practice.take.sending') : t('practice.take.listening')} />
             <div className="row" style={{ marginTop: 12, justifyContent: 'center' }} aria-hidden="true">
               {item.text.split(/\s+/).map((w, i) => (
                 <span key={i} className="skeleton" style={{ padding: '4px 12px', fontSize: 'var(--font-size-lg)' }}>
@@ -139,7 +141,7 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
           code={errorCode}
           detail={submit.kind === 'error' ? submit.detail : null}
           onRetry={resend ? () => void send(resend.blob, resend.mimeType) : start}
-          retryLabel={resend ? 'Send again' : 'Record again'}
+          retryLabel={resend ? t('practice.take.sendAgain') : t('common.recordAgain')}
         />
       ) : null}
     </>

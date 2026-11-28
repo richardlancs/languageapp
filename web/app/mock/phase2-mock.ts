@@ -179,7 +179,9 @@ export function synthResult(it: Item, attemptId: string, n: number): ScoringResu
       let p: S['PhoneScore'] = { expected, recognized: expected, start_ms: s, end_ms: t, gop: -0.5, score_0_100: 88, error: null, confidence: 0.8 };
       if (!slipped && expected === target && wi === 0) {
         slipped = true;
-        const sub = it.meta.contrast?.b ?? null;
+        // Stress pairs use digit patterns in `b`; only phoneme contrasts make a substitution.
+        const b = it.meta.contrast?.position === 'stress' ? null : it.meta.contrast?.b ?? null;
+        const sub = b as S['PhoneScore']['recognized'];
         p =
           n % 2 === 0 && sub
             ? { ...p, recognized: sub, score_0_100: 22, gop: -3.1, error: 'substitution', confidence: 0.86 }

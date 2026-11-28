@@ -65,6 +65,7 @@ fn real_model_gop_parity_and_grpc() {
                 text: String::new(),
                 expected: u.words.clone(),
                 l1: None,
+                ..Default::default()
             })
             .unwrap();
         r.validate().unwrap();
@@ -146,6 +147,8 @@ fn real_model_gop_parity_and_grpc() {
             expected: vec![],
             l1: "zh".into(),
             target_accent: pb::Accent::Us as i32,
+            reference_audio_key: String::new(),
+            sentence_stress: vec![],
         });
         req.set_timeout(std::time::Duration::from_millis(1500));
         let r = client.score(req).await.expect("gRPC Score").into_inner();
@@ -158,6 +161,9 @@ fn real_model_gop_parity_and_grpc() {
         );
         assert_eq!(r.words.len(), u.words.len());
         assert!(r.overall_0_100 <= 100);
+        let d = r.prosody_detail.expect("prosody_detail on the wire");
+        assert_eq!(d.frame_ms, 20);
+        assert!(!d.learner_f0_hz.is_empty() && !d.syllables.is_empty());
     });
 }
 
@@ -208,4 +214,78 @@ fn real_model_mdd_feature_parity() {
         .status()
         .expect("run ml/mdd/rust_parity.py");
     assert!(st.success(), "MDD feature parity failed (see output above)");
+}
+
+/// Prosody on real clips (P2-ML-1): every clip with a polysyllabic word gets
+/// stress verdicts, a `ProsodyScore` and a contour covering the clip, results
+/// validate, the gRPC answer carries `prosody_detail`, and (in release builds)
+/// prosody stays within its 30 ms budget per 4 s of audio at the median.
+#[test]
+fn real_model_prosody() {
+    let Ok(ml) = std::env::var("CLEARSPEAK_ML_DIR") else {
+        eprintln!("CLEARSPEAK_ML_DIR not set; skipping the real-model prosody test");
+        return;
+    };
+    let ml = PathBuf::from(ml);
+    let mut cfg = ModelConfig::new(env_or("MODEL_PATH", ml.join("models/A.onnx")));
+    cfg.intra_threads = 4;
+    let model = AcousticModel::load(&cfg).expect("load model");
+    let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
+        .expect("load lexicon");
+    let scorer =
+        Scorer::new(Box::new(model), lexicon, Classifier::threshold_baseline()).expect("scorer");
+    let utts = so762::load(&ml.join("data/speechocean762"), "test", 20).expect("so762");
+    let mut per4 = Vec::new();
+    let mut stressed = 0;
+    for u in &utts {
+        let samples = audio::decode_wav(&std::fs::read(&u.wav).unwrap()).unwrap();
+        let secs = samples.len() as f64 / 16_000.0;
+        let contour_len = samples.len().div_ceil(160).div_ceil(2);
+        let input = ScoreInput {
+            samples,
+            expected: u.words.clone(),
+            ..Default::default()
+        };
+        let d = scorer.score_detailed(&input).unwrap();
+        d.result.validate().unwrap();
+        per4.push(d.timings.prosody.as_secs_f64() * 1000.0 * 4.0 / secs);
+        let p = d.prosody.expect("prosody on");
+        assert_eq!(
+            p.detail.learner_f0_hz.len(),
+            contour_len,
+            "{}: one F0 value per 20 ms",
+            u.id
+        );
+        assert!(
+            p.detail.learner_f0_hz.iter().flatten().count() > 10,
+            "{}: voiced frames",
+            u.id
+        );
+        let multi = u.words.iter().any(|w| {
+            let vowels = w
+                .phones
+                .iter()
+                .filter(|p| p.ends_with(['0', '1', '2']))
+                .count();
+            vowels >= 2 && w.phones.iter().any(|p| p.ends_with('1'))
+        });
+        if multi {
+            assert!(
+                d.result.words.iter().any(|w| w.stress.is_some()),
+                "{}",
+                u.id
+            );
+            stressed += 1;
+        }
+        assert!(d.result.prosody.is_some(), "{}: prosody score", u.id);
+    }
+    per4.sort_by(f64::total_cmp);
+    eprintln!(
+        "prosody per 4 s: p50 {:.2} ms, max {:.2} ms; {stressed} clips with stress verdicts",
+        per4[per4.len() / 2],
+        per4[per4.len() - 1]
+    );
+    if !cfg!(debug_assertions) {
+        assert!(per4[per4.len() / 2] < 30.0, "prosody p50 over budget");
+    }
 }

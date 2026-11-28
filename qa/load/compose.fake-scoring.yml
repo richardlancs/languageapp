@@ -1,0 +1,23 @@
+# Override for infra/docker-compose.prod.yml: swap the real scoring image for the fake used in CI
+# (qa/e2e/fake_scorer.py), so a load run measures the gateway, edge, database and storage rather than
+# the model. Used by qa/load/run.sh (it exports CS_ROOT).
+services:
+  scoring:
+    image: clearspeak/fake-scoring:local
+    build: !override
+      context: ${CS_ROOT:?set by qa/load/run.sh}/infra/docker/fake-scoring
+    command:
+      - python
+      - /app/qa/e2e/fake_scorer.py
+      - --addr
+      - 0.0.0.0:50051
+      - --delay-ms
+      - "${FAKE_SCORING_DELAY_MS:-120}"
+    environment: !override
+      SCORING_SHARED_SECRET: ignored-by-the-fake
+    volumes: !override
+      - ${CS_ROOT}/qa/e2e/fake_scorer.py:/app/qa/e2e/fake_scorer.py:ro
+      - ${CS_ROOT}/proto:/app/proto:ro
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: "256m" }

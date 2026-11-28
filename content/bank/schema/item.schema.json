@@ -1,56 +1,490 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://clearspeak.invalid/schema/bank-item.schema.json",
-  "title": "Clearspeak seed-bank item (one JSON object per line in content/bank/*.jsonl)",
+  "title": "Clearspeak bank item (one JSON object per line in content/bank/*.jsonl)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["content_id", "id", "kind", "text", "words", "phones", "primary_skill", "skills", "target_phonemes", "l1_tags", "level", "reference_audio"],
+  "required": [
+    "content_id",
+    "id",
+    "kind",
+    "text",
+    "words",
+    "phones",
+    "primary_skill",
+    "skills",
+    "target_phonemes",
+    "l1_tags",
+    "level",
+    "reference_audio"
+  ],
   "properties": {
-    "content_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Stable content ID; items.content_id." },
-    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", "description": "uuid5(NS, content_id); items.id. NS = uuid5(DNS, 'bank.content.clearspeak.invalid')." },
-    "kind": { "enum": ["minimal_pair", "word", "sentence"] },
-    "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "content_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Stable content ID; items.content_id."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "uuid5(NS, content_id); items.id. NS = uuid5(DNS, 'bank.content.clearspeak.invalid')."
+    },
+    "kind": {
+      "enum": [
+        "minimal_pair",
+        "word",
+        "phrase",
+        "sentence",
+        "perception"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
     "words": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false,
-        "required": ["word", "us", "uk", "uk_needs_review"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "word",
+          "us",
+          "uk",
+          "uk_needs_review"
+        ],
         "properties": {
-          "word": { "type": "string", "pattern": "^[a-z][a-z']*$" },
-          "us": { "type": "string", "description": "ARPAbet, stress digits on vowels (CMUdict)." },
-          "uk": { "type": "string", "description": "RP variant derived by rule (content/lexicon.md)." },
-          "uk_needs_review": { "type": "boolean" }
+          "word": {
+            "type": "string",
+            "pattern": "^[a-z][a-z']*$"
+          },
+          "us": {
+            "type": "string",
+            "description": "ARPAbet, stress digits on vowels (CMUdict)."
+          },
+          "uk": {
+            "type": "string",
+            "description": "RP variant derived by rule (content/lexicon.md)."
+          },
+          "uk_needs_review": {
+            "type": "boolean"
+          },
+          "variant": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "CMUdict variant index when the item uses a non-default pronunciation (stress pairs, ~N markers). lexicon_subset.json lists it under variants."
+          }
         }
       }
     },
     "phones": {
-      "type": "object", "additionalProperties": false, "required": ["us", "uk"],
-      "properties": { "us": { "type": "string" }, "uk": { "type": "string" } },
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "us",
+        "uk"
+      ],
+      "properties": {
+        "us": {
+          "type": "string"
+        },
+        "uk": {
+          "type": "string"
+        }
+      },
       "description": "All words joined; minimal-pair halves joined with ' / '."
     },
-    "primary_skill": { "type": "string" },
-    "skills": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
-    "target_phonemes": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]{1,2}$" } },
-    "l1_tags": { "type": "array", "uniqueItems": true, "items": { "enum": ["zh", "yue", "ja", "ko", "vi", "hi"] } },
-    "level": { "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+    "primary_skill": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "target_phonemes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{1,2}$"
+      }
+    },
+    "l1_tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "zh",
+          "yue",
+          "ja",
+          "ko",
+          "vi",
+          "hi"
+        ]
+      }
+    },
+    "level": {
+      "enum": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
     "pair": {
-      "type": "object", "additionalProperties": false, "required": ["words", "contrast"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "words",
+        "contrast"
+      ],
       "properties": {
-        "words": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } },
+        "words": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
         "contrast": {
-          "type": "object", "additionalProperties": false, "required": ["a", "b", "position"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "a",
+            "b",
+            "position"
+          ],
           "properties": {
-            "a": { "type": "string" },
-            "b": { "type": ["string", "null"], "description": "null: word b lacks the segment (final-consonant deletion pair)." },
-            "position": { "enum": ["onset", "medial", "coda"] }
+            "a": {
+              "type": "string"
+            },
+            "b": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "null: word b lacks the segment (final-consonant deletion pair)."
+            },
+            "position": {
+              "enum": [
+                "onset",
+                "medial",
+                "coda",
+                "stress"
+              ],
+              "description": "stress: a and b are stress patterns (one digit per vowel, CMUdict stress digits), not phones."
+            }
           }
         }
       }
     },
     "reference_audio": {
-      "type": "array", "uniqueItems": true, "minItems": 2, "maxItems": 2, "items": { "enum": ["us", "uk"] },
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "enum": [
+          "us",
+          "uk"
+        ]
+      },
       "description": "Accents that need reference audio. The files and their storage keys are listed in ml/tts/out/manifest.json (ml/tts/generate.py)."
+    },
+    "tts_text": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string"
+      },
+      "description": "Minimal pairs only, optional: the two utterances the TTS reads (a stress pair needs a context like 'a record' / 'to record')."
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Phase 2 additions, merged into items.meta by the seed loader (interface 10).",
+      "properties": {
+        "review_status": {
+          "enum": [
+            "pending",
+            "approved"
+          ],
+          "description": "Phase 2 items start as pending: a person must review before release."
+        },
+        "sentence_stress": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Indices (into words) of the words that carry sentence stress."
+        },
+        "nuclear_stress": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index of the nuclear (main) stress word."
+        },
+        "lexical_stress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "patterns",
+            "primary_syllables"
+          ],
+          "properties": {
+            "patterns": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "string",
+                "pattern": "^[012]+$"
+              },
+              "description": "Stress digit per vowel of each word (CMUdict)."
+            },
+            "primary_syllables": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "description": "1-based syllable carrying primary stress."
+            },
+            "syllables": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "kind": {
+              "enum": [
+                "noun / verb",
+                "different words"
+              ]
+            }
+          }
+        },
+        "connected_speech": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "types",
+            "expected_phones"
+          ],
+          "properties": {
+            "types": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "linking",
+                  "glide",
+                  "reduction",
+                  "schwa",
+                  "elision",
+                  "assimilation"
+                ]
+              }
+            },
+            "expected_phones": {
+              "type": "object",
+              "required": [
+                "us"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "us": {
+                  "type": "string"
+                }
+              },
+              "description": "US phones as spoken in connected speech (the item's phones field stays the citation form)."
+            },
+            "linking": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "description": "[i, j]: word i ends in a consonant and word j starts with a vowel."
+            },
+            "glide": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "after",
+                  "glide"
+                ],
+                "properties": {
+                  "after": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "glide": {
+                    "enum": [
+                      "Y",
+                      "W"
+                    ]
+                  }
+                }
+              }
+            },
+            "reduction": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "words",
+                  "form"
+                ],
+                "properties": {
+                  "words": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "form": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "schwa": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Word indices whose weak form has a reduced vowel."
+            },
+            "elision": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "words",
+                  "dropped"
+                ],
+                "properties": {
+                  "words": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "dropped": {
+                    "enum": [
+                      "T",
+                      "D"
+                    ]
+                  }
+                }
+              }
+            },
+            "assimilation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "words",
+                  "form"
+                ],
+                "properties": {
+                  "words": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "form": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          },
+          "description": "Perception items: the words the learner picks from."
+        },
+        "answer_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Perception items: index into choices of the word that was played."
+        }
+      }
     }
   },
-  "allOf": [{ "if": { "properties": { "kind": { "const": "minimal_pair" } } }, "then": { "required": ["pair"] } }]
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "minimal_pair"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "pair"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "perception"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "pair",
+          "meta"
+        ],
+        "properties": {
+          "meta": {
+            "required": [
+              "choices",
+              "answer_index"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
 }

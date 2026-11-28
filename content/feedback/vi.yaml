@@ -1,0 +1,106 @@
+# Feedback templates, Vietnamese (vi).
+# MACHINE DRAFT: machine-translated from en.yaml, awaiting native-speaker review. Do not treat as final copy.
+# Structure, keys and {placeholders} mirror en.yaml exactly. Missing keys fall back to `en`.
+# English target words, phoneme symbols and placeholders are intentionally left untranslated.
+lang: vi
+version: 1
+review_status: machine_draft
+strings:
+  error:
+    substitution: "Trong \"{word}\", bạn đã phát âm {produced} ở chỗ cần phát âm {expected}."
+    substitution_unknown: "Trong \"{word}\", âm {expected} chưa được rõ."
+    deletion: "Trong \"{word}\", âm {expected} bị bỏ mất."
+    insertion: "Trong \"{word}\", có thêm một âm {produced} chen vào cạnh {expected}."
+    insertion_unknown: "Trong \"{word}\", có thêm một âm chen vào cạnh {expected}."
+    distortion: "Trong \"{word}\", âm {expected} đã gần đúng, nhưng chưa thật rõ."
+  l1:
+    lead: "Vì sao điều này xảy ra: {note}"
+    generic: "Đây là điểm thường gặp ở người nói {l1_name}, nên bạn không phải là người duy nhất."
+  context:
+    deletion_coda: "Hãy giữ âm ở cuối từ, dù nó ngắn và nhẹ. Người nghe dựa vào âm đó để hiểu."
+    deletion_cluster: "Hãy phát âm đủ từng phụ âm trong cụm, nối tiếp nhau liền mạch."
+    insertion: "Chuyển thẳng từ âm này sang âm kế tiếp, không thêm nguyên âm vào giữa."
+  tip:
+    how: "Để phát âm {expected} (như trong \"{example}\"): {how}"
+    compared: "So với {produced}: {hints}"
+  merged:
+    more: "Điều này xuất hiện {count} lần trong câu này."
+  positive:
+    perfect: "Rất tốt. Nghe rõ ràng và dễ hiểu."
+    good: "Nhìn chung bạn làm tốt. Lời nói của bạn dễ theo dõi."
+    try_again: "Tôi chưa nghe rõ âm nào đủ để đưa ra lời khuyên. Bạn hãy thử lại, chậm hơn một chút."
+  hint:
+    place: "phát âm bằng {place}"
+    manner: "{manner}"
+    voicing: "{voicing}"
+    height_up: "nâng lưỡi cao hơn"
+    height_down: "hạ lưỡi xuống"
+    backness_front: "đưa lưỡi ra phía trước hơn"
+    backness_back: "kéo lưỡi lùi về sau hơn"
+    rounded: "tròn môi"
+    unrounded: "dàn môi sang hai bên, không tròn môi"
+    glide: "lướt từ vị trí này sang vị trí kia, đây không phải một âm đứng yên"
+    steady: "giữ ổn định, không lướt"
+    tense: "phát âm dài hơn và căng hơn một chút"
+    lax: "phát âm ngắn hơn và thả lỏng hơn"
+    join: ", và "
+  place:
+    bilabial: "hai môi chạm nhau"
+    labiodental: "răng trên chạm môi dưới"
+    dental: "đầu lưỡi chạm răng trên"
+    alveolar: "đầu lưỡi đặt lên lợi phía sau răng trên"
+    postalveolar: "đầu lưỡi đặt ngay sau phần lợi đó"
+    palatal: "phần giữa lưỡi nâng lên về phía vòm miệng"
+    velar: "cuống lưỡi áp vào phần mềm của vòm miệng"
+    glottal: "chỉ cổ họng, lưỡi và môi không chạm vào đâu"
+    labial-velar: "môi tròn và cuống lưỡi nâng lên"
+  manner:
+    plosive: "chặn hơi hoàn toàn, rồi bật hơi ra nhẹ"
+    fricative: "giữ một khe hẹp để hơi xì qua"
+    affricate: "chặn hơi, rồi thả ra thành tiếng xì"
+    nasal: "khép miệng lại và để hơi ngân ra qua mũi"
+    approximant: "giữ miệng mở và để hơi đi ra nhẹ nhàng, không có tiếng xì"
+    lateral_approximant: "để hơi đi qua hai bên lưỡi"
+  voicing:
+    voiced: "bật dây thanh (bạn sẽ cảm thấy cổ họng rung)"
+    voiceless: "không bật dây thanh (chỉ có hơi, không rung)"
+  phone:
+    AA: {example: "father", how: "mở hàm rộng, giữ lưỡi thấp và lùi về sau, thả lỏng môi."}
+    AE: {example: "cat", how: "mở hàm, giữ lưỡi thấp và ở phía trước, dàn môi sang hai bên một chút."}
+    AH: {example: "cup", how: "thả lỏng miệng, giữ lưỡi ở giữa và phát âm ngắn."}
+    AO: {example: "thought", how: "hơi tròn môi, lưỡi ở vị trí hơi thấp và lùi về sau."}
+    AW: {example: "now", how: "bắt đầu với miệng mở như trong \"father\", rồi lướt sang \"oo\" tròn môi."}
+    AY: {example: "my", how: "bắt đầu với miệng mở, rồi lướt lên về phía \"ee\"."}
+    B: {example: "bat", how: "khép hai môi, bật dây thanh, rồi mở ra."}
+    CH: {example: "chair", how: "đặt lưỡi ngay sau phần lợi, chặn hơi, rồi thả ra thành \"sh\"."}
+    D: {example: "dog", how: "chạm đầu lưỡi vào lợi sau răng trên, bật dây thanh, rồi thả ra."}
+    DH: {example: "this", how: "đặt nhẹ đầu lưỡi giữa hai hàm răng và thổi hơi trong khi bật dây thanh."}
+    EH: {example: "bed", how: "giữ lưỡi ở độ cao vừa và ở phía trước, hàm mở một nửa."}
+    ER: {example: "bird", how: "uốn cong hoặc thu gọn lưỡi như khi nói \"r\" trong lúc giữ nguyên âm."}
+    EY: {example: "day", how: "bắt đầu ở \"e\" rồi lướt lên \"ee\"."}
+    F: {example: "fan", how: "chạm răng trên vào môi dưới và thổi hơi, không bật dây thanh."}
+    G: {example: "go", how: "áp cuống lưỡi vào vòm mềm, bật dây thanh, rồi thả ra."}
+    HH: {example: "hat", how: "mở miệng và thở ra nhẹ nhàng, không có tiếng cọ xát trong miệng."}
+    IH: {example: "sit", how: "giữ lưỡi cao và ở phía trước nhưng thả lỏng, ngắn hơn \"ee\"."}
+    IY: {example: "see", how: "nâng lưỡi cao và ra phía trước, dàn môi, và giữ căng."}
+    JH: {example: "judge", how: "làm giống như \"ch\", nhưng bật dây thanh."}
+    K: {example: "cat", how: "áp cuống lưỡi vào vòm mềm rồi thả ra với một luồng hơi."}
+    L: {example: "light", how: "chạm đầu lưỡi vào lợi sau răng trên và để hơi đi qua hai bên lưỡi."}
+    M: {example: "man", how: "khép môi và ngân qua mũi."}
+    N: {example: "no", how: "chạm đầu lưỡi vào lợi sau răng trên và ngân qua mũi."}
+    NG: {example: "sing", how: "áp cuống lưỡi vào vòm mềm và ngân qua mũi, không có \"g\" ở sau."}
+    OW: {example: "go", how: "bắt đầu ở \"o\" rồi lướt sang \"oo\" tròn môi."}
+    OY: {example: "boy", how: "bắt đầu với \"aw\" tròn môi rồi lướt sang \"ee\"."}
+    P: {example: "pen", how: "khép môi rồi thả ra với một luồng hơi."}
+    R: {example: "right", how: "uốn đầu lưỡi ra sau, hoặc thu gọn lưỡi, không chạm vào đâu, và hơi tròn môi."}
+    S: {example: "sun", how: "đặt đầu lưỡi gần lợi sau răng trên và để hơi xì ra."}
+    SH: {example: "ship", how: "kéo lưỡi lùi hơn một chút so với \"s\", tròn môi, và tạo tiếng \"suỵt\"."}
+    T: {example: "top", how: "chạm đầu lưỡi vào lợi sau răng trên rồi thả ra với một luồng hơi."}
+    TH: {example: "think", how: "đặt nhẹ đầu lưỡi giữa hai hàm răng và thổi hơi nhẹ, không bật dây thanh."}
+    UH: {example: "book", how: "tròn môi nhẹ, giữ lưỡi cao và lùi về sau, nhưng thả lỏng."}
+    UW: {example: "food", how: "tròn môi chặt, giữ lưỡi cao và lùi về sau, và giữ căng."}
+    V: {example: "very", how: "chạm răng trên vào môi dưới và thổi hơi trong khi bật dây thanh. Không tròn môi."}
+    W: {example: "we", how: "tròn môi chặt, rồi mở ra sang nguyên âm tiếp theo. Răng không chạm môi."}
+    Y: {example: "yes", how: "bắt đầu với lưỡi cao và ở phía trước như khi nói \"ee\", rồi lướt vào nguyên âm."}
+    Z: {example: "zoo", how: "làm giống như \"s\", nhưng bật dây thanh để cảm thấy rung."}
+    ZH: {example: "vision", how: "làm giống như \"sh\", nhưng bật dây thanh để cảm thấy rung."}

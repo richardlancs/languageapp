@@ -1,0 +1,2167 @@
+[
+ {
+  "skill": "phone:AA",
+  "word": "contact",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:AA",
+  "word": "lots",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:AA",
+  "word": "product",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:AA",
+  "word": "property",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:AA",
+  "word": "spot",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:AA",
+  "word": "stars",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:AE",
+  "word": "captain",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:AE",
+  "word": "channel",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:AE",
+  "word": "glad",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:AE",
+  "word": "impact",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:AE",
+  "word": "master",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:AE",
+  "word": "programs",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:AH",
+  "word": "cover",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:AH",
+  "word": "double",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:AH",
+  "word": "multiple",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:AH",
+  "word": "none",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:AH",
+  "word": "summer",
+  "zipf": 5.23
+ },
+ {
+  "skill": "phone:AH",
+  "word": "sun",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "actions",
+  "zipf": 4.82
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "agent",
+  "zipf": 4.81
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "chairman",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "critical",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "easily",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "foundation",
+  "zipf": 4.81
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "ideas",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "nation",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:AH@unstressed",
+  "word": "totally",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:AO",
+  "word": "course",
+  "zipf": 5.44
+ },
+ {
+  "skill": "phone:AO",
+  "word": "daughter",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:AO",
+  "word": "performance",
+  "zipf": 5.16
+ },
+ {
+  "skill": "phone:AO",
+  "word": "saw",
+  "zipf": 5.34
+ },
+ {
+  "skill": "phone:AO",
+  "word": "source",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:AO",
+  "word": "talking",
+  "zipf": 5.29
+ },
+ {
+  "skill": "phone:AW",
+  "word": "accounts",
+  "zipf": 4.73
+ },
+ {
+  "skill": "phone:AW",
+  "word": "allows",
+  "zipf": 4.67
+ },
+ {
+  "skill": "phone:AW",
+  "word": "amount",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:AW",
+  "word": "announced",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:AW",
+  "word": "background",
+  "zipf": 4.77
+ },
+ {
+  "skill": "phone:AW",
+  "word": "brown",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:AW",
+  "word": "council",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:AW",
+  "word": "count",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:AW",
+  "word": "doubt",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:AW",
+  "word": "flowers",
+  "zipf": 4.64
+ },
+ {
+  "skill": "phone:AW",
+  "word": "housing",
+  "zipf": 4.77
+ },
+ {
+  "skill": "phone:AW",
+  "word": "mountain",
+  "zipf": 4.73
+ },
+ {
+  "skill": "phone:AW",
+  "word": "power",
+  "zipf": 5.52
+ },
+ {
+  "skill": "phone:AW",
+  "word": "powerful",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:AW",
+  "word": "sound",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:AW",
+  "word": "town",
+  "zipf": 5.24
+ },
+ {
+  "skill": "phone:AY",
+  "word": "driving",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:AY",
+  "word": "entire",
+  "zipf": 5.09
+ },
+ {
+  "skill": "phone:AY",
+  "word": "eye",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:AY",
+  "word": "finding",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:AY",
+  "word": "flight",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:AY",
+  "word": "highest",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:AY",
+  "word": "highly",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:AY",
+  "word": "library",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:AY",
+  "word": "primary",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:AY",
+  "word": "prior",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:AY",
+  "word": "profile",
+  "zipf": 4.82
+ },
+ {
+  "skill": "phone:AY",
+  "word": "realize",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:AY",
+  "word": "science",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:AY",
+  "word": "signed",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:AY",
+  "word": "twice",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:AY",
+  "word": "types",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:B",
+  "word": "album",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:B",
+  "word": "beach",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:B",
+  "word": "begin",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:B",
+  "word": "biggest",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:B",
+  "word": "broken",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:B",
+  "word": "mobile",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "absorb",
+  "zipf": 3.81
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "hub",
+  "zipf": 4.08
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "lab",
+  "zipf": 4.42
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "mob",
+  "zipf": 4.03
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "subscribe",
+  "zipf": 4.02
+ },
+ {
+  "skill": "phone:B@coda",
+  "word": "superb",
+  "zipf": 3.96
+ },
+ {
+  "skill": "phone:CH",
+  "word": "century",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:CH",
+  "word": "church",
+  "zipf": 5.16
+ },
+ {
+  "skill": "phone:CH",
+  "word": "coach",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:CH",
+  "word": "culture",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:CH",
+  "word": "nature",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:CH",
+  "word": "picture",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:CH",
+  "word": "search",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:D",
+  "word": "degree",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:D",
+  "word": "developed",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:D",
+  "word": "disease",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:D",
+  "word": "dream",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:D",
+  "word": "includes",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:D",
+  "word": "older",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "compared",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "described",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "involved",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "island",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "named",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:D@cluster",
+  "word": "sold",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "ahead",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "decided",
+  "zipf": 5.09
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "married",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "provided",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "standard",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:D@coda",
+  "word": "trade",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:DH",
+  "word": "northern",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:DH",
+  "word": "otherwise",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:DH",
+  "word": "southern",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:DH",
+  "word": "therefore",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:DH",
+  "word": "thus",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:DH",
+  "word": "weather",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:EH",
+  "word": "attempt",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:EH",
+  "word": "character",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:EH",
+  "word": "extra",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:EH",
+  "word": "protection",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:EH",
+  "word": "seconds",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:EH",
+  "word": "unless",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:ER",
+  "word": "certain",
+  "zipf": 5.16
+ },
+ {
+  "skill": "phone:ER",
+  "word": "certainly",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:ER",
+  "word": "commercial",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:ER",
+  "word": "currently",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:ER",
+  "word": "earlier",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:ER",
+  "word": "firm",
+  "zipf": 4.79
+ },
+ {
+  "skill": "phone:ER",
+  "word": "girls",
+  "zipf": 5.17
+ },
+ {
+  "skill": "phone:ER",
+  "word": "learning",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:ER",
+  "word": "purpose",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:ER",
+  "word": "served",
+  "zipf": 4.81
+ },
+ {
+  "skill": "phone:ER",
+  "word": "sir",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:ER",
+  "word": "surface",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:ER",
+  "word": "terms",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:ER",
+  "word": "workers",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:ER",
+  "word": "worry",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:ER",
+  "word": "worst",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:EY",
+  "word": "daily",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:EY",
+  "word": "explain",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:EY",
+  "word": "greater",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:EY",
+  "word": "latest",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:EY",
+  "word": "names",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:EY",
+  "word": "sales",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:F",
+  "word": "fans",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:F",
+  "word": "itself",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:F",
+  "word": "physical",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:F",
+  "word": "safe",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:F",
+  "word": "safety",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:F",
+  "word": "successful",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:G",
+  "word": "agree",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:G",
+  "word": "beginning",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:G",
+  "word": "gives",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:G",
+  "word": "giving",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:G",
+  "word": "global",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:G",
+  "word": "goals",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:G",
+  "word": "legal",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "dialogue",
+  "zipf": 4.29
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "dig",
+  "zipf": 4.22
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "drag",
+  "zipf": 4.29
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "egg",
+  "zipf": 4.46
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "log",
+  "zipf": 4.37
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "plug",
+  "zipf": 4.14
+ },
+ {
+  "skill": "phone:HH",
+  "word": "happens",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:HH",
+  "word": "heavy",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:HH",
+  "word": "higher",
+  "zipf": 5.18
+ },
+ {
+  "skill": "phone:HH",
+  "word": "hospital",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:HH",
+  "word": "hotel",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:HH",
+  "word": "husband",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:IH",
+  "word": "committee",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:IH",
+  "word": "income",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:IH",
+  "word": "nearly",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:IH",
+  "word": "simply",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:IH",
+  "word": "sister",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:IH",
+  "word": "systems",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:IY",
+  "word": "completely",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:IY",
+  "word": "feeling",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:IY",
+  "word": "meeting",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:IY",
+  "word": "seeing",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:IY",
+  "word": "speed",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:IY",
+  "word": "treatment",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:JH",
+  "word": "agency",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:JH",
+  "word": "challenge",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:JH",
+  "word": "exchange",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:JH",
+  "word": "imagine",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:JH",
+  "word": "jobs",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:JH",
+  "word": "judge",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:JH",
+  "word": "marriage",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:K",
+  "word": "calls",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:K",
+  "word": "closed",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:K",
+  "word": "coast",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:K",
+  "word": "location",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:K",
+  "word": "queen",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:K",
+  "word": "walking",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "basic",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "dark",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "network",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "quick",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "risk",
+  "zipf": 5.05
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "speak",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:L",
+  "word": "feels",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:L",
+  "word": "holding",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:L",
+  "word": "holy",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:L",
+  "word": "losing",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:L",
+  "word": "overall",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:L",
+  "word": "scale",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "female",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "model",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "normal",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "possible",
+  "zipf": 5.36
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "table",
+  "zipf": 5.05
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "title",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:L@coda",
+  "word": "travel",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "claim",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "clean",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "clearly",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "lady",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "lines",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "listen",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "plans",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:M",
+  "word": "arms",
+  "zipf": 4.82
+ },
+ {
+  "skill": "phone:M",
+  "word": "becomes",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:M",
+  "word": "bottom",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:M",
+  "word": "demand",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:M",
+  "word": "famous",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:M",
+  "word": "freedom",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:M",
+  "word": "meaning",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:M",
+  "word": "mentioned",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:M",
+  "word": "metal",
+  "zipf": 4.82
+ },
+ {
+  "skill": "phone:M",
+  "word": "mid",
+  "zipf": 4.82
+ },
+ {
+  "skill": "phone:M",
+  "word": "mission",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:M",
+  "word": "movement",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:M",
+  "word": "smart",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:M",
+  "word": "teams",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:N",
+  "word": "agreement",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:N",
+  "word": "animals",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:N",
+  "word": "benefits",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:N",
+  "word": "evening",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:N",
+  "word": "partner",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:N",
+  "word": "wonderful",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "brain",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "campaign",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "machine",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "modern",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "upon",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:N@coda",
+  "word": "written",
+  "zipf": 5.09
+ },
+ {
+  "skill": "phone:NG",
+  "word": "congress",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:NG",
+  "word": "drink",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:NG",
+  "word": "function",
+  "zipf": 4.78
+ },
+ {
+  "skill": "phone:NG",
+  "word": "link",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:NG",
+  "word": "longer",
+  "zipf": 5.16
+ },
+ {
+  "skill": "phone:NG",
+  "word": "songs",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "asking",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "calling",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "missing",
+  "zipf": 5.05
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "opening",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "speaking",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:NG@coda",
+  "word": "telling",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:OW",
+  "word": "alone",
+  "zipf": 5.16
+ },
+ {
+  "skill": "phone:OW",
+  "word": "growing",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:OW",
+  "word": "lower",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:OW",
+  "word": "photo",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:OW",
+  "word": "posted",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:OW",
+  "word": "radio",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:OY",
+  "word": "appointed",
+  "zipf": 4.59
+ },
+ {
+  "skill": "phone:OY",
+  "word": "appointment",
+  "zipf": 4.49
+ },
+ {
+  "skill": "phone:OY",
+  "word": "avoid",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:OY",
+  "word": "avoided",
+  "zipf": 4.07
+ },
+ {
+  "skill": "phone:OY",
+  "word": "boys",
+  "zipf": 5.03
+ },
+ {
+  "skill": "phone:OY",
+  "word": "choice",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:OY",
+  "word": "coins",
+  "zipf": 4.26
+ },
+ {
+  "skill": "phone:OY",
+  "word": "destroying",
+  "zipf": 4.09
+ },
+ {
+  "skill": "phone:OY",
+  "word": "joining",
+  "zipf": 4.47
+ },
+ {
+  "skill": "phone:OY",
+  "word": "loyalty",
+  "zipf": 4.17
+ },
+ {
+  "skill": "phone:OY",
+  "word": "noise",
+  "zipf": 4.55
+ },
+ {
+  "skill": "phone:OY",
+  "word": "oil",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:OY",
+  "word": "pointing",
+  "zipf": 4.2
+ },
+ {
+  "skill": "phone:OY",
+  "word": "soil",
+  "zipf": 4.42
+ },
+ {
+  "skill": "phone:OY",
+  "word": "toy",
+  "zipf": 4.3
+ },
+ {
+  "skill": "phone:OY",
+  "word": "voice",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:P",
+  "word": "approach",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:P",
+  "word": "equipment",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:P",
+  "word": "opened",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:P",
+  "word": "species",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:P",
+  "word": "speech",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:P",
+  "word": "supposed",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "camp",
+  "zipf": 4.79
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "develop",
+  "zipf": 4.75
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "leadership",
+  "zipf": 4.77
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "map",
+  "zipf": 4.76
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "pop",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:P@coda",
+  "word": "trip",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:R",
+  "word": "agreed",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:R",
+  "word": "airport",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:R",
+  "word": "award",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:R",
+  "word": "raised",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:R",
+  "word": "runs",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:R",
+  "word": "wearing",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "appear",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "aware",
+  "zipf": 4.78
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "career",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "dear",
+  "zipf": 4.77
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "floor",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "nor",
+  "zipf": 4.78
+ },
+ {
+  "skill": "phone:R@coda",
+  "word": "square",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "cross",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "produced",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "professor",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "protect",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "reasons",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "resources",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "truly",
+  "zipf": 4.87
+ },
+ {
+  "skill": "phone:S",
+  "word": "cities",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:S",
+  "word": "civil",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:S",
+  "word": "forced",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:S",
+  "word": "screen",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:S",
+  "word": "solution",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:S",
+  "word": "structure",
+  "zipf": 4.84
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "defense",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "perhaps",
+  "zipf": 5.09
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "rates",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "sense",
+  "zipf": 5.19
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "sports",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "standing",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "statement",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "tax",
+  "zipf": 5.14
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "access",
+  "zipf": 5.05
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "peace",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "piece",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "serious",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "success",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "various",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:SH",
+  "word": "commission",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:SH",
+  "word": "conditions",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:SH",
+  "word": "established",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:SH",
+  "word": "fish",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:SH",
+  "word": "pressure",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:SH",
+  "word": "section",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:SH",
+  "word": "station",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:T",
+  "word": "distance",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:T",
+  "word": "eating",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:T",
+  "word": "teacher",
+  "zipf": 4.88
+ },
+ {
+  "skill": "phone:T",
+  "word": "touch",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:T",
+  "word": "traffic",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:T",
+  "word": "winter",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "difficult",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "district",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "except",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "expect",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "percent",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "recent",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:T@cluster",
+  "word": "text",
+  "zipf": 5.01
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "create",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "despite",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "effort",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "note",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "straight",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "sweet",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:TH",
+  "word": "earth",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:TH",
+  "word": "healthy",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:TH",
+  "word": "method",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:TH",
+  "word": "north",
+  "zipf": 5.34
+ },
+ {
+  "skill": "phone:TH",
+  "word": "thinking",
+  "zipf": 5.24
+ },
+ {
+  "skill": "phone:TH",
+  "word": "third",
+  "zipf": 5.32
+ },
+ {
+  "skill": "phone:TH",
+  "word": "throughout",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:UH",
+  "word": "cook",
+  "zipf": 4.65
+ },
+ {
+  "skill": "phone:UH",
+  "word": "football",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:UH",
+  "word": "fully",
+  "zipf": 4.89
+ },
+ {
+  "skill": "phone:UH",
+  "word": "goods",
+  "zipf": 4.6
+ },
+ {
+  "skill": "phone:UH",
+  "word": "insurance",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:UH",
+  "word": "pulled",
+  "zipf": 4.67
+ },
+ {
+  "skill": "phone:UH",
+  "word": "pure",
+  "zipf": 4.64
+ },
+ {
+  "skill": "phone:UH",
+  "word": "rural",
+  "zipf": 4.59
+ },
+ {
+  "skill": "phone:UH",
+  "word": "secure",
+  "zipf": 4.64
+ },
+ {
+  "skill": "phone:UH",
+  "word": "sugar",
+  "zipf": 4.68
+ },
+ {
+  "skill": "phone:UH",
+  "word": "tour",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:UH",
+  "word": "wood",
+  "zipf": 4.78
+ },
+ {
+  "skill": "phone:UW",
+  "word": "blue",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:UW",
+  "word": "cool",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:UW",
+  "word": "rules",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:UW",
+  "word": "schools",
+  "zipf": 5.05
+ },
+ {
+  "skill": "phone:UW",
+  "word": "soon",
+  "zipf": 5.32
+ },
+ {
+  "skill": "phone:UW",
+  "word": "super",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:V",
+  "word": "evidence",
+  "zipf": 5.14
+ },
+ {
+  "skill": "phone:V",
+  "word": "levels",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:V",
+  "word": "moving",
+  "zipf": 5.02
+ },
+ {
+  "skill": "phone:V",
+  "word": "november",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:V",
+  "word": "previous",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:V",
+  "word": "seven",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "above",
+  "zipf": 5.2
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "active",
+  "zipf": 4.93
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "drive",
+  "zipf": 5.13
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "gave",
+  "zipf": 5.25
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "positive",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:V@coda",
+  "word": "serve",
+  "zipf": 4.85
+ },
+ {
+  "skill": "phone:W",
+  "word": "anyway",
+  "zipf": 4.91
+ },
+ {
+  "skill": "phone:W",
+  "word": "forward",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:W",
+  "word": "quality",
+  "zipf": 5.11
+ },
+ {
+  "skill": "phone:W",
+  "word": "quickly",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:W",
+  "word": "waiting",
+  "zipf": 5.06
+ },
+ {
+  "skill": "phone:W",
+  "word": "welcome",
+  "zipf": 4.99
+ },
+ {
+  "skill": "phone:Y",
+  "word": "annual",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:Y",
+  "word": "computer",
+  "zipf": 4.97
+ },
+ {
+  "skill": "phone:Y",
+  "word": "continue",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:Y",
+  "word": "continued",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:Y",
+  "word": "figure",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:Y",
+  "word": "interview",
+  "zipf": 4.86
+ },
+ {
+  "skill": "phone:Y",
+  "word": "opinion",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:Y",
+  "word": "popular",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:Y",
+  "word": "review",
+  "zipf": 5.12
+ },
+ {
+  "skill": "phone:Y",
+  "word": "senior",
+  "zipf": 4.92
+ },
+ {
+  "skill": "phone:Y",
+  "word": "union",
+  "zipf": 5.08
+ },
+ {
+  "skill": "phone:Y",
+  "word": "users",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:Y",
+  "word": "views",
+  "zipf": 4.83
+ },
+ {
+  "skill": "phone:Y",
+  "word": "volume",
+  "zipf": 4.76
+ },
+ {
+  "skill": "phone:Z",
+  "word": "amazing",
+  "zipf": 5.1
+ },
+ {
+  "skill": "phone:Z",
+  "word": "crazy",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:Z",
+  "word": "design",
+  "zipf": 5.17
+ },
+ {
+  "skill": "phone:Z",
+  "word": "designed",
+  "zipf": 4.96
+ },
+ {
+  "skill": "phone:Z",
+  "word": "exactly",
+  "zipf": 5.15
+ },
+ {
+  "skill": "phone:Z",
+  "word": "visit",
+  "zipf": 5.04
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "features",
+  "zipf": 4.94
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "forces",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "knows",
+  "zipf": 5.07
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "numbers",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "stories",
+  "zipf": 4.95
+ },
+ {
+  "skill": "phone:Z@coda",
+  "word": "studies",
+  "zipf": 4.98
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "conclusion",
+  "zipf": 4.4
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "conversion",
+  "zipf": 4.24
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "decisions",
+  "zipf": 4.72
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "exposure",
+  "zipf": 4.44
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "garage",
+  "zipf": 4.25
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "luxury",
+  "zipf": 4.35
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "measured",
+  "zipf": 4.25
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "measures",
+  "zipf": 4.67
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "occasion",
+  "zipf": 4.38
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "pleasure",
+  "zipf": 4.57
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "television",
+  "zipf": 4.79
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "versions",
+  "zipf": 4.35
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "vision",
+  "zipf": 4.63
+ },
+ {
+  "skill": "phone:ZH",
+  "word": "visual",
+  "zipf": 4.5
+ }
+]

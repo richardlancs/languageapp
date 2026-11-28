@@ -1,0 +1,178 @@
+# Phase 2 phrases (original text). Format: primary_skill[+extra_skill...] | phrase. 2-6 words, every word in CMUdict.
+contrast:UW-UH | a full pool
+contrast:UW-UH | a good tool
+contrast:UW-UH | pull the tool
+contrast:UW-UH | cool wool
+contrast:UW-UH | look at the moon
+contrast:UW-UH | a woman in a suit
+contrast:UW-UH | foot of the room
+contrast:UW-UH | cook food
+contrast:UW-UH | a good school
+contrast:UW-UH | two books
+contrast:DH-Z | breathe the breeze
+contrast:DH-Z | then the zoo
+contrast:DH-Z | close the clothes
+contrast:DH-Z | these zippers
+contrast:DH-Z | those seasons
+contrast:DH-Z | bathe in the bays
+contrast:TH-F | the fourth floor
+contrast:TH-F | a thin fin
+contrast:TH-F | thirty or forty
+contrast:TH-F | the first thought
+contrast:TH-F | fresh thread
+contrast:TH-F | the fourth family
+contrast:TH-F | three free fish
+contrast:TH-F | a fine thing
+contrast:TH-F | for the fifth time
+contrast:TH-F | a thick fog
+phone:ZH | on television
+phone:ZH | a pleasure
+phone:ZH | a good decision
+phone:ZH | a bright vision
+phone:ZH | the usual measure
+phone:ZH | a casual leisure day
+phone:ZH | a visual treasure
+phone:ZH | a garage door
+phone:ZH | in conclusion
+phone:OY | a noisy boy
+phone:OY | enjoy the toys
+phone:OY | boiling oil
+phone:OY | a joyful voice
+phone:OY | a good choice
+phone:OY | moist soil
+phone:OY | join the boys
+phone:OY | a loyal friend
+phone:AW | a loud sound
+phone:AW | out of town
+phone:AW | the brown mouse
+phone:AW | a round house
+phone:AW | how about now
+phone:AW | down the mountain
+phone:AW | a big crowd
+phone:AW | the cloudy sky
+phone:AY | a nice time
+phone:AY | the bright side
+phone:AY | ride a bike
+phone:AY | fine white rice
+phone:AY | high in the sky
+phone:AY | try again tonight
+phone:Y | a yellow yard
+phone:Y | a useful view
+phone:Y | a beautiful year
+phone:Y | you and your music
+phone:Y | a young musician
+phone:Y | a cute puppy
+phone:M | my mom
+phone:M | a warm meal
+phone:M | more money
+phone:M | many mornings
+phone:M | the mail came
+phone:M | a medium room
+phone:ER | a third time
+phone:ER | the early bird
+phone:ER | her first work
+phone:ER | learn a word
+phone:ER | a purple shirt
+phone:ER | a nurse at church
+phone:HH | a happy home
+phone:HH | hold her hand
+phone:HH | behind the house
+phone:HH | a huge horse
+phone:G | a good game
+phone:G | a green bag
+phone:G | go get it
+phone:G | big glasses
+phone:G@coda | a big dog
+phone:G@coda | the log in the fog
+phone:G@coda | a bag of eggs
+phone:T@coda | a great night
+phone:T@coda | the best seat
+phone:T@coda | eat the meat
+phone:T@coda | what a hot day
+phone:T@coda | right on time
+phone:K@coda | a black book
+phone:K@coda | take a break
+phone:K@coda | a quick look
+phone:K@coda | a week at the lake
+phone:P@coda | a cheap cup
+phone:P@coda | help me up
+phone:P@coda | stop and shop
+phone:P@coda | a big trip
+phone:S@coda | a nice house
+phone:S@coda | a bus pass
+phone:S@coda | miss the class
+phone:S@coda | the price of peace
+phone:Z@coda | his keys
+phone:Z@coda | three boys
+phone:Z@coda | she says
+phone:Z@coda | the news
+phone:N@coda | a green pan
+phone:N@coda | learn to run
+phone:N@coda | in the kitchen
+phone:L@coda | a cold bowl
+phone:L@coda | all the girls
+phone:L@coda | tell a tale
+phone:D@coda | a good friend
+phone:D@coda | read and write
+phone:D@coda | the old road
+phone:V@coda | five above
+phone:V@coda | leave and love
+phone:B@coda | a web job
+phone:B@coda | club and pub
+phone:NG@coda | a long song
+phone:NG@coda | bring a ring
+phone:NG@coda | singing and dancing
+contrast:L-R | right and left
+contrast:L-R | a long road
+contrast:L-R | red lights
+contrast:L-R | a real lake
+contrast:L-R | rice and lentils
+contrast:L-R | please read
+contrast:L-R | really lovely
+contrast:V-W | a very wet week
+contrast:V-W | west of the valley
+contrast:V-W | vote on Wednesday
+contrast:V-B | a very big van
+contrast:V-B | bring the vase
+contrast:F-P | a fine pen
+contrast:F-P | the first place
+contrast:S-SH | sell shoes
+contrast:S-SH | she sings
+contrast:CH-SH | a cheap shirt
+contrast:CH-SH | which shop
+contrast:N-L | a nice light
+contrast:N-L | nine lines
+contrast:IY-IH | a big feast
+contrast:IY-IH | sit in the seat
+contrast:EH-AE | a bad bed
+contrast:EH-AE | ten black cats
+contrast:AE-AH | a cup and a cap
+contrast:AA-AH | a hot cup
+contrast:S-Z | the sun and the zoo
+contrast:EY-EH | a late test
+contrast:OW-AO | a coat in the hall
+contrast:R-W | the right way
+contrast:P-B | a big pie
+contrast:N-NG | a long morning
+contrast:AA-AO | a dog in the lot
+contrast:AE-AA | a hot bath
+contrast:TH-S | a thick sweater
+contrast:TH-S | thank Sam
+contrast:TH-T | the third tooth
+contrast:DH-D | this and that day
+phone:S@cluster | a small school
+phone:S@cluster | the street sign
+phone:S@cluster | a strong stomach
+phone:T@cluster | the next night
+phone:T@cluster | just asked
+phone:D@cluster | called and held
+phone:D@cluster | kind friends
+phone:AH@unstressed | about America
+phone:AH@unstressed | a banana
+phone:AH@unstressed | around the corner
+phone:R@onset | right around
+phone:R@onset | a red rose
+phone:R@coda | the car door
+phone:R@coda | four more
+phone:L@onset | a little lamb
+phone:L@onset | let me listen

@@ -22,12 +22,19 @@ pub struct Utterance {
     pub words: Vec<ExpectedPhones>,
     /// Mean expert accuracy (0 to 2) of every phone, in utterance order.
     pub phone_accuracy: Vec<f32>,
+    /// Expert word stress score per word: 10 = stress placed correctly,
+    /// 5 = misplaced (monosyllables are always 10).
+    pub word_stress: Vec<f32>,
+    /// Expert utterance prosody score, 0 to 10.
+    pub prosodic: f32,
 }
 
 #[derive(Deserialize)]
 struct Utt {
     text: String,
     words: Vec<Word>,
+    #[serde(default)]
+    prosodic: f32,
 }
 
 #[derive(Deserialize)]
@@ -36,6 +43,8 @@ struct Word {
     phones: Vec<String>,
     #[serde(rename = "phones-accuracy")]
     phones_accuracy: Vec<f32>,
+    #[serde(default)]
+    stress: f32,
 }
 
 /// Phones with a mean expert accuracy below this are labelled wrong (the
@@ -76,6 +85,8 @@ pub fn load(root: &Path, split: &str, n: usize) -> Result<Vec<Utterance>> {
                 .iter()
                 .flat_map(|w| w.phones_accuracy.iter().copied())
                 .collect(),
+            word_stress: u.words.iter().map(|w| w.stress).collect(),
+            prosodic: u.prosodic,
         });
     }
     Ok(out)

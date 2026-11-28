@@ -31,7 +31,7 @@ Engine PRs: run `ab` with the base branch's config as A and the PR's as B, attac
   with practice, more when the skill was practised after some forgetting (spaced practice), little for massed practice.
 - Scorer: a `ScoringResult` per attempt (phone scores, optional prosody) with verdicts flipped with probability
   `scorer_flip` and low-confidence verdicts with probability `scorer_low_confidence`. It goes through the engine's
-  `extract_evidence` -> `apply_evidence` -> `schedule`, exactly like the backend would.
+  `extract_evidence` -> `observe` (Beta update + FSRS review), like the attempt.scored consumer.
 - Day: `minutes_per_day * 60 / seconds_per_attempt` attempts; a learner skips a day with chance `skip_day_prob`
   (same days in every arm). Random numbers are keyed by (seed, learner, day, attempt), so arms are paired.
 - Placement: policies with `runs_placement` (the engine) start with the placement diagnostic; no learning happens in it.
@@ -54,9 +54,8 @@ Primary metric: `true_ability_gain`. Do not read secondary metrics as wins when 
 ## Known limits
 
 - Synthetic learners are a model, not users; use the report to reject bad changes and size effects, then confirm live.
-- `est. mastery gain` and the engine arm are only meaningful with the real engine (on a stub branch they show a no-op engine).
 - Skills are independent (no transfer between related skills), ability is a single number per skill (no per-item effects).
-- The simulator loads skills, bank and L1 profiles itself (`content::World`); it does not call `SkillTable::load`.
+- Skills and L1 priors come from `SkillTable::load`; the bank (JSONL) and the L1 problem lists are read by `content::World`.
 
 Live A/B (`qa/sim/experiments/`): arm = hash(user_id, experiment) mod arms; pre-register hypothesis, metrics and
 stopping rule before the first user is assigned.

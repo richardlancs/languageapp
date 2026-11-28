@@ -11,10 +11,13 @@
 //!   service answers [`DEADLINE_MARGIN`] before the deadline so the client sees
 //!   this code rather than tonic's own `CANCELLED`. Work already handed to the
 //!   blocking pool finishes in the background and is discarded.
+//! * `RESOURCE_EXHAUSTED`: more than `SCORING_MAX_QUEUE` (default 8) requests are already
+//!   queued or running; the gateway reports `scoring_unavailable`.
 //! * `INTERNAL`: the model failed.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use clearspeak_domain as domain;
 use clearspeak_proto::scoring::v1 as pb;
@@ -83,11 +86,68 @@ impl Interceptor for SharedSecretAuth {
     }
 }
 
+/// Default for `SCORING_MAX_QUEUE`.
+pub const DEFAULT_MAX_QUEUE: usize = 8;
+
+/// Bounds the scoring requests queued or running; a full gate sheds load.
+#[derive(Debug, Clone)]
+pub struct QueueGate {
+    pending: Arc<AtomicUsize>,
+    max: usize,
+}
+
+/// A slot in the [`QueueGate`], released on drop.
+#[derive(Debug)]
+pub struct QueueSlot(Arc<AtomicUsize>);
+
+impl Drop for QueueSlot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+impl QueueGate {
+    /// At most `max` slots (at least 1).
+    pub fn new(max: usize) -> Self {
+        Self {
+            pending: Arc::new(AtomicUsize::new(0)),
+            max: max.max(1),
+        }
+    }
+
+    /// `SCORING_MAX_QUEUE`, default [`DEFAULT_MAX_QUEUE`].
+    pub fn from_env() -> Self {
+        Self::new(
+            std::env::var("SCORING_MAX_QUEUE")
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(DEFAULT_MAX_QUEUE),
+        )
+    }
+
+    /// A slot, or `None` when `max` requests are already queued or running.
+    pub fn try_acquire(&self) -> Option<QueueSlot> {
+        let prev = self.pending.fetch_add(1, Ordering::AcqRel);
+        if prev >= self.max {
+            self.pending.fetch_sub(1, Ordering::AcqRel);
+            return None;
+        }
+        Some(QueueSlot(self.pending.clone()))
+    }
+}
+
+/// True once `deadline` (if any) has passed.
+fn expired(deadline: Option<Instant>) -> bool {
+    deadline.is_some_and(|d| Instant::now() >= d)
+}
+
 /// The gRPC service.
 #[derive(Clone)]
 pub struct ScoringService {
+    gate: QueueGate,
     scorer: Arc<Scorer>,
     audio: Option<Arc<dyn AudioSource>>,
+    reference: Option<Arc<dyn AudioSource>>,
 }
 
 impl std::fmt::Debug for ScoringService {
@@ -95,6 +155,7 @@ impl std::fmt::Debug for ScoringService {
         f.debug_struct("ScoringService")
             .field("scorer", &self.scorer)
             .field("audio_source", &self.audio.is_some())
+            .field("reference_source", &self.reference.is_some())
             .finish()
     }
 }
@@ -102,7 +163,64 @@ impl std::fmt::Debug for ScoringService {
 impl ScoringService {
     /// Serve `scorer`, fetching `audio_key` requests from `audio` if given.
     pub fn new(scorer: Arc<Scorer>, audio: Option<Arc<dyn AudioSource>>) -> Self {
-        Self { scorer, audio }
+        Self {
+            gate: QueueGate::from_env(),
+            scorer,
+            audio,
+            reference: None,
+        }
+    }
+
+    /// Replace the queue bound (default: `SCORING_MAX_QUEUE`).
+    pub fn with_queue(mut self, gate: QueueGate) -> Self {
+        self.gate = gate;
+        self
+    }
+
+    /// Fetch `reference_audio_key` from `reference` (the reference bucket).
+    pub fn with_reference(mut self, reference: Option<Arc<dyn AudioSource>>) -> Self {
+        self.reference = reference;
+        self
+    }
+
+    /// The item's reference samples, if a valid key is given and readable. A key
+    /// outside the reference layout is `INVALID_ARGUMENT`; a missing or unreadable
+    /// reference only costs the intonation score.
+    async fn reference_samples(&self, key: &str) -> Result<Option<Vec<f32>>, Status> {
+        if key.is_empty() {
+            return Ok(None);
+        }
+        if !crate::audio_source::is_reference_audio_key(key) {
+            return Err(Status::invalid_argument(format!(
+                "reference_audio_key {key:?} is not a reference-audio key"
+            )));
+        }
+        let Some(src) = &self.reference else {
+            tracing::debug!(
+                key,
+                "no reference source configured; scoring without reference"
+            );
+            return Ok(None);
+        };
+        let bytes = match src.fetch(key).await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(key, error = %e, "reference audio unavailable");
+                return Ok(None);
+            }
+        };
+        match audio::decode_wav(&bytes) {
+            // Longer than 30 s is not a reference recording of one item.
+            Ok(s) if s.len() <= 30 * 16_000 => Ok(Some(s)),
+            Ok(_) => {
+                tracing::warn!(key, "reference audio too long, ignored");
+                Ok(None)
+            }
+            Err(e) => {
+                tracing::warn!(key, error = %e, "reference audio undecodable, ignored");
+                Ok(None)
+            }
+        }
     }
 
     /// Wrap in the generated tonic server (request size capped at [`MAX_REQUEST_BYTES`]).
@@ -119,7 +237,11 @@ impl ScoringService {
         InterceptedService::new(self.into_server(), SharedSecretAuth::new(secret))
     }
 
-    async fn run(&self, req: pb::ScoreRequest) -> Result<pb::ScoringResult, Status> {
+    async fn run(
+        &self,
+        req: pb::ScoreRequest,
+        deadline: Option<Instant>,
+    ) -> Result<pb::ScoringResult, Status> {
         let attempt_id: uuid::Uuid = req.attempt_id.parse().map_err(|_| {
             Status::invalid_argument(format!("attempt_id {:?} is not a UUID", req.attempt_id))
         })?;
@@ -140,6 +262,9 @@ impl ScoringService {
             }
             None => return Err(Status::invalid_argument("no audio in request")),
         };
+        let reference = self.reference_samples(&req.reference_audio_key).await?;
+        let mut sentence_stress = req.sentence_stress;
+        sentence_stress.truncate(64);
         let input = ScoreInput {
             attempt_id,
             samples,
@@ -153,20 +278,35 @@ impl ScoringService {
                 })
                 .collect(),
             l1: Some(req.l1).filter(|s| !s.is_empty()),
+            reference,
+            sentence_stress,
         };
         // Fail fast on text problems before queueing for the model.
         self.scorer
             .plan(&input.text, &input.expected)
             .map_err(score_status)?;
+        let slot = self
+            .gate
+            .try_acquire()
+            .ok_or_else(|| Status::resource_exhausted("scoring queue is full"))?;
         let scorer = self.scorer.clone();
-        let result = tokio::task::spawn_blocking(move || scorer.score(&input))
-            .await
-            .map_err(|e| Status::internal(format!("scoring task failed: {e}")))?
-            .map_err(score_status)?;
+        let (result, detail) = tokio::task::spawn_blocking(move || {
+            // Held until the job ends, even if the caller gave up.
+            let _slot = slot;
+            // The caller's deadline passed while this waited: skip the inference.
+            if expired(deadline) {
+                return Err(Status::deadline_exceeded(
+                    "deadline passed before scoring started",
+                ));
+            }
+            scorer.score_with_detail(&input).map_err(score_status)
+        })
+        .await
+        .map_err(|e| Status::internal(format!("scoring task failed: {e}")))??;
         result
             .validate()
             .map_err(|e| Status::internal(e.to_string()))?;
-        Ok(to_proto(&result))
+        Ok(to_proto_with_detail(&result, detail.as_ref()))
     }
 }
 
@@ -191,13 +331,13 @@ impl pb::scoring_server::Scoring for ScoringService {
         let req = request.into_inner();
         let started = std::time::Instant::now();
         let out = match deadline {
-            None => self.run(req).await,
+            None => self.run(req, None).await,
             Some(d) => {
                 let budget = d.saturating_sub(DEADLINE_MARGIN);
                 if budget.is_zero() {
                     return Err(Status::deadline_exceeded("deadline too short to score"));
                 }
-                match tokio::time::timeout(budget, self.run(req)).await {
+                match tokio::time::timeout(budget, self.run(req, Some(started + budget))).await {
                     Ok(r) => r,
                     Err(_) => Err(Status::deadline_exceeded(format!(
                         "scoring did not finish within the {} ms deadline",
@@ -206,6 +346,14 @@ impl pb::scoring_server::Scoring for ScoringService {
                 }
             }
         };
+        let outcome = match &out {
+            Ok(_) => "ok",
+            Err(s) if s.code() == tonic::Code::DeadlineExceeded => "timeout",
+            Err(s) if s.code() == tonic::Code::InvalidArgument => "invalid",
+            // Includes a full queue (RESOURCE_EXHAUSTED).
+            Err(_) => "unavailable",
+        };
+        clearspeak_telemetry::metrics::record_scoring(outcome, started.elapsed());
         match &out {
             Ok(r) => {
                 tracing::info!(attempt_id = %r.attempt_id, ms = started.elapsed().as_millis() as u64, overall = r.overall_0_100, "scored")
@@ -256,6 +404,8 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
                     expected_syllable: s.expected_syllable as u32,
                     detected_syllable: s.detected_syllable as u32,
                     correct: s.correct,
+                    syllable_count: s.syllable_count as u32,
+                    confidence: s.confidence,
                 }),
                 phones: w
                     .phones
@@ -274,11 +424,56 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
             })
             .collect(),
         prosody: r.prosody.map(|p| pb::ProsodyScore {
-            rhythm_npvi: p.rhythm_npvi.unwrap_or(0.0),
-            intonation_0_100: p.intonation_0_100.unwrap_or(0) as u32,
-            sentence_stress_0_100: 0,
+            rhythm_npvi: p.rhythm_npvi,
+            intonation_0_100: p.intonation_0_100.map(u32::from),
+            sentence_stress_0_100: p.sentence_stress_0_100.map(u32::from),
+            score_0_100: Some(p.score_0_100 as u32),
+            lexical_stress_0_100: p.lexical_stress_0_100.map(u32::from),
+            rhythm_0_100: p.rhythm_0_100.map(u32::from),
+            reference_npvi: p.reference_npvi,
         }),
         overall_0_100: r.overall_0_100 as u32,
+        prosody_detail: None,
+    }
+}
+
+/// Convert a domain result and its prosody detail to the wire type.
+pub fn to_proto_with_detail(
+    r: &domain::ScoringResult,
+    detail: Option<&domain::ProsodyDetail>,
+) -> pb::ScoringResult {
+    let mut out = to_proto(r);
+    out.prosody_detail = detail.map(detail_to_proto);
+    out
+}
+
+/// `ProsodyDetail` on the wire: `None` F0 becomes 0.0, no reference becomes an
+/// empty list.
+pub fn detail_to_proto(d: &domain::ProsodyDetail) -> pb::ProsodyDetail {
+    let hz = |v: &[Option<f32>]| v.iter().map(|f| f.unwrap_or(0.0)).collect();
+    pb::ProsodyDetail {
+        model_version: d.model_version.clone(),
+        frame_ms: d.frame_ms as u32,
+        learner_f0_hz: hz(&d.learner_f0_hz),
+        reference_f0_hz: d.reference_f0_hz.as_deref().map(hz).unwrap_or_default(),
+        syllables: d
+            .syllables
+            .iter()
+            .map(|s| pb::SyllableProsody {
+                word_index: s.word_index,
+                syllable_index: s.syllable_index as u32,
+                start_ms: s.start_ms,
+                end_ms: s.end_ms,
+                expected_stress: s.expected_stress.digit() as u32,
+                prominence: s.prominence,
+                detected_primary: s.detected_primary,
+            })
+            .collect(),
+        nuclear_stress: d.nuclear_stress.map(|n| pb::NuclearStress {
+            expected_word_index: n.expected_word_index,
+            detected_word_index: n.detected_word_index,
+            correct: n.correct,
+        }),
     }
 }
 
@@ -308,12 +503,19 @@ mod tests {
     }
 
     async fn serve(delay: Duration) -> ScoringClient<tonic::transport::Channel> {
+        serve_with(delay, None).await
+    }
+
+    async fn serve_with(
+        delay: Duration,
+        reference: Option<Arc<dyn AudioSource>>,
+    ) -> ScoringClient<tonic::transport::Channel> {
         let mut fake = FakeModel::new(vec![None, Some("k"), Some("æ"), Some("t"), None]);
         fake.delay = delay;
         let scorer = Arc::new(
             Scorer::new(Box::new(fake), lexicon(), Classifier::threshold_baseline()).unwrap(),
         );
-        let svc = ScoringService::new(scorer, None);
+        let svc = ScoringService::new(scorer, None).with_reference(reference);
         let incoming =
             tonic::transport::server::TcpIncoming::bind("127.0.0.1:0".parse().unwrap()).unwrap();
         let addr = incoming.local_addr().unwrap();
@@ -335,7 +537,72 @@ mod tests {
             expected: vec![],
             l1: "ko".into(),
             target_accent: pb::Accent::Us as i32,
+            reference_audio_key: String::new(),
+            sentence_stress: vec![],
         }
+    }
+
+    /// A 16 kHz mono PCM16 WAV file.
+    fn wav(samples: &[f32]) -> Vec<u8> {
+        let data = pcm(samples);
+        let mut w = Vec::with_capacity(44 + data.len());
+        w.extend_from_slice(b"RIFF");
+        w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        w.extend_from_slice(b"WAVEfmt ");
+        w.extend_from_slice(&16u32.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&16_000u32.to_le_bytes());
+        w.extend_from_slice(&32_000u32.to_le_bytes());
+        w.extend_from_slice(&2u16.to_le_bytes());
+        w.extend_from_slice(&16u16.to_le_bytes());
+        w.extend_from_slice(b"data");
+        w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        w.extend_from_slice(&data);
+        w
+    }
+
+    #[tokio::test]
+    async fn reference_audio_by_strict_key() {
+        let dir = std::env::temp_dir().join(format!(
+            "cs-ref-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(dir.join("ref/us/test")).unwrap();
+        std::fs::write(dir.join("ref/us/test/cat.wav"), wav(&speech(0.5))).unwrap();
+        std::fs::write(dir.join("secret.wav"), wav(&speech(0.5))).unwrap();
+        let src: Arc<dyn AudioSource> = Arc::new(crate::audio_source::FsAudioSource::new(&dir));
+        let mut c = serve_with(Duration::ZERO, Some(src)).await;
+
+        let mut r = req("cat");
+        r.reference_audio_key = "ref/us/test/cat.wav".into();
+        r.sentence_stress = vec![0];
+        let out = c.score(r).await.unwrap().into_inner();
+        let d = out.prosody_detail.unwrap();
+        assert_eq!(d.reference_f0_hz.len(), d.learner_f0_hz.len());
+
+        // A missing reference only costs intonation.
+        let mut r = req("cat");
+        r.reference_audio_key = "ref/us/test/dog.wav".into();
+        let out = c.score(r).await.unwrap().into_inner();
+        assert!(out.prosody_detail.unwrap().reference_f0_hz.is_empty());
+
+        // Any other layout is refused, so the bucket cannot be read through this field.
+        for key in [
+            "secret.wav",
+            "ref/us/test/../../secret.wav",
+            "audio/x/y/normalised.wav",
+        ] {
+            let mut r = req("cat");
+            r.reference_audio_key = key.into();
+            assert_eq!(
+                c.score(r).await.unwrap_err().code(),
+                Code::InvalidArgument,
+                "{key}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]
@@ -347,6 +614,14 @@ mod tests {
         assert_eq!(r.words[0].phones.len(), 3);
         assert_eq!(r.words[0].phones[1].expected, "AE");
         assert_eq!(r.words[0].phones[1].error, pb::PhoneError::None as i32);
+        let d = r
+            .prosody_detail
+            .as_ref()
+            .expect("prosody detail on the wire");
+        assert_eq!(d.frame_ms, 20);
+        assert_eq!(d.learner_f0_hz.len(), 25);
+        assert!(d.reference_f0_hz.is_empty());
+        assert_eq!(d.syllables.len(), 1);
 
         let e = c.score(req("")).await.unwrap_err();
         assert_eq!(e.code(), Code::InvalidArgument);
@@ -454,5 +729,27 @@ mod tests {
         good.metadata_mut()
             .insert("authorization", "Bearer s3cret".parse().unwrap());
         assert_eq!(c.score(good).await.unwrap().into_inner().words.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    #[test]
+    fn gate_sheds_load_and_releases_slots() {
+        let g = QueueGate::new(2);
+        let a = g.try_acquire().expect("first");
+        let _b = g.try_acquire().expect("second");
+        assert!(g.try_acquire().is_none(), "third must be refused");
+        drop(a);
+        assert!(g.try_acquire().is_some(), "a freed slot is reusable");
+    }
+
+    #[test]
+    fn expired_deadlines() {
+        assert!(!expired(None));
+        assert!(expired(Some(Instant::now() - Duration::from_millis(1))));
+        assert!(!expired(Some(Instant::now() + Duration::from_secs(5))));
     }
 }

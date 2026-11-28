@@ -4,9 +4,11 @@ import { toApiError } from '../api/client';
 import { ErrorNotice } from '../components/ui';
 import { isOnboarded, useAuth } from './AuthContext';
 import { GoogleButton } from './GoogleButton';
+import { useT } from '../i18n/useT';
 
 export function LogIn() {
   const { login } = useAuth();
+  const { t } = useT();
   const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,17 +32,17 @@ export function LogIn() {
 
   return (
     <section aria-labelledby="li-h">
-      <h1 id="li-h">Welcome back</h1>
-      <p className="lead">Log in to keep practising.</p>
+      <h1 id="li-h">{t('auth.login.title')}</h1>
+      <p className="lead">{t('auth.login.lead')}</p>
       <GoogleButton />
       {error ? <ErrorNotice code={error.code} detail={error.detail} /> : null}
       <form onSubmit={submit}>
         <div className="field">
-          <label htmlFor="li-email">Email</label>
+          <label htmlFor="li-email">{t('auth.field.email')}</label>
           <input id="li-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="li-password">Password</label>
+          <label htmlFor="li-password">{t('auth.field.password')}</label>
           <input
             id="li-password"
             type="password"
@@ -51,11 +53,11 @@ export function LogIn() {
           />
         </div>
         <button type="submit" className="btn primary" style={{ width: '100%' }} disabled={busy}>
-          {busy ? 'Logging in…' : 'Log in'}
+          {busy ? t('auth.login.busy') : t('auth.login.submit')}
         </button>
       </form>
       <p className="muted center" style={{ marginTop: 24 }}>
-        New here? <Link to="/signup">Create an account</Link>
+        {t('auth.login.newHere')} <Link to="/signup">{t('auth.login.createAccount')}</Link>
       </p>
     </section>
   );

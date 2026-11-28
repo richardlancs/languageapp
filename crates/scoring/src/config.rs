@@ -9,7 +9,10 @@
 //! | `MDD_MODEL_PATH` | `ml/mdd/model/mdd-gbdt-v2.json` if it exists (relative to the working directory, then to this source tree) | Trained classifier (`clearspeak_mdd::Classifier::load`). `baseline` selects the Phase 0 GOP threshold. If the file is not loadable the service logs a warning and uses the baseline |
 //! | `SCORING_GRPC_ADDR` | `127.0.0.1:50051` | gRPC listen address |
 //! | `SCORING_AUDIO_DIR` | unset | Root for `audio_key` lookups ([`crate::audio_source::FsAudioSource`]) |
+//! | `S3_BUCKET_REFERENCE` | unset | With `S3_ENDPOINT`: bucket for `reference_audio_key` (only `ref/<accent>/<backend>/<content_id>.wav` keys) |
+//! | `SCORING_REFERENCE_DIR` | unset | Without S3: local root for `reference_audio_key` lookups (same key check) |
 //! | `INFERENCE_THREADS` | `4` | ONNX Runtime intra-op threads |
+//! | `PROSODY_MODEL_PATH` | the committed `ml/prosody/model/prosody-v1.json` (embedded) | Prosody model file; `off` turns prosody off (no stress, `ProsodyScore` or `ProsodyDetail`) |
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -20,6 +23,7 @@ use clearspeak_inference::{AcousticModel, ModelConfig};
 use clearspeak_mdd::Classifier;
 use clearspeak_speech::lexicon::Lexicon;
 
+use crate::prosody::ProsodyModel;
 use crate::scorer::Scorer;
 
 /// Default gRPC listen address.
@@ -38,6 +42,20 @@ pub struct Config {
     pub grpc_addr: SocketAddr,
     /// Directory for `audio_key` lookups.
     pub audio_dir: Option<PathBuf>,
+    /// `PROSODY_MODEL_PATH`: unset = the committed model, `off` = no prosody,
+    /// else a model JSON (`ml/prosody/model/prosody-v1.json` format).
+    pub prosody: ProsodyChoice,
+}
+
+/// Which prosody model the scorer uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProsodyChoice {
+    /// The model embedded at build time.
+    Builtin,
+    /// Prosody off.
+    Off,
+    /// A model file.
+    File(PathBuf),
 }
 
 fn var(name: &str) -> Option<String> {
@@ -85,6 +103,11 @@ impl Config {
                 .parse()
                 .context("SCORING_GRPC_ADDR must be host:port")?,
             audio_dir: var("SCORING_AUDIO_DIR").map(PathBuf::from),
+            prosody: match var("PROSODY_MODEL_PATH") {
+                None => ProsodyChoice::Builtin,
+                Some(v) if v == "off" => ProsodyChoice::Off,
+                Some(v) => ProsodyChoice::File(v.into()),
+            },
         })
     }
 
@@ -113,6 +136,12 @@ impl Config {
         let model = AcousticModel::load(&self.model)?;
         let warm = model.warm_up(2)?;
         tracing::info!(ms = warm.as_millis() as u64, "model warmed up (2 s clip)");
-        Ok(Scorer::new(Box::new(model), lexicon, classifier)?)
+        let prosody = match &self.prosody {
+            ProsodyChoice::Builtin => Some(ProsodyModel::builtin()),
+            ProsodyChoice::Off => None,
+            ProsodyChoice::File(p) => Some(ProsodyModel::load(p)?),
+        };
+        tracing::info!(prosody = ?prosody.as_ref().map(|m| m.version.as_str()), "prosody model");
+        Ok(Scorer::new(Box::new(model), lexicon, classifier)?.with_prosody(prosody))
     }
 }

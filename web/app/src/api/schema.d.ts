@@ -564,6 +564,416 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/attempts/{attempt_id}/free-speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Free-speech result of an attempt
+         * @description Phase 3 (P3-ML-1). For an attempt on an item of kind `prompt` (or a conversation turn),
+         *     the transcript, per-word scores where the pipeline was confident, and the regions it
+         *     refused to score. `404` until the attempt is `scored` or when it is a read-speech attempt.
+         *     Prompt attempts accept up to 90 s of audio (read-speech attempts stay at 30 s). Live
+         *     partial results arrive on `/v1/ws` as `stream.partial` when the audio is streamed.
+         */
+        get: operations["getAttemptFreeSpeech"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/progress/intelligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Intelligibility trend
+         * @description Phase 3 (P3-ML-2). Daily mean of reliable intelligibility scores. `calibration` says what the scores are calibrated against (`so762_proxy` until a listener panel exists).
+         */
+        get: operations["getIntelligibilityTrend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List conversation scenarios
+         * @description Phase 3 (P3-ENG-1). Scenarios suited to the learner's level and L1 first.
+         */
+        get: operations["listScenarios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a conversation
+         * @description Phase 3 (P3-ENG-1). Creates a conversation whose turn 0 is the partner's opening line
+         *     (text now; audio at `GET /v1/conversations/{id}/turns/0/audio`). Any other `active`
+         *     conversation of the learner becomes `abandoned`. Counts against `conversation_turns`
+         *     usage; over the limit answers `402 quota_exceeded`.
+         */
+        post: operations["startConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a conversation with its turns */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversation_id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a learner turn
+         * @description Phase 3. Creates the learner turn's attempt (task `conversation_turn`). Send the audio
+         *     either with the returned presigned `upload` (then `POST /v1/attempts/{attempt_id}/upload-complete`)
+         *     or, preferably, stream it on `/v1/ws` (`stream.start` with this `conversation_id`). The
+         *     partner's reply arrives on `/v1/ws` as `conversation.turn` (text, then audio URL).
+         *     `409 invalid_state` if the conversation is not `active` (for example the partner is still replying).
+         */
+        post: operations["createConversationTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversation_id}/turns/{turn_index}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner turn audio
+         * @description Phase 3. TTS audio of a partner turn (Kokoro-82M, synthesised locally). `404` for learner turns or while it is being synthesised.
+         */
+        get: operations["getPartnerTurnAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversation_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a conversation
+         * @description Phase 3. Ends the conversation (idempotent) and returns the summary, written with the coach's grounding rules.
+         */
+        post: operations["endConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List weekly reports
+         * @description Phase 3 (P3-ENG-2). Newest first. Reports are generated every Monday for the previous ISO week in the learner's time zone.
+         */
+        get: operations["listWeeklyReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/weekly/{week}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one weekly report */
+        get: operations["getWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/goals/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This week's goal and progress */
+        get: operations["getCurrentGoal"];
+        /** Set this week's goal */
+        put: operations["setCurrentGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans and regional prices
+         * @description Phase 3 (P3-BE-1). Unauthenticated (pricing page). Prices for `region` (ISO 3166 alpha-2), falling back to `default`.
+         */
+        get: operations["listPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Effective plan, subscription and today's usage */
+        get: operations["getEntitlements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a hosted checkout
+         * @description Phase 3. Returns a provider-hosted checkout URL (Stripe Checkout, **test mode only**;
+         *     locally `stripe/stripe-mock`). The subscription becomes active when the verified webhook
+         *     arrives, not when the browser returns. `409 invalid_state` if already subscribed (use the portal).
+         */
+        post: operations["createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the billing portal
+         * @description Phase 3. Provider-hosted page to change card, switch interval or cancel. `404` if the learner never subscribed.
+         */
+        post: operations["createBillingPortal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stripe webhook (server to server)
+         * @description Phase 3. Called by Stripe (locally: stripe-mock fixtures or the Stripe CLI forwarder), not
+         *     by clients. No session auth and no CSRF; authenticity comes from the `Stripe-Signature`
+         *     header (HMAC-SHA256 over `<t>.<raw body>` with `STRIPE_WEBHOOK_SECRET`, 300 s tolerance).
+         *     Idempotent on the event `id`. Unknown event types are acknowledged and ignored.
+         */
+        post: operations["receiveStripeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/dsar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My data requests
+         * @description Phase 3 (P3-SEC-1). Export and deletion requests, newest first.
+         */
+        get: operations["listDsarJobs"];
+        put?: never;
+        /**
+         * Request a data export or account deletion
+         * @description Phase 3. `export` queues an archive of everything we hold (JSON plus recordings); its
+         *     link works for 24 h. Both kinds need the account password (or, for accounts without
+         *     one, a sign-in within the last 10 minutes), else `403 reauth_required`. `delete` signs the learner out everywhere and
+         *     schedules the erasure 7 days later; it can be cancelled until then. One open job per kind
+         *     (`409 invalid_state`).
+         */
+        post: operations["createDsarJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/dsar/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One data request */
+        get: operations["getDsarJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/dsar/{job_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an export archive
+         * @description Redirects to a short-lived presigned URL of the zip. `404` unless the job is a `ready` export of this learner.
+         */
+        get: operations["downloadDsarExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/dsar/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a scheduled deletion
+         * @description Only a `scheduled` delete can be cancelled (`409 invalid_state` otherwise). The learner signs in again to use the account.
+         */
+        post: operations["cancelDsarJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ws": {
         parameters: {
             query?: never;
@@ -579,7 +989,10 @@ export interface paths {
          *
          *     Text frames carry JSON messages defined in `openapi/ws-messages.schema.json`:
          *     server to client `attempt.status`, `attempt.result`, `coach.delta` and `coach.done` (Phase 2),
-         *     `error`, `pong`; client to server `ping` and `audio.chunk` (Phase 3).
+         *     `error`, `pong`; client to server `ping`. Phase 3 adds streaming audio (client
+         *     `stream.start`, binary audio frames, `stream.end`, `stream.cancel`; server `stream.ack`,
+         *     `stream.partial`, `free_speech.result`) and conversation messages (`conversation.turn`,
+         *     `conversation.status`). `audio.chunk` is withdrawn in favour of `stream.*`.
          *
          *     Not mockable with Prism; frontend should use a local stub that replays the
          *     examples in the message schema.
@@ -630,7 +1043,7 @@ export interface components {
             detail: string;
         };
         /** @enum {string} */
-        ErrorCode: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "forbidden" | "consent_required" | "age_not_confirmed" | "not_found" | "email_taken" | "invalid_state" | "idempotency_key_reused" | "payload_too_large" | "unsupported_media_type" | "audio_too_short" | "audio_too_long" | "audio_silent" | "audio_clipped" | "audio_undecodable" | "rate_limited" | "scoring_unavailable" | "scoring_timeout" | "internal";
+        ErrorCode: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "forbidden" | "consent_required" | "age_not_confirmed" | "not_found" | "email_taken" | "invalid_state" | "idempotency_key_reused" | "payload_too_large" | "unsupported_media_type" | "audio_too_short" | "audio_too_long" | "audio_silent" | "audio_clipped" | "audio_undecodable" | "rate_limited" | "scoring_unavailable" | "scoring_timeout" | "internal" | "quota_exceeded" | "plan_required" | "asr_unavailable" | "tts_unavailable" | "reauth_required";
         /**
          * @description One of the 39 CMU ARPAbet phones, without stress digit. Same set as `content/phonemes.json`.
          * @enum {string}
@@ -722,6 +1135,13 @@ export interface components {
             /** @description One entry per consent type, always all six. */
             consents: components["schemas"]["Consent"][];
             created_at: components["schemas"]["Timestamp"];
+            /** @description Phase 3. UI language; defaults from `l1` at registration (`yue` -> `zh-Hant`), `en` otherwise. */
+            ui_locale?: components["schemas"]["UiLocale"];
+            /** @description Phase 3. IANA zone for streaks, daily limits and weekly reports; `null` = UTC. */
+            time_zone?: string | null;
+            notifications?: components["schemas"]["NotificationPrefs"];
+            /** @description Phase 3. Effective plan (details at `GET /v1/billing/entitlements`). */
+            plan_id?: components["schemas"]["PlanId"];
         };
         MePatch: {
             display_name?: string | null;
@@ -736,6 +1156,9 @@ export interface components {
              * @constant
              */
             age_confirmed?: true;
+            ui_locale?: components["schemas"]["UiLocale"];
+            time_zone?: string | null;
+            notifications?: components["schemas"]["NotificationPrefs"];
         };
         ReferenceAudio: {
             accent: components["schemas"]["Accent"];
@@ -778,19 +1201,87 @@ export interface components {
             /** @description RP phones. */
             uk: string[];
         };
+        /**
+         * @description Content-bank metadata. From 1.1.0-draft.2 (additive): `review_status`, `sentence_stress`,
+         *     `nuclear_stress`, `lexical_stress`, `connected_speech`, `choices`, `answer_index`; each is
+         *     present only on items that carry it.
+         */
         ItemMeta: {
             target_phonemes: components["schemas"]["Phoneme"][];
-            /** @description Minimal pairs only; `null` otherwise. */
+            /**
+             * @description Minimal pairs only; `null` otherwise. For a stress pair (`position: stress`, e.g.
+             *     "REcord / reCORD") `a` and `b` are the two CMUdict stress-digit patterns (`10`, `01`).
+             */
             contrast: {
-                a: components["schemas"]["Phoneme"];
+                a: components["schemas"]["Phoneme"] | components["schemas"]["StressPattern"];
                 /** @description `null` for a single-phone contrast (the phone against its absence, e.g. coda T in "bet / bee"). */
-                b: components["schemas"]["Phoneme"] | null;
+                b: components["schemas"]["Phoneme"] | components["schemas"]["StressPattern"] | null;
+                /** @description `onset`, `coda`, `medial`, ... or `stress` for a stress pair. */
                 position?: string;
             } | null;
             /** @description True while the UK transcription is rule-derived and unreviewed. */
             uk_needs_review: boolean;
+            /** @description Prompt items only, the free-speech task (picture_description, open_question or interview_answer). */
+            task?: string;
+            /** @description Prompt items only, the picture to describe (optional). */
+            image_url?: string;
+            /** @description Alt text for `image_url`. */
+            image_alt?: string;
+            /**
+             * @description Human review state of the item (`pending` until reviewed).
+             * @enum {string}
+             */
+            review_status?: "pending" | "approved" | "rejected";
+            /** @description Indices into `Item.words` that carry sentence stress. */
+            sentence_stress?: number[];
+            /** @description Index into `Item.words` of the nuclear (main) stress; one of `sentence_stress`. */
+            nuclear_stress?: number;
+            /** @description Word-stress target of stress items. */
+            lexical_stress?: {
+                /** @description Accepted stress-digit patterns of the word. */
+                patterns?: components["schemas"]["StressPattern"][];
+                syllables?: number;
+                /** @description Syllable indices (from 0) that may carry primary stress. */
+                primary_syllables?: number[];
+                /** @description Stress-item subtype from the bank. */
+                kind?: string;
+            };
+            /** @description Connected-speech features of phrases and sentences. Word indices refer to `Item.words`. */
+            connected_speech?: {
+                types: ("linking" | "reduction" | "schwa" | "glide" | "assimilation" | "elision")[];
+                /** @description Linked word pairs `[i, i+1]`. */
+                linking?: number[][];
+                reduction?: {
+                    [key: string]: unknown;
+                }[];
+                schwa?: number[];
+                glide?: {
+                    [key: string]: unknown;
+                }[];
+                assimilation?: {
+                    [key: string]: unknown;
+                }[];
+                elision?: {
+                    [key: string]: unknown;
+                }[];
+                /** @description Expected connected pronunciation per accent (ARPAbet, whole utterance); used for scoring. */
+                expected_phones?: {
+                    us?: string;
+                    uk?: string;
+                };
+            };
+            /** @description Perception items only; the options to pick from. */
+            choices?: string[];
+            /** @description Perception items only; index into `choices` of the correct answer. */
+            answer_index?: number;
         };
+        /** @description CMUdict stress digits per syllable, e.g. `10` for "REcord". */
+        StressPattern: string;
         PublicConfig: {
+            /** @description Phase 3. UI locales the server can serve (optional until the backend sends it). */
+            locales?: components["schemas"]["UiLocale"][];
+            /** @description Phase 3. True when a payment provider is configured (stripe-mock or Stripe test mode). */
+            billing?: boolean;
             oauth: {
                 google: boolean;
                 apple: boolean;
@@ -1136,6 +1627,293 @@ export interface components {
             detected_word_index: number | null;
             correct: boolean;
         };
+        /**
+         * @description UI language (BCP 47). `en` is the source; the others are machine-drafted and under native-speaker review.
+         * @enum {string}
+         */
+        UiLocale: "en" | "zh-Hans" | "zh-Hant" | "ja" | "ko" | "vi" | "hi";
+        NotificationPrefs: {
+            /** @description Opt-in. Off by default; the in-app report is always available. */
+            weekly_report_email: boolean;
+        };
+        /** @enum {string} */
+        PlanId: "free" | "plus";
+        /** @enum {string} */
+        FreeSpeechTask: "picture_description" | "open_question" | "interview_answer" | "conversation_turn";
+        /** @enum {string} */
+        LowConfidenceReason: "asr_confidence" | "alignment_failed" | "audio_quality" | "out_of_vocabulary" | "no_speech";
+        /** @description A stretch with no verdict. The UI greys it out and says "not scored", never a score. */
+        LowConfidenceRegion: {
+            start_ms: number;
+            end_ms: number;
+            /** @description First word index covered. */
+            word_start: number;
+            /** @description One past the last word index covered. */
+            word_end: number;
+            reason: components["schemas"]["LowConfidenceReason"];
+        };
+        FreeSpeechWord: {
+            text: string;
+            start_ms: number;
+            end_ms: number;
+            asr_confidence: number;
+            /** @description `null` = not scored (inside a `LowConfidenceRegion`). */
+            score: components["schemas"]["WordScore"] | null;
+        };
+        FluencyMetrics: {
+            speech_rate_wpm: number;
+            articulation_rate_sps: number;
+            pause_count: number;
+            long_pause_count: number;
+            mean_pause_ms: number;
+            filled_pause_count: number;
+        };
+        /**
+         * @description `so762_proxy` = calibrated against speechocean762 human sentence scores (no listener panel yet); `listener_panel` later.
+         * @enum {string}
+         */
+        IntelligibilityCalibration: "so762_proxy" | "listener_panel";
+        IntelligibilityScore: {
+            score_0_100: number;
+            ci_low_0_100: number;
+            ci_high_0_100: number;
+            model_version: string;
+            calibration: components["schemas"]["IntelligibilityCalibration"];
+            /** @description False when too little was scored; the UI then shows no number. */
+            reliable: boolean;
+        };
+        IntelligibilityPoint: {
+            /** Format: date */
+            day: string;
+            score_0_100: number;
+            answers: number;
+            last_at: components["schemas"]["Timestamp"];
+        };
+        IntelligibilityTrend: {
+            calibration: components["schemas"]["IntelligibilityCalibration"];
+            model_version: string;
+            points: components["schemas"]["IntelligibilityPoint"][];
+        };
+        /** @description Mirrors `clearspeak_domain::FreeSpeechResult`. Also the payload of WS `stream.partial` (`is_partial` true) and `free_speech.result`. */
+        FreeSpeechResult: {
+            attempt_id: components["schemas"]["Uuid"];
+            model_version: string;
+            asr_model_version: string;
+            task: components["schemas"]["FreeSpeechTask"];
+            audio_quality: components["schemas"]["AudioQuality"];
+            duration_ms: number;
+            transcript: string;
+            words: components["schemas"]["FreeSpeechWord"][];
+            low_confidence_regions: components["schemas"]["LowConfidenceRegion"][];
+            prosody: components["schemas"]["ProsodyScore"] | null;
+            fluency: components["schemas"]["FluencyMetrics"];
+            scored_word_ratio: number;
+            /** @description `null` when too little could be scored. */
+            overall_0_100: number | null;
+            intelligibility: components["schemas"]["IntelligibilityScore"] | null;
+            is_partial: boolean;
+        };
+        /** @enum {string} */
+        ScenarioKind: "job_interview" | "small_talk" | "presentation_qa" | "ordering_food" | "workplace" | "travel" | "academic";
+        Scenario: {
+            id: string;
+            kind: components["schemas"]["ScenarioKind"];
+            title: string;
+            description: string;
+            level: components["schemas"]["CefrLevel"];
+            partner_role: string;
+            learner_role: string;
+            goal: string;
+            opening_line: string;
+            target_words: string[];
+            target_skills: components["schemas"]["SkillId"][];
+            max_learner_turns: number;
+            l1_tags: components["schemas"]["L1Code"][];
+        };
+        StartConversationRequest: {
+            scenario_id: string;
+        };
+        /**
+         * @description `active` waits for the learner; `partner_turn` while the partner replies.
+         * @enum {string}
+         */
+        ConversationStatus: "active" | "partner_turn" | "ended" | "abandoned";
+        /** @enum {string} */
+        TurnRole: "partner" | "learner";
+        Recast: {
+            word: string;
+            skill_id: components["schemas"]["SkillId"] | null;
+        };
+        ConversationTurn: {
+            index: number;
+            role: components["schemas"]["TurnRole"];
+            /** @description Partner reply, or the learner's transcript once scored (empty before). */
+            text: string;
+            /** @description Learner turns only. */
+            attempt_id: components["schemas"]["Uuid"] | null;
+            /** @description Partner turns only, once synthesised (`GET .../turns/{index}/audio`). */
+            audio_url: string | null;
+            recasts: components["schemas"]["Recast"][];
+            /** @description Partner turns, learner end-of-speech to first audio byte. */
+            latency_ms: number | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        Conversation: {
+            id: components["schemas"]["Uuid"];
+            scenario: components["schemas"]["Scenario"];
+            status: components["schemas"]["ConversationStatus"];
+            turns: components["schemas"]["ConversationTurn"][];
+            started_at: components["schemas"]["Timestamp"];
+            ended_at: components["schemas"]["Timestamp"] | null;
+        };
+        CreateTurnRequest: {
+            /** @description `null` when the audio will be streamed on `/v1/ws`. */
+            audio: components["schemas"]["AudioDescriptor"] | null;
+        };
+        TurnCreated: {
+            turn_index: number;
+            attempt_id: components["schemas"]["Uuid"];
+            upload: components["schemas"]["UploadTarget"] | null;
+        };
+        ConversationSummary: {
+            conversation_id: components["schemas"]["Uuid"];
+            learner_turns: number;
+            speaking_s: number;
+            words_spoken: number;
+            average_intelligibility_0_100: number | null;
+            focus_words: string[];
+            skills_practised: components["schemas"]["SkillId"][];
+            text: string;
+            source: components["schemas"]["CoachSource"];
+        };
+        SkillDelta: {
+            skill_id: components["schemas"]["SkillId"];
+            p_start: number | null;
+            p_end: number;
+            attempts: number;
+        };
+        /** @enum {string} */
+        GoalKind: "practice_minutes" | "active_days" | "skill_mastery" | "intelligibility";
+        WeeklyGoal: {
+            kind: components["schemas"]["GoalKind"];
+            skill_id: components["schemas"]["SkillId"] | null;
+            target: number;
+            progress: number;
+            met: boolean;
+        };
+        GoalRequest: {
+            kind: components["schemas"]["GoalKind"];
+            /** @description Required for `skill_mastery`, otherwise `null`. */
+            skill_id?: components["schemas"]["SkillId"] | null;
+            /** @description Minutes (`practice_minutes`, at most 10080), days 1-7, `p_mastery` 0-1, or score 0-100. */
+            target: number;
+        };
+        /** @description Every number comes from stored data; `narrative` may only mention those numbers. */
+        WeeklyReport: {
+            week: string;
+            week_start: components["schemas"]["Timestamp"];
+            practice_minutes: number;
+            attempts: number;
+            sessions: number;
+            conversations: number;
+            active_days: number;
+            streak_days: number;
+            improved: components["schemas"]["SkillDelta"][];
+            focus_next: components["schemas"]["SkillId"][];
+            intelligibility: components["schemas"]["IntelligibilityPoint"][];
+            intelligibility_change: number | null;
+            goal: components["schemas"]["WeeklyGoal"] | null;
+            next_goal: components["schemas"]["WeeklyGoal"] | null;
+            narrative: string;
+            narrative_source: components["schemas"]["CoachSource"];
+            generated_at: components["schemas"]["Timestamp"];
+        };
+        WeeklyReportPage: {
+            reports: components["schemas"]["WeeklyReport"][];
+            next_cursor: string | null;
+        };
+        /** @enum {string} */
+        BillingInterval: "month" | "year";
+        PlanPrice: {
+            region: string;
+            /** @description ISO 4217, lowercase. */
+            currency: string;
+            /** @description Minor units (whole units for zero-decimal currencies such as JPY). */
+            amount_minor: number;
+            interval: components["schemas"]["BillingInterval"];
+        };
+        /** @description `null` limits mean unlimited. */
+        Entitlements: {
+            daily_attempts: number | null;
+            daily_free_speech_s: number | null;
+            daily_conversation_turns: number | null;
+            llm_coach: boolean;
+            weekly_report: boolean;
+        };
+        Plan: {
+            id: components["schemas"]["PlanId"];
+            name: string;
+            entitlements: components["schemas"]["Entitlements"];
+            prices: components["schemas"]["PlanPrice"][];
+        };
+        /**
+         * @description `trialing`, `active` and `past_due` grant the paid entitlements.
+         * @enum {string}
+         */
+        SubscriptionStatus: "incomplete" | "trialing" | "active" | "past_due" | "canceled" | "unpaid";
+        Subscription: {
+            plan_id: components["schemas"]["PlanId"];
+            status: components["schemas"]["SubscriptionStatus"];
+            interval: components["schemas"]["BillingInterval"];
+            current_period_end: components["schemas"]["Timestamp"];
+            cancel_at_period_end: boolean;
+        };
+        /** @enum {string} */
+        UsageKind: "attempts" | "free_speech_seconds" | "conversation_turns";
+        UsageCounter: {
+            kind: components["schemas"]["UsageKind"];
+            used: number;
+            limit: number | null;
+            resets_at: components["schemas"]["Timestamp"];
+        };
+        EntitlementState: {
+            plan_id: components["schemas"]["PlanId"];
+            entitlements: components["schemas"]["Entitlements"];
+            subscription: components["schemas"]["Subscription"] | null;
+            usage: components["schemas"]["UsageCounter"][];
+        };
+        CheckoutRequest: {
+            /** @constant */
+            plan_id: "plus";
+            interval: components["schemas"]["BillingInterval"];
+            region?: string | null;
+        };
+        RedirectUrl: {
+            /** Format: uri */
+            url: string;
+        };
+        /** @enum {string} */
+        DsarKind: "export" | "delete";
+        /**
+         * @description `scheduled` (delete grace period) -> `queued` -> `running` -> `ready` (export) or `completed`; `cancelled`, `failed`.
+         * @enum {string}
+         */
+        DsarStatus: "scheduled" | "queued" | "running" | "ready" | "completed" | "cancelled" | "failed";
+        DsarRequest: {
+            kind: components["schemas"]["DsarKind"];
+            /** @description Required for both kinds on password accounts (security review F-08). */
+            password?: string | null;
+        };
+        DsarJob: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["DsarKind"];
+            status: components["schemas"]["DsarStatus"];
+            requested_at: components["schemas"]["Timestamp"];
+            scheduled_for: components["schemas"]["Timestamp"] | null;
+            completed_at: components["schemas"]["Timestamp"] | null;
+            expires_at: components["schemas"]["Timestamp"] | null;
+            size_bytes: number | null;
+        };
     };
     responses: {
         /** @description Malformed request (bad JSON, bad parameter format). `code` is `bad_request`. */
@@ -1223,6 +2001,19 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /**
+         * @description Phase 3. The learner's plan does not allow this right now. `code` is `quota_exceeded`
+         *     (daily limit reached; see `GET /v1/billing/entitlements` for `resets_at`) or
+         *     `plan_required` (feature not in the plan).
+         */
+        PaymentRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Rate limited. `code` is `rate_limited`. */
         TooManyRequests: {
             headers: {
@@ -1264,6 +2055,14 @@ export interface components {
         SkillIdPath: components["schemas"]["SkillId"];
         /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
         Timezone: string;
+        /** @description Conversation ID. */
+        ConversationId: components["schemas"]["Uuid"];
+        /** @description Turn index (0 is the partner's opening line). */
+        TurnIndex: number;
+        /** @description ISO week, for example `2026-W48`. */
+        IsoWeek: string;
+        /** @description Data-request job ID. */
+        DsarJobId: components["schemas"]["Uuid"];
     };
     requestBodies: never;
     headers: {
@@ -1604,6 +2403,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -1763,6 +2563,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -1960,6 +2761,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -2072,6 +2874,628 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getAttemptFreeSpeech: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Attempt ID. */
+                attempt_id: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free-speech result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeSpeechResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getIntelligibilityTrend: {
+        parameters: {
+            query?: {
+                /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
+                tz?: components["parameters"]["Timezone"];
+                /** @description Days back from today. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trend points, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntelligibilityTrend"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listScenarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scenarios. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scenarios: components["schemas"]["Scenario"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description The new conversation. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation ID. */
+                conversation_id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createConversationTurn: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Conversation ID. */
+                conversation_id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Learner turn created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPartnerTurnAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation ID. */
+                conversation_id: components["parameters"]["ConversationId"];
+                /** @description Turn index (0 is the partner's opening line). */
+                turn_index: components["parameters"]["TurnIndex"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 16-bit PCM WAV, 24 kHz mono. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    endConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation ID. */
+                conversation_id: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listWeeklyReports: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of reports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReportPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ISO week, for example `2026-W48`. */
+                week: components["parameters"]["IsoWeek"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCurrentGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goal, or `null` if none is set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoal"] | null;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    setCurrentGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalRequest"];
+            };
+        };
+        responses: {
+            /** @description The goal with current progress. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listPlans: {
+        parameters: {
+            query?: {
+                /** @description Pricing region; defaults to the request's country when known, else `default`. */
+                region?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        plans: components["schemas"]["Plan"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getEntitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entitlement state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntitlementState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createCheckout: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Redirect the learner to `url`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createBillingPortal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect the learner to `url`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    receiveStripeWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description `t=<unix>,v1=<hex>`. */
+                "Stripe-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    type: string;
+                    data: Record<string, never>;
+                };
+            };
+        };
+        responses: {
+            /** @description Event accepted (or already processed). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listDsarJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jobs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        jobs: components["schemas"]["DsarJob"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createDsarJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DsarRequest"];
+            };
+        };
+        responses: {
+            /** @description Job accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DsarJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getDsarJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Data-request job ID. */
+                job_id: components["parameters"]["DsarJobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DsarJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    downloadDsarExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Data-request job ID. */
+                job_id: components["parameters"]["DsarJobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the archive. */
+            302: {
+                headers: {
+                    /** @description Presigned URL, valid for 5 minutes. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelDsarJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Data-request job ID. */
+                job_id: components["parameters"]["DsarJobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DsarJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     openWebSocket: {
         parameters: {
             query?: never;
@@ -2095,6 +3519,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };

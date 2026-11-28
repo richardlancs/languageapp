@@ -63,8 +63,11 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      # The workspace build fills the runner disk; cargo-deny needs room to fetch crates.
+      - name: Free disk for cargo-deny
+        run: rm -rf target
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
@@ -166,6 +169,27 @@ jobs:
           docker compose --env-file .env -f infra/docker-compose.yml --profile deps ps -a
       - if: always()
         run: docker compose --env-file .env -f infra/docker-compose.yml --profile deps down -v
+
+  infra:
+    needs: detect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck (scripts and load test)
+        run: shellcheck -x -P scripts scripts/*.sh qa/load/run.sh
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint
+      - name: Compose prod profile and observability profile
+        run: scripts/prod.sh config
+      - name: Prometheus config and alert rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/infra/observability:/o:ro" prom/prometheus:v3.5.0 check rules /o/rules/clearspeak.rules.yml
+      - name: Dashboards are in sync with scripts/gen_dashboards.py
+        run: |
+          python3 -I scripts/gen_dashboards.py
+          git diff --exit-code infra/observability/grafana/dashboards
 
   web:
     needs: detect
@@ -305,7 +329,7 @@ jobs:
   # Single required status check for branch protection: green when jobs pass or are skipped.
   ci-ok:
     if: always()
-    needs: [detect, rust, openapi, content, migrations, compose, web, docker, spike]
+    needs: [detect, rust, openapi, content, migrations, compose, infra, web, docker, spike]
     runs-on: ubuntu-latest
     steps:
       - run: |

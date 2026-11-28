@@ -69,6 +69,21 @@ def wait_result(ws, attempt_id):
         if m["type"] == "attempt.result" or m["payload"].get("status") == "failed":
             return seen
 
+def prosody(attempt_id):
+    """GET /v1/attempts/{id}/prosody, waiting briefly (it is stored with the scores)."""
+    for _ in range(20):
+        st, d = http("GET", f"/v1/attempts/{attempt_id}/prosody", token=tok)
+        if st == 200:
+            voiced = sum(1 for f in d["learner_f0_hz"] if f is not None)
+            ref = d["reference_f0_hz"]
+            print(f"prosody 200: model {d['model_version']}, {len(d['learner_f0_hz'])} frames x {d['frame_ms']} ms "
+                  f"({voiced} voiced), reference {'%d frames' % len(ref) if ref is not None else 'none'}, "
+                  f"{len(d['syllables'])} syllables, nuclear {d['nuclear_stress']}")
+            return d
+        time.sleep(0.1)
+    print("prosody:", st, d)
+    return None
+
 def trim(result):
     return {
         "overall_0_100": result["overall_0_100"], "model_version": result["model_version"],
@@ -113,6 +128,8 @@ print(f"\n[presigned] PUT {st} ({(t_put-t0)*1000:.0f} ms), upload-complete {st2}
 print(f"[presigned] upload start -> attempt.result: {(t1-t0)*1000:.0f} ms (upload-complete -> result: {(t1-t_put)*1000:.0f} ms)")
 res = seen[-1][1]["payload"]
 print(json.dumps({"result": trim(res["result"]), "feedback": res["feedback"][:2]}, separators=(",", ":")))
+print("prosody score:", res["result"].get("prosody"))
+prosody(aid)
 
 # 2) multipart with a speechocean762 test clip (L1 zh speaker); needs the ad-hoc item
 #    INSERT INTO items (content_id, kind, text, level, l1_tags) VALUES
@@ -143,3 +160,4 @@ res = seen[-1][1]["payload"]
 print(json.dumps({"result": trim(res["result"]), "feedback": res["feedback"][:3]}, separators=(",", ":")) if "result" in res else json.dumps(res))
 st, a = http("GET", f"/v1/attempts/{created['attempt_id']}", token=tok)
 print("GET attempt:", st, a["status"], "feedback tips:", len(a["feedback"]))
+prosody(created["attempt_id"])

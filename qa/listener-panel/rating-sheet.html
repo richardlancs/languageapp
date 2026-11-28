@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening Session</title>
+<!--
+  Clearspeak listener panel rating sheet (P3-ML-2). See protocol.md.
+  Offline and static: put this file next to the session's audio folder, open it in a browser, load the
+  session manifest (manifest.example.json shows the format). Responses stay in this browser
+  (localStorage, so a reload resumes) until the listener presses "Export CSV" and sends the file.
+-->
+<style>
+  :root { --bg:#fbfbf9; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d9d2; --accent:#2f5d8a; --accent-fg:#fff; --warn:#9a4b00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#171716; --fg:#ececea; --muted:#a3a39d; --line:#3a3a37; --accent:#7fb0e0; --accent-fg:#111; --warn:#f0a35c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  textarea { width: 100%; min-height: 80px; font: inherit; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); }
+  .scale { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .scale label { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 6px 0; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .scale input { margin: 0 0 2px; }
+  .ends { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); }
+  .flags label { display: block; margin: 4px 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .warn { color: var(--warn); }
+  progress { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Listening session</h1>
+  <p class="muted">Clearspeak listener panel. Each clip plays <strong>once</strong>. Type what you heard, then rate how easy the speaker was to understand.</p>
+
+  <section id="setup">
+    <label>Listener ID <input id="listener" autocomplete="off" required></label>
+    <p><input type="file" id="manifest" accept=".json,application/json"> <span class="muted">Load the session manifest.</span></p>
+    <p id="setup-msg" class="muted"></p>
+    <button class="primary" id="start" disabled>Start</button>
+  </section>
+
+  <section id="trial" hidden>
+    <progress id="prog" max="1" value="0"></progress>
+    <p class="muted" id="counter"></p>
+    <div class="row">
+      <button class="primary" id="play">Play clip</button>
+      <span id="play-msg" class="muted"></span>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+    <p><label for="tx">What did the speaker say? Spelling does not matter. Type <code>[x]</code> for each word you could not catch.</label></p>
+    <textarea id="tx" disabled></textarea>
+    <p>How easy was this speaker to understand?</p>
+    <div class="scale" id="scale"></div>
+    <div class="ends"><span>1 = extremely difficult</span><span>9 = extremely easy</span></div>
+    <div class="flags">
+      <label><input type="checkbox" id="f-audio"> Audio problem (noise, cut off, silence)</label>
+      <label><input type="checkbox" id="f-noteng"> Not English</label>
+      <label><input type="checkbox" id="f-known"> I already knew this sentence</label>
+    </div>
+    <p id="trial-msg" class="warn"></p>
+    <button class="primary" id="next" disabled>Next</button>
+  </section>
+
+  <section id="done" hidden>
+    <p>Session complete. Thank you.</p>
+  </section>
+
+  <section>
+    <button id="export">Export CSV</button>
+    <span class="muted" id="saved"></span>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "clearspeak-listener-panel-v1";
+  var state = { listener: "", session: "", clips: [], responses: [], index: 0 };
+  var played = false, playStart = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); $("saved").textContent = "Saved in this browser."; }
+    catch (e) { $("saved").textContent = "Not saved in this browser: export the CSV before closing."; }
+  }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.clips && s.clips.length) state = s; }
+    catch (e) { /* start fresh */ }
+  }
+
+  var scale = $("scale");
+  for (var i = 1; i <= 9; i++) {
+    var l = document.createElement("label");
+    l.innerHTML = '<input type="radio" name="ease" value="' + i + '" disabled>' + i;
+    scale.appendChild(l);
+  }
+
+  $("manifest").addEventListener("change", function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var m = JSON.parse(r.result);
+        if (!Array.isArray(m.clips) || !m.clips.length) throw new Error("no clips");
+        state.session = m.session || f.name; state.clips = m.clips; state.responses = []; state.index = 0;
+        $("setup-msg").textContent = m.clips.length + " clips loaded (session " + state.session + ").";
+        $("start").disabled = false;
+      } catch (e) { $("setup-msg").textContent = "Could not read the manifest: " + e.message; }
+    };
+    r.readAsText(f);
+  });
+
+  $("start").addEventListener("click", function () {
+    var id = $("listener").value.trim();
+    if (!id) { $("setup-msg").textContent = "Enter your listener ID first."; return; }
+    state.listener = id; save(); show();
+  });
+
+  function show() {
+    $("setup").hidden = true;
+    if (state.index >= state.clips.length) { $("trial").hidden = true; $("done").hidden = false; return; }
+    $("trial").hidden = false;
+    var c = state.clips[state.index];
+    $("prog").max = state.clips.length; $("prog").value = state.index;
+    $("counter").textContent = "Clip " + (state.index + 1) + " of " + state.clips.length;
+    $("audio").src = c.audio;
+    played = false; $("play").disabled = false; $("play-msg").textContent = "";
+    $("tx").value = ""; $("tx").disabled = true;
+    document.querySelectorAll('input[name="ease"]').forEach(function (x) { x.checked = false; x.disabled = true; });
+    ["f-audio", "f-noteng", "f-known"].forEach(function (k) { $(k).checked = false; });
+    $("next").disabled = true; $("trial-msg").textContent = "";
+  }
+
+  $("play").addEventListener("click", function () {
+    if (played) return;
+    played = true; playStart = Date.now();
+    $("play").disabled = true; $("play-msg").textContent = "Playing...";
+    $("audio").play().catch(function () { $("play-msg").textContent = "Could not play the audio. Tick 'Audio problem'."; unlock(); });
+  });
+  $("audio").addEventListener("ended", function () { $("play-msg").textContent = "Played."; unlock(); });
+  $("audio").addEventListener("error", function () { if (played) { $("play-msg").textContent = "Audio file missing. Tick 'Audio problem'."; unlock(); } });
+  function unlock() {
+    $("tx").disabled = false; $("tx").focus();
+    document.querySelectorAll('input[name="ease"]').forEach(function (x) { x.disabled = false; });
+    $("next").disabled = false;
+  }
+
+  $("next").addEventListener("click", function () {
+    var ease = document.querySelector('input[name="ease"]:checked');
+    var audioBad = $("f-audio").checked;
+    if (!ease && !audioBad) { $("trial-msg").textContent = "Choose a rating from 1 to 9 (or tick 'Audio problem')."; return; }
+    var c = state.clips[state.index];
+    state.responses.push({
+      listener: state.listener, session: state.session, order: state.index + 1, clip_id: c.id,
+      transcription: $("tx").value.replace(/\s+/g, " ").trim(), ease: ease ? Number(ease.value) : "",
+      flag_audio: audioBad ? 1 : 0, flag_not_english: $("f-noteng").checked ? 1 : 0, flag_known: $("f-known").checked ? 1 : 0,
+      ms_after_play: Date.now() - playStart, at: new Date().toISOString()
+    });
+    state.index += 1; save(); show();
+  });
+
+  $("export").addEventListener("click", function () {
+    var cols = ["listener", "session", "order", "clip_id", "transcription", "ease", "flag_audio", "flag_not_english", "flag_known", "ms_after_play", "at"];
+    var esc = function (v) { v = String(v === undefined ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [cols.join(",")].concat(state.responses.map(function (r) { return cols.map(function (k) { return esc(r[k]); }).join(","); }));
+    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "panel_" + (state.listener || "listener") + "_" + (state.session || "session") + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  load();
+  if (state.listener && state.clips.length) show();
+})();
+</script>
+</body>
+</html>

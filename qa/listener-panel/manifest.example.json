@@ -1,0 +1,9 @@
+{
+  "session": "S01",
+  "note": "Placeholder clips: no audio ships with this example. One manifest per listener session, clips in presentation order; audio paths are relative to rating-sheet.html. References and model scores are NOT in the manifest (listeners must not see them); they live in clips.csv for analyze.py.",
+  "clips": [
+    {"id": "practice-01", "audio": "audio/practice-01.wav"},
+    {"id": "zh-r-0007", "audio": "audio/zh-r-0007.wav"},
+    {"id": "ko-f-0012", "audio": "audio/ko-f-0012.wav"}
+  ]
+}

@@ -13,7 +13,7 @@ use crate::error::{CoreError, CoreResult, ErrorCode, Validator};
 use crate::validate;
 use crate::views::{ConsentView, MeView};
 
-const PATCH_FIELDS: [&str; 8] = [
+const PATCH_FIELDS: [&str; 11] = [
     "display_name",
     "l1",
     "target_accent",
@@ -22,6 +22,9 @@ const PATCH_FIELDS: [&str; 8] = [
     "country_code",
     "consents",
     "age_confirmed",
+    "ui_locale",
+    "time_zone",
+    "notifications",
 ];
 
 /// What attempt creation needs to know about the learner.
@@ -79,6 +82,12 @@ impl Core {
             age_confirmed: user.age_confirmed_at.is_some(),
             consents,
             created_at: user.created_at,
+            ui_locale: profile.ui_locale,
+            time_zone: profile.time_zone,
+            notifications: crate::views::NotificationPrefs {
+                weekly_report_email: profile.notify_weekly_report_email,
+            },
+            plan_id: self.plan_of(user_id).await?.0,
         })
     }
 
@@ -181,6 +190,59 @@ impl Core {
                     }
                 }
                 ("consents", _) => v.push("/consents", "invalid_type", "Must be an array."),
+                ("ui_locale", Value::String(s))
+                    if clearspeak_domain::UiLocale::ALL
+                        .iter()
+                        .any(|l| l.as_str() == s) =>
+                {
+                    profile.ui_locale = s.clone()
+                }
+                ("ui_locale", _) => v.push(
+                    "/ui_locale",
+                    "invalid_value",
+                    "Must be one of en, zh-Hans, zh-Hant, ja, ko, vi, hi.",
+                ),
+                ("time_zone", Value::Null) => profile.time_zone = None,
+                ("time_zone", Value::String(s))
+                    if crate::progress::tz_shape_ok(s)
+                        && repo::activity::tz_known(&self.pool, s).await? =>
+                {
+                    profile.time_zone = Some(s.clone())
+                }
+                ("time_zone", _) => v.push(
+                    "/time_zone",
+                    "invalid_value",
+                    "Must be an IANA time zone such as Asia/Tokyo, or null.",
+                ),
+                ("notifications", Value::Object(n)) => {
+                    for (nk, nv) in n {
+                        match (nk.as_str(), nv) {
+                            ("weekly_report_email", Value::Bool(b)) => {
+                                profile.notify_weekly_report_email = *b
+                            }
+                            ("weekly_report_email", _) => v.push(
+                                "/notifications/weekly_report_email",
+                                "invalid_type",
+                                "Must be a boolean.",
+                            ),
+                            _ => v.push(
+                                format!("/notifications/{nk}"),
+                                "unknown_field",
+                                "Unknown notification preference.",
+                            ),
+                        }
+                    }
+                    if !n.contains_key("weekly_report_email") {
+                        v.push(
+                            "/notifications/weekly_report_email",
+                            "required",
+                            "weekly_report_email is required.",
+                        );
+                    }
+                }
+                ("notifications", _) => {
+                    v.push("/notifications", "invalid_type", "Must be an object.")
+                }
                 _ => {}
             }
         }

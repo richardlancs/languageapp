@@ -28,24 +28,25 @@ impl Report {
 
 /// Upsert items on `content_id`. A row is only written when something differs, so a second run changes nothing
 /// (and does not bump `updated_at`). `items.id` comes from the bank (uuid5 of the content ID) so IDs are stable
-/// across databases. UK phones go to `items.phones_uk`, bank metadata to `items.meta`.
+/// across databases. UK phones go to `items.phones_uk`, bank metadata (including the Phase 2 stress, connected-speech and
+/// perception fields) to `items.meta`, sentence-stress word indices to `items.stress_marks`.
 pub async fn upsert_items(pool: &PgPool, items: &[BankItem]) -> Result<Report> {
     let mut rep = Report::default();
     let mut tx = pool.begin().await?;
     for it in items {
         let row: Option<(bool,)> = sqlx::query_as(
             r#"
-            INSERT INTO items (id, content_id, kind, text, phones, skills, primary_skill, level, l1_tags, phones_uk, meta)
-            VALUES ($1, $2, $3, $4, $5, $6::text[]::skill_id[], $7::text::skill_id, $8::text::cefr_level, $9::text[]::l1_code[], $10, $11)
+            INSERT INTO items (id, content_id, kind, text, phones, skills, primary_skill, level, l1_tags, phones_uk, meta, stress_marks)
+            VALUES ($1, $2, $3, $4, $5, $6::text[]::skill_id[], NULLIF($7, '')::skill_id, $8::text::cefr_level, $9::text[]::l1_code[], $10, $11, $12)
             ON CONFLICT (content_id) DO UPDATE SET
                 kind = EXCLUDED.kind, text = EXCLUDED.text, phones = EXCLUDED.phones, skills = EXCLUDED.skills,
                 primary_skill = EXCLUDED.primary_skill, level = EXCLUDED.level, l1_tags = EXCLUDED.l1_tags,
-                phones_uk = EXCLUDED.phones_uk, meta = EXCLUDED.meta, retired_at = NULL
+                phones_uk = EXCLUDED.phones_uk, meta = EXCLUDED.meta, stress_marks = EXCLUDED.stress_marks, retired_at = NULL
             WHERE (items.kind, items.text, items.phones, items.skills::text[], items.primary_skill::text,
-                   items.level::text, items.l1_tags::text[], items.phones_uk, items.meta, items.retired_at IS NULL)
+                   items.level::text, items.l1_tags::text[], items.phones_uk, items.meta, items.stress_marks, items.retired_at IS NULL)
                   IS DISTINCT FROM
                   (EXCLUDED.kind, EXCLUDED.text, EXCLUDED.phones, EXCLUDED.skills::text[], EXCLUDED.primary_skill::text,
-                   EXCLUDED.level::text, EXCLUDED.l1_tags::text[], EXCLUDED.phones_uk, EXCLUDED.meta, TRUE)
+                   EXCLUDED.level::text, EXCLUDED.l1_tags::text[], EXCLUDED.phones_uk, EXCLUDED.meta, EXCLUDED.stress_marks, TRUE)
             RETURNING (xmax = 0) AS inserted
             "#,
         )
@@ -60,6 +61,7 @@ pub async fn upsert_items(pool: &PgPool, items: &[BankItem]) -> Result<Report> {
         .bind(&it.l1_tags)
         .bind(&it.phones.uk)
         .bind(it.meta())
+        .bind(it.stress_marks())
         .fetch_optional(&mut *tx)
         .await?;
         match row {

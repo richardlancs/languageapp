@@ -6,6 +6,7 @@ import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
 import { Welcome } from './auth/Welcome';
 import { Legal } from './components/Legal';
+import { RouteA11y } from './components/RouteA11y';
 import { Spinner } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
 import { GoalStep } from './onboarding/GoalStep';
@@ -20,26 +21,41 @@ import { Placement } from './session/Placement';
 import { SessionPage } from './session/SessionPage';
 import { SessionSummaryPage } from './session/SessionSummaryPage';
 import { Today } from './session/Today';
+import { BillingPage, PricingPage } from './billing/Billing';
+import { LocaleSwitcher, LocaleSync } from './i18n/LocaleSwitcher';
+import { useT } from './i18n/useT';
+import { PrivacyPage } from './privacy/PrivacyPage';
+import { ReportsPage } from './reports/ReportsPage';
+import { ConversationPage } from './speak/ConversationPage';
+import { FreeSpeechPage } from './speak/FreeSpeechPage';
+import { SpeakHub } from './speak/SpeakHub';
 
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
+  const { t } = useT();
   return (
     <div className={`shell${nav ? '' : ' no-nav'}`}>
       <a className="skip-link" href="#main">
-        Skip to content
+        {t('shell.skip')}
       </a>
       <header className="topbar">
         <a className="brand" href="/">
-          Clearspeak
+          {t('shell.brand')}
         </a>
+        <LocaleSwitcher compact />
       </header>
       {nav ? (
-        <nav className="nav" aria-label="Main">
-          <NavLink to="/today">Today</NavLink>
+        <nav className="nav" aria-label={t('nav.label')}>
+          <NavLink to="/today">{t('nav.today')}</NavLink>
           <NavLink to="/practice" end>
-            Practice
+            {t('nav.practice')}
           </NavLink>
-          <NavLink to="/progress">Progress</NavLink>
-          <NavLink to="/account">Account</NavLink>
+          <NavLink to="/speak" end>
+            {t('nav.speak')}
+          </NavLink>
+          <NavLink to="/progress">{t('nav.progress')}</NavLink>
+          <NavLink to="/account" end>
+            {t('nav.account')}
+          </NavLink>
         </nav>
       ) : null}
       <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}`} tabIndex={-1}>
@@ -50,9 +66,10 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
 }
 
 function Loading() {
+  const { t } = useT();
   return (
     <div style={{ padding: 32 }}>
-      <Spinner label="Loading…" />
+      <Spinner label={t('shell.loading')} />
     </div>
   );
 }
@@ -98,8 +115,23 @@ function Home() {
   return <Navigate to={isOnboarded(me) ? '/today' : '/onboarding/language'} replace />;
 }
 
+function NotFound() {
+  const { t } = useT();
+  return (
+    <section>
+      <h1>{t('notFound.title')}</h1>
+      <p className="lead">
+        <a href="/">{t('notFound.link')}</a>
+      </p>
+    </section>
+  );
+}
+
 export function App() {
   return (
+    <>
+    <LocaleSync />
+    <RouteA11y />
     <Routes>
       <Route index element={<Home />} />
       <Route element={<Shell nav={false} />}>
@@ -111,6 +143,7 @@ export function App() {
         <Route path="onboarding/consent" element={<OnboardingGate><ConsentStep /></OnboardingGate>} />
         <Route path="onboarding/mic" element={<RequireAuth><MicCheckStep /></RequireAuth>} />
         <Route path="legal/:doc" element={<Legal />} />
+        <Route path="pricing" element={<PricingPage />} />
       </Route>
       <Route element={<Shell nav={false} focus />}>
         <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
@@ -118,14 +151,21 @@ export function App() {
         <Route path="placement" element={<RequireReady><Placement /></RequireReady>} />
         <Route path="session/:sessionId" element={<RequireReady><SessionPage /></RequireReady>} />
         <Route path="session/:sessionId/summary" element={<RequireReady><SessionSummaryPage /></RequireReady>} />
+        <Route path="speak/free/:itemId" element={<RequireReady><FreeSpeechPage /></RequireReady>} />
+        <Route path="speak/conversation/:conversationId" element={<RequireReady><ConversationPage /></RequireReady>} />
       </Route>
       <Route element={<Shell nav />}>
         <Route path="today" element={<RequireReady><Today /></RequireReady>} />
         <Route path="practice" element={<RequireReady><PracticeList /></RequireReady>} />
         <Route path="progress" element={<RequireReady><Progress /></RequireReady>} />
+        <Route path="speak" element={<RequireReady><SpeakHub /></RequireReady>} />
+        <Route path="reports" element={<RequireReady><ReportsPage /></RequireReady>} />
         <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
-        <Route path="*" element={<section><h1>Page not found</h1><p className="lead"><a href="/">Go to the start</a></p></section>} />
+        <Route path="account/billing" element={<RequireAuth><BillingPage /></RequireAuth>} />
+        <Route path="account/privacy" element={<RequireAuth><PrivacyPage /></RequireAuth>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   );
 }

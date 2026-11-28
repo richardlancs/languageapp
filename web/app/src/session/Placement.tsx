@@ -10,6 +10,8 @@ import { skillLabel } from '../practice/kinds';
 import { TakeRecorder } from '../practice/TakeRecorder';
 import { placementApi, sessionApi } from './api';
 import { ProgressBar, WhyChip } from './parts';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 const STORE_KEY = 'cs_placement_id';
 const store = {
@@ -38,15 +40,16 @@ type Phase =
   | { k: 'error'; code: string; retryId: string | null };
 
 export function PlacementResultView({ result, onStart, starting }: { result: PlacementResult; onStart: () => void; starting: boolean }) {
+  useT();
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   return (
     <section aria-labelledby="pr-h">
       <h1 id="pr-h" ref={h1} tabIndex={-1}>
-        Your top {result.focus_skills.length} focus sounds
+        {t('placement.result.title', { count: result.focus_skills.length })}
       </h1>
-      <p className="lead">These will make the biggest difference to how clearly you are understood. Your sessions will start with them.</p>
-      <ol className="focus-list" aria-label="Focus sounds, most important first">
+      <p className="lead">{t('placement.result.lead')}</p>
+      <ol className="focus-list" aria-label={t('placement.result.listLabel')}>
         {result.focus_skills.map((s, i) => (
           <li key={s} className="card">
             <span className="focus-rank" aria-hidden="true">
@@ -58,16 +61,16 @@ export function PlacementResultView({ result, onStart, starting }: { result: Pla
       </ol>
       {result.level_estimate ? (
         <p>
-          Level estimate: <strong>{result.level_estimate}</strong>
-          <span className="muted"> · from {result.items_answered} short recordings</span>
+          {t('placement.result.level')} <strong>{result.level_estimate}</strong>
+          <span className="muted"> · {t('placement.result.from', { count: result.items_answered })}</span>
         </p>
       ) : null}
       <div className="actions">
         <Link className="btn" to="/progress">
-          See your progress
+          {t('today.link.progress')}
         </Link>
         <button type="button" className="btn primary" onClick={onStart} disabled={starting}>
-          {starting ? 'Starting…' : "Start today's session"}
+          {starting ? t('today.starting') : t('placement.result.start')}
         </button>
       </div>
     </section>
@@ -76,6 +79,7 @@ export function PlacementResultView({ result, onStart, starting }: { result: Pla
 
 /** About 3 minutes: the engine serves 12-20 items adaptively; each scored take is submitted as an answer. */
 export function Placement() {
+  useT();
   const nav = useNavigate();
   const { me } = useAuth();
   const [accent, setAccent] = useState<Accent>(me?.target_accent ?? 'us');
@@ -120,10 +124,10 @@ export function Placement() {
       if (phase.k !== 'step') return;
       const id = phase.step.placement_id;
       try {
-        show(await placementApi.answer(id, attemptId), 'Got it.');
+        show(await placementApi.answer(id, attemptId), t('placement.gotIt'));
       } catch (e) {
         const err = toApiError(e);
-        if (err.code === 'invalid_state') show(await placementApi.get(id).catch(() => phase.step), "Let's record that one again.");
+        if (err.code === 'invalid_state') show(await placementApi.get(id).catch(() => phase.step), t('placement.again'));
         else setPhase({ k: 'error', code: err.code, retryId: id });
       }
     },
@@ -146,7 +150,7 @@ export function Placement() {
     const id = phase.retryId;
     return <ErrorNotice code={phase.code} onRetry={() => void begin(id)} />;
   }
-  if (phase.k === 'loading') return <Spinner label="Getting the next one ready…" />;
+  if (phase.k === 'loading') return <Spinner label={t('placement.loading')} />;
   if (phase.k === 'done')
     return (
       <>
@@ -157,23 +161,23 @@ export function Placement() {
   if (phase.k === 'intro')
     return (
       <section aria-labelledby="pl-intro">
-        <h1 id="pl-intro">Find your focus sounds</h1>
-        <p className="lead">About 3 minutes. Say a few short words and sentences, and we&apos;ll find the 3 sounds that will help you most.</p>
+        <h1 id="pl-intro">{t('today.placement.title')}</h1>
+        <p className="lead">{t('placement.intro.lead')}</p>
         <ul>
-          <li>There&apos;s no pass or fail. Just speak the way you normally do.</li>
-          <li>Each recording takes a few seconds. It gets easier or harder as you go.</li>
+          <li>{t('placement.intro.noFail')}</li>
+          <li>{t('placement.intro.adaptive')}</li>
         </ul>
         <div className="actions">
           <Link className="btn" to="/today">
-            Not now
+            {t('placement.intro.notNow')}
           </Link>
           {phase.resumeId ? (
             <button type="button" className="btn" onClick={() => void begin(phase.resumeId)}>
-              Continue where I left off
+              {t('placement.intro.continue')}
             </button>
           ) : null}
           <button type="button" className="btn primary" onClick={() => void begin(null)}>
-            Start
+            {t('placement.intro.start')}
           </button>
         </div>
       </section>
@@ -181,19 +185,19 @@ export function Placement() {
 
   const { step } = phase;
   const item = step.item;
-  if (!item || !step.choice) return <Spinner label="Getting the next one ready…" />;
-  const text = `${step.items_answered + 1} · up to ${step.max_items}`;
+  if (!item || !step.choice) return <Spinner label={t('placement.loading')} />;
+  const text = t('placement.progress.count', { n: step.items_answered + 1, max: step.max_items });
   return (
     <section aria-labelledby="placement-prompt">
       <div className="session-head">
         <div className="session-progress">
           <p className="muted" style={{ margin: 0 }} data-testid="placement-progress">
-            Finding your focus sounds · {text}
+            {t('placement.progress.text', { text })}
           </p>
-          <ProgressBar value={step.items_answered / step.max_items} label="Placement progress" text={`Recording ${text}`} />
+          <ProgressBar value={step.items_answered / step.max_items} label={t('placement.progress.label')} text={t('placement.progress.aria', { text })} />
         </div>
         <Link className="btn small" to="/today">
-          Stop for now
+          {t('placement.stop')}
         </Link>
       </div>
       <WhyChip choice={step.choice} />

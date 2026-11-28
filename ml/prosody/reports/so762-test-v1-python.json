@@ -1,0 +1,41 @@
+{
+  "all": {
+    "words": 2259,
+    "misplaced": 72,
+    "placement_accuracy": 0.9681274900398407,
+    "base_rate": 0.9681274900398407,
+    "balanced_accuracy": 0.5,
+    "misplaced_recall": 0.0,
+    "misplaced_precision": 0.0
+  },
+  "two_syllables": {
+    "words": 1858,
+    "misplaced": 47,
+    "placement_accuracy": 0.9747039827771797,
+    "base_rate": 0.9747039827771797,
+    "balanced_accuracy": 0.5,
+    "misplaced_recall": 0.0,
+    "misplaced_precision": 0.0
+  },
+  "three_plus": {
+    "words": 401,
+    "misplaced": 25,
+    "placement_accuracy": 0.9376558603491272,
+    "base_rate": 0.9376558603491272,
+    "balanced_accuracy": 0.5,
+    "misplaced_recall": 0.0,
+    "misplaced_precision": 0.0
+  },
+  "shown_at_confidence_0.5": {
+    "words": 2258,
+    "misplaced": 72,
+    "placement_accuracy": 0.9681133746678476,
+    "base_rate": 0.9681133746678476,
+    "balanced_accuracy": 0.5,
+    "misplaced_recall": 0.0,
+    "misplaced_precision": 0.0,
+    "coverage": 0.9995573262505534
+  },
+  "acoustic_placement_accuracy": 0.8422496570644719,
+  "annotator_vs_other_annotators": 0.9278441788401948
+}

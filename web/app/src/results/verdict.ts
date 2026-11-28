@@ -1,5 +1,6 @@
 import { config } from '../config';
 import type { FeedbackTip, PhoneScore, ScoringResult, WordScore } from '../api/types';
+import { t } from '../i18n/i18n';
 
 /**
  * good: clear · close: almost (distortion) · miss: different or extra sound · missing: not heard
@@ -9,16 +10,16 @@ export type Verdict = 'good' | 'close' | 'miss' | 'missing' | 'unsure';
 
 export interface VerdictMeta {
   icon: string;
-  /** Legend and screen-reader label. */
-  label: string;
+  /** Legend and screen-reader label (follows the UI language). */
+  readonly label: string;
 }
 
 export const VERDICT_META: Record<Verdict, VerdictMeta> = {
-  good: { icon: '✓', label: 'clear' },
-  close: { icon: '≈', label: 'almost' },
-  miss: { icon: '✗', label: 'different sound' },
-  missing: { icon: '–', label: 'not heard' },
-  unsure: { icon: '?', label: 'not sure, no verdict' },
+  good: { icon: '✓', get label() { return t('verdict.good'); } },
+  close: { icon: '≈', get label() { return t('verdict.close'); } },
+  miss: { icon: '✗', get label() { return t('verdict.miss'); } },
+  missing: { icon: '–', get label() { return t('verdict.missing'); } },
+  unsure: { icon: '?', get label() { return t('verdict.unsure'); } },
 };
 
 export function phoneVerdict(p: PhoneScore, threshold: number = config.confidenceThreshold): Verdict {
@@ -38,9 +39,9 @@ export function phoneVerdict(p: PhoneScore, threshold: number = config.confidenc
 
 /** Short text under the phone symbol, for example "said S". */
 export function phoneDetail(p: PhoneScore, v: Verdict = phoneVerdict(p)): string {
-  if (v === 'miss' && p.error === 'substitution' && p.recognized) return `said ${p.recognized}`;
-  if (v === 'miss' && p.error === 'insertion') return 'extra sound';
-  if (v === 'unsure') return 'unsure';
+  if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('verdict.said', { phone: p.recognized });
+  if (v === 'miss' && p.error === 'insertion') return t('verdict.extra');
+  if (v === 'unsure') return t('verdict.unsureShort');
   return VERDICT_META[v].label;
 }
 
@@ -85,16 +86,16 @@ export function summarize(r: ScoringResult): ResultSummary {
   const ratio = judged ? clear / judged : 0;
   const headline =
     judged === 0
-      ? 'Thanks! We could not judge these sounds clearly.'
+      ? t('results.headline.none')
       : toWorkOn === 0
-        ? 'Great! Every sound was clear.'
+        ? t('results.headline.all')
         : ratio >= 0.5
-          ? 'Nice! Most sounds were clear.'
-          : 'Good effort! Let’s work on a few sounds.';
+          ? t('results.headline.most')
+          : t('results.headline.some');
   const lead =
     judged === 0
-      ? 'Try again somewhere a little quieter.'
-      : `${clear} of ${judged} sounds were clear. ${toWorkOn === 0 ? 'Keep it up.' : `${toWorkOn} ${toWorkOn === 1 ? 'sound' : 'sounds'} to work on.`}`;
+      ? t('results.lead.none')
+      : t('results.lead.counts', { clear, judged, toWorkOn });
   return { clear, judged, toWorkOn, headline, lead };
 }
 

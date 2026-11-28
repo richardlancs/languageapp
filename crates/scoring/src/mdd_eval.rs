@@ -129,6 +129,7 @@ pub fn run(scorer: &Scorer, utts: &[Utterance], l1: Option<&str>) -> Result<Eval
             text: String::new(),
             expected: u.words.clone(),
             l1: l1.map(str::to_owned),
+            ..Default::default()
         };
         let t = Instant::now();
         let d = scorer

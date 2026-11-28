@@ -1,0 +1,37 @@
+[package]
+name = "clearspeak-freespeech"
+description = "Free-speech pipeline (P3-ML-1): ASR, segmentation, per-segment read-speech scoring, low-confidence regions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Real Whisper (needs cmake); forwards to clearspeak-asr.
+whisper = ["clearspeak-asr/whisper"]
+
+[dependencies]
+clearspeak-domain.workspace = true
+clearspeak-asr.workspace = true
+clearspeak-speech.workspace = true
+clearspeak-proto.workspace = true
+clearspeak-blobstore.workspace = true
+clearspeak-intelligibility.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-stream = "0.1"
+tonic.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+clearspeak-scoring = { path = "../scoring" }
+anyhow.workspace = true
+serde_json.workspace = true

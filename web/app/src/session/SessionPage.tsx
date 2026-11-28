@@ -14,6 +14,8 @@ import { ProsodyPanel } from '../results/ProsodyPanel';
 import { ResultsView } from '../results/ResultsView';
 import { sessionApi } from './api';
 import { secondsLeft, SessionProgress, WhyChip } from './parts';
+import { t } from '../i18n/i18n';
+import { useT } from '../i18n/useT';
 
 type Ready = SessionNext & { item: NonNullable<SessionNext['item']>; choice: NonNullable<SessionNext['choice']> };
 type Scored = { attemptId: string; outcome: AttemptOutcome; recording: Blob };
@@ -31,6 +33,7 @@ const isReady = (n: SessionNext): n is Ready => !n.done && !!n.item && !!n.choic
  * prosody -> next, until the engine says done (time budget or item target), then POST end.
  */
 export function SessionPage() {
+  useT();
   const { sessionId = '' } = useParams();
   const nav = useNavigate();
   const { me } = useAuth();
@@ -93,8 +96,8 @@ export function SessionPage() {
 
   // Re-render the "minutes left" line now and then.
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 10_000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setNow(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const onScored = useCallback(
@@ -108,7 +111,7 @@ export function SessionPage() {
     <div className="session-head">
       {next ? <SessionProgress step={Math.min(next.steps_done + 1, next.target_items)} target={next.target_items} left={left} budget={budget} /> : <span />}
       <button type="button" className="btn small" onClick={() => void finish()}>
-        End session
+        {t('session.end')}
       </button>
     </div>
   );
@@ -124,9 +127,9 @@ export function SessionPage() {
   }
   if (phase.k === 'loading' || phase.k === 'ending')
     return (
-      <section aria-label="Session">
+      <section aria-label={t('session.label')}>
         {header(null)}
-        <Spinner label={phase.k === 'ending' ? 'Wrapping up your session…' : 'Choosing your next exercise…'} />
+        <Spinner label={phase.k === 'ending' ? t('session.ending') : t('session.choosing')} />
       </section>
     );
 
@@ -145,7 +148,7 @@ export function SessionPage() {
           accent={accent}
           onTryAgain={() => setPhase({ k: 'item', next, extra: true })}
           onNext={() => void load()}
-          nextLabel={left <= 0 ? 'Finish' : 'Next'}
+          nextLabel={left <= 0 ? t('session.finish') : t('common.next')}
           coach={<CoachText attemptId={scored.attemptId} realtime={realtime} />}
           prosody={<ProsodyPanel attemptId={scored.attemptId} result={scored.outcome.result} />}
         />
@@ -165,17 +168,17 @@ export function SessionPage() {
       <TakeRecorder key={`${next.item.id}-${phase.extra}`} item={next.item} sessionId={phase.extra ? null : sessionId} realtime={realtime} onScored={onScored} />
       {phase.extra ? (
         <>
-          <p className="muted center">Extra try: this one doesn&apos;t change your session plan.</p>
+          <p className="muted center">{t('session.extra')}</p>
           <div className="actions">
             <button type="button" className="btn" onClick={() => void load()}>
-              Go to the next one
+              {t('session.goNext')}
             </button>
           </div>
         </>
       ) : (
         <div className="actions">
           <button type="button" className="btn" onClick={() => void load('skip')}>
-            Skip this one
+            {t('session.skip')}
           </button>
         </div>
       )}

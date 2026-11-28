@@ -1,0 +1,131 @@
+// Free-speech scoring contract (P3-ML-1, P3-BE-2): api/core -> scoring. Mirrors
+// clearspeak_domain::FreeSpeechResult. Owners: ML lead + backend lead. Served by the scoring
+// binary next to clearspeak.scoring.v1.Scoring. Additive changes only; new field numbers go to
+// the end of each message.
+syntax = "proto3";
+
+package clearspeak.freespeech.v1;
+
+import "scoring.proto";
+
+service FreeSpeech {
+  // Score one complete answer. Callers set a deadline of audio_ms / 20 + 3 s (3 s after end of
+  // speech for a 60 s answer).
+  rpc ScoreFreeSpeech(FreeSpeechRequest) returns (FreeSpeechResult);
+  // Streaming (P3-BE-2): the first message is `config`, then `pcm16_mono_16k` chunks (at most
+  // 64 KiB each, in order), then `end_of_speech`. The server sends `partial` updates as segments
+  // close (target: under 1 s behind speech) and exactly one `final_result`, then ends the stream.
+  rpc StreamFreeSpeech(stream FreeSpeechStreamRequest) returns (stream FreeSpeechUpdate);
+}
+
+enum FreeSpeechTask {
+  FREE_SPEECH_TASK_UNSPECIFIED = 0;
+  FREE_SPEECH_TASK_PICTURE_DESCRIPTION = 1;
+  FREE_SPEECH_TASK_OPEN_QUESTION = 2;
+  FREE_SPEECH_TASK_INTERVIEW_ANSWER = 3;
+  FREE_SPEECH_TASK_CONVERSATION_TURN = 4;
+}
+
+message FreeSpeechRequest {
+  string attempt_id = 1;                       // UUID; idempotency key
+  oneof audio {
+    string audio_key = 2;                      // normalised 16 kHz mono WAV in the audio bucket
+    bytes pcm16_mono_16k = 3;                  // inline audio (tests, short clips)
+  }
+  FreeSpeechTask task = 4;
+  string l1 = 5;
+  clearspeak.scoring.v1.Accent target_accent = 6;
+  string hint = 7;                             // prompt text / scenario words to bias the ASR; no PII
+}
+
+message StreamConfig {
+  string attempt_id = 1;
+  FreeSpeechTask task = 2;
+  string l1 = 3;
+  clearspeak.scoring.v1.Accent target_accent = 4;
+  string hint = 5;
+  uint32 max_duration_ms = 6;                  // hard stop; default 90000
+}
+
+message FreeSpeechStreamRequest {
+  oneof msg {
+    StreamConfig config = 1;
+    bytes pcm16_mono_16k = 2;
+    bool end_of_speech = 3;
+  }
+}
+
+enum LowConfidenceReason {
+  LOW_CONFIDENCE_REASON_UNSPECIFIED = 0;
+  LOW_CONFIDENCE_REASON_ASR_CONFIDENCE = 1;
+  LOW_CONFIDENCE_REASON_ALIGNMENT_FAILED = 2;
+  LOW_CONFIDENCE_REASON_AUDIO_QUALITY = 3;
+  LOW_CONFIDENCE_REASON_OUT_OF_VOCABULARY = 4;
+  LOW_CONFIDENCE_REASON_NO_SPEECH = 5;
+}
+
+message FreeSpeechWord {
+  string text = 1;
+  uint32 start_ms = 2;
+  uint32 end_ms = 3;
+  float asr_confidence = 4;
+  optional clearspeak.scoring.v1.WordScore score = 5;   // unset = not scored
+}
+
+message LowConfidenceRegion {
+  uint32 start_ms = 1;
+  uint32 end_ms = 2;
+  uint32 word_start = 3;
+  uint32 word_end = 4;                         // exclusive
+  LowConfidenceReason reason = 5;
+}
+
+message FluencyMetrics {
+  float speech_rate_wpm = 1;
+  float articulation_rate_sps = 2;
+  uint32 pause_count = 3;
+  uint32 long_pause_count = 4;
+  uint32 mean_pause_ms = 5;
+  uint32 filled_pause_count = 6;
+}
+
+enum IntelligibilityCalibration {
+  INTELLIGIBILITY_CALIBRATION_UNSPECIFIED = 0;
+  INTELLIGIBILITY_CALIBRATION_SO762_PROXY = 1;
+  INTELLIGIBILITY_CALIBRATION_LISTENER_PANEL = 2;
+}
+
+message IntelligibilityScore {
+  uint32 score_0_100 = 1;
+  uint32 ci_low_0_100 = 2;
+  uint32 ci_high_0_100 = 3;
+  string model_version = 4;
+  IntelligibilityCalibration calibration = 5;
+  bool reliable = 6;
+}
+
+message FreeSpeechResult {
+  string attempt_id = 1;
+  string model_version = 2;
+  string asr_model_version = 3;
+  FreeSpeechTask task = 4;
+  clearspeak.scoring.v1.AudioQuality audio_quality = 5;
+  uint32 duration_ms = 6;
+  string transcript = 7;
+  repeated FreeSpeechWord words = 8;
+  repeated LowConfidenceRegion low_confidence_regions = 9;
+  optional clearspeak.scoring.v1.ProsodyScore prosody = 10;
+  FluencyMetrics fluency = 11;
+  float scored_word_ratio = 12;
+  optional uint32 overall_0_100 = 13;          // unset = too little scored
+  optional IntelligibilityScore intelligibility = 14;
+  bool is_partial = 15;
+}
+
+message FreeSpeechUpdate {
+  oneof update {
+    FreeSpeechResult partial = 1;
+    FreeSpeechResult final_result = 2;
+  }
+  uint32 processed_ms = 3;                     // audio consumed so far (backpressure / ack)
+}

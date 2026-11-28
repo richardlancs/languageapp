@@ -1,0 +1,3 @@
+# Python 3.12 venv: uv venv --python 3.12 ml/tts/venv && uv pip install -p ml/tts/venv/bin/python -r ml/tts/requirements-kokoro.txt
+kokoro-onnx
+soundfile

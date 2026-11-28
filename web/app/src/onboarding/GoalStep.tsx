@@ -2,41 +2,43 @@ import { useNavigate } from 'react-router';
 import { RadioCards, Steps } from '../components/ui';
 import { useOnboarding } from './OnboardingContext';
 import { ACCENTS, GOALS, type Goal } from './options';
+import { useT } from '../i18n/useT';
 
 export function GoalStep() {
   const { draft, update } = useOnboarding();
+  const { t } = useT();
   const nav = useNavigate();
   return (
     <section aria-labelledby="goal-h">
       <Steps current={2} total={4} />
-      <h1 id="goal-h">What are you practising for?</h1>
+      <h1 id="goal-h">{t('onboarding.goal.title')}</h1>
       <RadioCards<Goal>
-        legend="Goal"
+        legend={t('onboarding.goal.legend')}
         legendHidden
         name="goal"
         options={GOALS.map((g) => ({ value: g.value, label: g.label }))}
         value={draft.goal}
         onChange={(goal) => update({ goal })}
       />
-      <h2 id="accent-h">Which accent do you want to aim for?</h2>
+      <h2 id="accent-h">{t('onboarding.accent.title')}</h2>
       <RadioCards
-        legend="Target accent"
+        legend={t('onboarding.accent.legend')}
         legendHidden
         name="accent"
         options={ACCENTS.map((a) => ({ value: a.value, label: a.label }))}
         value={draft.accent}
         onChange={(accent) => update({ accent })}
       />
-      <p className="muted">Both are correct English. We&apos;ll never mark you wrong for using the other one.</p>
+      <p className="muted">{t('onboarding.accent.note')}</p>
       <div className="actions">
         <button type="button" className="btn" onClick={() => nav('/onboarding/language')}>
-          Back
+          {t('common.back')}
         </button>
         <button type="button" className="btn primary" onClick={() => nav('/onboarding/consent')}>
-          Continue
+          {t('common.continue')}
         </button>
       </div>
-      <p className="muted">You can skip the goal and change any of this later in Account.</p>
+      <p className="muted">{t('onboarding.goal.skipNote')}</p>
     </section>
   );
 }

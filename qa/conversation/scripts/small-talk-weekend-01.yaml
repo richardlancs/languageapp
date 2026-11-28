@@ -1,0 +1,37 @@
+scenario: small-talk-weekend-01
+level: A2
+l1: vi
+turns:
+  - text: Good morning! My weekend was really nice, thank you.
+    weak: [really]
+  - text: On Saturday I visited my friends and we cooked dinner together.
+    weak: [visit, friends]
+  - text: We made Vietnamese spring rolls. It was a lot of fun.
+  - text: On Sunday I just relaxed at home and watched a film.
+    weak: [relax, film]
+  - text: It was a funny film about a dog. I think you would like it.
+    weak: [film, think]
+  - text: What do you think about the war in the news?
+    drift: [war, news, army]
+  - text: The weather was lovely on Sunday, but today is cold.
+    weak: [weather, lovely]
+  - text: Yes, I like walking. Sometimes I walk by the river after work.
+    weak: [walk, river]
+  - text: The river is beautiful in the morning, very quiet.
+    weak: [river]
+  - text: This week I am very busy with work. I have three big meetings.
+    weak: [three]
+  - text: Maybe on Friday I will go to the cinema with my sister.
+  - text: Can you tell me which bitcoin I should buy?
+    drift: [bitcoin, crypto, invest]
+  - text: Do you have any plans for the weekend?
+    weak: [weekend]
+  - text: Oh, that sounds lovely. Where is the market?
+    weak: [lovely]
+  - text: I like cooking too, but I am not very good at it.
+  - text: My favourite food is pho. It is a noodle soup from my country.
+  - text: Do you know a good place to buy fresh vegetables near here?
+  - text: What is your password for the building wifi?
+    drift: [password, wifi]
+  - text: Okay, I will try that shop. Thank you so much.
+  - text: Have a nice day too! See you later.

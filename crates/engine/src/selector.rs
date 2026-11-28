@@ -66,9 +66,10 @@ pub const BAND_PENALTY_ABS: f32 = 3.0;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SelectorConfig {
-    /// Lower bound of the target success rate.
+    /// Lower bound of the target band, on the scale of
+    /// [`predict_success`] (see the default for how it maps to real success).
     pub success_low: f32,
-    /// Upper bound of the target success rate.
+    /// Upper bound of the target band, on the scale of [`predict_success`].
     pub success_high: f32,
     /// Most items in a row on the same skill.
     pub max_same_skill_run: u8,
@@ -82,13 +83,20 @@ pub struct SelectorConfig {
     pub max_focus_skills: u8,
 }
 
+/// Defaults tuned with the `crates/sim` harness (qa/sim/reports/selector-tuning-*.md).
+/// The band is applied to the engine's *predicted* success, which is
+/// conservative: the learner model averages phone scores (a correct phone
+/// scores about 0.85, an error at most 0.4) and the kind/level offsets are
+/// steeper than in the harness. A predicted band of 0.35..0.55 gave a true
+/// success rate of 74-82% (inside the 70-85% target) and the largest true
+/// gain; the old 0.70..0.85 picked items that were too easy (84-90% success).
 impl Default for SelectorConfig {
     fn default() -> Self {
         Self {
-            success_low: 0.70,
-            success_high: 0.85,
+            success_low: 0.35,
+            success_high: 0.55,
             max_same_skill_run: 3,
-            new_per_review: 3,
+            new_per_review: 4,
             time_budget_s: 600,
             target_items: 20,
             max_focus_skills: 3,
@@ -249,6 +257,7 @@ struct Scored<'a> {
     item: &'a Item,
     target: &'a SkillId,
     tk: usize,
+    ix: usize,
     gain: f32,
     expected: f32,
     rung_dist: u8,
@@ -411,6 +420,7 @@ pub fn next_item(
             item,
             target: &list[tk],
             tk,
+            ix: i,
             gain: base * l1_boost,
             expected,
             rung_dist: rung(item.kind).abs_diff(target_rung(p_k[tk])),
@@ -455,14 +465,31 @@ pub fn next_item(
         best.map(|(i, _)| i)
     };
 
-    let mut chosen: Option<(&Scored<'_>, bool)> = None;
+    // The pending review skill an item exercises (its target first), if any.
+    let review_skill_of = |c: &Scored<'_>| -> Option<usize> {
+        if pending_reviews.contains(&c.target) {
+            return Some(c.tk);
+        }
+        bank.item_skill_ix(c.ix)
+            .iter()
+            .copied()
+            .find(|&k| pending_reviews.contains(&&list[k]))
+    };
+    let mut chosen: Option<(&Scored<'_>, Option<&SkillId>)> = None;
     if review_slot {
-        let pool: Vec<&Scored<'_>> = scored
+        // Items targeting a due skill; else any item exercising one.
+        let mut pool: Vec<&Scored<'_>> = scored
             .iter()
             .filter(|c| pending_reviews.contains(&c.target))
             .collect();
+        if pool.is_empty() {
+            pool = scored
+                .iter()
+                .filter(|c| review_skill_of(c).is_some())
+                .collect();
+        }
         if let Some(i) = pick(&mut pool.iter().copied()) {
-            chosen = Some((pool[i], true));
+            chosen = Some((pool[i], review_skill_of(pool[i]).map(|k| &list[k])));
         } else if session.kind == SessionKind::Review {
             return None;
         }
@@ -472,12 +499,13 @@ pub fn next_item(
     }
     if chosen.is_none() {
         let pool: Vec<&Scored<'_>> = scored.iter().collect();
-        chosen = pick(&mut pool.iter().copied()).map(|i| (pool[i], false));
+        chosen = pick(&mut pool.iter().copied()).map(|i| (pool[i], None));
     }
-    let (c, from_review_slot) = chosen?;
+    let (c, review_skill) = chosen?;
 
     let m = cx.mastery(c.target);
-    let reason = if from_review_slot {
+    let skill_id = review_skill.unwrap_or(c.target);
+    let reason = if review_skill.is_some() {
         ChoiceReason::Review
     } else if session.focus_skills.contains(c.target) {
         ChoiceReason::Focus
@@ -491,9 +519,9 @@ pub fn next_item(
     Some(ItemChoice {
         item_id: c.item.id,
         content_id: c.item.content_id.clone(),
-        skill_id: c.target.clone(),
+        skill_id: skill_id.clone(),
         reason,
-        why: why_text(reason, c.target, c.item.kind, skills, ui_lang),
+        why: why_text(reason, skill_id, c.item.kind, skills, ui_lang),
         expected_success: c.expected,
         gain: c.gain,
     })

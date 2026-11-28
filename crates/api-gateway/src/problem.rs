@@ -57,6 +57,9 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let e = self.0;
         let status = e.code.http_status();
+        if status >= 500 || e.code == ErrorCode::ScoringUnavailable {
+            clearspeak_telemetry::metrics::record_error(e.code.as_str());
+        }
         let detail = if e.code == ErrorCode::Internal {
             None
         } else {

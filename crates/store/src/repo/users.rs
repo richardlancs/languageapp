@@ -40,6 +40,12 @@ pub struct ProfileRow {
     pub level: Option<String>,
     /// Goal slugs.
     pub goals: Vec<String>,
+    /// UI locale (BCP 47, Phase 3).
+    pub ui_locale: String,
+    /// IANA time zone; `None` = UTC (Phase 3).
+    pub time_zone: Option<String>,
+    /// Weekly report email opt-in (Phase 3, off by default).
+    pub notify_weekly_report_email: bool,
 }
 
 /// Fields for a new user.
@@ -127,8 +133,9 @@ pub async fn insert_profile(
     p: &ProfileRow,
 ) -> StoreResult<()> {
     sqlx::query(
-        "INSERT INTO user_profiles (user_id, display_name, l1, target_accent, level, goals)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO user_profiles (user_id, display_name, l1, target_accent, level, goals,
+                                    ui_locale, time_zone, notify_weekly_report_email)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(user_id)
     .bind(&p.display_name)
@@ -136,6 +143,9 @@ pub async fn insert_profile(
     .bind(&p.target_accent)
     .bind(&p.level)
     .bind(&p.goals)
+    .bind(&p.ui_locale)
+    .bind(&p.time_zone)
+    .bind(p.notify_weekly_report_email)
     .execute(ex)
     .await?;
     Ok(())
@@ -148,7 +158,8 @@ pub async fn update_profile(
     p: &ProfileRow,
 ) -> StoreResult<()> {
     sqlx::query(
-        "UPDATE user_profiles SET display_name = $2, l1 = $3, target_accent = $4, level = $5, goals = $6
+        "UPDATE user_profiles SET display_name = $2, l1 = $3, target_accent = $4, level = $5, goals = $6,
+                ui_locale = $7, time_zone = $8, notify_weekly_report_email = $9
          WHERE user_id = $1",
     )
     .bind(user_id)
@@ -157,6 +168,9 @@ pub async fn update_profile(
     .bind(&p.target_accent)
     .bind(&p.level)
     .bind(&p.goals)
+    .bind(&p.ui_locale)
+    .bind(&p.time_zone)
+    .bind(p.notify_weekly_report_email)
     .execute(ex)
     .await?;
     Ok(())
@@ -169,10 +183,24 @@ pub async fn get_profile(
 ) -> StoreResult<Option<ProfileRow>> {
     Ok(sqlx::query_as(
         "SELECT display_name, l1::text AS l1, target_accent::text AS target_accent,
-                level::text AS level, goals
+                level::text AS level, goals, ui_locale, time_zone, notify_weekly_report_email
          FROM user_profiles WHERE user_id = $1",
     )
     .bind(user_id)
     .fetch_optional(ex)
     .await?)
+}
+
+/// Whether `email` belongs to an account pending deletion (blocked, with an open
+/// delete job). Such an address stays reserved until the erasure completes.
+pub async fn email_pending_deletion(ex: impl PgExecutor<'_>, email: &str) -> StoreResult<bool> {
+    let (b,): (bool,) = sqlx::query_as(
+        "SELECT EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = lower($1) AND u.deleted_at IS NOT NULL
+           AND EXISTS (SELECT 1 FROM dsar_jobs j WHERE j.user_id = u.id AND j.kind = 'delete'
+                       AND j.status IN ('scheduled', 'queued', 'running')))",
+    )
+    .bind(email)
+    .fetch_one(ex)
+    .await?;
+    Ok(b)
 }

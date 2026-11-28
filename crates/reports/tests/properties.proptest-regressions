@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0cdbfd5eebf96bd6b94eec4c826b545d1132eac7cb8d0f3e9f86048773a4a153 # shrinks to c = Case { off_h: 0, weeks: 0, attempts: [(0, 0, [4]), (0, 0, [5])], sessions: [], convs: [], mastery: [(5, 0, 67), (4, 0, 56), (4, -1, 36), (5, -1, 47)], intel: [], goal: None }

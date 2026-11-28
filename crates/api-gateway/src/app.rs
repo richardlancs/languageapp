@@ -111,12 +111,120 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/attempts/{attempt_id}/upload-complete",
             post(routes::attempts::upload_complete),
         )
+        .route(
+            "/v1/attempts/{attempt_id}/prosody",
+            get(routes::attempts::prosody),
+        )
+        .route(
+            "/v1/attempts/{attempt_id}/coach",
+            get(routes::attempts::coach),
+        )
+        .route("/v1/sessions", post(routes::sessions::start))
+        .route("/v1/sessions/{session_id}", get(routes::sessions::get_one))
+        .route(
+            "/v1/sessions/{session_id}/next",
+            get(routes::sessions::next),
+        )
+        .route(
+            "/v1/sessions/{session_id}/skip",
+            post(routes::sessions::skip),
+        )
+        .route("/v1/sessions/{session_id}/end", post(routes::sessions::end))
+        .route("/v1/placement", post(routes::placement::start))
+        .route(
+            "/v1/placement/{placement_id}",
+            get(routes::placement::get_one),
+        )
+        .route(
+            "/v1/placement/{placement_id}/answers",
+            post(routes::placement::answer),
+        )
         .route("/v1/progress/summary", get(routes::progress::summary))
         .route("/v1/progress/skills", get(routes::progress::skills))
+        .route(
+            "/v1/progress/skills/{skill_id}/history",
+            get(routes::progress::history),
+        )
+        .route("/v1/progress/activity", get(routes::progress::activity))
+        .route(
+            "/v1/attempts/{attempt_id}/free-speech",
+            get(routes::phase3::free_speech),
+        )
+        .route(
+            "/v1/progress/intelligibility",
+            get(routes::phase3::intelligibility),
+        )
+        .route("/v1/scenarios", get(routes::phase3::scenarios))
+        .route(
+            "/v1/conversations",
+            post(routes::phase3::start_conversation),
+        )
+        .route(
+            "/v1/conversations/{conversation_id}",
+            get(routes::phase3::get_conversation),
+        )
+        .route(
+            "/v1/conversations/{conversation_id}/turns",
+            post(routes::phase3::create_turn),
+        )
+        .route(
+            "/v1/conversations/{conversation_id}/turns/{turn_index}/audio",
+            get(routes::phase3::turn_audio),
+        )
+        .route(
+            "/v1/conversations/{conversation_id}/end",
+            post(routes::phase3::end_conversation),
+        )
+        .route("/v1/reports/weekly", get(routes::phase3::list_reports))
+        .route("/v1/reports/weekly/{week}", get(routes::phase3::get_report))
+        .route(
+            "/v1/goals/current",
+            get(routes::phase3::get_goal).put(routes::phase3::put_goal),
+        )
+        .route("/v1/plans", get(routes::phase3::plans))
+        .route(
+            "/v1/billing/entitlements",
+            get(routes::phase3::entitlements),
+        )
+        .route("/v1/billing/checkout", post(routes::phase3::checkout))
+        .route("/v1/billing/portal", post(routes::phase3::portal))
         .route("/v1/ws", get(ws::upgrade));
+    let privacy = Router::new()
+        .route(
+            "/v1/me/dsar",
+            get(routes::phase3::dsar_list).post(routes::phase3::dsar_create),
+        )
+        .route("/v1/me/dsar/{job_id}", get(routes::phase3::dsar_get))
+        .route(
+            "/v1/me/dsar/{job_id}/download",
+            get(routes::phase3::dsar_download),
+        )
+        .route(
+            "/v1/me/dsar/{job_id}/cancel",
+            post(routes::phase3::dsar_cancel),
+        )
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ));
+    router = router.merge(privacy);
     if state.dev_blobs.is_some() {
         router = router.route("/_dev/blobs/{token}", put(routes::dev_blob_put));
     }
+    // Server-to-server webhook: signature auth only, its own small body limit, no CORS,
+    // no cookie or CSRF extractor (security review F-06).
+    let webhook = Router::new()
+        .route(
+            "/v1/billing/webhooks/stripe",
+            post(routes::phase3::stripe_webhook),
+        )
+        .layer(DefaultBodyLimit::max(WEBHOOK_BODY_LIMIT))
+        .layer(middleware::from_fn(fill_problem))
+        .layer(SetRequestIdLayer::new(
+            HeaderName::from_static(REQUEST_ID),
+            MakeReqId,
+        ))
+        .with_state(state.clone());
     router
         .fallback(not_found)
         .layer(SetResponseHeaderLayer::if_not_present(
@@ -133,6 +241,11 @@ pub fn build_router(state: AppState) -> Router {
         })
         .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)))
         .layer(middleware::from_fn(fill_problem))
+        .layer(middleware::from_fn(clearspeak_telemetry::metrics::http_metrics))
         .layer(SetRequestIdLayer::new(rid, MakeReqId))
         .with_state(state)
+        .merge(webhook)
 }
+
+/// Body limit of the Stripe webhook (events are a few KiB).
+pub const WEBHOOK_BODY_LIMIT: usize = 256 * 1024;

@@ -109,21 +109,135 @@ impl FromRequestParts<AppState> for Authed {
     }
 }
 
-/// Rate-limit key for the client: the peer IP (forwarding headers are not
-/// trusted in Phase 1, which runs without a proxy).
+/// An IP network (`10.0.0.0/8`, `fd00::/8`; a bare address is a /32 or /128).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cidr {
+    net: std::net::IpAddr,
+    bits: u8,
+}
+
+impl std::str::FromStr for Cidr {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        let (ip, bits) = s.split_once('/').unwrap_or((s, ""));
+        let net: std::net::IpAddr = ip.parse().map_err(|_| format!("bad address in {s:?}"))?;
+        let max = if net.is_ipv4() { 32 } else { 128 };
+        let bits = if bits.is_empty() {
+            max
+        } else {
+            bits.parse::<u8>()
+                .ok()
+                .filter(|b| *b <= max)
+                .ok_or_else(|| format!("bad prefix length in {s:?}"))?
+        };
+        Ok(Cidr { net, bits })
+    }
+}
+
+impl Cidr {
+    /// Whether `ip` is inside this network (an IPv4-mapped IPv6 peer counts as IPv4).
+    pub fn contains(&self, ip: std::net::IpAddr) -> bool {
+        let ip = match ip {
+            std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, std::net::IpAddr::V4),
+            v4 => v4,
+        };
+        let (a, b, total) = match (self.net, ip) {
+            (std::net::IpAddr::V4(n), std::net::IpAddr::V4(i)) => {
+                (u128::from(u32::from(n)), u128::from(u32::from(i)), 32u32)
+            }
+            (std::net::IpAddr::V6(n), std::net::IpAddr::V6(i)) => {
+                (u128::from(n), u128::from(i), 128)
+            }
+            _ => return false,
+        };
+        let shift = total - u32::from(self.bits);
+        shift >= 128 || (a >> shift) == (b >> shift)
+    }
+}
+
+/// The client address for rate limiting: the peer IP, or, only when the peer is inside
+/// `TRUSTED_PROXY_CIDRS`, the first `X-Forwarded-For` entry (else `X-Real-IP`).
+pub fn client_ip(
+    peer: Option<std::net::IpAddr>,
+    headers: &axum::http::HeaderMap,
+    trusted: &[Cidr],
+) -> String {
+    let Some(peer) = peer else {
+        return "local".to_owned();
+    };
+    if trusted.iter().any(|c| c.contains(peer)) {
+        let fwd = headers
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(',').next())
+            .or_else(|| headers.get("x-real-ip").and_then(|v| v.to_str().ok()))
+            .and_then(|v| v.trim().parse::<std::net::IpAddr>().ok());
+        if let Some(ip) = fwd {
+            return ip.to_string();
+        }
+    }
+    peer.to_string()
+}
+
+/// Rate-limit key for the client (see [`client_ip`]).
 #[derive(Debug, Clone)]
 pub struct ClientKey(pub String);
 
-impl<S: Send + Sync> FromRequestParts<S> for ClientKey {
+impl FromRequestParts<AppState> for ClientKey {
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
-        let ip = parts
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let peer = parts
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
-            .map(|c| c.0.ip().to_string())
-            .unwrap_or_else(|| "local".to_owned());
-        Ok(ClientKey(ip))
+            .map(|c| c.0.ip());
+        Ok(ClientKey(client_ip(
+            peer,
+            &parts.headers,
+            &state.cfg.trusted_proxies,
+        )))
+    }
+}
+
+#[cfg(test)]
+mod client_ip_tests {
+    use super::*;
+    use axum::http::HeaderMap;
+
+    fn h(xff: &str) -> HeaderMap {
+        let mut m = HeaderMap::new();
+        m.insert("x-forwarded-for", xff.parse().unwrap());
+        m
+    }
+
+    #[test]
+    fn forwarding_headers_only_from_trusted_peers() {
+        let trusted: Vec<Cidr> = vec!["172.31.250.0/24".parse().unwrap()];
+        let proxy = Some("172.31.250.7".parse().unwrap());
+        let other = Some("203.0.113.9".parse().unwrap());
+        assert_eq!(
+            client_ip(proxy, &h("198.51.100.4, 172.31.250.7"), &trusted),
+            "198.51.100.4"
+        );
+        // An untrusted peer cannot spoof its key.
+        assert_eq!(
+            client_ip(other, &h("198.51.100.4"), &trusted),
+            "203.0.113.9"
+        );
+        // No trusted proxies configured: headers ignored.
+        assert_eq!(client_ip(proxy, &h("198.51.100.4"), &[]), "172.31.250.7");
+        // Garbage header from a trusted peer falls back to the peer.
+        assert_eq!(client_ip(proxy, &h("not-an-ip"), &trusted), "172.31.250.7");
+        assert!("10.0.0.0/33".parse::<Cidr>().is_err());
+        assert!(
+            "fd00::/8"
+                .parse::<Cidr>()
+                .unwrap()
+                .contains("fd12::1".parse().unwrap())
+        );
     }
 }
 

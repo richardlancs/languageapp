@@ -10,6 +10,15 @@ export interface RealtimeLike {
   recent(): readonly WsServerMessage[];
 }
 
+/** A socket the client can also write to (Phase 3 streaming). */
+export interface RealtimeSender extends RealtimeLike {
+  /** Sends a JSON client message; returns its envelope id, or null when the socket is not open. */
+  send(type: string, payload: unknown): string | null;
+  sendBinary(data: ArrayBuffer): boolean;
+  /** Resolves true once open (false after `timeoutMs`). */
+  whenOpen(timeoutMs?: number): Promise<boolean>;
+}
+
 export function wsUrl(loc: Pick<Location, 'protocol' | 'host'> = location): string {
   return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/v1/ws`;
 }
@@ -18,7 +27,7 @@ export function wsUrl(loc: Pick<Location, 'protocol' | 'host'> = location): stri
  * The /v1/ws connection (cookie-authenticated). Reconnects with backoff, dedupes on message id,
  * sends a JSON ping every 25 s and ignores unknown message types.
  */
-export class Realtime implements RealtimeLike {
+export class Realtime implements RealtimeSender {
   private ws: WebSocket | null = null;
   private handlers = new Set<Handler>();
   private seen = new Set<string>();
@@ -82,6 +91,32 @@ export class Realtime implements RealtimeLike {
     if (this.closed) return;
     const delay = Math.min(10_000, 500 * 2 ** this.retries++);
     this.retryTimer = window.setTimeout(() => this.connect(), delay);
+  }
+
+  send(type: string, payload: unknown): string | null {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return null;
+    const id = crypto.randomUUID();
+    this.ws.send(JSON.stringify({ type, id, ts: new Date().toISOString(), payload }));
+    return id;
+  }
+
+  sendBinary(data: ArrayBuffer): boolean {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(data);
+    return true;
+  }
+
+  whenOpen(timeoutMs = 5_000): Promise<boolean> {
+    if (this.isOpen) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const id = window.setInterval(() => {
+        if (this.isOpen || this.closed || Date.now() - started > timeoutMs) {
+          window.clearInterval(id);
+          resolve(this.isOpen);
+        }
+      }, 50);
+    });
   }
 
   subscribe(fn: Handler): () => void {

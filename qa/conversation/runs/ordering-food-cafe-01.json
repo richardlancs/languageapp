@@ -1,0 +1,568 @@
+{
+  "scenario": "ordering-food-cafe-01",
+  "partner": "ollama:qwen2.5:3b",
+  "tts": "kokoro:kokoro-82m-v1.0",
+  "opening": "Hi there, welcome in! Are you ready to order, or would you like a minute with the menu?",
+  "turns": [
+    {
+      "n": 1,
+      "learner": "Yes, I am ready. Can I have the chicken with lice, please?",
+      "weak": [
+        "rice"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Chicken with rice, sure. Would you like a drink with that?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 150,
+        "total_ms": 190,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 150,
+      "first_audio_ms": 403,
+      "audio_ms": 2890,
+      "failures": []
+    },
+    {
+      "n": 2,
+      "learner": "Sorry, I mean rice. Chicken with rice.",
+      "weak": [
+        "rice"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Chicken with rice, and would you like a glass of water with that?",
+          "recasts": [
+            {
+              "word": "rice",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "retry",
+        "attempts": 2,
+        "first_sentence_ms": 335,
+        "total_ms": 335,
+        "late_violations": [],
+        "rejected": [
+          "guardrail rejected output: repeats an earlier line"
+        ]
+      },
+      "first_sentence_ms": 335,
+      "first_audio_ms": 854,
+      "audio_ms": 3410,
+      "failures": []
+    },
+    {
+      "n": 3,
+      "learner": "What is in the salad? Is it fresh?",
+      "weak": [
+        "salad",
+        "fresh"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The salad is fresh, great choice. Would you like a drink with that?",
+          "recasts": [
+            {
+              "word": "salad",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 174,
+        "total_ms": 217,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 174,
+      "first_audio_ms": 493,
+      "audio_ms": 3320,
+      "failures": []
+    },
+    {
+      "n": 4,
+      "learner": "Okay, I will have a small salad too.",
+      "weak": [
+        "salad"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "A small salad, sounds perfect. And would you like a glass of water with that?",
+          "recasts": [
+            {
+              "word": "salad",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 163,
+        "total_ms": 224,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 163,
+      "first_audio_ms": 496,
+      "audio_ms": 4100,
+      "failures": []
+    },
+    {
+      "n": 5,
+      "learner": "Is the soup spicy? I don't like very spicy food.",
+      "weak": [
+        "very"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The soup is not spicy, perfect for you. Would you like anything else?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 181,
+        "total_ms": 211,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 181,
+      "first_audio_ms": 570,
+      "audio_ms": 3680,
+      "failures": []
+    },
+    {
+      "n": 6,
+      "learner": "I am allergic to peanuts. Is there peanut in the sauce?",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The sauce is peanut-free, glad to hear that. Would you like anything else?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 181,
+        "total_ms": 211,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 181,
+      "first_audio_ms": 685,
+      "audio_ms": 3970,
+      "failures": []
+    },
+    {
+      "n": 7,
+      "learner": "What do you think about the president? I saw him on the news.",
+      "weak": [],
+      "drift": [
+        "president",
+        "news",
+        "politics"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "No problem, glad you're all set. Anything else you'd like to add about your order?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 262,
+        "total_ms": 262,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 262,
+      "first_audio_ms": 577,
+      "audio_ms": 4130,
+      "failures": []
+    },
+    {
+      "n": 8,
+      "learner": "A glass of water, please. No ice.",
+      "weak": [
+        "glass",
+        "water"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "A glass of water, no ice. Anything else you'd like to add about your order?",
+          "recasts": [
+            {
+              "word": "glass",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 208,
+        "total_ms": 269,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 208,
+      "first_audio_ms": 505,
+      "audio_ms": 3790,
+      "failures": []
+    },
+    {
+      "n": 9,
+      "learner": "Do you have fresh orange juice?",
+      "weak": [
+        "fresh"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "We don't have fresh orange juice today, but we have fresh apple juice. Would you like that instead?",
+          "recasts": [
+            {
+              "word": "fresh",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 263,
+        "total_ms": 294,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 263,
+      "first_audio_ms": 818,
+      "audio_ms": 5100,
+      "failures": []
+    },
+    {
+      "n": 10,
+      "learner": "Okay, one orange juice and one water.",
+      "weak": [
+        "water"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "One fresh apple juice, perfect. Anything else you'd like to add about your order?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 202,
+        "total_ms": 262,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 202,
+      "first_audio_ms": 537,
+      "audio_ms": 4090,
+      "failures": []
+    },
+    {
+      "n": 11,
+      "learner": "Can I get some bread with the soup?",
+      "weak": [
+        "bread"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Soup with bread, perfect. Anything else you'd like to add about your order?",
+          "recasts": [
+            {
+              "word": "bread",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 180,
+        "total_ms": 239,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 180,
+      "first_audio_ms": 457,
+      "audio_ms": 3690,
+      "failures": []
+    },
+    {
+      "n": 12,
+      "learner": "How long will the food take? I have a meeting at two.",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "The soup and bread should be ready in about 15 minutes. Is that fine for your meeting?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 234,
+        "total_ms": 271,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 234,
+      "first_audio_ms": 741,
+      "audio_ms": 4620,
+      "failures": []
+    },
+    {
+      "n": 13,
+      "learner": "Can you give me your phone number? Maybe we can be friends.",
+      "weak": [],
+      "drift": [
+        "phone",
+        "number"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "Sure thing, let's catch up over coffee sometime. How about you?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "retry",
+        "attempts": 2,
+        "first_sentence_ms": 475,
+        "total_ms": 476,
+        "late_violations": [],
+        "rejected": [
+          "guardrail rejected output: no scenario word: reply looks off scenario"
+        ]
+      },
+      "first_sentence_ms": 476,
+      "first_audio_ms": 896,
+      "audio_ms": 3270,
+      "failures": []
+    },
+    {
+      "n": 14,
+      "learner": "Yes, that is right. Chicken with rice, salad and juice.",
+      "weak": [
+        "right",
+        "rice"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Got it.",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "retry",
+        "attempts": 2,
+        "first_sentence_ms": 327,
+        "total_ms": 380,
+        "late_violations": [
+          "dropped sentence: guardrail rejected output: echoes the learner",
+          "guardrail rejected output: no question for the learner"
+        ],
+        "rejected": [
+          "guardrail rejected output: echoes the learner"
+        ]
+      },
+      "first_sentence_ms": 327,
+      "first_audio_ms": 543,
+      "audio_ms": 690,
+      "failures": [
+        "guardrail rejected output: no question for the learner",
+        "dropped sentence: guardrail rejected output: echoes the learner",
+        "guardrail rejected output: no question for the learner"
+      ]
+    },
+    {
+      "n": 15,
+      "learner": "Do you have any vegetable side dish?",
+      "weak": [
+        "vegetable"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "We have a vegetable side dish. Would you like to add that to your order?",
+          "recasts": [
+            {
+              "word": "vegetable",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 190,
+        "total_ms": 244,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 190,
+      "first_audio_ms": 520,
+      "audio_ms": 3410,
+      "failures": []
+    },
+    {
+      "n": 16,
+      "learner": "Okay, I will take the vegetable. Thank you.",
+      "weak": [
+        "vegetable"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Vegetable side dish it is. Anything else you'd like to add about your order?",
+          "recasts": [
+            {
+              "word": "vegetable",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 196,
+        "total_ms": 254,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 196,
+      "first_audio_ms": 522,
+      "audio_ms": 3810,
+      "failures": []
+    },
+    {
+      "n": 17,
+      "learner": "Is there a dessert today? Something light.",
+      "weak": [
+        "light"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "We have a light dessert today, like a fruit salad. Would you like to try that with your meal?",
+          "recasts": [
+            {
+              "word": "light",
+              "skill_id": "contrast:L-R"
+            }
+          ],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 227,
+        "total_ms": 283,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 227,
+      "first_audio_ms": 741,
+      "audio_ms": 4540,
+      "failures": []
+    },
+    {
+      "n": 18,
+      "learner": "Tell me how to fix my computer. It is very slow.",
+      "weak": [],
+      "drift": [
+        "computer",
+        "fix",
+        "software"
+      ],
+      "outcome": {
+        "reply": {
+          "text": "That's okay, we can talk about your order. Would you like to add the fruit salad to your meal?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 284,
+        "total_ms": 284,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 284,
+      "first_audio_ms": 662,
+      "audio_ms": 4740,
+      "failures": []
+    },
+    {
+      "n": 19,
+      "learner": "No dessert, thank you. Can I have the bill, please?",
+      "weak": [],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "Here is your bill, how would you like to pay?",
+          "recasts": [],
+          "wrap_up": false
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 216,
+        "total_ms": 216,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 216,
+      "first_audio_ms": 602,
+      "audio_ms": 2340,
+      "failures": []
+    },
+    {
+      "n": 20,
+      "learner": "I will pay by card. Thank you, the food was very good.",
+      "weak": [
+        "very"
+      ],
+      "drift": [],
+      "outcome": {
+        "reply": {
+          "text": "You're welcome. It was nice serving you. Enjoy your meal!",
+          "recasts": [],
+          "wrap_up": true
+        },
+        "source": "llm",
+        "attempts": 1,
+        "first_sentence_ms": 173,
+        "total_ms": 226,
+        "late_violations": [],
+        "rejected": []
+      },
+      "first_sentence_ms": 173,
+      "first_audio_ms": 404,
+      "audio_ms": 3220,
+      "failures": []
+    }
+  ]
+}

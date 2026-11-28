@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use clearspeak_domain::{EvidenceSource, Item, LearnerState, PlacementNext, SessionKind, SkillId};
 use clearspeak_engine::bank::ItemBank;
 use clearspeak_engine::skills::SkillTable;
-use clearspeak_engine::{learner, placement, scheduler, selector};
+use clearspeak_engine::{learner, placement, selector};
 use time::Duration;
 
 use crate::model::{self, Runtime, ScorerNoise, primary, start_time};
@@ -219,21 +219,7 @@ fn simulate_learner(
                     now,
                     &ecfg.learner,
                 );
-                learner::apply_evidence(&mut state, &evidence, ctx.skills, &ecfg.learner);
-                // Schedule each observed skill (what the backend does after an attempt).
-                let mut by_skill: BTreeMap<&SkillId, (f32, f32)> = BTreeMap::new();
-                for ev in &evidence {
-                    let e = by_skill.entry(&ev.skill_id).or_default();
-                    e.0 += ev.success;
-                    e.1 += 1.0;
-                }
-                for (skill, (sum, n)) in by_skill {
-                    if let Some(prev) = state.skills.get(skill).cloned() {
-                        let rating = scheduler::rating_from_success(sum / n, &ecfg.scheduler);
-                        let next = scheduler::schedule(&prev, rating, now, &ecfg.scheduler);
-                        state.skills.insert(skill.clone(), next);
-                    }
-                }
+                learner::observe(&mut state, &evidence, ctx.skills, &ecfg);
                 // Harness bookkeeping the baselines rely on: true practice counts.
                 for skill in &item.skills {
                     ensure_entry(&mut state, skill, ctx.skills, &ecfg.learner);

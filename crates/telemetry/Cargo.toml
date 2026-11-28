@@ -1,0 +1,33 @@
+[package]
+name = "clearspeak-telemetry"
+description = "Observability setup (P3-OPS-1): tracing, OpenTelemetry export and Prometheus metrics for every binary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
+
+tokio.workspace = true
+opentelemetry = "0.33"
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "grpc-tonic"] }
+tracing-opentelemetry = "0.34"
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.18", default-features = false, features = ["http-listener"] }
+axum = { workspace = true, optional = true }
+
+[dev-dependencies]
+anyhow.workspace = true
+
+[features]
+# `http_metrics` middleware for axum routers (the gateway enables this).
+axum = ["dep:axum"]
