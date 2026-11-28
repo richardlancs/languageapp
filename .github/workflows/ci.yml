@@ -72,6 +72,25 @@ jobs:
         with:
           command: check
 
+  # Phase 4 mobile core: the phone build (no onnx) must type-check for iOS and Android, and the
+  # committed Swift/Kotlin bindings must match the Rust API. Native linking needs Xcode / the NDK.
+  mobile-core:
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          for t in aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android; do
+            cargo check -p clearspeak-mobile-core --no-default-features --lib --target "$t"
+          done
+      - run: scripts/mobile-bindings.sh --check
+      - run: scripts/mobile-bindings.sh --swift-smoke
+
   openapi:
     needs: detect
     if: needs.detect.outputs.openapi == 'true'
@@ -329,7 +348,7 @@ jobs:
   # Single required status check for branch protection: green when jobs pass or are skipped.
   ci-ok:
     if: always()
-    needs: [detect, rust, openapi, content, migrations, compose, infra, web, docker, spike]
+    needs: [detect, rust, mobile-core, openapi, content, migrations, compose, infra, web, docker, spike]
     runs-on: ubuntu-latest
     steps:
       - run: |

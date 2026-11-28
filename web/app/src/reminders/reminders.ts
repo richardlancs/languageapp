@@ -47,11 +47,11 @@ function b64ToBytes(s: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-/** Web Push VAPID public key from the public config (`push.web_public_key`); null when push is not configured. */
+/** Web Push VAPID public key from the public config (`push.web_push_public_key`); null when push is not configured. */
 async function vapidKey(): Promise<string | null> {
   try {
-    const c = (await (await fetch('/v1/config')).json()) as { push?: { web_public_key?: string | null } };
-    return c.push?.web_public_key ?? null;
+    const c = (await (await fetch('/v1/config')).json()) as { push?: { web_push_public_key?: string | null } };
+    return c.push?.web_push_public_key ?? null;
   } catch {
     return null;
   }

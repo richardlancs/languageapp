@@ -2,7 +2,7 @@
  * Stand-in for the Phase 4 backend (interfaces 1-3 of docs/phase4-plan.md), used when MOCK=1:
  * GET /v1/drill-packs (items + reference audio from the Phase 2 bank, sha256 per file, immutable per
  * version), POST /v1/attempts/batch (idempotent on client_attempt_id, scores 1.5 s after upload),
- * GET /v1/attempts/{id} for those attempts, POST/DELETE /v1/devices (Web Push subscriptions), GET /v1/config (push.web_public_key) and
+ * GET /v1/attempts/{id} for those attempts, POST/DELETE /v1/devices (Web Push subscriptions), GET /v1/config (push.web_push_public_key) and
  * GET/PUT /v1/me/reminders ({enabled, local_time}). GET /__mock/reminders shows the stored preference.
  * Test hooks: POST /__mock/pack-version bumps the pack version; GET /__mock/devices and
  * GET /__mock/batches show what the server received. State resets on register/login.
@@ -102,7 +102,7 @@ export function createPhase4Mock() {
       /^\/v1\/devices\/[^/]+$/.test(path) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && byAttempt.has(path.split('/')[3]));
     if (path === '/v1/config' && m === 'GET') {
-      send(res, 200, { oauth: { google: false, apple: false }, push: { web_public_key: VAPID_PUBLIC_KEY } });
+      send(res, 200, { oauth: { google: false, apple: false }, push: { web: true, web_push_public_key: VAPID_PUBLIC_KEY } });
       return true;
     }
     if (!mine) return false;
