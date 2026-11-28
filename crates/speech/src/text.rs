@@ -35,7 +35,13 @@ pub fn lexicon_key(word: &str) -> String {
     let s: String = word
         .nfc()
         .flat_map(char::to_lowercase)
-        .map(|c| if c == '\u{2019}' || c == '\u{2018}' { '\'' } else { c })
+        .map(|c| {
+            if c == '\u{2019}' || c == '\u{2018}' {
+                '\''
+            } else {
+                c
+            }
+        })
         .collect();
     s.trim_matches(|c: char| !c.is_alphanumeric()).to_owned()
 }
@@ -201,7 +207,10 @@ mod tests {
     fn tokenizes_punctuation_and_hyphens() {
         let w = tokenize("Well\u{2014}it's a  well-known fact, isn't it?");
         let texts: Vec<_> = w.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(texts, ["Well", "it's", "a", "well-known", "fact", "isn't", "it"]);
+        assert_eq!(
+            texts,
+            ["Well", "it's", "a", "well-known", "fact", "isn't", "it"]
+        );
         assert_eq!(w[3].parts, ["well", "known"]);
         assert!(tokenize(" ... , !").is_empty());
     }
@@ -222,7 +231,9 @@ mod tests {
 
     #[test]
     fn pronounce_falls_back_to_parts_then_errors() {
-        let lex = Lexicon::parse_cmudict("well W EH1 L\nknown N OW1 N\nforty F AO1 R T IY0\ntwo T UW1\n").unwrap();
+        let lex =
+            Lexicon::parse_cmudict("well W EH1 L\nknown N OW1 N\nforty F AO1 R T IY0\ntwo T UW1\n")
+                .unwrap();
         let w = &tokenize("well-known")[0];
         let p = pronounce(&lex, w).unwrap();
         assert_eq!(p[0].len(), 6);

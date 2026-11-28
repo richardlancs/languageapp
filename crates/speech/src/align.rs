@@ -56,7 +56,11 @@ pub fn min_frames(targets: &[usize]) -> usize {
 }
 
 /// Force-align `targets` (vocabulary ids, none equal to `blank`) to `em`.
-pub fn ctc_align(em: &Emission<'_>, targets: &[usize], blank: usize) -> Result<Alignment, SpeechError> {
+pub fn ctc_align(
+    em: &Emission<'_>,
+    targets: &[usize],
+    blank: usize,
+) -> Result<Alignment, SpeechError> {
     let t_len = em.frames;
     let needed = min_frames(targets);
     if targets.is_empty() || t_len < needed {
@@ -164,7 +168,10 @@ mod tests {
         let (d, t, v) = em(&[&[0.1, 0.9], &[0.1, 0.9]]);
         assert!(matches!(
             ctc_align(&Emission::new(&d, t, v), &[1, 1], 0),
-            Err(SpeechError::TooShort { frames: 2, needed: 3 })
+            Err(SpeechError::TooShort {
+                frames: 2,
+                needed: 3
+            })
         ));
     }
 

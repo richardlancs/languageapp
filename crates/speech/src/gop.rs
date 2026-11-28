@@ -79,7 +79,11 @@ pub fn align_utterance(
     vocab: &PhoneVocab,
     words: &[Vec<Vec<PhoneToken>>],
 ) -> Result<AlignedUtterance, SpeechError> {
-    if words.is_empty() || words.iter().any(|w| w.is_empty() || w.iter().any(Vec::is_empty)) {
+    if words.is_empty()
+        || words
+            .iter()
+            .any(|w| w.is_empty() || w.iter().any(Vec::is_empty))
+    {
         return Err(SpeechError::EmptyText);
     }
     let mut choice: Vec<usize> = vec![0; words.len()];
@@ -88,11 +92,7 @@ pub fn align_utterance(
         Err(SpeechError::TooShort { .. }) => {
             choice = words
                 .iter()
-                .map(|w| {
-                    (0..w.len())
-                        .min_by_key(|&i| w[i].len())
-                        .expect("non-empty")
-                })
+                .map(|w| (0..w.len()).min_by_key(|&i| w[i].len()).expect("non-empty"))
                 .collect();
             try_align(em, vocab, words, &choice)?
         }
@@ -179,8 +179,8 @@ pub fn features(
                 NO_FRAMES_GOP
             } else {
                 let mut g = 0f32;
-                for t in s..e {
-                    g += em.row(t)[id] - best[t];
+                for (t, b) in best.iter().enumerate().take(e).skip(s) {
+                    g += em.row(t)[id] - b;
                 }
                 for (j, slot) in mlp.iter_mut().enumerate() {
                     let ids = vocab.posterior_ids(j);
@@ -278,7 +278,11 @@ mod tests {
         let em = Emission::new(&d, seq.len(), labels.len());
         let words = vec![vec![parse_phones("K AE1 T").unwrap()]];
         let u = align_utterance(&em, &voc, &words).unwrap();
-        let spans: Vec<_> = u.phones.iter().map(|p| (p.start_frame, p.end_frame)).collect();
+        let spans: Vec<_> = u
+            .phones
+            .iter()
+            .map(|p| (p.start_frame, p.end_frame))
+            .collect();
         assert_eq!(spans, vec![(1, 2), (2, 4), (5, 6)]);
         for p in &u.phones {
             assert!(p.features.gop.abs() < 1e-5, "{:?}", p.features.gop);
@@ -327,9 +331,10 @@ mod tests {
         let seq = [None, Some("k"), Some("ɑː"), Some("ɑː"), None];
         let d = emission(&labels, &seq, 0.9);
         let em = Emission::new(&d, seq.len(), labels.len());
-        let words = vec![
-            vec![parse_phones("K AA1 R").unwrap(), parse_phones("K AA1").unwrap()],
-        ];
+        let words = vec![vec![
+            parse_phones("K AA1 R").unwrap(),
+            parse_phones("K AA1").unwrap(),
+        ]];
         let u = align_utterance(&em, &voc, &words).unwrap();
         assert_eq!(u.chosen, vec![1]);
         assert_eq!(u.phones.len(), 2);

@@ -232,7 +232,10 @@ mod tests {
         assert_eq!(uk_variant(&phones("HH IY1 R")), phones("HH IY1"));
         assert_eq!(uk_variant(&phones("K EH1 R")), phones("K EH1 AH0"));
         // Linking R before a vowel and word-initial R are kept.
-        assert_eq!(uk_variant(&phones("K EH1 R IH0 NG")), phones("K EH1 R IH0 NG"));
+        assert_eq!(
+            uk_variant(&phones("K EH1 R IH0 NG")),
+            phones("K EH1 R IH0 NG")
+        );
         assert_eq!(uk_variant(&phones("R EH1 D")), phones("R EH1 D"));
         let lex = Lexicon::parse_cmudict(DICT).unwrap();
         assert_eq!(lex.variants("red")[0].accent, Accent::Both);

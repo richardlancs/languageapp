@@ -312,7 +312,9 @@ mod tests {
 
     #[test]
     fn normalise_gives_zero_mean_unit_variance() {
-        let x: Vec<f32> = (0..1000).map(|i| (i as f32 * 0.37).sin() * 0.2 + 0.05).collect();
+        let x: Vec<f32> = (0..1000)
+            .map(|i| (i as f32 * 0.37).sin() * 0.2 + 0.05)
+            .collect();
         let y = normalise(&x);
         let mean: f32 = y.iter().sum::<f32>() / y.len() as f32;
         let var: f32 = y.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / y.len() as f32;
