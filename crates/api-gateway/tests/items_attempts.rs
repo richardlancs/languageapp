@@ -205,8 +205,9 @@ async fn multipart_attempt_is_scored_pushed_persisted_and_audio_deleted(pool: Pg
     assert_eq!(status, "scored");
     assert!(deleted);
     assert!(retain.unwrap() < time::OffsetDateTime::now_utc() + time::Duration::days(31));
-    assert!(t.blobs.is_empty());
+    // Audio deletion runs after the result push, so wait for background work first.
     t.settle().await;
+    assert!(t.blobs.is_empty(), "blobs left: {}", t.blobs.len());
     assert!(
         t.events
             .events()
