@@ -3,7 +3,7 @@
 Runner: `crates/freespeech/examples/freespeech_eval.rs`.
 
 ```sh
-ML=/Users/richardlan/languageapp-phase0-speech-ai/ml
+ML=$CLEARSPEAK_ML_DIR
 MODEL_PATH=$ML/models/A.onnx LEXICON_PATH=$ML/data/cmudict.dict \
 cargo run --release -p clearspeak-freespeech --example freespeech_eval -- \
   --data $ML/data/speechocean762 --n 200 --answers 5 --asr oracle \

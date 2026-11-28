@@ -2,7 +2,7 @@
 # Policy / learning-rate sweep on fold A, scored on the held-out half B (train split only).
 set -x
 cd "$(dirname "$0")/../.."
-PY=${PY:-/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312/bin/python}
+PY=${PY:-${CLEARSPEAK_ML_DIR:?set CLEARSPEAK_ML_DIR in .env}/.venv312/bin/python}
 export HF_HUB_OFFLINE=1
 O=ml/finetune/out/sweep
 $PY ml/finetune/train_ctc.py --fold A --out $O/base --max-epochs 0 --eval-oof

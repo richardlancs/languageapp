@@ -13,6 +13,7 @@ Usage (from ml/mdd, in the Phase 0 venv; HF_HUB_OFFLINE=1):
   python rust_parity.py --rows out/rust50.jsonl [--model model/mdd-gbdt-v1.json] [--torch]
 Exit status 1 if any onnx-backend tolerance is exceeded.
 """
+import os
 import argparse
 import json
 import sys
@@ -29,7 +30,7 @@ import phones as P
 from extract import MODEL, load_split, phone_columns, spans_from_alignment
 from segment import candidates, segment_features
 
-ONNX = Path("/Users/richardlan/languageapp-phase0-speech-ai/ml/models/A.onnx")
+ONNX = Path(os.environ.get("CLEARSPEAK_ML_DIR", "ml")) / "models" / "A.onnx"
 REPO = Path(__file__).resolve().parents[2]
 TOL = {"gop": 1e-3, "mlp": 1e-3, "p_error": 1e-3, "seg": 1e-3}
 SEG_KEYS = ["deletion_delta", "sub_delta", "sub_best", "blank_mean", "window_expected_peak"]

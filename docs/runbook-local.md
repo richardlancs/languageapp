@@ -60,8 +60,8 @@ Scoring also needs `LEXICON_PATH` (CMUdict) besides `MODEL_PATH`.
 Set these in `.env` (absolute paths):
 
 ```
-MODEL_PATH=/Users/richardlan/languageapp-phase0-speech-ai/ml/models/A.onnx
-CLEARSPEAK_ML_DIR=/Users/richardlan/languageapp-phase0-speech-ai/ml
+MODEL_PATH=$CLEARSPEAK_ML_DIR/models/A.onnx
+CLEARSPEAK_ML_DIR=$CLEARSPEAK_ML_DIR
 ```
 
 `A.onnx.data` must stay next to `A.onnx` (external weights). `LEXICON_PATH` and `MDD_MODEL_PATH`

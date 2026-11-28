@@ -3,6 +3,7 @@ PhoneFeatures as the PyTorch model used by extract.py, on a few test utterances.
 
 Usage (from ml/mdd): python check_onnx.py --n 20
 """
+import os
 import argparse
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from transformers import AutoModelForCTC, AutoProcessor
 import phones as P
 from extract import MODEL, load_split, phone_columns, spans_from_alignment
 
-ONNX = Path("/Users/richardlan/languageapp-phase0-speech-ai/ml/models/A.onnx")
+ONNX = Path(os.environ.get("CLEARSPEAK_ML_DIR", "ml")) / "models" / "A.onnx"
 
 
 def feats(lp, ids, cols, blank):

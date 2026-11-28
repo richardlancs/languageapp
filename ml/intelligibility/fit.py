@@ -32,7 +32,7 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.model_selection import GroupKFold
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SO762 = "/Users/richardlan/languageapp-phase0-speech-ai/ml/data/speechocean762"
+SO762 = os.path.join(os.environ.get("CLEARSPEAK_ML_DIR", "ml"), "data", "speechocean762")
 FEATURES = ["phone_accuracy", "weighted_error_load", "word_accuracy", "stress_accuracy", "prosody",
             "speech_rate", "pause_ratio", "snr"]
 # Sign constraint per input: +1 = non-decreasing, -1 = non-increasing, 0 = free.

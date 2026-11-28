@@ -5,7 +5,7 @@
 set -ex
 cd "$(dirname "$0")/../.."
 REPO=$PWD
-PY=${PY:-/Users/richardlan/languageapp-phase0-speech-ai/ml/.venv312/bin/python}
+PY=${PY:-${CLEARSPEAK_ML_DIR:?set CLEARSPEAK_ML_DIR in .env}/.venv312/bin/python}
 G=ml/finetune/out/gbdt
 $PY ml/finetune/features.py merge --out $G/out/feat_train.npz $G/out/feat_train_A.npz $G/out/feat_train_B.npz
 $PY ml/finetune/features.py merge --out $G/out/seg_train.npz $G/out/seg_train_A.npz $G/out/seg_train_B.npz
