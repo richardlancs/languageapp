@@ -1,0 +1,9 @@
+# Scoring regression limits, read by qa/regression/run.py. Edit this file, not the script.
+# Baseline (threshold-baseline classifier, A.onnx, 60 utts): F1 0.392, P 0.354, R 0.438, AUC 0.873.
+# When the improved classifier (phase1/mdd-scoring) lands: run.py --update-expected, then raise the floors to a few points under the new numbers.
+phone_f1_min: 0.33
+phone_precision_min: 0.30
+phone_recall_min: 0.38
+phone_auc_min: 0.83
+overall_drift_max: 3       # points on 0-100 allowed per utterance vs the recorded value
+word_drift_mean_max: 3     # mean |word score - recorded| per utterance

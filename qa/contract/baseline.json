@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "schemathesis_version": "4.34.4",
+  "entries": [
+    {
+      "id": "03025e",
+      "operation": "GET /v1/items",
+      "check": "response_schema_conformance",
+      "failure": "JsonSchemaError",
+      "signature": "x-bundled/schema000006/properties/contrast/oneOf",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    },
+    {
+      "id": "aa9bde",
+      "operation": "GET /v1/items/{item_id}",
+      "check": "response_schema_conformance",
+      "failure": "JsonSchemaError",
+      "signature": "x-bundled/schema000005/properties/contrast/oneOf",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    },
+    {
+      "id": "7bbf88",
+      "operation": "PATCH /v1/me",
+      "check": "negative_data_rejection",
+      "failure": "AcceptedNegativeData",
+      "signature": "200",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    },
+    {
+      "id": "858213",
+      "operation": "POST /v1/attempts",
+      "check": "negative_data_rejection",
+      "failure": "AcceptedNegativeData",
+      "signature": "413",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    },
+    {
+      "id": "268cba",
+      "operation": "POST /v1/auth/login",
+      "check": "status_code_conformance",
+      "failure": "UndefinedStatusCode",
+      "signature": "415",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    },
+    {
+      "id": "a94457",
+      "operation": "POST /v1/auth/register",
+      "check": "status_code_conformance",
+      "failure": "UndefinedStatusCode",
+      "signature": "415",
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-11-27"
+    }
+  ]
+}

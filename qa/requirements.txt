@@ -1,0 +1,8 @@
+# Python deps for qa/ (CI and local). Pin ranges, not hashes: these are test tools only.
+grpcio>=1.60
+grpcio-tools>=1.60
+schemathesis>=4.0,<5
+websockets>=13
+pyyaml>=6
+jsonschema>=4.20
+referencing>=0.35
