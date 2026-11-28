@@ -16,7 +16,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 fn url() -> Option<String> {
-    std::env::var("NATS_TEST_URL").ok().filter(|s| !s.is_empty())
+    std::env::var("NATS_TEST_URL")
+        .ok()
+        .filter(|s| !s.is_empty())
 }
 
 fn layout() -> Layout {
@@ -128,7 +130,9 @@ async fn undecodable_messages_are_terminated_not_redelivered() {
         return;
     };
     let layout = layout();
-    let bus = NatsBus::connect(&url, layout.clone()).await.expect("connect");
+    let bus = NatsBus::connect(&url, layout.clone())
+        .await
+        .expect("connect");
     bus.context()
         .publish(layout.subject(subjects::ATTEMPT_SCORED), "not json".into())
         .await

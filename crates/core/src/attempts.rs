@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use bytes::Bytes;
-use clearspeak_domain::{AttemptStatus, ScoringResult};
+use clearspeak_domain::{AttemptStatus, ProsodyDetail, ScoringResult};
 use clearspeak_events::{AttemptScored, Event};
 use clearspeak_store::repo;
 use clearspeak_store::repo::attempts::{AttemptRow, PhoneResultRow, TransitionData};
@@ -29,6 +29,7 @@ use uuid::Uuid;
 use crate::Core;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::lifecycle::{self, Transition, parse_status, status_str};
+use crate::outbox;
 use crate::ports::{AttemptUpdate, NormalisedAudio, ScoreInput, ScoringFailure};
 use crate::profile::RecordingGate;
 use crate::security::{ct_eq, sha256};
@@ -140,9 +141,7 @@ impl Core {
         OffsetDateTime::now_utc() + time::Duration::days(i64::from(days))
     }
 
-    /// Run `f` under an `Idempotency-Key`: the first request with a key runs,
-    /// a retry with the same request replays the stored response, and a
-    /// different request with the same key gets `409 idempotency_key_reused`.
+    /// Run `f` under an `Idempotency-Key` (attempt creation).
     async fn idempotent<F, Fut>(
         &self,
         user_id: Uuid,
@@ -154,9 +153,33 @@ impl Core {
         F: FnOnce(Uuid) -> Fut,
         Fut: Future<Output = CoreResult<Created>>,
     {
-        let attempt_id = Uuid::new_v4();
+        let (status, body) = self
+            .idempotent_json(user_id, key, fingerprint, |id| async move {
+                f(id).await.map(|c| (c.status, c.body))
+            })
+            .await?;
+        Ok(Created { status, body })
+    }
+
+    /// Run `f` under an `Idempotency-Key`: the first request with a key runs,
+    /// a retry with the same request replays the stored `(status, body)`, and a
+    /// different request with the same key gets `409 idempotency_key_reused`.
+    /// `f` receives the resource ID reserved for the key.
+    pub(crate) async fn idempotent_json<T, F, Fut>(
+        &self,
+        user_id: Uuid,
+        key: Option<&str>,
+        fingerprint: [u8; 32],
+        f: F,
+    ) -> CoreResult<(u16, T)>
+    where
+        T: serde::Serialize + serde::de::DeserializeOwned,
+        F: FnOnce(Uuid) -> Fut,
+        Fut: Future<Output = CoreResult<(u16, T)>>,
+    {
+        let resource_id = Uuid::new_v4();
         let Some(key) = key else {
-            return f(attempt_id).await;
+            return f(resource_id).await;
         };
         if !(8..=128).contains(&key.len()) || !key.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(CoreError::with_detail(
@@ -165,18 +188,18 @@ impl Core {
             ));
         }
         let window = self.cfg.idempotency_window_hours;
-        if repo::idempotency::reserve(&self.pool, user_id, key, &fingerprint, attempt_id, window)
+        if repo::idempotency::reserve(&self.pool, user_id, key, &fingerprint, resource_id, window)
             .await?
         {
-            return match f(attempt_id).await {
-                Ok(c) => {
-                    let body = serde_json::to_value(&c.body).map_err(CoreError::internal)?;
-                    repo::idempotency::complete(&self.pool, user_id, key, c.status as i16, &body)
+            return match f(resource_id).await {
+                Ok((status, body)) => {
+                    let json = serde_json::to_value(&body).map_err(CoreError::internal)?;
+                    repo::idempotency::complete(&self.pool, user_id, key, status as i16, &json)
                         .await?;
-                    Ok(c)
+                    Ok((status, body))
                 }
                 Err(e) => {
-                    repo::idempotency::release(&self.pool, user_id, key, attempt_id).await?;
+                    repo::idempotency::release(&self.pool, user_id, key, resource_id).await?;
                     Err(e)
                 }
             };
@@ -191,10 +214,10 @@ impl Core {
             ));
         }
         match (row.response_status, row.response_body) {
-            (Some(status), Some(body)) => Ok(Created {
-                status: status as u16,
-                body: serde_json::from_value(body).map_err(CoreError::internal)?,
-            }),
+            (Some(status), Some(body)) => Ok((
+                status as u16,
+                serde_json::from_value(body).map_err(CoreError::internal)?,
+            )),
             _ => Err(CoreError::with_detail(
                 ErrorCode::InvalidState,
                 "A request with this Idempotency-Key is still in progress.",
@@ -570,12 +593,14 @@ impl Core {
         };
         let started = Instant::now();
         let outcome =
-            match tokio::time::timeout(self.cfg.scoring_timeout, self.scorer.score(input)).await {
+            match tokio::time::timeout(self.cfg.scoring_timeout, self.scorer.score_detailed(input))
+                .await
+            {
                 Ok(r) => r,
                 Err(_) => Err(ScoringFailure::Timeout),
             };
         let score_ms = started.elapsed().as_millis();
-        let outcome = outcome.and_then(|r| {
+        let outcome = outcome.and_then(|(r, prosody)| {
             if r.attempt_id != id {
                 return Err(ScoringFailure::InvalidResponse(
                     "attempt_id mismatch".into(),
@@ -583,11 +608,17 @@ impl Core {
             }
             r.validate()
                 .map_err(|e| ScoringFailure::InvalidResponse(e.to_string()))?;
-            Ok(r)
+            Ok((r, prosody))
         });
         let scored = match outcome {
-            Ok(result) => match self
-                .persist_scored(&job.attempt, &job.item, job.gate.l1.as_deref(), result)
+            Ok((result, prosody)) => match self
+                .persist_scored(
+                    &job.attempt,
+                    &job.item,
+                    job.gate.l1.as_deref(),
+                    result,
+                    prosody,
+                )
                 .await
             {
                 Ok(done) => done,
@@ -611,13 +642,17 @@ impl Core {
         }
     }
 
-    /// Persist result + feedback + phone rows and move `scoring -> scored` atomically.
+    /// Persist result + feedback + phone rows + prosody detail, attach the attempt to
+    /// its session step, queue `attempt.scored` and move `scoring -> scored`, all in
+    /// one transaction. Then push the scores, start the coach (never blocking the
+    /// scores) and flush the outbox.
     async fn persist_scored(
-        &self,
+        self: &Arc<Self>,
         attempt: &AttemptRow,
         item: &ItemRow,
         l1: Option<&str>,
         result: ScoringResult,
+        prosody: Option<ProsodyDetail>,
     ) -> CoreResult<bool> {
         let feedback = self.feedback.compose(&result, l1, &self.cfg.ui_lang);
         let phones = phone_rows(&result, &item.skills);
@@ -645,9 +680,37 @@ impl Core {
             tx.rollback().await?;
             return Ok(false);
         }
+        if let Some(mut detail) = prosody {
+            detail.attempt_id = attempt.id;
+            let json = serde_json::to_value(&detail).map_err(CoreError::internal)?;
+            repo::coach::insert_prosody(&mut *tx, attempt.id, &json).await?;
+        }
+        let overall = result.overall_0_100;
+        if let Some(session_id) = attempt.session_id {
+            Core::record_session_result(
+                &mut tx,
+                session_id,
+                attempt.user_id,
+                attempt.item_id,
+                attempt.id,
+                overall,
+            )
+            .await?;
+        }
+        outbox::enqueue(
+            &mut *tx,
+            &Event::AttemptScored(AttemptScored {
+                user_id: attempt.user_id,
+                item_id: attempt.item_id,
+                attempt_id: attempt.id,
+                scoring_result_ref: format!("attempt_results/{}", attempt.id),
+                overall_0_100: overall,
+                ts: OffsetDateTime::now_utc(),
+            }),
+        )
+        .await?;
         tx.commit().await?;
 
-        let overall = result.overall_0_100;
         self.notifier.notify(
             attempt.user_id,
             AttemptUpdate::Status {
@@ -660,19 +723,12 @@ impl Core {
             attempt.user_id,
             AttemptUpdate::Result {
                 attempt_id: attempt.id,
-                result: Box::new(result),
-                feedback,
+                result: Box::new(result.clone()),
+                feedback: feedback.clone(),
             },
         );
-        self.publish(Event::AttemptScored(AttemptScored {
-            user_id: attempt.user_id,
-            item_id: attempt.item_id,
-            attempt_id: attempt.id,
-            scoring_result_ref: format!("attempt_results/{}", attempt.id),
-            overall_0_100: overall,
-            ts: OffsetDateTime::now_utc(),
-        }))
-        .await;
+        self.spawn_coach(attempt, item, l1, result, feedback);
+        self.flush_outbox_logged().await;
         Ok(true)
     }
 

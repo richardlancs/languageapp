@@ -5,7 +5,9 @@ pub mod auth;
 pub mod items;
 pub mod me;
 pub mod oauth;
+pub mod placement;
 pub mod progress;
+pub mod sessions;
 
 use axum::Json;
 use axum::extract::rejection::BytesRejection;

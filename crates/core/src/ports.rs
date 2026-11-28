@@ -9,7 +9,9 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use bytes::Bytes;
-use clearspeak_domain::{AttemptStatus, FeedbackTip, ScoringResult};
+use clearspeak_domain::{
+    AttemptStatus, CoachDelta, CoachMessage, FeedbackTip, ProsodyDetail, ScoringResult,
+};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -140,6 +142,16 @@ pub trait Scorer: Send + Sync + 'static {
     /// Score one attempt. Implementations set their own deadline; core also
     /// enforces `CoreConfig::scoring_timeout` around the call.
     async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure>;
+
+    /// Score one attempt and return the prosody detail too (P2-ML-1). The default
+    /// calls [`Scorer::score`] and returns no detail; scorers that produce
+    /// `ScoringResult.prosody_detail` override it.
+    async fn score_detailed(
+        &self,
+        input: ScoreInput,
+    ) -> Result<(ScoringResult, Option<ProsodyDetail>), ScoringFailure> {
+        Ok((self.score(input).await?, None))
+    }
 }
 
 /// `clearspeak_engine::FeedbackComposer::compose` behind a trait.
@@ -169,6 +181,10 @@ pub enum AttemptUpdate {
         /// The tips.
         feedback: Vec<FeedbackTip>,
     },
+    /// `coach.delta`: a piece of the coach text (sent after `attempt.result`).
+    CoachDelta(CoachDelta),
+    /// `coach.done`: the final coach text.
+    CoachDone(CoachMessage),
 }
 
 /// Delivers attempt updates to a user's live connections (the WebSocket hub).

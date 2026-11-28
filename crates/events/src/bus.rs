@@ -104,11 +104,7 @@ impl InProcessBus {
 
     /// Every event accepted (after publish dedupe), in order.
     pub fn events(&self) -> Vec<Event> {
-        self.inner
-            .log
-            .lock()
-            .map(|l| l.clone())
-            .unwrap_or_default()
+        self.inner.log.lock().map(|l| l.clone()).unwrap_or_default()
     }
 
     /// Handler invocations so far (including redeliveries).
@@ -293,7 +289,11 @@ mod tests {
         bus.publish(ev.clone()).await.unwrap();
         bus.drain().await;
         assert_eq!(bus.events().len(), 1, "duplicate publish dropped");
-        assert_eq!(h.calls.load(Ordering::SeqCst), 3, "two failures then success");
+        assert_eq!(
+            h.calls.load(Ordering::SeqCst),
+            3,
+            "two failures then success"
+        );
         // A redelivery (lost ack) reaches the handler, which stays idempotent.
         bus.redeliver(ev);
         bus.drain().await;

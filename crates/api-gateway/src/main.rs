@@ -3,7 +3,9 @@
 //! - `api-gateway` (or `api-gateway serve`): apply migrations, then serve HTTP + WebSocket.
 //! - `api-gateway migrate`: apply migrations and exit (used by `scripts/dev.sh`).
 //!
-//! Env: see `.env.example` and [`clearspeak_api_gateway::GatewayConfig`].
+//! Env: see `.env.example` and [`clearspeak_api_gateway::GatewayConfig`]. Phase 2:
+//! `NATS_URL` (JetStream; empty = in-process bus), `LLM_PROVIDER` (`off` turns the
+//! coach off; default local Ollama), `CONTENT_DIR` (skill table for the engine).
 
 #![forbid(unsafe_code)]
 
@@ -17,10 +19,15 @@ use clearspeak_api_gateway::adapters::{AudioAdapter, BlobAdapter, EngineFeedback
 use clearspeak_api_gateway::ws::WsHub;
 use clearspeak_api_gateway::{AppState, GatewayConfig, build_router};
 use clearspeak_blobstore::{BlobStore as _, InMemoryBlobStore, S3BlobStore, S3Config};
+use clearspeak_core::engine::{RealEngine, load_skill_table};
 use clearspeak_core::oidc::OidcClient;
+use clearspeak_core::pipeline::{AnalyticsSink, LearnerConsumer};
 use clearspeak_core::ports::BlobStore;
 use clearspeak_core::{Core, CoreConfig, CoreDeps, Limiters};
-use clearspeak_events::LogPublisher;
+use clearspeak_events::bus::InProcessBus;
+use clearspeak_events::nats::{Layout, NatsBus};
+use clearspeak_events::{EventHandler, EventPublisher, jetstream};
+use clearspeak_llm::{Coach, CoachConfig};
 use tracing_subscriber::EnvFilter;
 
 async fn blob_store(bucket: Option<&str>, what: &str) -> anyhow::Result<Arc<dyn BlobStore>> {
@@ -85,6 +92,45 @@ async fn main() -> anyhow::Result<()> {
         oidc.insert(p.provider.clone(), OidcClient::new(p.clone())?);
         tracing::info!(provider = %p.provider, "oidc provider enabled");
     }
+    let skills = load_skill_table(Path::new(&cfg.content_dir));
+    tracing::info!(skills = skills.len(), "skill table loaded");
+    let engine = Arc::new(RealEngine::new(
+        skills,
+        clearspeak_engine::EngineConfig::default(),
+    ));
+    let coach = clearspeak_llm::provider_from_env().map(|p| {
+        tracing::info!(
+            provider = p.name(),
+            model = p.model(),
+            paid = p.is_paid(),
+            "coach enabled"
+        );
+        Arc::new(Coach::new(Some(p), CoachConfig::default()))
+    });
+    if coach.is_none() {
+        tracing::info!("coach off (LLM_PROVIDER)");
+    }
+    let nats_url = std::env::var(jetstream::ENV_NATS_URL)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
+    let (events, nats, local): (
+        Arc<dyn EventPublisher>,
+        Option<NatsBus>,
+        Option<InProcessBus>,
+    ) = match &nats_url {
+        Some(url) => {
+            let bus = NatsBus::connect(url, Layout::default())
+                .await
+                .map_err(|e| anyhow::anyhow!("NATS_URL: {e}"))?;
+            tracing::info!(stream = jetstream::STREAM, "JetStream connected");
+            (Arc::new(bus.clone()), Some(bus), None)
+        }
+        None => {
+            tracing::warn!("NATS_URL unset: events use the in-process bus");
+            let bus = InProcessBus::default();
+            (Arc::new(bus.clone()), None, Some(bus))
+        }
+    };
     let core = Core::new(CoreDeps {
         pool,
         blobs,
@@ -93,7 +139,9 @@ async fn main() -> anyhow::Result<()> {
         scorer: Arc::new(GrpcScorer::new(&cfg.scoring_addr, cfg.scoring_timeout)?),
         feedback: Arc::new(EngineFeedback(composer)),
         notifier: hub.clone(),
-        events: Arc::new(LogPublisher),
+        events,
+        engine,
+        coach,
         oidc,
         config: CoreConfig {
             scoring_timeout: cfg.scoring_timeout,
@@ -101,6 +149,19 @@ async fn main() -> anyhow::Result<()> {
         },
         limiters: Limiters::default(),
     });
+
+    let handlers: [Arc<dyn EventHandler>; 2] =
+        [LearnerConsumer::new(&core), AnalyticsSink::new(&core)];
+    for h in handlers {
+        match (&nats, &local) {
+            (Some(bus), _) => {
+                bus.spawn_consumer(h);
+            }
+            (None, Some(bus)) => bus.register(h),
+            (None, None) => {}
+        }
+    }
+    let _relay = core.spawn_outbox_relay(std::time::Duration::from_secs(2));
 
     let addr: SocketAddr = cfg.bind_addr.parse()?;
     let state = AppState {

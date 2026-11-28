@@ -140,3 +140,9 @@ pub async fn audio_for(
     .fetch_all(ex)
     .await?)
 }
+
+/// Every non-retired item, ordered by `content_id` (the engine's item bank).
+pub async fn list_active(ex: impl PgExecutor<'_>) -> StoreResult<Vec<ItemRow>> {
+    let sql = format!("SELECT {COLS} FROM items WHERE retired_at IS NULL ORDER BY content_id");
+    Ok(sqlx::query_as(&sql).fetch_all(ex).await?)
+}
