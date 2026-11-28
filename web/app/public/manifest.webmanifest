@@ -1,0 +1,9 @@
+{
+  "name": "Clearspeak",
+  "short_name": "Clearspeak",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAF7",
+  "theme_color": "#0B6B6B",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

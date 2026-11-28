@@ -1,0 +1,107 @@
+.results h1:focus {
+  outline: none;
+}
+.results h1:focus-visible {
+  outline: 3px solid var(--color-focus);
+}
+.score {
+  flex: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 6px solid var(--color-brand);
+  background: var(--color-surface);
+}
+.scoreNum {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+.scoreOf {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  font-size: var(--font-size-lg);
+  margin-top: var(--space-4);
+}
+.word {
+  min-height: var(--size-tap-min);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 3px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.word[aria-expanded='true'] {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--color-brand);
+}
+/* Underline style differs per verdict, so it is not colour-only. */
+.word[data-verdict='miss'] {
+  border-bottom: 3px solid var(--color-verdict-miss);
+}
+.word[data-verdict='missing'] {
+  border-bottom: 3px dotted var(--color-verdict-miss);
+}
+.word[data-verdict='close'] {
+  border-bottom: 3px dashed var(--color-verdict-close);
+}
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 60px;
+  min-height: var(--size-tap-min);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+.chip small {
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-xs);
+}
+.chip[aria-pressed='true'] {
+  border-color: currentColor;
+}
+.chip[data-verdict='unsure'] {
+  border-style: dashed;
+  border-color: var(--color-border);
+}
+.chip[data-verdict='unsure'][aria-pressed='true'] {
+  border-color: currentColor;
+}
+.sym {
+  font-family: var(--font-mono);
+}
+.compare {
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-4);
+}
+.tips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-5);
+}

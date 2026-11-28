@@ -1,0 +1,102 @@
+import type { WsServerMessage } from '../api/types';
+
+type Handler = (m: WsServerMessage) => void;
+
+export interface RealtimeLike {
+  readonly isOpen: boolean;
+  subscribe(fn: Handler): () => void;
+  /** Recent messages, so a result that arrives before the upload response is not lost. */
+  recent(): readonly WsServerMessage[];
+}
+
+export function wsUrl(loc: Pick<Location, 'protocol' | 'host'> = location): string {
+  return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/v1/ws`;
+}
+
+/**
+ * The /v1/ws connection (cookie-authenticated). Reconnects with backoff, dedupes on message id,
+ * sends a JSON ping every 25 s and ignores unknown message types.
+ */
+export class Realtime implements RealtimeLike {
+  private ws: WebSocket | null = null;
+  private handlers = new Set<Handler>();
+  private seen = new Set<string>();
+  private buffer: WsServerMessage[] = [];
+  private retries = 0;
+  private closed = false;
+  private pingTimer: number | null = null;
+  private retryTimer: number | null = null;
+  private readonly url: string;
+
+  constructor(url: string = wsUrl()) {
+    this.url = url;
+    this.connect();
+  }
+
+  get isOpen(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  private connect() {
+    if (this.closed || typeof WebSocket === 'undefined') return;
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(this.url, 'clearspeak.v1');
+    } catch {
+      this.scheduleReconnect();
+      return;
+    }
+    this.ws = ws;
+    ws.onopen = () => {
+      this.retries = 0;
+      this.pingTimer = window.setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping', id: crypto.randomUUID(), ts: new Date().toISOString(), payload: {} }));
+        }
+      }, 25_000);
+    };
+    ws.onmessage = (ev) => {
+      let msg: WsServerMessage;
+      try {
+        msg = JSON.parse(String(ev.data)) as WsServerMessage;
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg.type !== 'string' || typeof msg.id !== 'string') return;
+      if (this.seen.has(msg.id)) return;
+      this.seen.add(msg.id);
+      this.buffer.push(msg);
+      if (this.buffer.length > 50) this.buffer.shift();
+      for (const h of this.handlers) h(msg);
+    };
+    ws.onclose = () => {
+      if (this.pingTimer !== null) window.clearInterval(this.pingTimer);
+      this.pingTimer = null;
+      this.ws = null;
+      this.scheduleReconnect();
+    };
+  }
+
+  private scheduleReconnect() {
+    if (this.closed) return;
+    const delay = Math.min(10_000, 500 * 2 ** this.retries++);
+    this.retryTimer = window.setTimeout(() => this.connect(), delay);
+  }
+
+  subscribe(fn: Handler): () => void {
+    this.handlers.add(fn);
+    return () => this.handlers.delete(fn);
+  }
+
+  recent(): readonly WsServerMessage[] {
+    return this.buffer;
+  }
+
+  close() {
+    this.closed = true;
+    if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
+    if (this.pingTimer !== null) window.clearInterval(this.pingTimer);
+    this.ws?.close();
+    this.ws = null;
+  }
+}

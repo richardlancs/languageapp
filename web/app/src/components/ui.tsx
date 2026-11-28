@@ -1,0 +1,170 @@
+import { useId, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { errorCopy, micFixSteps } from '../api/errorCopy';
+
+export function Steps({ current, total }: { current: number; total: number }) {
+  return (
+    <div className="steps" role="img" aria-label={`Step ${current} of ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={i < current ? 'on' : undefined} />
+      ))}
+    </div>
+  );
+}
+
+export interface Option<T extends string> {
+  value: T;
+  label: ReactNode;
+  sub?: ReactNode;
+  lang?: string;
+}
+
+/** Native radio inputs styled as cards: arrow keys, Space and labels work for free. */
+export function RadioCards<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  legendHidden,
+}: {
+  legend: string;
+  name: string;
+  options: Option<T>[];
+  value: T | null;
+  onChange: (v: T) => void;
+  legendHidden?: boolean;
+}) {
+  return (
+    <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+      <legend className={legendHidden ? 'visually-hidden' : undefined} style={legendHidden ? undefined : { fontWeight: 650, marginBottom: 8 }}>
+        {legend}
+      </legend>
+      <div className="options">
+        {options.map((o) => (
+          <label key={o.value} className="opt">
+            <input
+              type="radio"
+              className="visually-hidden"
+              name={name}
+              value={o.value}
+              checked={value === o.value}
+              onChange={() => onChange(o.value)}
+            />
+            <span className="native" lang={o.lang}>
+              {o.label}
+            </span>
+            {o.sub ? <span className="en">{o.sub}</span> : null}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Switch({
+  checked,
+  onChange,
+  label,
+  description,
+  locked,
+}: {
+  checked: boolean;
+  onChange?: (v: boolean) => void;
+  label: ReactNode;
+  description: ReactNode;
+  locked?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="card consent-row">
+      <div>
+        <strong id={`${id}-l`}>{label}</strong>
+        <div className="muted" id={`${id}-d`}>
+          {description}
+        </div>
+      </div>
+      <div className="stack" style={{ justifyItems: 'center', gap: 4 }}>
+        <button
+          type="button"
+          className="switch"
+          role="switch"
+          aria-checked={checked}
+          aria-disabled={locked || undefined}
+          aria-labelledby={`${id}-l`}
+          aria-describedby={`${id}-d ${id}-s`}
+          onClick={() => {
+            if (!locked) onChange?.(!checked);
+          }}
+        />
+        <span className="state-label" id={`${id}-s`}>
+          {locked ? 'Required' : checked ? 'On' : 'Off'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function Spinner({ label }: { label: string }) {
+  return (
+    <div className="row" role="status">
+      <span className="spinner" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/** Inline error for any error code, with the matching next step. */
+export function ErrorNotice({
+  code,
+  detail,
+  onRetry,
+  retryLabel,
+  headingLevel = 2,
+}: {
+  code: string;
+  detail?: string | null;
+  onRetry?: () => void;
+  retryLabel?: string;
+  headingLevel?: 2 | 3;
+}) {
+  const copy = errorCopy(code);
+  const H = headingLevel === 2 ? 'h2' : 'h3';
+  const action = copy.action;
+  return (
+    <div className="notice error" role="alert" data-error-code={code}>
+      <H>{copy.title}</H>
+      <p>{copy.body}</p>
+      {detail && detail !== copy.body ? <p className="muted">{detail}</p> : null}
+      {action === 'fix_mic' ? (
+        <ol>
+          {micFixSteps(navigator.userAgent).map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      ) : null}
+      <div className="row">
+        {onRetry && (action === 'record_again' || action === 'retry' || action === 'fix_mic') ? (
+          <button type="button" className="btn primary" onClick={onRetry}>
+            {retryLabel ?? (action === 'retry' ? 'Try again' : 'Record again')}
+          </button>
+        ) : null}
+        {action === 'sign_in' ? (
+          <Link className="btn" to="/login">
+            Log in
+          </Link>
+        ) : null}
+        {action === 'open_account' ? (
+          <Link className="btn" to="/account">
+            Open Account
+          </Link>
+        ) : null}
+        {action === 'back_to_list' ? (
+          <Link className="btn" to="/practice">
+            Back to practice
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
