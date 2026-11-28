@@ -1,0 +1,17 @@
+# Build status
+
+Updated: 2026-11-28 00:05 UTC. Phase 1 (core loop) in progress. Base branch: `phase1/foundation` (PR #9).
+
+| Area | Components | Model | Branch | State | Current task |
+|---|---|---|---|---|---|
+| Scoring service | P1-ML-1 | Opus | `phase1/scoring` | running | ONNX inference, CTC alignment, GOP, gRPC server |
+| Mispronunciation classifier | P1-ML-2 | Opus | `phase1/mdd` | running | Feature extraction and GBDT training on speechocean762 |
+| Backend | P1-BE-1, P1-BE-3 | Opus | `phase1/backend` | running | Auth, profile, attempts, WebSocket push |
+| Audio ingest | P1-BE-2 | Sonnet | `phase1/audio` | running | Decode/normalise audio, S3 blob store |
+| Web app | P1-FE-1, P1-FE-2 | Opus | `phase1/web` | running | Shell, onboarding, recorder, results view |
+| Seed bank + reference audio | P1-CON-1, P1-CON-2 | Sonnet | `phase1/content` | running | 800 items, placeholder voices, seed loader |
+| Feedback composer | P1-ENG-1 | Sonnet | `phase1/engine` | done | Rule-based L1-aware tips, 27 tests pass |
+| Local stack + CI | P1-OPS-1 | Sonnet | `phase1/ops` | done | Dockerfiles, compose profiles, dev.sh/staging.sh, CI jobs |
+| QA | P1-QA-1 | — | `phase1/qa` | waiting | Starts after integration |
+
+Next: integrate all branches, run the end-to-end loop, then QA, then PRs. Phases 2 to 4 follow back to back.
