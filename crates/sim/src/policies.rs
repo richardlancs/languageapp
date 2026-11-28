@@ -83,22 +83,25 @@ impl Policy for FixedCurriculumPolicy {
             .min()
             .unwrap_or(0)
             + 1;
-        for skill in &self.order {
-            if done_of(skill) >= CURRICULUM_DWELL * pass {
-                continue;
-            }
-            // Easiest unserved item whose primary skill is this one.
-            let pick = bank
-                .for_skill(skill)
-                .into_iter()
-                .filter(|i| i.primary_skill.as_ref() == Some(skill) && !served(session, i))
-                .min_by_key(|i| (i.level, i.content_id.clone()));
-            if let Some(item) = pick {
-                return choice(
-                    item,
-                    ChoiceReason::Progression,
-                    "Next step in the curriculum.",
-                );
+        // First pass: skills still under their dwell for this pass; second: any skill with an unserved item.
+        for strict in [true, false] {
+            for skill in &self.order {
+                if strict && done_of(skill) >= CURRICULUM_DWELL * pass {
+                    continue;
+                }
+                // Easiest unserved item whose primary skill is this one.
+                let pick = bank
+                    .for_skill(skill)
+                    .into_iter()
+                    .filter(|i| i.primary_skill.as_ref() == Some(skill) && !served(session, i))
+                    .min_by_key(|i| (i.level, i.content_id.clone()));
+                if let Some(item) = pick {
+                    return choice(
+                        item,
+                        ChoiceReason::Progression,
+                        "Next step in the curriculum.",
+                    );
+                }
             }
         }
         None
