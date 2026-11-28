@@ -1,0 +1,5 @@
+# Default comparison run: 200 synthetic learners, 14 days, 10 minutes a day, equal L1 mix.
+seed: 42
+learners: 200
+days: 14
+minutes_per_day: 10

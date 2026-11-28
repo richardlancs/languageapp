@@ -1,0 +1,6 @@
+# Fast sanity run (a few seconds).
+seed: 1
+learners: 20
+days: 7
+minutes_per_day: 10
+bootstrap_resamples: 300

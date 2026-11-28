@@ -1,7 +1,15 @@
 //! Engine simulation harness (P2-QA-1): synthetic learners with per-skill true
 //! ability and learning/forgetting curves, driven by L1 profiles; runs engine
-//! variants ([`Policy`]) side by side and reports predicted gain, review load
-//! and success rate. Placeholder bodies on `phase2/foundation`.
+//! variants ([`Policy`]) side by side and reports gain, review load, success
+//! rate and placement convergence; [`ab`] compares two arms with bootstrap
+//! confidence intervals.
+//!
+//! Everything is seeded and deterministic: the same config and policies give a
+//! byte-identical report. The simulator uses only the frozen engine API
+//! (`plan_session`, `next_item`, `extract_evidence`, `apply_evidence`,
+//! `schedule`, placement), so it works against stubs (baselines show real
+//! numbers, the engine arm shows what a no-op engine does) and against the real
+//! engine after merge.
 
 #![forbid(unsafe_code)]
 
@@ -13,6 +21,18 @@ use clearspeak_engine::bank::ItemBank;
 use clearspeak_engine::skills::SkillTable;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+pub mod ab;
+pub mod content;
+pub mod model;
+pub mod policies;
+pub mod report;
+pub mod rng;
+mod sim;
+pub mod stats;
+
+pub use policies::default_curriculum;
+pub use sim::{generate_learners, run};
 
 /// Simulation settings (loaded from `qa/sim/configs/*.yaml`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -28,6 +48,26 @@ pub struct SimConfig {
     pub minutes_per_day: u32,
     /// L1 mix (relative weights).
     pub l1_mix: BTreeMap<String, f32>,
+    /// Seconds one attempt takes (items per day = minutes * 60 / this).
+    pub seconds_per_attempt: u32,
+    /// Chance a learner skips a day (same days for every arm).
+    pub skip_day_prob: f32,
+    /// Reviews per day above which a learner-day counts as over budget.
+    pub review_budget: u32,
+    /// Lower edge of the target true success-rate band.
+    pub success_low: f32,
+    /// Upper edge of the target true success-rate band.
+    pub success_high: f32,
+    /// Probability the synthetic scorer flips a phone verdict.
+    pub scorer_flip: f32,
+    /// Probability a scorer verdict has low confidence.
+    pub scorer_low_confidence: f32,
+    /// Skills per learner that count as "focus" skills for gain metrics (weakest first).
+    pub focus_skills: u32,
+    /// Run the placement diagnostic first for policies that support it.
+    pub placement: bool,
+    /// Bootstrap resamples for confidence intervals.
+    pub bootstrap_resamples: u32,
 }
 
 impl Default for SimConfig {
@@ -41,6 +81,16 @@ impl Default for SimConfig {
                 .into_iter()
                 .map(|l| (l.to_owned(), 1.0))
                 .collect(),
+            seconds_per_attempt: 30,
+            skip_day_prob: 0.1,
+            review_budget: 10,
+            success_low: 0.70,
+            success_high: 0.85,
+            scorer_flip: 0.08,
+            scorer_low_confidence: 0.10,
+            focus_skills: 8,
+            placement: true,
+            bootstrap_resamples: 2000,
         }
     }
 }
@@ -72,6 +122,15 @@ pub trait Policy {
         bank: &ItemBank,
         skills: &SkillTable,
     ) -> Option<ItemChoice>;
+    /// Engine configuration the harness uses to maintain this arm's learner
+    /// state (evidence, scheduling). Baselines use the production default.
+    fn engine_config(&self) -> EngineConfig {
+        EngineConfig::default()
+    }
+    /// True if the arm starts with the placement diagnostic.
+    fn runs_placement(&self) -> bool {
+        false
+    }
 }
 
 /// The engine selector with a given configuration.
@@ -96,50 +155,61 @@ impl Policy for EnginePolicy {
     ) -> Option<ItemChoice> {
         clearspeak_engine::selector::next_item(state, session, bank, skills, &self.config, "en")
     }
+    fn engine_config(&self) -> EngineConfig {
+        self.config.clone()
+    }
+    fn runs_placement(&self) -> bool {
+        true
+    }
 }
 
-/// Baseline: uniformly random items. Placeholder: picks nothing.
+/// Baseline: uniformly random unserved items.
 #[derive(Debug, Clone)]
 pub struct RandomPolicy {
     /// RNG seed.
     pub seed: u64,
 }
 
-impl Policy for RandomPolicy {
-    fn name(&self) -> &str {
-        "random"
-    }
-    fn next_item(
-        &self,
-        _state: &LearnerState,
-        _session: &SessionPlan,
-        _bank: &ItemBank,
-        _skills: &SkillTable,
-    ) -> Option<ItemChoice> {
-        None
-    }
-}
-
-/// Baseline: a fixed curriculum order of skills. Placeholder: picks nothing.
+/// Baseline: a fixed curriculum order of skills (no reviews, no adaptation).
 #[derive(Debug, Clone)]
 pub struct FixedCurriculumPolicy {
     /// Skill order.
     pub order: Vec<SkillId>,
 }
 
-impl Policy for FixedCurriculumPolicy {
-    fn name(&self) -> &str {
-        "fixed_curriculum"
-    }
-    fn next_item(
-        &self,
-        _state: &LearnerState,
-        _session: &SessionPlan,
-        _bank: &ItemBank,
-        _skills: &SkillTable,
-    ) -> Option<ItemChoice> {
-        None
-    }
+/// Per-learner results of one arm (paired across arms by `learner`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LearnerOutcome {
+    /// Learner index (same learner in every arm).
+    pub learner: u32,
+    /// L1.
+    pub l1: String,
+    /// Mean true-ability gain over focus skills, measured at the end (after forgetting).
+    pub true_gain: f32,
+    /// Mean gain of the engine's estimated mastery over focus skills, versus its prior.
+    pub est_gain: f32,
+    /// Attempts made.
+    pub attempts: u32,
+    /// Share of attempts that succeeded.
+    pub success_rate: f32,
+    /// Share of attempts whose true success probability was inside the target band.
+    pub band_adherence: f32,
+    /// Reviews (primary skill practised on an earlier day) per practised day.
+    pub reviews_per_day: f32,
+    /// Most reviews in one day.
+    pub max_daily_reviews: u32,
+    /// Days over the review budget.
+    pub over_budget_days: u32,
+    /// Mean practised skills that were overdue at day end.
+    pub overdue_skills: f32,
+    /// Mean true ability lost since last practice, over practised skills, at the end.
+    pub decay_loss: f32,
+    /// Placement items answered (if placement ran).
+    pub placement_items: Option<u32>,
+    /// Placement converged before its cap (if it ran).
+    pub placement_converged: Option<bool>,
+    /// Share of the placement's focus skills among the learner's truly weakest skills.
+    pub placement_focus_hit: Option<f32>,
 }
 
 /// Results for one arm.
@@ -163,6 +233,27 @@ pub struct ArmReport {
     pub reviews_over_budget_days: u32,
     /// Mean placement items until estimates converged, if placement ran.
     pub placement_items_to_converge: Option<f32>,
+    /// 95% bootstrap interval of `mean_true_ability_gain`.
+    #[serde(default)]
+    pub true_gain_ci95: [f32; 2],
+    /// Share of attempts inside the target success band.
+    #[serde(default)]
+    pub success_band_adherence: f32,
+    /// Mean overdue practised skills at day end.
+    #[serde(default)]
+    pub mean_overdue_skills: f32,
+    /// Mean true ability lost to forgetting since last practice.
+    #[serde(default)]
+    pub mean_decay_loss: f32,
+    /// Share of placements that converged early, if placement ran.
+    #[serde(default)]
+    pub placement_converged_share: Option<f32>,
+    /// Mean share of placement focus skills that are truly weak, if placement ran.
+    #[serde(default)]
+    pub placement_focus_hit_rate: Option<f32>,
+    /// Per-learner outcomes (for paired comparison).
+    #[serde(default)]
+    pub per_learner: Vec<LearnerOutcome>,
 }
 
 /// A whole run (written to `qa/sim/reports/*.json`).
@@ -172,51 +263,4 @@ pub struct SimReport {
     pub config: SimConfig,
     /// One entry per arm, in input order.
     pub arms: Vec<ArmReport>,
-}
-
-/// Draw synthetic learners from the L1 mix. Placeholder: none.
-pub fn generate_learners(_config: &SimConfig, _skills: &SkillTable) -> Vec<SyntheticLearner> {
-    Vec::new()
-}
-
-/// Run every policy on the same synthetic learners. Placeholder: empty metrics.
-pub fn run(
-    config: &SimConfig,
-    policies: &[&dyn Policy],
-    _bank: &ItemBank,
-    _skills: &SkillTable,
-) -> SimReport {
-    SimReport {
-        config: config.clone(),
-        arms: policies
-            .iter()
-            .map(|p| ArmReport {
-                policy: p.name().to_owned(),
-                ..ArmReport::default()
-            })
-            .collect(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn one_report_per_arm() {
-        let engine = EnginePolicy {
-            label: "engine".into(),
-            config: EngineConfig::default(),
-        };
-        let random = RandomPolicy { seed: 1 };
-        let report = run(
-            &SimConfig::default(),
-            &[&engine, &random],
-            &ItemBank::default(),
-            &SkillTable::default(),
-        );
-        let names: Vec<&str> = report.arms.iter().map(|a| a.policy.as_str()).collect();
-        assert_eq!(names, ["engine", "random"]);
-        assert!(serde_json::to_string(&report).is_ok());
-    }
 }
