@@ -1,0 +1,5 @@
+[bindings.kotlin]
+package_name = "app.clearspeak.core"
+
+[bindings.swift]
+module_name = "ClearspeakCore"
