@@ -905,8 +905,8 @@ export interface paths {
         /**
          * Request a data export or account deletion
          * @description Phase 3. `export` queues an archive of everything we hold (JSON plus recordings); its
-         *     link works for 24 h. `delete` needs the account password (or a fresh OAuth sign-in
-         *     within 10 minutes, else `403 reauth_required`), signs the learner out everywhere and
+         *     link works for 24 h. Both kinds need the account password (or, for accounts without
+         *     one, a sign-in within the last 10 minutes), else `403 reauth_required`. `delete` signs the learner out everywhere and
          *     schedules the erasure 7 days later; it can be cancelled until then. One open job per kind
          *     (`409 invalid_state`).
          */
@@ -1221,6 +1221,12 @@ export interface components {
             } | null;
             /** @description True while the UK transcription is rule-derived and unreviewed. */
             uk_needs_review: boolean;
+            /** @description Prompt items only, the free-speech task (picture_description, open_question or interview_answer). */
+            task?: string;
+            /** @description Prompt items only, the picture to describe (optional). */
+            image_url?: string;
+            /** @description Alt text for `image_url`. */
+            image_alt?: string;
             /**
              * @description Human review state of the item (`pending` until reviewed).
              * @enum {string}
@@ -1895,7 +1901,7 @@ export interface components {
         DsarStatus: "scheduled" | "queued" | "running" | "ready" | "completed" | "cancelled" | "failed";
         DsarRequest: {
             kind: components["schemas"]["DsarKind"];
-            /** @description Required for `delete` on password accounts. */
+            /** @description Required for both kinds on password accounts (security review F-08). */
             password?: string | null;
         };
         DsarJob: {
@@ -2397,6 +2403,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -2888,6 +2895,7 @@ export interface operations {
                     "application/json": components["schemas"]["FreeSpeechResult"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3001,6 +3009,7 @@ export interface operations {
                     "application/json": components["schemas"]["Conversation"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3068,6 +3077,7 @@ export interface operations {
                     "audio/wav": string;
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3094,6 +3104,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConversationSummary"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3424,6 +3435,7 @@ export interface operations {
                     "application/json": components["schemas"]["DsarJob"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3450,6 +3462,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
@@ -3476,6 +3489,7 @@ export interface operations {
                     "application/json": components["schemas"]["DsarJob"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -3505,6 +3519,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };

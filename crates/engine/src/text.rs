@@ -67,9 +67,12 @@ impl Catalog {
 
     /// Choose the template language: the requested one if loaded, else English.
     pub(crate) fn pick(&self, ui_lang: &str) -> &str {
+        // Full tag first (`zh-Hans` -> `zh-hans`), then the primary subtag.
+        let full = ui_lang.trim().replace('_', "-").to_ascii_lowercase();
         let tag = primary_tag(ui_lang);
         self.langs
-            .get_key_value(&tag)
+            .get_key_value(&full)
+            .or_else(|| self.langs.get_key_value(&tag))
             .map_or(FALLBACK, |(k, _)| k.as_str())
     }
 
@@ -228,4 +231,23 @@ pub(crate) fn clean_note(note: &str) -> String {
         })
         .collect();
     kept.concat().trim().to_owned()
+}
+
+#[cfg(test)]
+mod pick_tests {
+    use super::*;
+
+    #[test]
+    fn full_tag_beats_primary_subtag() {
+        let langs = ["en", "zh", "zh-hans", "zh-hant", "ja"]
+            .iter()
+            .map(|k| ((*k).to_owned(), HashMap::new()))
+            .collect();
+        let c = Catalog::new(langs);
+        assert_eq!(c.pick("zh-Hans"), "zh-hans");
+        assert_eq!(c.pick("zh_Hant"), "zh-hant");
+        assert_eq!(c.pick("zh-TW"), "zh");
+        assert_eq!(c.pick("ja-JP"), "ja");
+        assert_eq!(c.pick("fr"), "en");
+    }
 }

@@ -2116,6 +2116,15 @@ components:
         uk_needs_review:
           type: boolean
           description: True while the UK transcription is rule-derived and unreviewed.
+        task:
+          type: string
+          description: 'Prompt items only, the free-speech task (picture_description, open_question or interview_answer).'
+        image_url:
+          type: string
+          description: Prompt items only, the picture to describe (optional).
+        image_alt:
+          type: string
+          description: Alt text for `image_url`.
         review_status:
           type: string
           description: Human review state of the item (`pending` until reviewed).

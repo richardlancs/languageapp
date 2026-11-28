@@ -198,8 +198,8 @@ impl Core {
                 PlanId::Plus,
                 interval,
                 &region,
-                &format!("{base}/account/billing?checkout=success"),
-                &format!("{base}/account/billing?checkout=cancel"),
+                &format!("{base}/pricing?checkout=success"),
+                &format!("{base}/pricing?checkout=cancel"),
             )
             .await
             .map_err(billing_error)?;
