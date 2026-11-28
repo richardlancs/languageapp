@@ -18,10 +18,14 @@
 
 pub mod attempts;
 pub mod auth;
+pub mod billing;
 pub mod coach;
+pub mod conversation;
+pub mod dsar;
 pub mod engine;
 pub mod error;
 pub mod fakes;
+pub mod freespeech;
 pub mod items;
 pub mod lifecycle;
 pub mod oidc;
@@ -32,6 +36,7 @@ pub mod ports;
 pub mod profile;
 pub mod progress;
 pub mod ratelimit;
+pub mod reports;
 pub mod security;
 pub mod sessions;
 pub mod validate;
@@ -49,7 +54,9 @@ use tokio::sync::{Notify, Semaphore};
 pub use error::{CoreError, CoreResult, ErrorCode, FieldError};
 
 use engine::{BankCache, Engine};
-use ports::{AttemptNotifier, AudioNormaliser, BlobStore, FeedbackComposer, Scorer};
+use ports::{
+    AttemptNotifier, AudioNormaliser, BlobStore, FeedbackComposer, FreeSpeechService, Scorer,
+};
 use ratelimit::RateLimiter;
 
 /// Tunables. Defaults follow the spec and the security policy.
@@ -77,6 +84,14 @@ pub struct CoreConfig {
     pub abandoned_attempt_ttl: Duration,
     /// Coach calls running at once (the local LLM is slow; the rest queue).
     pub coach_concurrency: usize,
+    /// Hard limit on scoring one uploaded free-speech answer (Phase 3).
+    pub free_speech_timeout: Duration,
+    /// Time allowed for the final result after end of speech on a stream (Phase 3).
+    pub stream_final_timeout: Duration,
+    /// Hard limit on one partner reply (Phase 3).
+    pub partner_timeout: Duration,
+    /// Hard limit on synthesising one partner turn (Phase 3).
+    pub tts_timeout: Duration,
 }
 
 impl Default for CoreConfig {
@@ -93,6 +108,10 @@ impl Default for CoreConfig {
             idempotency_window_hours: 24,
             abandoned_attempt_ttl: Duration::from_secs(3600),
             coach_concurrency: 2,
+            free_speech_timeout: Duration::from_secs(30),
+            stream_final_timeout: Duration::from_secs(15),
+            partner_timeout: Duration::from_secs(20),
+            tts_timeout: Duration::from_secs(20),
         }
     }
 }
@@ -117,6 +136,53 @@ impl Default for Limiters {
             login_client: RateLimiter::new(30, Duration::from_secs(900)),
             register_client: RateLimiter::new(10, Duration::from_secs(3600)),
             attempts_user: RateLimiter::new(60, Duration::from_secs(60)),
+        }
+    }
+}
+
+/// Phase 3 dependencies. [`Default`] wires the deterministic fakes (tests, local dev
+/// without the feature services): fake free speech, in-memory billing and DSAR, the
+/// fake partner and fake TTS, no scenarios and no payment provider.
+pub struct Phase3Deps {
+    /// Free-speech scoring (gRPC `clearspeak.freespeech.v1`).
+    pub free_speech: Arc<dyn FreeSpeechService>,
+    /// Hosted checkout and portal (Stripe test mode or stripe-mock; the fake by default).
+    pub payments: Arc<dyn clearspeak_billing::PaymentProvider>,
+    /// Whether a real payment provider is configured (`PublicConfig.billing`).
+    pub billing_configured: bool,
+    /// `STRIPE_WEBHOOK_SECRET` (empty = every webhook is refused).
+    pub webhook_secret: String,
+    /// Mail transport for weekly reports (`None` = no email).
+    pub email: Option<Arc<dyn clearspeak_reports::EmailSender>>,
+    /// Weekly report narrative writer (template by default).
+    pub report_writer: Arc<dyn clearspeak_reports::ReportWriter>,
+    /// Export and deletion jobs (`None` = a service over an in-memory archive store,
+    /// for tests and local dev).
+    pub dsar: Option<Arc<clearspeak_dsar::DsarService>>,
+    /// Conversation partner.
+    pub partner: Arc<dyn clearspeak_conversation::ConversationProvider>,
+    /// Partner speech (`None` = TTS off: partner turns have text only).
+    pub tts: Option<Arc<dyn clearspeak_tts::Tts>>,
+    /// Conversation scenarios.
+    pub scenarios: clearspeak_conversation::ScenarioBank,
+    /// Plan catalogue (`clearspeak_billing::catalogue_from_env` in the binary).
+    pub plans: Vec<clearspeak_domain::Plan>,
+}
+
+impl Default for Phase3Deps {
+    fn default() -> Self {
+        Phase3Deps {
+            free_speech: Arc::new(fakes::FakeFreeSpeech::default()),
+            payments: Arc::new(clearspeak_billing::FakePaymentProvider),
+            billing_configured: false,
+            webhook_secret: String::new(),
+            email: None,
+            report_writer: Arc::new(clearspeak_reports::TemplateWriter),
+            dsar: None,
+            partner: Arc::new(clearspeak_conversation::FakePartner),
+            tts: Some(Arc::new(clearspeak_tts::FakeTts)),
+            scenarios: clearspeak_conversation::ScenarioBank::new(Vec::new()),
+            plans: clearspeak_billing::catalogue(),
         }
     }
 }
@@ -149,6 +215,8 @@ pub struct CoreDeps {
     pub config: CoreConfig,
     /// Rate limiters.
     pub limiters: Limiters,
+    /// Phase 3 services.
+    pub phase3: Phase3Deps,
 }
 
 /// The application core. Share it as `Arc<Core>`.
@@ -169,12 +237,34 @@ pub struct Core {
     pub(crate) oidc: HashMap<String, oidc::OidcClient>,
     pub(crate) cfg: CoreConfig,
     pub(crate) limits: Limiters,
+    pub(crate) p3: Phase3Deps,
+    pub(crate) billing: Arc<clearspeak_billing::BillingService>,
+    pub(crate) dsar: Arc<clearspeak_dsar::DsarService>,
 }
 
 impl Core {
     /// Build the core.
     pub fn new(d: CoreDeps) -> Arc<Self> {
+        let billing = Arc::new(clearspeak_billing::BillingService::new(
+            d.pool.clone(),
+            d.phase3.payments.clone(),
+            d.phase3.webhook_secret.clone(),
+            d.phase3.plans.clone(),
+        ));
+        let dsar = d.phase3.dsar.clone().unwrap_or_else(|| {
+            Arc::new(
+                clearspeak_dsar::DsarService::new(
+                    d.pool.clone(),
+                    Arc::new(clearspeak_blobstore::InMemoryBlobStore::new()),
+                    clearspeak_dsar::DsarConfig::new("dev-only-dsar-salt-0000")
+                        .expect("static salt is long enough"),
+                )
+                .with_sink(Arc::new(dsar::OutboxSink(d.pool.clone()))),
+            )
+        });
         Arc::new(Core {
+            billing,
+            dsar,
             pool: d.pool,
             blobs: d.blobs,
             reference_blobs: d.reference_blobs,
@@ -191,12 +281,28 @@ impl Core {
             oidc: d.oidc,
             cfg: d.config,
             limits: d.limiters,
+            p3: d.phase3,
         })
     }
 
     /// The pool (health checks and tests).
     pub fn pool(&self) -> &PgPool {
         &self.pool
+    }
+
+    /// The billing service (the gateway mounts its webhook route).
+    pub fn billing(&self) -> &Arc<clearspeak_billing::BillingService> {
+        &self.billing
+    }
+
+    /// The audio normaliser (the gateway decodes compressed streams with it).
+    pub fn audio(&self) -> &Arc<dyn AudioNormaliser> {
+        &self.audio
+    }
+
+    /// The DSAR service (the gateway runs its worker).
+    pub fn dsar(&self) -> &Arc<clearspeak_dsar::DsarService> {
+        &self.dsar
     }
 
     /// The configuration.

@@ -199,6 +199,10 @@ impl Core {
             .await
             .map_err(CoreError::internal)??;
 
+        // An address pending deletion stays reserved until the erasure completes (F-05).
+        if repo::users::email_pending_deletion(&self.pool, &email).await? {
+            return Err(CoreError::new(ErrorCode::EmailTaken));
+        }
         let mut tx = self.pool.begin().await?;
         let user = repo::users::insert(
             &mut *tx,
@@ -224,6 +228,11 @@ impl Core {
                 target_accent: accent,
                 level: None,
                 goals: Vec::new(),
+                ui_locale: clearspeak_domain::UiLocale::for_l1(&req.l1)
+                    .as_str()
+                    .to_owned(),
+                time_zone: None,
+                notify_weekly_report_email: false,
             },
         )
         .await?;

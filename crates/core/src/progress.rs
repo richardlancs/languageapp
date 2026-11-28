@@ -136,7 +136,7 @@ fn bad(param: &str) -> CoreError {
     )
 }
 
-fn tz_shape_ok(tz: &str) -> bool {
+pub(crate) fn tz_shape_ok(tz: &str) -> bool {
     // OpenAPI: ^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$, at most 64 characters.
     if tz.is_empty() || tz.len() > 64 {
         return false;

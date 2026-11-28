@@ -328,7 +328,31 @@ impl AudioNormaliser for AudioAdapter {
         bytes: &[u8],
         content_type: &str,
     ) -> Result<NormalisedAudio, AudioRejection> {
-        match clearspeak_audio::normalise(bytes, content_type, &self.limits) {
+        self.normalise_with(bytes, content_type, &self.limits)
+    }
+
+    fn normalise_max(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        max_duration_ms: u32,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        let limits = clearspeak_audio::Limits {
+            max_duration_ms,
+            ..self.limits.clone()
+        };
+        self.normalise_with(bytes, content_type, &limits)
+    }
+}
+
+impl AudioAdapter {
+    fn normalise_with(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        limits: &clearspeak_audio::Limits,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        match clearspeak_audio::normalise(bytes, content_type, limits) {
             Ok(a) => Ok(NormalisedAudio {
                 duration_ms: a.duration_ms,
                 wav: a.to_wav_bytes(),
@@ -609,5 +633,431 @@ mod tests {
             map_status(&tonic::Status::unavailable("x")),
             ScoringFailure::Unavailable(_)
         ));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: free speech over gRPC (clearspeak.freespeech.v1)
+// ---------------------------------------------------------------------------
+
+use clearspeak_core::ports::{
+    FreeSpeechConfig, FreeSpeechService, FreeSpeechStream, StreamChunk, StreamUpdate,
+};
+use clearspeak_domain::{
+    FluencyMetrics, FreeSpeechResult, FreeSpeechTask, FreeSpeechWord, IntelligibilityCalibration,
+    IntelligibilityScore, LowConfidenceReason, LowConfidenceRegion,
+};
+use clearspeak_proto::freespeech::v1 as fpb;
+
+/// gRPC client for `clearspeak.freespeech.v1.FreeSpeech` (served by the scoring binary).
+#[derive(Debug, Clone)]
+pub struct GrpcFreeSpeech {
+    client: fpb::free_speech_client::FreeSpeechClient<Channel>,
+    auth: Option<tonic::metadata::MetadataValue<tonic::metadata::Ascii>>,
+}
+
+impl GrpcFreeSpeech {
+    /// Lazily connecting client for `addr` (`host:port` or a URL), sharing the scoring
+    /// service's bearer secret.
+    pub fn new(addr: &str, secret: Option<&str>) -> anyhow::Result<Self> {
+        let url = if addr.contains("://") {
+            addr.to_owned()
+        } else {
+            format!("http://{addr}")
+        };
+        let channel = Endpoint::from_shared(url)?
+            .connect_timeout(Duration::from_millis(500))
+            .tcp_nodelay(true)
+            .connect_lazy();
+        let auth = GrpcScorer::new("127.0.0.1:1", Duration::from_secs(1))?
+            .with_secret(secret)?
+            .auth;
+        Ok(GrpcFreeSpeech {
+            client: fpb::free_speech_client::FreeSpeechClient::new(channel),
+            auth,
+        })
+    }
+
+    fn request<T>(&self, msg: T) -> tonic::Request<T> {
+        let mut r = tonic::Request::new(msg);
+        if let Some(a) = &self.auth {
+            r.metadata_mut().insert("authorization", a.clone());
+        }
+        r
+    }
+}
+
+fn task_to_proto(t: FreeSpeechTask) -> fpb::FreeSpeechTask {
+    match t {
+        FreeSpeechTask::PictureDescription => fpb::FreeSpeechTask::PictureDescription,
+        FreeSpeechTask::OpenQuestion => fpb::FreeSpeechTask::OpenQuestion,
+        FreeSpeechTask::InterviewAnswer => fpb::FreeSpeechTask::InterviewAnswer,
+        FreeSpeechTask::ConversationTurn => fpb::FreeSpeechTask::ConversationTurn,
+    }
+}
+
+fn free_failure(s: &tonic::Status) -> ScoringFailure {
+    if s.code() == tonic::Code::FailedPrecondition
+        || s.message().to_ascii_lowercase().contains("asr")
+    {
+        ScoringFailure::AsrUnavailable(s.message().to_owned())
+    } else {
+        map_status(s)
+    }
+}
+
+/// Convert a wire free-speech result to the domain type (scores validated by
+/// [`from_proto`]'s rules).
+pub fn free_speech_from_proto(
+    r: fpb::FreeSpeechResult,
+) -> Result<FreeSpeechResult, ScoringFailure> {
+    let bad = |m: String| ScoringFailure::InvalidResponse(m);
+    let attempt_id = uuid::Uuid::parse_str(&r.attempt_id).map_err(|e| bad(e.to_string()))?;
+    let task = match fpb::FreeSpeechTask::try_from(r.task).map_err(|e| bad(e.to_string()))? {
+        fpb::FreeSpeechTask::PictureDescription => FreeSpeechTask::PictureDescription,
+        fpb::FreeSpeechTask::OpenQuestion => FreeSpeechTask::OpenQuestion,
+        fpb::FreeSpeechTask::InterviewAnswer => FreeSpeechTask::InterviewAnswer,
+        fpb::FreeSpeechTask::ConversationTurn => FreeSpeechTask::ConversationTurn,
+        fpb::FreeSpeechTask::Unspecified => return Err(bad("task unspecified".into())),
+    };
+    // Reuse the read-speech conversion for the scored words and the prosody.
+    let scored: Vec<pb::WordScore> = r.words.iter().filter_map(|w| w.score.clone()).collect();
+    let conv = from_proto(pb::ScoringResult {
+        attempt_id: r.attempt_id.clone(),
+        model_version: r.model_version.clone(),
+        audio_quality: r.audio_quality,
+        words: scored,
+        prosody: r.prosody,
+        overall_0_100: r.overall_0_100.unwrap_or(0),
+        ..Default::default()
+    })?;
+    let mut scored = conv.words.into_iter();
+    let mut words = Vec::with_capacity(r.words.len());
+    for w in r.words {
+        let score = if w.score.is_some() {
+            Some(scored.next().ok_or_else(|| bad("word count".into()))?)
+        } else {
+            None
+        };
+        words.push(FreeSpeechWord {
+            text: w.text,
+            start_ms: w.start_ms,
+            end_ms: w.end_ms,
+            asr_confidence: w.asr_confidence,
+            score,
+        });
+    }
+    let mut regions = Vec::with_capacity(r.low_confidence_regions.len());
+    for g in r.low_confidence_regions {
+        let reason = match fpb::LowConfidenceReason::try_from(g.reason)
+            .map_err(|e| bad(e.to_string()))?
+        {
+            fpb::LowConfidenceReason::AsrConfidence => LowConfidenceReason::AsrConfidence,
+            fpb::LowConfidenceReason::AlignmentFailed => LowConfidenceReason::AlignmentFailed,
+            fpb::LowConfidenceReason::AudioQuality => LowConfidenceReason::AudioQuality,
+            fpb::LowConfidenceReason::OutOfVocabulary => LowConfidenceReason::OutOfVocabulary,
+            fpb::LowConfidenceReason::NoSpeech => LowConfidenceReason::NoSpeech,
+            fpb::LowConfidenceReason::Unspecified => return Err(bad("reason unspecified".into())),
+        };
+        regions.push(LowConfidenceRegion {
+            start_ms: g.start_ms,
+            end_ms: g.end_ms,
+            word_start: g.word_start,
+            word_end: g.word_end,
+            reason,
+        });
+    }
+    let f = r.fluency.unwrap_or_default();
+    let intelligibility = match r.intelligibility {
+        None => None,
+        Some(i) => Some(IntelligibilityScore {
+            score_0_100: u8_score("intelligibility.score_0_100", i.score_0_100)?,
+            ci_low_0_100: u8_score("intelligibility.ci_low_0_100", i.ci_low_0_100)?,
+            ci_high_0_100: u8_score("intelligibility.ci_high_0_100", i.ci_high_0_100)?,
+            model_version: i.model_version,
+            calibration: match fpb::IntelligibilityCalibration::try_from(i.calibration) {
+                Ok(fpb::IntelligibilityCalibration::ListenerPanel) => {
+                    IntelligibilityCalibration::ListenerPanel
+                }
+                _ => IntelligibilityCalibration::So762Proxy,
+            },
+            reliable: i.reliable,
+        }),
+    };
+    Ok(FreeSpeechResult {
+        attempt_id,
+        model_version: r.model_version,
+        asr_model_version: r.asr_model_version,
+        task,
+        audio_quality: conv.audio_quality,
+        duration_ms: r.duration_ms,
+        transcript: r.transcript,
+        words,
+        low_confidence_regions: regions,
+        prosody: conv.prosody,
+        fluency: FluencyMetrics {
+            speech_rate_wpm: f.speech_rate_wpm,
+            articulation_rate_sps: f.articulation_rate_sps,
+            pause_count: f.pause_count,
+            long_pause_count: f.long_pause_count,
+            mean_pause_ms: f.mean_pause_ms,
+            filled_pause_count: f.filled_pause_count,
+        },
+        scored_word_ratio: r.scored_word_ratio,
+        overall_0_100: r
+            .overall_0_100
+            .map(|o| u8_score("overall_0_100", o))
+            .transpose()?,
+        intelligibility,
+        is_partial: r.is_partial,
+    })
+}
+
+fn stream_config(c: &FreeSpeechConfig) -> fpb::StreamConfig {
+    fpb::StreamConfig {
+        attempt_id: c.attempt_id.to_string(),
+        task: task_to_proto(c.task) as i32,
+        l1: c.l1.clone().unwrap_or_default(),
+        target_accent: if c.target_accent == "uk" {
+            pb::Accent::Uk
+        } else {
+            pb::Accent::Us
+        } as i32,
+        hint: c.hint.clone().unwrap_or_default(),
+        max_duration_ms: c.max_duration_ms,
+    }
+}
+
+#[async_trait::async_trait]
+impl FreeSpeechService for GrpcFreeSpeech {
+    async fn open(&self, config: FreeSpeechConfig) -> Result<FreeSpeechStream, ScoringFailure> {
+        use fpb::free_speech_stream_request::Msg;
+        let (req_tx, req_rx) = tokio::sync::mpsc::channel::<fpb::FreeSpeechStreamRequest>(16);
+        req_tx
+            .send(fpb::FreeSpeechStreamRequest {
+                msg: Some(Msg::Config(stream_config(&config))),
+            })
+            .await
+            .map_err(|_| ScoringFailure::Unavailable("stream closed".into()))?;
+        let outbound = tokio_stream::wrappers::ReceiverStream::new(req_rx);
+        let mut client = self.client.clone();
+        let mut inbound = client
+            .stream_free_speech(self.request(outbound))
+            .await
+            .map_err(|s| free_failure(&s))?
+            .into_inner();
+        let (audio_tx, mut audio_rx) = tokio::sync::mpsc::channel::<StreamChunk>(16);
+        let (up_tx, up_rx) = tokio::sync::mpsc::channel(16);
+        tokio::spawn(async move {
+            while let Some(c) = audio_rx.recv().await {
+                let msg = match c {
+                    StreamChunk::Pcm(b) => Msg::Pcm16Mono16k(b),
+                    StreamChunk::End => Msg::EndOfSpeech(true),
+                };
+                let end = matches!(msg, Msg::EndOfSpeech(_));
+                if req_tx
+                    .send(fpb::FreeSpeechStreamRequest { msg: Some(msg) })
+                    .await
+                    .is_err()
+                    || end
+                {
+                    return; // keep nothing open after end of speech
+                }
+            }
+            // Dropped without End: the request stream ends, the server cancels.
+        });
+        tokio::spawn(async move {
+            loop {
+                let item = match inbound.message().await {
+                    Ok(Some(u)) => u,
+                    Ok(None) => return,
+                    Err(s) => {
+                        let _ = up_tx.send(Err(free_failure(&s))).await;
+                        return;
+                    }
+                };
+                let processed_ms = item.processed_ms;
+                let out = match item.update {
+                    Some(fpb::free_speech_update::Update::Partial(r)) => free_speech_from_proto(r)
+                        .map(|r| StreamUpdate::Partial {
+                            result: Box::new(r),
+                            processed_ms,
+                        }),
+                    Some(fpb::free_speech_update::Update::FinalResult(r)) => {
+                        free_speech_from_proto(r).map(|r| StreamUpdate::Final {
+                            result: Box::new(r),
+                            processed_ms,
+                        })
+                    }
+                    None => continue,
+                };
+                let last = matches!(out, Ok(StreamUpdate::Final { .. }) | Err(_));
+                if up_tx.send(out).await.is_err() || last {
+                    return;
+                }
+            }
+        });
+        Ok(FreeSpeechStream {
+            audio: audio_tx,
+            updates: up_rx,
+        })
+    }
+
+    async fn score(
+        &self,
+        config: FreeSpeechConfig,
+        pcm16: Vec<u8>,
+    ) -> Result<FreeSpeechResult, ScoringFailure> {
+        let c = stream_config(&config);
+        let mut client = self.client.clone();
+        let res = client
+            .score_free_speech(self.request(fpb::FreeSpeechRequest {
+                attempt_id: c.attempt_id,
+                audio: Some(fpb::free_speech_request::Audio::Pcm16Mono16k(pcm16)),
+                task: c.task,
+                l1: c.l1,
+                target_accent: c.target_accent,
+                hint: c.hint,
+            }))
+            .await
+            .map_err(|s| free_failure(&s))?;
+        free_speech_from_proto(res.into_inner())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: erase the learner at the payment provider (security review F-07)
+// ---------------------------------------------------------------------------
+
+/// `clearspeak_dsar::ProviderEraser` over the Stripe API (test mode only, or
+/// stripe-mock): cancel every subscription of each customer, then delete the customer.
+/// A customer or subscription that is already gone (404) counts as erased.
+#[derive(Clone)]
+pub struct StripeEraser {
+    http: reqwest::Client,
+    base: String,
+    key: String,
+}
+
+impl std::fmt::Debug for StripeEraser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StripeEraser")
+            .field("base", &self.base)
+            .finish_non_exhaustive()
+    }
+}
+
+impl StripeEraser {
+    /// Refuses anything but a test-mode key (`clearspeak_billing::ensure_test_key`).
+    pub fn new(base: &str, key: &str) -> anyhow::Result<Self> {
+        clearspeak_billing::ensure_test_key(key).map_err(|e| anyhow::anyhow!(e.to_string()))?;
+        Ok(StripeEraser {
+            http: reqwest::Client::builder()
+                .timeout(Duration::from_secs(10))
+                .build()?,
+            base: base.trim_end_matches('/').to_owned(),
+            key: key.to_owned(),
+        })
+    }
+
+    async fn call(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+    ) -> Result<Option<serde_json::Value>, String> {
+        let r = self
+            .http
+            .request(method, format!("{}{path}", self.base))
+            .bearer_auth(&self.key)
+            .send()
+            .await
+            .map_err(|e| format!("stripe unreachable: {e}"))?;
+        match r.status().as_u16() {
+            404 => Ok(None),
+            s if (200..300).contains(&s) => r.json().await.map(Some).map_err(|e| e.to_string()),
+            s => Err(format!("stripe answered {s}")),
+        }
+    }
+}
+
+#[async_trait::async_trait]
+impl clearspeak_dsar::ProviderEraser for StripeEraser {
+    async fn erase(
+        &self,
+        _user_id: uuid::Uuid,
+        provider_customer_ids: &[String],
+    ) -> Result<(), clearspeak_dsar::DsarError> {
+        let err = clearspeak_dsar::DsarError::Storage;
+        for cus in provider_customer_ids {
+            if !cus.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                return Err(err("unexpected customer id".into()));
+            }
+            let subs = self
+                .call(
+                    reqwest::Method::GET,
+                    &format!("/v1/subscriptions?customer={cus}&status=all&limit=100"),
+                )
+                .await
+                .map_err(err)?;
+            let ids: Vec<String> = subs
+                .as_ref()
+                .and_then(|v| v["data"].as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|s| s["id"].as_str().map(str::to_owned))
+                        .filter(|id| id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+                        .collect()
+                })
+                .unwrap_or_default();
+            for sub in ids {
+                self.call(reqwest::Method::DELETE, &format!("/v1/subscriptions/{sub}"))
+                    .await
+                    .map_err(err)?;
+            }
+            self.call(reqwest::Method::DELETE, &format!("/v1/customers/{cus}"))
+                .await
+                .map_err(err)?;
+        }
+        Ok(())
+    }
+}
+
+/// A shared `clearspeak_blobstore::BlobStore`, so the core port and the DSAR worker use
+/// the same store instance.
+#[derive(Clone)]
+pub struct SharedBlob(pub std::sync::Arc<dyn clearspeak_blobstore::BlobStore>);
+
+#[async_trait::async_trait]
+impl clearspeak_blobstore::BlobStore for SharedBlob {
+    async fn put(
+        &self,
+        key: &str,
+        bytes: bytes::Bytes,
+        content_type: &str,
+    ) -> clearspeak_blobstore::Result<()> {
+        self.0.put(key, bytes, content_type).await
+    }
+    async fn get(&self, key: &str) -> clearspeak_blobstore::Result<bytes::Bytes> {
+        self.0.get(key).await
+    }
+    async fn head(&self, key: &str) -> clearspeak_blobstore::Result<Option<u64>> {
+        self.0.head(key).await
+    }
+    async fn presign_put(
+        &self,
+        key: &str,
+        content_type: &str,
+        ttl: Duration,
+    ) -> clearspeak_blobstore::Result<clearspeak_blobstore::PresignedRequest> {
+        self.0.presign_put(key, content_type, ttl).await
+    }
+    async fn presign_get(&self, key: &str, ttl: Duration) -> clearspeak_blobstore::Result<String> {
+        self.0.presign_get(key, ttl).await
+    }
+    async fn delete(&self, key: &str) -> clearspeak_blobstore::Result<()> {
+        self.0.delete(key).await
+    }
+    async fn ensure_bucket(&self) -> clearspeak_blobstore::Result<()> {
+        self.0.ensure_bucket().await
     }
 }

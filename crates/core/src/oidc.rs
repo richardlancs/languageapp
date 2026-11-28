@@ -358,6 +358,17 @@ impl Core {
 
     async fn oidc_user(&self, provider: &str, c: &IdClaims) -> CoreResult<uuid::Uuid> {
         if let Some(id) = repo::oauth::find_identity(&self.pool, provider, &c.subject).await? {
+            // An account pending deletion is blocked: say so instead of failing on the
+            // identity row (security review F-17).
+            if repo::users::find_by_id(&self.pool, id)
+                .await?
+                .is_some_and(|u| u.deleted_at.is_some())
+            {
+                return Err(CoreError::with_detail(
+                    ErrorCode::Forbidden,
+                    "This account is scheduled for deletion and is locked until then.",
+                ));
+            }
             return Ok(id);
         }
         let email = c
@@ -377,6 +388,12 @@ impl Core {
                 return Err(CoreError::with_detail(
                     ErrorCode::EmailTaken,
                     "An account with this email exists. Sign in with your password.",
+                ));
+            }
+            None if repo::users::email_pending_deletion(&mut *tx, email).await? => {
+                return Err(CoreError::with_detail(
+                    ErrorCode::EmailTaken,
+                    "This email belongs to an account scheduled for deletion.",
                 ));
             }
             None => {
@@ -404,6 +421,9 @@ impl Core {
                         target_accent: "us".to_owned(),
                         level: None,
                         goals: Vec::new(),
+                        ui_locale: "en".to_owned(),
+                        time_zone: None,
+                        notify_weekly_report_email: false,
                     },
                 )
                 .await?;

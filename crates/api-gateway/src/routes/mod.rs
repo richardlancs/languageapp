@@ -5,6 +5,7 @@ pub mod auth;
 pub mod items;
 pub mod me;
 pub mod oauth;
+pub mod phase3;
 pub mod placement;
 pub mod progress;
 pub mod sessions;
@@ -76,7 +77,9 @@ pub async fn public_config(State(st): State<AppState>) -> Json<serde_json::Value
         "oauth": {
             "google": st.core.oidc_enabled("google"),
             "apple": st.core.oidc_enabled("apple"),
-        }
+        },
+        "locales": clearspeak_domain::UiLocale::ALL.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
+        "billing": st.core.billing_configured(),
     }))
 }
 

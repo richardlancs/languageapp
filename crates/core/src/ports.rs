@@ -10,9 +10,11 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use clearspeak_domain::{
-    AttemptStatus, CoachDelta, CoachMessage, FeedbackTip, ProsodyDetail, ScoringResult,
+    AttemptStatus, CoachDelta, CoachMessage, ConversationStatus, FeedbackTip, FreeSpeechResult,
+    FreeSpeechTask, ProsodyDetail, ScoringResult,
 };
 use time::OffsetDateTime;
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::error::ErrorCode;
@@ -48,6 +50,17 @@ pub trait AudioNormaliser: Send + Sync + 'static {
         bytes: &[u8],
         content_type: &str,
     ) -> Result<NormalisedAudio, AudioRejection>;
+
+    /// Like [`AudioNormaliser::normalise`] with another duration limit (free-speech
+    /// prompts accept 90 s). The default ignores the limit.
+    fn normalise_max(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        _max_duration_ms: u32,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        self.normalise(bytes, content_type)
+    }
 }
 
 /// A blob-store failure (logged, surfaced as `internal`).
@@ -133,6 +146,8 @@ pub enum ScoringFailure {
     Unavailable(String),
     /// The service answered with something unusable (`internal`).
     InvalidResponse(String),
+    /// Speech recognition is off or its model is missing (`asr_unavailable`, Phase 3).
+    AsrUnavailable(String),
 }
 
 impl ScoringFailure {
@@ -142,6 +157,7 @@ impl ScoringFailure {
             ScoringFailure::Timeout => ErrorCode::ScoringTimeout,
             ScoringFailure::Unavailable(_) => ErrorCode::ScoringUnavailable,
             ScoringFailure::InvalidResponse(_) => ErrorCode::Internal,
+            ScoringFailure::AsrUnavailable(_) => ErrorCode::AsrUnavailable,
         }
     }
 }
@@ -195,10 +211,123 @@ pub enum AttemptUpdate {
     CoachDelta(CoachDelta),
     /// `coach.done`: the final coach text.
     CoachDone(CoachMessage),
+    /// `stream.partial` (Phase 3): a partial free-speech result of a streamed answer.
+    StreamPartial {
+        /// Client stream ID.
+        stream_id: Uuid,
+        /// The partial result.
+        result: Box<FreeSpeechResult>,
+    },
+    /// `free_speech.result` (Phase 3): the final free-speech result and tips.
+    FreeSpeechResult {
+        /// Attempt.
+        attempt_id: Uuid,
+        /// Stream it came from (`None` for uploads).
+        stream_id: Option<Uuid>,
+        /// The result.
+        result: Box<FreeSpeechResult>,
+        /// The tips.
+        feedback: Vec<FeedbackTip>,
+    },
+    /// `conversation.turn` (Phase 3): a new or updated turn (already rendered as the
+    /// OpenAPI `ConversationTurn`).
+    ConversationTurn {
+        /// Conversation.
+        conversation_id: Uuid,
+        /// The turn as JSON (`ConversationTurn` schema).
+        turn: serde_json::Value,
+    },
+    /// `conversation.status` (Phase 3).
+    ConversationStatus {
+        /// Conversation.
+        conversation_id: Uuid,
+        /// New status.
+        status: ConversationStatus,
+    },
+    /// `error` for a streamed answer (Phase 3), for example a failure after `stream.ack`.
+    StreamError {
+        /// Stable code.
+        code: ErrorCode,
+        /// Learner-safe detail.
+        detail: String,
+    },
 }
 
 /// Delivers attempt updates to a user's live connections (the WebSocket hub).
 pub trait AttemptNotifier: Send + Sync + 'static {
     /// Fire and forget.
     fn notify(&self, user_id: Uuid, update: AttemptUpdate);
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 ports
+// ---------------------------------------------------------------------------
+
+/// What the free-speech service needs to know about one answer
+/// (`clearspeak.freespeech.v1.StreamConfig` / `FreeSpeechRequest`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FreeSpeechConfig {
+    /// Attempt ID (idempotency key).
+    pub attempt_id: Uuid,
+    /// Task.
+    pub task: FreeSpeechTask,
+    /// Learner L1.
+    pub l1: Option<String>,
+    /// `us` or `uk`.
+    pub target_accent: String,
+    /// Prompt text or scenario words to bias the ASR (no PII).
+    pub hint: Option<String>,
+    /// Hard stop.
+    pub max_duration_ms: u32,
+}
+
+/// Audio sent into an open free-speech stream.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StreamChunk {
+    /// 16 kHz mono PCM16 little-endian, at most 64 KiB.
+    Pcm(Vec<u8>),
+    /// End of speech: the service finishes and sends the final result.
+    End,
+}
+
+/// One message from an open free-speech stream.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StreamUpdate {
+    /// A partial result (words and regions only grow).
+    Partial {
+        /// The result so far (`is_partial = true`).
+        result: Box<FreeSpeechResult>,
+        /// Audio consumed by the service so far.
+        processed_ms: u32,
+    },
+    /// The final result; the stream ends after it.
+    Final {
+        /// The result.
+        result: Box<FreeSpeechResult>,
+        /// Audio consumed.
+        processed_ms: u32,
+    },
+}
+
+/// An open free-speech stream. Dropping `audio` without sending
+/// [`StreamChunk::End`] cancels it.
+#[derive(Debug)]
+pub struct FreeSpeechStream {
+    /// Audio in (bounded: a full channel is backpressure).
+    pub audio: mpsc::Sender<StreamChunk>,
+    /// Updates out; closes after the final result or an error.
+    pub updates: mpsc::Receiver<Result<StreamUpdate, ScoringFailure>>,
+}
+
+/// The free-speech scoring service (gRPC `clearspeak.freespeech.v1.FreeSpeech`).
+#[async_trait::async_trait]
+pub trait FreeSpeechService: Send + Sync + 'static {
+    /// Open a streaming session (`StreamFreeSpeech`).
+    async fn open(&self, config: FreeSpeechConfig) -> Result<FreeSpeechStream, ScoringFailure>;
+    /// Score a whole recording (`ScoreFreeSpeech`, uploaded answers).
+    async fn score(
+        &self,
+        config: FreeSpeechConfig,
+        pcm16: Vec<u8>,
+    ) -> Result<FreeSpeechResult, ScoringFailure>;
 }

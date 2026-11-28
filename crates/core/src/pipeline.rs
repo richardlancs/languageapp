@@ -15,9 +15,13 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
-use clearspeak_domain::{EvidenceSource, MasteryState, SessionKind};
+use clearspeak_domain::{
+    EvidenceSource, FreeSpeechResult, Item, ItemKind, MasteryState, ScoringResult, SessionKind,
+};
+use clearspeak_engine::skills::SkillTable;
 use clearspeak_events::{
-    AttemptScored, Event, EventHandler, HandleError, MasteryUpdated, jetstream, subjects,
+    AttemptScored, Event, EventHandler, FreeSpeechScored, HandleError, MasteryUpdated, jetstream,
+    subjects,
 };
 use clearspeak_store::repo;
 use time::OffsetDateTime;
@@ -143,8 +147,122 @@ impl Core {
         Ok(Applied::Updated(changed))
     }
 
-    /// Copy an event into `analytics_events` when the user consented to analytics.
+    /// Fold one `free_speech.scored` into the learner model (idempotent on its dedupe
+    /// key) through a synthetic `prompt` item built from the scored words, at the
+    /// free-speech or conversation evidence weight.
+    pub async fn apply_free_speech_scored(&self, e: &FreeSpeechScored) -> CoreResult<Applied> {
+        let key = Event::FreeSpeechScored(e.clone()).dedupe_key();
+        let mut tx = self.pool.begin().await?;
+        if !repo::outbox::mark_processed(&mut *tx, jetstream::CONSUMER_ENGINE, &key).await? {
+            tx.rollback().await?;
+            return Ok(Applied::Duplicate);
+        }
+        repo::learner::lock_user(&mut *tx, e.user_id).await?;
+        let Some(row) = repo::freespeech::get(&mut *tx, e.attempt_id).await? else {
+            tx.commit().await?;
+            return Ok(Applied::Skipped("no free-speech result"));
+        };
+        if row.user_id != e.user_id {
+            tx.commit().await?;
+            return Ok(Applied::Skipped("attempt not scored for this user"));
+        }
+        let Ok(result) = serde_json::from_value::<FreeSpeechResult>(row.result) else {
+            tx.commit().await?;
+            return Ok(Applied::Skipped("result not readable"));
+        };
+        let scoring = result.to_scoring_result();
+        let item_skills: Vec<String> = match e.item_id {
+            Some(id) => repo::items::get(&mut *tx, id)
+                .await?
+                .map(|i| i.skills)
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let item = synthetic_item(e.attempt_id, &scoring, &item_skills, self.engine.skills());
+        let source = if e.conversation_id.is_some() {
+            EvidenceSource::Conversation
+        } else {
+            EvidenceSource::FreeSpeech
+        };
+        let mut state = self.learner_state_in(&mut tx, e.user_id).await?;
+        let evidence = self
+            .engine
+            .extract_evidence(&item, &scoring, source, row.created_at);
+        let changed = self
+            .persist_evidence(&mut tx, e.user_id, &mut state, &evidence, row.created_at)
+            .await?;
+        let now = OffsetDateTime::now_utc();
+        for s in &changed {
+            outbox::enqueue(
+                &mut *tx,
+                &Event::MasteryUpdated(MasteryUpdated {
+                    user_id: e.user_id,
+                    skill_id: s.skill_id.clone(),
+                    p_mastery: s.p_mastery,
+                    uncertainty: s.uncertainty,
+                    stability: s.stability,
+                    due_at: s.due_at,
+                    cause_id: e.attempt_id,
+                    ts: now,
+                }),
+            )
+            .await?;
+        }
+        tx.commit().await?;
+        self.flush_outbox_logged().await;
+        Ok(Applied::Updated(changed))
+    }
+
+    async fn persist_evidence(
+        &self,
+        tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
+        user_id: uuid::Uuid,
+        state: &mut clearspeak_domain::LearnerState,
+        evidence: &[clearspeak_domain::SkillEvidence],
+        observed_at: OffsetDateTime,
+    ) -> CoreResult<Vec<MasteryState>> {
+        if evidence.is_empty() {
+            return Ok(Vec::new());
+        }
+        let changed = self.engine.apply_evidence(state, evidence);
+        let mut per_skill: BTreeMap<String, i32> = BTreeMap::new();
+        for ev in evidence {
+            let p = state
+                .skills
+                .get(&ev.skill_id)
+                .map(|s| s.p_mastery)
+                .unwrap_or(0.0);
+            repo::learner::insert_evidence(&mut **tx, user_id, ev, p).await?;
+            *per_skill.entry(ev.skill_id.to_string()).or_default() += 1;
+        }
+        for s in &changed {
+            repo::learner::upsert_state(&mut **tx, s).await?;
+            let n = per_skill.get(&s.skill_id.to_string()).copied().unwrap_or(1);
+            repo::learner::upsert_daily(
+                &mut **tx,
+                user_id,
+                &s.skill_id.to_string(),
+                observed_at,
+                s.p_mastery,
+                n,
+            )
+            .await?;
+        }
+        Ok(changed)
+    }
+
+    /// Copy an event into `analytics_events` when the user consented to analytics. A
+    /// completed deletion (`dsar.completed`, `kind: delete`) purges the learner's rows.
     pub async fn sink_analytics(&self, event: &Event) -> CoreResult<bool> {
+        if let Event::DsarCompleted(d) = event
+            && d.kind == clearspeak_domain::DsarKind::Delete
+        {
+            sqlx::query("DELETE FROM analytics_events WHERE user_id = $1")
+                .bind(d.user_id)
+                .execute(&self.pool)
+                .await?;
+            return Ok(false);
+        }
         let payload = serde_json::to_value(event).map_err(crate::CoreError::internal)?;
         Ok(repo::outbox::insert_analytics(
             &self.pool,
@@ -154,6 +272,49 @@ impl Core {
             &payload,
         )
         .await?)
+    }
+}
+
+/// The synthetic `prompt` item a free-speech answer is folded through: the scored
+/// words as text, and as skills the phones they contain (plus the prompt item's own
+/// skills) that the skill table knows.
+pub fn synthetic_item(
+    attempt_id: uuid::Uuid,
+    scoring: &ScoringResult,
+    item_skills: &[String],
+    table: &SkillTable,
+) -> Item {
+    use std::str::FromStr;
+    let mut skills: Vec<clearspeak_domain::SkillId> = Vec::new();
+    let candidates = scoring
+        .words
+        .iter()
+        .flat_map(|w| w.phones.iter())
+        .map(|p| format!("phone:{}", p.expected))
+        .chain(item_skills.iter().cloned());
+    for c in candidates {
+        if let Ok(id) = clearspeak_domain::SkillId::from_str(&c)
+            && table.get(&id).is_some()
+            && !skills.contains(&id)
+        {
+            skills.push(id);
+        }
+    }
+    Item {
+        id: attempt_id,
+        content_id: format!("free-speech-{}", attempt_id.simple()),
+        kind: ItemKind::Prompt,
+        text: scoring
+            .words
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" "),
+        phones: String::new(),
+        primary_skill: None,
+        skills,
+        level: clearspeak_domain::CefrLevel::B1,
+        l1_tags: Vec::new(),
     }
 }
 
@@ -188,13 +349,27 @@ impl EventHandler for LearnerConsumer {
         jetstream::CONSUMER_ENGINE
     }
     fn subjects(&self) -> &'static [&'static str] {
-        &[subjects::ATTEMPT_SCORED]
+        &[
+            subjects::ATTEMPT_SCORED,
+            subjects::FREE_SPEECH_SCORED,
+            subjects::DSAR_COMPLETED,
+        ]
     }
     async fn handle(&self, event: &Event) -> Result<(), HandleError> {
-        let Event::AttemptScored(e) = event else {
-            return Ok(());
-        };
         let core = upgrade(&self.core)?;
+        let e = match event {
+            Event::AttemptScored(e) => e,
+            Event::FreeSpeechScored(f) => {
+                return core
+                    .apply_free_speech_scored(f)
+                    .await
+                    .map(|a| tracing::debug!(attempt_id = %f.attempt_id, applied = ?a, "free_speech.scored applied"))
+                    .map_err(retryable);
+            }
+            // The deletion worker already removed the learner's model rows; nothing is
+            // cached in this consumer.
+            _ => return Ok(()),
+        };
         match core.apply_attempt_scored(e).await {
             Ok(a) => {
                 tracing::debug!(attempt_id = %e.attempt_id, applied = ?a, "attempt.scored applied");

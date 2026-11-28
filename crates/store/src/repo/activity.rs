@@ -95,3 +95,17 @@ pub async fn week_numbers(
     .fetch_one(ex)
     .await?)
 }
+
+/// The local day in `tz` and when it ends (the next local midnight, as an instant).
+pub async fn day_bounds(
+    ex: impl PgExecutor<'_>,
+    tz: &str,
+) -> StoreResult<(Date, time::OffsetDateTime)> {
+    Ok(sqlx::query_as(
+        "SELECT (now() AT TIME ZONE $1)::date,
+                (date_trunc('day', now() AT TIME ZONE $1) + interval '1 day') AT TIME ZONE $1",
+    )
+    .bind(tz)
+    .fetch_one(ex)
+    .await?)
+}

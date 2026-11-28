@@ -28,6 +28,9 @@ async fn user(pool: &PgPool, email: &str) -> Uuid {
             target_accent: "us".into(),
             level: None,
             goals: vec![],
+            ui_locale: "ja".into(),
+            time_zone: None,
+            notify_weekly_report_email: false,
         },
     )
     .await
@@ -85,6 +88,7 @@ async fn attempt_transitions_are_compare_and_set(pool: PgPool) {
             audio_key: &prefix,
             audio_mime: "audio/webm",
             audio_retain_until: OffsetDateTime::now_utc(),
+            task: None,
         },
     )
     .await

@@ -56,6 +56,21 @@ pub struct MeView {
     /// Account creation.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// UI locale (Phase 3).
+    pub ui_locale: String,
+    /// IANA time zone; `None` = UTC (Phase 3).
+    pub time_zone: Option<String>,
+    /// Notification preferences (Phase 3).
+    pub notifications: NotificationPrefs,
+    /// Effective plan (Phase 3).
+    pub plan_id: clearspeak_domain::PlanId,
+}
+
+/// `NotificationPrefs`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationPrefs {
+    /// Weekly report by email (opt-in).
+    pub weekly_report_email: bool,
 }
 
 /// `AuthSession`.

@@ -802,3 +802,292 @@ impl crate::engine::Engine for FakeEngine {
             .collect()
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 3 fakes
+// ---------------------------------------------------------------------------
+
+/// How [`FakeFreeSpeech`] behaves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FakeFreeSpeechMode {
+    /// Partials while audio arrives, then a final result.
+    Ok,
+    /// `asr_unavailable` on open / score (model missing).
+    AsrMissing,
+    /// `scoring_unavailable` on open / score.
+    Unavailable,
+}
+
+/// Deterministic free-speech service: two words per second of audio (word `i` spans
+/// `[500 i, 500 i + 400)` ms), every fifth word below the ASR confidence floor and so
+/// not scored, a partial every `partial_every_ms` of audio and the final result on
+/// end of speech. Words come from the hint (cycled), else a fixed list.
+#[derive(Debug)]
+pub struct FakeFreeSpeech {
+    mode: Mutex<FakeFreeSpeechMode>,
+    /// Audio between partials.
+    pub partial_every_ms: u32,
+    /// Extra time the final result takes.
+    pub final_delay: Duration,
+    opened: AtomicU64,
+}
+
+impl Default for FakeFreeSpeech {
+    fn default() -> Self {
+        FakeFreeSpeech {
+            mode: Mutex::new(FakeFreeSpeechMode::Ok),
+            partial_every_ms: 2_000,
+            final_delay: Duration::ZERO,
+            opened: AtomicU64::new(0),
+        }
+    }
+}
+
+const FAKE_WORDS: [&str; 8] = [
+    "i", "really", "think", "the", "project", "went", "very", "well",
+];
+
+impl FakeFreeSpeech {
+    /// Switch behaviour.
+    pub fn set_mode(&self, mode: FakeFreeSpeechMode) {
+        if let Ok(mut m) = self.mode.lock() {
+            *m = mode;
+        }
+    }
+
+    /// Streams opened so far.
+    pub fn opened(&self) -> u64 {
+        self.opened.load(Ordering::Relaxed)
+    }
+
+    fn check(&self) -> Result<(), ScoringFailure> {
+        match self
+            .mode
+            .lock()
+            .map(|m| *m)
+            .unwrap_or(FakeFreeSpeechMode::Ok)
+        {
+            FakeFreeSpeechMode::Ok => Ok(()),
+            FakeFreeSpeechMode::AsrMissing => Err(ScoringFailure::AsrUnavailable(
+                "fake: whisper model missing".into(),
+            )),
+            FakeFreeSpeechMode::Unavailable => Err(ScoringFailure::Unavailable("fake".into())),
+        }
+    }
+}
+
+/// The deterministic result for `duration_ms` of audio.
+pub fn sample_free_speech(
+    config: &crate::ports::FreeSpeechConfig,
+    duration_ms: u32,
+    partial: bool,
+) -> clearspeak_domain::FreeSpeechResult {
+    use clearspeak_domain::{
+        FluencyMetrics, FreeSpeechResult, FreeSpeechWord, IntelligibilityCalibration,
+        IntelligibilityScore, LowConfidenceReason, LowConfidenceRegion,
+    };
+    let vocab: Vec<String> = config
+        .hint
+        .as_deref()
+        .map(|h| {
+            h.split(|c: char| !c.is_alphabetic() && c != '\'')
+                .filter(|w| !w.is_empty())
+                .map(str::to_lowercase)
+                .collect::<Vec<_>>()
+        })
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| FAKE_WORDS.iter().map(|w| (*w).to_owned()).collect());
+    let n = duration_ms / 500;
+    let mut words = Vec::new();
+    let mut regions: Vec<LowConfidenceRegion> = Vec::new();
+    for i in 0..n {
+        let start = i * 500;
+        let end = start + 400;
+        if end > duration_ms {
+            break;
+        }
+        let text = vocab[i as usize % vocab.len()].clone();
+        let low = i % 5 == 4;
+        let score = (!low).then(|| WordScore {
+            text: text.clone(),
+            start_ms: start,
+            end_ms: end,
+            score_0_100: 55 + u8::try_from(i % 40).unwrap_or(0),
+            stress: None,
+            phones: vec![
+                PhoneScore {
+                    expected: Phoneme::R,
+                    recognized: Some(if i % 2 == 0 { Phoneme::L } else { Phoneme::R }),
+                    start_ms: start,
+                    end_ms: start + 200,
+                    gop: -1.5,
+                    score_0_100: if i % 2 == 0 { 30 } else { 85 },
+                    error: (i % 2 == 0).then_some(PhoneError::Substitution),
+                    confidence: 0.9,
+                },
+                PhoneScore {
+                    expected: Phoneme::Ih,
+                    recognized: Some(Phoneme::Ih),
+                    start_ms: start + 200,
+                    end_ms: end,
+                    gop: -0.4,
+                    score_0_100: 90,
+                    error: None,
+                    confidence: 0.8,
+                },
+            ],
+        });
+        if low {
+            regions.push(LowConfidenceRegion {
+                start_ms: start,
+                end_ms: end,
+                word_start: i,
+                word_end: i + 1,
+                reason: LowConfidenceReason::AsrConfidence,
+            });
+        }
+        words.push(FreeSpeechWord {
+            text,
+            start_ms: start,
+            end_ms: end,
+            asr_confidence: if low { 0.4 } else { 0.95 },
+            score,
+        });
+    }
+    let scored = words.iter().filter(|w| w.score.is_some()).count();
+    let ratio = if words.is_empty() {
+        0.0
+    } else {
+        scored as f32 / words.len() as f32
+    };
+    let overall = (scored > 0).then(|| {
+        let sum: u32 = words
+            .iter()
+            .filter_map(|w| w.score.as_ref())
+            .map(|s| u32::from(s.score_0_100))
+            .sum();
+        u8::try_from(sum / scored as u32).unwrap_or(100)
+    });
+    let transcript = words
+        .iter()
+        .map(|w| w.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let minutes = duration_ms as f32 / 60_000.0;
+    FreeSpeechResult {
+        attempt_id: config.attempt_id,
+        model_version: "fake-freespeech-0".into(),
+        asr_model_version: "fake-asr-0".into(),
+        task: config.task,
+        audio_quality: AudioQuality {
+            snr_db: 24.0,
+            clipped: false,
+            too_short: words.is_empty(),
+        },
+        duration_ms,
+        transcript,
+        words,
+        low_confidence_regions: regions,
+        prosody: None,
+        fluency: FluencyMetrics {
+            speech_rate_wpm: if minutes > 0.0 {
+                n as f32 / minutes
+            } else {
+                0.0
+            },
+            articulation_rate_sps: 2.5,
+            pause_count: n.saturating_sub(1),
+            long_pause_count: 0,
+            mean_pause_ms: 100,
+            filled_pause_count: 0,
+        },
+        scored_word_ratio: ratio,
+        overall_0_100: overall,
+        intelligibility: (!partial && overall.is_some()).then(|| IntelligibilityScore {
+            score_0_100: overall.unwrap_or(0),
+            ci_low_0_100: overall.unwrap_or(0).saturating_sub(8),
+            ci_high_0_100: overall.unwrap_or(0).saturating_add(8).min(100),
+            model_version: "intel-v0-baseline".into(),
+            calibration: IntelligibilityCalibration::So762Proxy,
+            reliable: ratio >= 0.5,
+        }),
+        is_partial: partial,
+    }
+}
+
+#[async_trait::async_trait]
+impl crate::ports::FreeSpeechService for FakeFreeSpeech {
+    async fn open(
+        &self,
+        config: crate::ports::FreeSpeechConfig,
+    ) -> Result<crate::ports::FreeSpeechStream, ScoringFailure> {
+        use crate::ports::{StreamChunk, StreamUpdate};
+        self.check()?;
+        self.opened.fetch_add(1, Ordering::Relaxed);
+        let (atx, mut arx) = tokio::sync::mpsc::channel::<StreamChunk>(16);
+        let (utx, urx) = tokio::sync::mpsc::channel(16);
+        let every = self.partial_every_ms.max(500);
+        let final_delay = self.final_delay;
+        tokio::spawn(async move {
+            let mut bytes: u64 = 0;
+            let mut next_partial = every;
+            while let Some(chunk) = arx.recv().await {
+                match chunk {
+                    StreamChunk::Pcm(b) => {
+                        bytes += b.len() as u64;
+                        let ms = u32::try_from(bytes / 32)
+                            .unwrap_or(u32::MAX)
+                            .min(config.max_duration_ms);
+                        if ms >= next_partial {
+                            next_partial = (ms / every + 1) * every;
+                            let r = sample_free_speech(&config, ms, true);
+                            if utx
+                                .send(Ok(StreamUpdate::Partial {
+                                    result: Box::new(r),
+                                    processed_ms: ms,
+                                }))
+                                .await
+                                .is_err()
+                            {
+                                return;
+                            }
+                        }
+                    }
+                    StreamChunk::End => {
+                        if !final_delay.is_zero() {
+                            tokio::time::sleep(final_delay).await;
+                        }
+                        let ms = u32::try_from(bytes / 32)
+                            .unwrap_or(u32::MAX)
+                            .min(config.max_duration_ms);
+                        let r = sample_free_speech(&config, ms, false);
+                        let _ = utx
+                            .send(Ok(StreamUpdate::Final {
+                                result: Box::new(r),
+                                processed_ms: ms,
+                            }))
+                            .await;
+                        return;
+                    }
+                }
+            }
+            // Sender dropped without End: cancelled.
+        });
+        Ok(crate::ports::FreeSpeechStream {
+            audio: atx,
+            updates: urx,
+        })
+    }
+
+    async fn score(
+        &self,
+        config: crate::ports::FreeSpeechConfig,
+        pcm16: Vec<u8>,
+    ) -> Result<clearspeak_domain::FreeSpeechResult, ScoringFailure> {
+        self.check()?;
+        let ms = u32::try_from(pcm16.len() / 32)
+            .unwrap_or(u32::MAX)
+            .min(config.max_duration_ms);
+        Ok(sample_free_speech(&config, ms, false))
+    }
+}

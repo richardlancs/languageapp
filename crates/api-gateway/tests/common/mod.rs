@@ -99,6 +99,7 @@ pub struct Opts {
     pub audio: Arc<dyn AudioNormaliser>,
     pub scoring_timeout: Duration,
     pub limiters: Limiters,
+    pub phase3: clearspeak_core::Phase3Deps,
     pub oidc: HashMap<String, OidcClient>,
     /// Coach provider (`None` = coach off).
     pub coach: Option<Arc<dyn CoachProvider>>,
@@ -115,6 +116,7 @@ impl Default for Opts {
             audio: Arc::new(PassthroughAudio),
             scoring_timeout: Duration::from_millis(1500),
             limiters: relaxed_limiters(),
+            phase3: Default::default(),
             oidc: HashMap::new(),
             coach: Some(Arc::new(FakeProvider::default())),
             consumers: true,
@@ -167,6 +169,7 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
             ..CoreConfig::default()
         },
         limiters: opts.limiters,
+        phase3: opts.phase3,
     });
     if opts.consumers {
         events.register(LearnerConsumer::new(&core));
@@ -428,4 +431,17 @@ pub async fn seed_item(
     .await
     .expect("seed audio");
     id
+}
+
+/// Give a learner an active Plus subscription (unlimited read attempts), for tests that
+/// make more attempts than the free plan's daily limit.
+pub async fn grant_plus(pool: &PgPool, user_id: Uuid) {
+    sqlx::query(
+        "INSERT INTO subscriptions (user_id, plan_id, status, interval, current_period_end, last_event_at)
+         VALUES ($1, 'plus', 'active', 'month', now() + interval '30 days', now())",
+    )
+    .bind(user_id)
+    .execute(pool)
+    .await
+    .expect("grant plus");
 }

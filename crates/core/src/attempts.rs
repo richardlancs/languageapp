@@ -90,11 +90,41 @@ pub fn normalised_key(prefix: &str) -> String {
     format!("{prefix}normalised.wav")
 }
 
-struct ScoringJob {
-    attempt: AttemptRow,
-    item: ItemRow,
-    gate: RecordingGate,
-    pcm16: Vec<u8>,
+/// Audio limit for an item: 90 s for open prompts (free speech), 30 s otherwise.
+pub fn max_audio_ms(item: &ItemRow) -> u32 {
+    if item.kind == "prompt" {
+        clearspeak_domain::MAX_FREE_SPEECH_MS
+    } else {
+        30_000
+    }
+}
+
+/// What one attempt on this item consumes: one read attempt, or (prompts) the first
+/// free-speech second; the rest of the duration is recorded when it is scored.
+pub fn usage_kind(item: &ItemRow) -> clearspeak_domain::UsageKind {
+    if item.kind == "prompt" {
+        clearspeak_domain::UsageKind::FreeSpeechSeconds
+    } else {
+        clearspeak_domain::UsageKind::Attempts
+    }
+}
+
+/// The free-speech task of a prompt item (`items.meta.task`, default `open_question`).
+pub fn prompt_task(item: &ItemRow) -> Option<clearspeak_domain::FreeSpeechTask> {
+    (item.kind == "prompt").then(|| {
+        item.meta
+            .get("task")
+            .cloned()
+            .and_then(|v| serde_json::from_value(v).ok())
+            .unwrap_or(clearspeak_domain::FreeSpeechTask::OpenQuestion)
+    })
+}
+
+pub(crate) struct ScoringJob {
+    pub(crate) attempt: AttemptRow,
+    pub(crate) item: ItemRow,
+    pub(crate) gate: RecordingGate,
+    pub(crate) pcm16: Vec<u8>,
 }
 
 impl Core {
@@ -132,7 +162,7 @@ impl Core {
         Ok((gate, item, mime))
     }
 
-    fn retain_until(&self, keep: bool) -> OffsetDateTime {
+    pub(crate) fn retain_until(&self, keep: bool) -> OffsetDateTime {
         let days = if keep {
             self.cfg.audio_storage_retention_days
         } else {
@@ -253,7 +283,7 @@ impl Core {
             }
             Some(n) => n,
         };
-        let (gate, _item, mime) = self
+        let (gate, item, mime) = self
             .attempt_preflight(
                 user_id,
                 req.item_id,
@@ -268,7 +298,9 @@ impl Core {
             )
             .as_bytes(),
         );
+        let task = prompt_task(&item).map(crate::freespeech::task_str);
         self.idempotent(user_id, idempotency_key, fp, |attempt_id| async move {
+            self.consume_usage(user_id, usage_kind(&item), 1).await?;
             let prefix = format!("audio/{user_id}/{attempt_id}/");
             let row = repo::attempts::insert(
                 &self.pool,
@@ -280,6 +312,7 @@ impl Core {
                     audio_key: &prefix,
                     audio_mime: mime,
                     audio_retain_until: self.retain_until(gate.keep_audio),
+                    task,
                 },
             )
             .await?;
@@ -330,8 +363,12 @@ impl Core {
             )
             .as_bytes(),
         );
+        let task = prompt_task(&item).map(crate::freespeech::task_str);
         self.idempotent(user_id, idempotency_key, fp, |attempt_id| async move {
-            let audio = self.normalise(req.bytes.clone(), mime).await?;
+            self.consume_usage(user_id, usage_kind(&item), 1).await?;
+            let audio = self
+                .normalise(req.bytes.clone(), mime, max_audio_ms(&item))
+                .await?;
             let prefix = format!("audio/{user_id}/{attempt_id}/");
             repo::attempts::insert(
                 &self.pool,
@@ -343,6 +380,7 @@ impl Core {
                     audio_key: &prefix,
                     audio_mime: mime,
                     audio_retain_until: self.retain_until(gate.keep_audio),
+                    task,
                 },
             )
             .await?;
@@ -444,7 +482,7 @@ impl Core {
                     "Recordings are limited to 2 MiB.",
                 ))
             } else {
-                self.normalise(bytes, &mime).await
+                self.normalise(bytes, &mime, max_audio_ms(&item)).await
             }
         };
         let audio = match audio {
@@ -519,17 +557,22 @@ impl Core {
         })
     }
 
-    async fn normalise(&self, bytes: Bytes, mime: &str) -> CoreResult<NormalisedAudio> {
+    pub(crate) async fn normalise(
+        &self,
+        bytes: Bytes,
+        mime: &str,
+        max_ms: u32,
+    ) -> CoreResult<NormalisedAudio> {
         let audio = self.audio.clone();
         let mime = mime.to_owned();
-        tokio::task::spawn_blocking(move || audio.normalise(&bytes, &mime))
+        tokio::task::spawn_blocking(move || audio.normalise_max(&bytes, &mime, max_ms))
             .await
             .map_err(CoreError::internal)?
             .map_err(|r| CoreError::with_detail(r.code, r.detail))
     }
 
     /// Store the normalised audio and move `from -> uploaded`. `None` if lost the race.
-    async fn mark_uploaded(
+    pub(crate) async fn mark_uploaded(
         &self,
         attempt_id: Uuid,
         prefix: &str,
@@ -573,6 +616,9 @@ impl Core {
     }
 
     async fn run_scoring(self: Arc<Self>, job: ScoringJob) {
+        if job.attempt.task.is_some() {
+            return self.run_free_speech_upload(job).await;
+        }
         let id = job.attempt.id;
         let user_id = job.attempt.user_id;
         match self
@@ -755,7 +801,12 @@ impl Core {
         Ok(true)
     }
 
-    async fn fail_attempt(&self, attempt: &AttemptRow, from: AttemptStatus, code: ErrorCode) {
+    pub(crate) async fn fail_attempt(
+        &self,
+        attempt: &AttemptRow,
+        from: AttemptStatus,
+        code: ErrorCode,
+    ) {
         let data = TransitionData {
             failure_code: Some(code.as_str()),
             ..Default::default()

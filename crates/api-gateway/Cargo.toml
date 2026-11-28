@@ -21,6 +21,12 @@ clearspeak-events.workspace = true
 clearspeak-llm.workspace = true
 clearspeak-proto.workspace = true
 clearspeak-store.workspace = true
+clearspeak-billing.workspace = true
+clearspeak-dsar.workspace = true
+clearspeak-conversation.workspace = true
+clearspeak-tts.workspace = true
+clearspeak-reports.workspace = true
+reqwest.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 axum.workspace = true
@@ -36,6 +42,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid = { workspace = true, features = ["v4"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio-stream = "0.1"
 
 [dev-dependencies]
 sqlx.workspace = true

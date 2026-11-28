@@ -29,11 +29,16 @@ pub enum ErrorCode {
     ScoringUnavailable,
     ScoringTimeout,
     Internal,
+    QuotaExceeded,
+    PlanRequired,
+    AsrUnavailable,
+    TtsUnavailable,
+    ReauthRequired,
 }
 
 impl ErrorCode {
     /// Every code, in schema order.
-    pub const ALL: [ErrorCode; 22] = [
+    pub const ALL: [ErrorCode; 27] = [
         ErrorCode::BadRequest,
         ErrorCode::ValidationFailed,
         ErrorCode::Unauthenticated,
@@ -56,6 +61,11 @@ impl ErrorCode {
         ErrorCode::ScoringUnavailable,
         ErrorCode::ScoringTimeout,
         ErrorCode::Internal,
+        ErrorCode::QuotaExceeded,
+        ErrorCode::PlanRequired,
+        ErrorCode::AsrUnavailable,
+        ErrorCode::TtsUnavailable,
+        ErrorCode::ReauthRequired,
     ];
 
     /// The wire string.
@@ -84,6 +94,11 @@ impl ErrorCode {
             ScoringUnavailable => "scoring_unavailable",
             ScoringTimeout => "scoring_timeout",
             Internal => "internal",
+            QuotaExceeded => "quota_exceeded",
+            PlanRequired => "plan_required",
+            AsrUnavailable => "asr_unavailable",
+            TtsUnavailable => "tts_unavailable",
+            ReauthRequired => "reauth_required",
         }
     }
 
@@ -99,14 +114,15 @@ impl ErrorCode {
             BadRequest => 400,
             ValidationFailed => 422,
             Unauthenticated | InvalidCredentials => 401,
-            Forbidden | ConsentRequired | AgeNotConfirmed => 403,
+            Forbidden | ConsentRequired | AgeNotConfirmed | ReauthRequired => 403,
+            QuotaExceeded | PlanRequired => 402,
             NotFound => 404,
             EmailTaken | InvalidState | IdempotencyKeyReused => 409,
             PayloadTooLarge => 413,
             UnsupportedMediaType => 415,
             AudioTooShort | AudioTooLong | AudioSilent | AudioClipped | AudioUndecodable => 422,
             RateLimited => 429,
-            ScoringUnavailable => 503,
+            ScoringUnavailable | AsrUnavailable | TtsUnavailable => 503,
             ScoringTimeout => 504,
             Internal => 500,
         }
@@ -138,6 +154,11 @@ impl ErrorCode {
             ScoringUnavailable => "Scoring unavailable",
             ScoringTimeout => "Scoring timed out",
             Internal => "Internal error",
+            QuotaExceeded => "Daily limit reached",
+            PlanRequired => "Plan upgrade required",
+            AsrUnavailable => "Speech recognition unavailable",
+            TtsUnavailable => "Speech synthesis unavailable",
+            ReauthRequired => "Sign in again",
         }
     }
 
