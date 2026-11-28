@@ -28,9 +28,40 @@ function installFakeMic() {
   md.enumerateDevices = async () => [{ deviceId: 'fake', groupId: 'fake', kind: 'audioinput', label: 'Fake microphone', toJSON: () => ({}) }] as MediaDeviceInfo[];
 }
 
+/**
+ * Silence: nothing the app plays may reach the speakers. Media elements are forced muted and every
+ * connection into an AudioContext destination goes through a zero-gain node. Playback state, events
+ * and timings stay real, so the specs still see audio "play".
+ */
+function installSilence() {
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+    this.muted = true;
+    this.volume = 0;
+    return play.call(this);
+  };
+  const connect = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown;
+  const mute = new WeakMap<BaseAudioContext, GainNode>();
+  AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+    const target = args[0];
+    if (target instanceof AudioDestinationNode) {
+      let g = mute.get(this.context);
+      if (!g) {
+        g = this.context.createGain();
+        g.gain.value = 0;
+        connect.call(g, target);
+        mute.set(this.context, g);
+      }
+      args[0] = g;
+    }
+    return connect.apply(this, args);
+  } as typeof AudioNode.prototype.connect;
+}
+
 export const test = base.extend<{ fakeMic: void }>({
   fakeMic: [
     async ({ context, browserName }, use) => {
+      await context.addInitScript(installSilence);
       if (browserName !== 'chromium') await context.addInitScript(installFakeMic);
       await use();
     },

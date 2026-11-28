@@ -5,7 +5,7 @@ const MOCK_PORT = 5180;
 const REAL_PORT = 5181;
 const PRISM_PORT = 4010;
 const REAL = process.env.E2E_REAL === '1';
-const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'];
+const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio'];
 
 /**
  * Mock projects (default): Prism + the WebSocket stub, Chrome desktop and 360 px.
@@ -15,7 +15,7 @@ const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-medi
  */
 const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
 const phone = { width: 360, height: 780 };
-const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } };
+const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.volume_scale': '0.0' } };
 // Firefox and WebKit run the same mock specs at desktop size and at 360 px. WebKit has no fake
 // microphone switch: e2e/mock/fixtures.ts stubs getUserMedia on every non-Chromium page.
 const engines: PlaywrightTestConfig['projects'] = [

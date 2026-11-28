@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ClearSpeak</string>
+    <string name="title_activity_main">ClearSpeak</string>
+    <string name="package_name">app.clearspeak.mobile</string>
+    <string name="custom_url_scheme">app.clearspeak.mobile</string>
+</resources>
