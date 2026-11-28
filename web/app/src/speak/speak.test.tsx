@@ -5,7 +5,7 @@ import type { ConversationTurn, FreeSpeechResult, WsServerMessage } from '../api
 import type { RealtimeSender } from '../attempts/realtime';
 import { registerCatalog, setLocale } from '../i18n/i18n';
 import { LOCALE_TAGS } from '../i18n/locales';
-import { RecastText, SummaryView, upsertTurn } from './ConversationPage';
+import { PlayTurnButton, RecastText, SummaryView, upsertTurn } from './ConversationPage';
 import { focusWords, freeWordVerdict, promptInfo, unsureWords } from './freeSpeech';
 import { FreeSpeechResultView, Intelligibility } from './FreeSpeechView';
 import { AudioStream, codecFor, frame, split, WINDOW_MS } from './stream';
@@ -161,5 +161,17 @@ describe('every locale renders the result view', () => {
     expect(screen.getByRole('heading', { name: cat['speak.intel.title'] })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe(tag);
     await act(async () => setLocale('en', { persist: false }));
+  });
+});
+
+describe('PlayTurnButton', () => {
+  it('keeps its visible text in the accessible name in both states (WCAG 2.5.3)', () => {
+    const { rerender } = render(<PlayTurnButton n={3} playing={false} onPlay={() => {}} />);
+    const btn = screen.getByRole('button');
+    expect(btn).toHaveTextContent('Play');
+    expect(btn).toHaveAccessibleName('Play turn 3');
+    rerender(<PlayTurnButton n={3} playing onPlay={() => {}} />);
+    expect(btn).toHaveTextContent('Playing…');
+    expect(btn).toHaveAccessibleName('Playing… turn 3');
   });
 });

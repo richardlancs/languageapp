@@ -22,7 +22,7 @@ describe('ResultsView', () => {
     expect(chips[0]).toHaveTextContent('TH✗ said S');
     expect(chips[1]).toHaveTextContent('IH✓ clear');
     expect(chips[3]).toHaveTextContent('K– not heard');
-    expect(chips[0]).toHaveAccessibleName('TH: different sound, you said S. Play your TH');
+    expect(chips[0]).toHaveAccessibleName('TH said S. TH: different sound, you said S. Play your TH');
     for (const c of chips) expect(c.className).toMatch(/v-(good|miss|missing|close|unsure)/);
   });
 
@@ -45,7 +45,7 @@ describe('ResultsView', () => {
 
   it('tapping a phone plays that slice of the learner recording', async () => {
     const { player } = setup();
-    await userEvent.click(screen.getByRole('button', { name: /^IH: clear/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^IH .*IH: clear/ }));
     expect(player.playBlob).toHaveBeenCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 1);
     await userEvent.click(screen.getByRole('button', { name: /Yours, slow/ }));
     expect(player.playBlob).toHaveBeenLastCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 0.75);
@@ -79,7 +79,7 @@ describe('ResultsView', () => {
   it('"Show me" on a tip selects its word and phone', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'Show me in “sink”' }));
-    expect(screen.getByRole('button', { name: /^IH: almost/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^IH .*IH: almost/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('record again', async () => {

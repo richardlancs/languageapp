@@ -190,7 +190,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
                   className={`${styles.chip} v-${v}`}
                   data-verdict={v}
                   aria-pressed={i === phoneIdx}
-                  aria-label={t('results.chipAria', { aria: phoneAria(p, v), expected: p.expected })}
+                  // Accessible name starts with the visible text (WCAG 2.5.3 label-in-name).
+                  aria-label={t('results.chipAria', { aria: `${p.expected} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected })}
                   onClick={() => selectPhone(i)}
                 >
                   <span className={styles.sym}>{p.expected}</span>

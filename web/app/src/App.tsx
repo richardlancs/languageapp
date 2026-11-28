@@ -6,6 +6,7 @@ import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
 import { Welcome } from './auth/Welcome';
 import { Legal } from './components/Legal';
+import { RouteA11y } from './components/RouteA11y';
 import { Spinner } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
 import { GoalStep } from './onboarding/GoalStep';
@@ -130,6 +131,7 @@ export function App() {
   return (
     <>
     <LocaleSync />
+    <RouteA11y />
     <Routes>
       <Route index element={<Home />} />
       <Route element={<Shell nav={false} />}>

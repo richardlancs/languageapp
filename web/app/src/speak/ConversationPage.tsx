@@ -80,6 +80,23 @@ export function SummaryView({ summary }: { summary: ConversationSummary }) {
   );
 }
 
+/** The accessible name starts with the visible text (WCAG 2.5.3) and adds the turn number. */
+export function PlayTurnButton({ n, playing, onPlay }: { n: number; playing: boolean; onPlay: () => void }) {
+  const { t } = useT();
+  return (
+    <button
+      type="button"
+      className="btn small"
+      style={{ marginTop: 8 }}
+      onClick={onPlay}
+      aria-label={t(playing ? 'conv.playingAria' : 'conv.playAria', { n })}
+      aria-pressed={playing}
+    >
+      {playing ? t('conv.playing') : t('conv.play')}
+    </button>
+  );
+}
+
 export function ConversationPage() {
   const { conversationId = '' } = useParams();
   const { t } = useT();
@@ -225,16 +242,7 @@ export function ConversationPage() {
               </span>
             ) : null}
             {turn.role === 'partner' && turn.audio_url ? (
-              <button
-                type="button"
-                className="btn small"
-                style={{ marginTop: 8 }}
-                onClick={() => play(turn)}
-                aria-label={t('conv.playAria', { n: turn.index + 1 })}
-                aria-pressed={playing === turn.index}
-              >
-                {playing === turn.index ? t('conv.playing') : t('conv.play')}
-              </button>
+              <PlayTurnButton n={turn.index + 1} playing={playing === turn.index} onPlay={() => play(turn)} />
             ) : null}
           </li>
         ))}
