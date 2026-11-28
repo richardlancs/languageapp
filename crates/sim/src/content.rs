@@ -157,7 +157,13 @@ impl World {
             SkillTable::load(content_dir).map_err(|e| ContentError::Invalid(e.to_string()))?;
 
         let mut items = Vec::new();
-        for name in ["words", "minimal_pairs", "phrases", "perception", "sentences"] {
+        for name in [
+            "words",
+            "minimal_pairs",
+            "phrases",
+            "perception",
+            "sentences",
+        ] {
             let p = content_dir.join("bank").join(format!("{name}.jsonl"));
             let text = fs::read_to_string(&p).map_err(|e| err(&p, e))?;
             for (n, line) in text
