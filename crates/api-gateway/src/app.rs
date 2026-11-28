@@ -1,0 +1,122 @@
+//! Router, middleware stack and shared state.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Router;
+use axum::extract::{DefaultBodyLimit, Request};
+use axum::http::{HeaderName, HeaderValue, Method, header};
+use axum::middleware;
+use axum::routing::{get, post, put};
+use clearspeak_core::Core;
+use clearspeak_core::fakes::MemoryBlobStore;
+use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::request_id::{
+    MakeRequestId, PropagateRequestIdLayer, RequestId, SetRequestIdLayer,
+};
+use tower_http::trace::{DefaultOnResponse, TraceLayer};
+use uuid::Uuid;
+
+use crate::config::GatewayConfig;
+use crate::problem::{REQUEST_ID, fill_problem, not_found};
+use crate::routes;
+use crate::ws::{self, WsHub};
+
+/// Shared state for handlers.
+#[derive(Clone)]
+pub struct AppState {
+    /// Business logic.
+    pub core: Arc<Core>,
+    /// WebSocket hub (also the core's notifier).
+    pub hub: Arc<WsHub>,
+    /// Gateway settings.
+    pub cfg: Arc<GatewayConfig>,
+    /// The in-memory blob store, when used (serves presigned PUTs in dev).
+    pub dev_blobs: Option<Arc<MemoryBlobStore>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct MakeReqId;
+
+impl MakeRequestId for MakeReqId {
+    fn make_request_id<B>(&mut self, _: &axum::http::Request<B>) -> Option<RequestId> {
+        HeaderValue::from_str(&format!("req_{}", Uuid::new_v4().simple()))
+            .ok()
+            .map(RequestId::new)
+    }
+}
+
+/// Body limit: 2 MiB of audio plus multipart overhead.
+const BODY_LIMIT: usize = 2 * 1024 * 1024 + 64 * 1024;
+
+/// Build the HTTP router.
+pub fn build_router(state: AppState) -> Router {
+    let rid = HeaderName::from_static(REQUEST_ID);
+    let origins: Vec<HeaderValue> = state
+        .cfg
+        .allowed_origins
+        .iter()
+        .filter_map(|o| HeaderValue::from_str(o).ok())
+        .collect();
+    let cors = CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PATCH,
+            Method::PUT,
+            Method::DELETE,
+        ])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            header::AUTHORIZATION,
+            HeaderName::from_static(crate::auth::CSRF_HEADER),
+            HeaderName::from_static("idempotency-key"),
+        ])
+        .expose_headers([rid.clone(), header::RETRY_AFTER])
+        .max_age(Duration::from_secs(600));
+
+    let mut router = Router::new()
+        .route("/healthz", get(routes::health))
+        .route("/v1/auth/register", post(routes::auth::register))
+        .route("/v1/auth/login", post(routes::auth::login))
+        .route("/v1/auth/logout", post(routes::auth::logout))
+        .route("/v1/auth/oauth/{provider}/start", get(routes::oauth::start))
+        .route(
+            "/v1/auth/oauth/{provider}/callback",
+            get(routes::oauth::callback),
+        )
+        .route(
+            "/v1/me",
+            get(routes::me::get_me).patch(routes::me::patch_me),
+        )
+        .route("/v1/items", get(routes::items::list))
+        .route("/v1/items/{item_id}", get(routes::items::get_one))
+        .route("/v1/attempts", post(routes::attempts::create))
+        .route("/v1/attempts/{attempt_id}", get(routes::attempts::get_one))
+        .route(
+            "/v1/attempts/{attempt_id}/upload-complete",
+            post(routes::attempts::upload_complete),
+        )
+        .route("/v1/progress/summary", get(routes::progress::summary))
+        .route("/v1/progress/skills", get(routes::progress::skills))
+        .route("/v1/ws", get(ws::upgrade));
+    if state.dev_blobs.is_some() {
+        router = router.route("/_dev/blobs/{token}", put(routes::dev_blob_put));
+    }
+    router
+        .fallback(not_found)
+        .layer(DefaultBodyLimit::max(BODY_LIMIT))
+        .layer(cors)
+        .layer(PropagateRequestIdLayer::new(rid.clone()))
+        .layer(TraceLayer::new_for_http().make_span_with(|req: &Request| {
+            let id = req.headers().get(REQUEST_ID).and_then(|v| v.to_str().ok()).unwrap_or("-");
+            // Path only: query strings can carry OAuth codes.
+            tracing::info_span!("request", method = %req.method(), path = %req.uri().path(), request_id = %id)
+        })
+        .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)))
+        .layer(middleware::from_fn(fill_problem))
+        .layer(SetRequestIdLayer::new(rid, MakeReqId))
+        .with_state(state)
+}

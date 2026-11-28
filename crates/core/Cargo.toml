@@ -15,3 +15,24 @@ workspace = true
 clearspeak-domain.workspace = true
 clearspeak-store.workspace = true
 clearspeak-events.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+serde.workspace = true
+sqlx.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+argon2 = { version = "0.5", features = ["std"] }
+base64 = "0.22"
+getrandom = "0.3"
+sha2 = "0.10"
+subtle = "2.6"
+jsonwebtoken = { version = "10", default-features = false, features = ["aws_lc_rs"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { workspace = true }

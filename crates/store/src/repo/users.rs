@@ -1,0 +1,178 @@
+//! `users` and `user_profiles`.
+
+use sqlx::PgExecutor;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::StoreResult;
+
+/// A `users` row.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct UserRow {
+    /// User ID.
+    pub id: Uuid,
+    /// Email as entered.
+    pub email: String,
+    /// When the email was verified (OAuth with a verified email sets it).
+    pub email_verified_at: Option<OffsetDateTime>,
+    /// argon2id PHC string; `None` for OAuth-only accounts.
+    pub password_hash: Option<String>,
+    /// ISO 3166-1 alpha-2.
+    pub country_code: Option<String>,
+    /// 18+ self-attestation time.
+    pub age_confirmed_at: Option<OffsetDateTime>,
+    /// Creation time.
+    pub created_at: OffsetDateTime,
+    /// Erasure requested.
+    pub deleted_at: Option<OffsetDateTime>,
+}
+
+/// A `user_profiles` row.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct ProfileRow {
+    /// Display name.
+    pub display_name: Option<String>,
+    /// L1 code; `None` until an OAuth sign-up finishes onboarding.
+    pub l1: Option<String>,
+    /// `us` or `uk`.
+    pub target_accent: String,
+    /// CEFR level.
+    pub level: Option<String>,
+    /// Goal slugs.
+    pub goals: Vec<String>,
+}
+
+/// Fields for a new user.
+#[derive(Debug, Clone)]
+pub struct NewUser<'a> {
+    /// Email.
+    pub email: &'a str,
+    /// argon2id hash, if a password account.
+    pub password_hash: Option<&'a str>,
+    /// Country.
+    pub country_code: Option<&'a str>,
+    /// Whether the 18+ attestation was given now.
+    pub age_confirmed: bool,
+    /// Whether the email is already verified (by the OIDC provider).
+    pub email_verified: bool,
+}
+
+const USER_COLS: &str = "id, email, email_verified_at, password_hash, country_code::text AS country_code, \
+     age_confirmed_at, created_at, deleted_at";
+
+/// Insert a user. Fails with `UniqueViolation("users_email_live_key")` if the
+/// email is taken.
+pub async fn insert(ex: impl PgExecutor<'_>, u: &NewUser<'_>) -> StoreResult<UserRow> {
+    let sql = format!(
+        "INSERT INTO users (email, password_hash, country_code, age_confirmed_at, email_verified_at)
+         VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END, CASE WHEN $5 THEN now() END)
+         RETURNING {USER_COLS}"
+    );
+    Ok(sqlx::query_as(&sql)
+        .bind(u.email)
+        .bind(u.password_hash)
+        .bind(u.country_code)
+        .bind(u.age_confirmed)
+        .bind(u.email_verified)
+        .fetch_one(ex)
+        .await?)
+}
+
+/// Live (not deleted) user by email, case-insensitive.
+pub async fn find_live_by_email(
+    ex: impl PgExecutor<'_>,
+    email: &str,
+) -> StoreResult<Option<UserRow>> {
+    let sql = format!(
+        "SELECT {USER_COLS} FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL"
+    );
+    Ok(sqlx::query_as(&sql).bind(email).fetch_optional(ex).await?)
+}
+
+/// User by ID (including deleted ones; callers check `deleted_at`).
+pub async fn find_by_id(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<Option<UserRow>> {
+    let sql = format!("SELECT {USER_COLS} FROM users WHERE id = $1");
+    Ok(sqlx::query_as(&sql).bind(id).fetch_optional(ex).await?)
+}
+
+/// Set (or clear) the country code.
+pub async fn set_country(
+    ex: impl PgExecutor<'_>,
+    id: Uuid,
+    country: Option<&str>,
+) -> StoreResult<()> {
+    sqlx::query("UPDATE users SET country_code = $2 WHERE id = $1")
+        .bind(id)
+        .bind(country)
+        .execute(ex)
+        .await?;
+    Ok(())
+}
+
+/// Record the 18+ attestation if not already recorded.
+pub async fn confirm_age(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<()> {
+    sqlx::query(
+        "UPDATE users SET age_confirmed_at = now() WHERE id = $1 AND age_confirmed_at IS NULL",
+    )
+    .bind(id)
+    .execute(ex)
+    .await?;
+    Ok(())
+}
+
+/// Insert a profile.
+pub async fn insert_profile(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    p: &ProfileRow,
+) -> StoreResult<()> {
+    sqlx::query(
+        "INSERT INTO user_profiles (user_id, display_name, l1, target_accent, level, goals)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(user_id)
+    .bind(&p.display_name)
+    .bind(&p.l1)
+    .bind(&p.target_accent)
+    .bind(&p.level)
+    .bind(&p.goals)
+    .execute(ex)
+    .await?;
+    Ok(())
+}
+
+/// Replace every editable profile field.
+pub async fn update_profile(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    p: &ProfileRow,
+) -> StoreResult<()> {
+    sqlx::query(
+        "UPDATE user_profiles SET display_name = $2, l1 = $3, target_accent = $4, level = $5, goals = $6
+         WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .bind(&p.display_name)
+    .bind(&p.l1)
+    .bind(&p.target_accent)
+    .bind(&p.level)
+    .bind(&p.goals)
+    .execute(ex)
+    .await?;
+    Ok(())
+}
+
+/// The user's profile.
+pub async fn get_profile(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+) -> StoreResult<Option<ProfileRow>> {
+    Ok(sqlx::query_as(
+        "SELECT display_name, l1::text AS l1, target_accent::text AS target_accent,
+                level::text AS level, goals
+         FROM user_profiles WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(ex)
+    .await?)
+}

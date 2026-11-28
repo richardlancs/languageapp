@@ -1,0 +1,283 @@
+//! `GET/PATCH /v1/me`: profile, consents (append-only records) and age confirmation.
+
+use clearspeak_domain::ConsentType;
+use clearspeak_events::{ConsentRevoked, Event};
+use clearspeak_store::repo;
+use serde_json::Value;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::Core;
+use crate::auth::{ConsentDecision, validate_consents};
+use crate::error::{CoreError, CoreResult, ErrorCode, Validator};
+use crate::validate;
+use crate::views::{ConsentView, MeView};
+
+const PATCH_FIELDS: [&str; 8] = [
+    "display_name",
+    "l1",
+    "target_accent",
+    "level",
+    "goals",
+    "country_code",
+    "consents",
+    "age_confirmed",
+];
+
+/// What attempt creation needs to know about the learner.
+#[derive(Debug, Clone)]
+pub struct RecordingGate {
+    /// L1.
+    pub l1: Option<String>,
+    /// Accent.
+    pub target_accent: String,
+    /// Whether `audio_storage` is active (longer retention, keep after scoring).
+    pub keep_audio: bool,
+}
+
+impl Core {
+    /// The `Me` view of a user.
+    pub async fn me(&self, user_id: Uuid) -> CoreResult<MeView> {
+        let user = repo::users::find_by_id(&self.pool, user_id)
+            .await?
+            .filter(|u| u.deleted_at.is_none())
+            .ok_or_else(|| CoreError::new(ErrorCode::Unauthenticated))?;
+        let profile = repo::users::get_profile(&self.pool, user_id)
+            .await?
+            .ok_or_else(|| CoreError::internal("user without profile"))?;
+        let rows = repo::consents::list_for_user(&self.pool, user_id).await?;
+        let consents = ConsentType::ALL
+            .into_iter()
+            .map(|t| {
+                let of_type: Vec<_> = rows
+                    .iter()
+                    .filter(|r| r.consent_type == t.as_str())
+                    .collect();
+                let shown = of_type
+                    .iter()
+                    .find(|r| r.revoked_at.is_none())
+                    .or(of_type.last());
+                ConsentView {
+                    consent_type: t,
+                    granted: of_type.iter().any(|r| r.revoked_at.is_none()),
+                    policy_version: shown.map(|r| r.policy_version.clone()),
+                    granted_at: shown.map(|r| r.granted_at),
+                    revoked_at: shown.and_then(|r| r.revoked_at),
+                }
+            })
+            .collect();
+        Ok(MeView {
+            id: user.id,
+            email: user.email,
+            email_verified: user.email_verified_at.is_some(),
+            display_name: profile.display_name,
+            l1: profile.l1,
+            target_accent: profile.target_accent,
+            level: profile.level,
+            goals: profile.goals,
+            country_code: user.country_code,
+            age_confirmed: user.age_confirmed_at.is_some(),
+            consents,
+            created_at: user.created_at,
+        })
+    }
+
+    /// `PATCH /v1/me`: JSON Merge Patch of the profile; `consents` applied in order.
+    pub async fn patch_me(
+        &self,
+        user_id: Uuid,
+        body: Value,
+        source: &'static str,
+    ) -> CoreResult<MeView> {
+        let Value::Object(obj) = body else {
+            return Err(CoreError::with_detail(
+                ErrorCode::BadRequest,
+                "Body must be a JSON object.",
+            ));
+        };
+        let mut v = Validator::default();
+        if obj.is_empty() {
+            v.push("", "min_properties", "Patch at least one field.");
+        }
+        for k in obj.keys() {
+            if !PATCH_FIELDS.contains(&k.as_str()) {
+                v.push(
+                    format!("/{k}"),
+                    "unknown_field",
+                    "This field cannot be changed.",
+                );
+            }
+        }
+        let mut profile = repo::users::get_profile(&self.pool, user_id)
+            .await?
+            .ok_or_else(|| CoreError::internal("user without profile"))?;
+        let mut country: Option<Option<String>> = None;
+        let mut confirm_age = false;
+        let mut decisions: Vec<ConsentDecision> = Vec::new();
+
+        for (k, val) in &obj {
+            match (k.as_str(), val) {
+                ("display_name", Value::Null) => profile.display_name = None,
+                ("display_name", Value::String(s)) if validate::is_display_name(s) => {
+                    profile.display_name = Some(s.clone())
+                }
+                ("display_name", _) => v.push(
+                    "/display_name",
+                    "invalid_length",
+                    "Must be 1 to 80 characters or null.",
+                ),
+                ("l1", Value::String(s)) if validate::is_l1(s) => profile.l1 = Some(s.clone()),
+                ("l1", _) => v.push("/l1", "invalid_format", "Must be a lowercase ISO 639 code."),
+                ("target_accent", Value::String(s)) if validate::is_accent(s) => {
+                    profile.target_accent = s.clone()
+                }
+                ("target_accent", _) => {
+                    v.push("/target_accent", "invalid_value", "Must be us or uk.")
+                }
+                ("level", Value::Null) => profile.level = None,
+                ("level", Value::String(s)) if validate::is_cefr(s) => {
+                    profile.level = Some(s.clone())
+                }
+                ("level", _) => v.push("/level", "invalid_value", "Must be a CEFR level or null."),
+                ("goals", Value::Null) => profile.goals = Vec::new(),
+                ("goals", Value::Array(items)) => {
+                    if items.len() > 10 {
+                        v.push("/goals", "too_many", "At most 10 goals.");
+                    }
+                    let mut goals = Vec::new();
+                    for (i, g) in items.iter().enumerate() {
+                        match g.as_str() {
+                            Some(s) if validate::is_goal(s) => goals.push(s.to_owned()),
+                            _ => v.push(
+                                format!("/goals/{i}"),
+                                "invalid_format",
+                                "Must match ^[a-z0-9_]{1,40}$.",
+                            ),
+                        }
+                    }
+                    goals.dedup();
+                    profile.goals = goals;
+                }
+                ("goals", _) => v.push("/goals", "invalid_type", "Must be an array of goal slugs."),
+                ("country_code", Value::Null) => country = Some(None),
+                ("country_code", Value::String(s)) if validate::is_country(s) => {
+                    country = Some(Some(s.clone()))
+                }
+                ("country_code", _) => v.push(
+                    "/country_code",
+                    "invalid_format",
+                    "Must be ISO 3166-1 alpha-2 or null.",
+                ),
+                ("age_confirmed", Value::Bool(true)) => confirm_age = true,
+                ("age_confirmed", _) => v.push(
+                    "/age_confirmed",
+                    "invalid_value",
+                    "Can only be set to true.",
+                ),
+                ("consents", Value::Array(_)) => {
+                    match serde_json::from_value::<Vec<ConsentDecision>>(val.clone()) {
+                        Ok(d) if d.len() <= 6 => decisions = d,
+                        Ok(_) => v.push("/consents", "too_many", "At most 6 decisions."),
+                        Err(e) => v.push("/consents", "invalid_format", e.to_string()),
+                    }
+                }
+                ("consents", _) => v.push("/consents", "invalid_type", "Must be an array."),
+                _ => {}
+            }
+        }
+        validate_consents(&mut v, &decisions, "/consents");
+        v.finish()?;
+
+        let mut revoked = Vec::new();
+        let mut storage_changed = false;
+        let mut tx = self.pool.begin().await?;
+        repo::users::update_profile(&mut *tx, user_id, &profile).await?;
+        if let Some(c) = &country {
+            repo::users::set_country(&mut *tx, user_id, c.as_deref()).await?;
+        }
+        if confirm_age {
+            repo::users::confirm_age(&mut *tx, user_id).await?;
+        }
+        for d in &decisions {
+            let t = d.consent_type.as_str();
+            let active = repo::consents::active(&mut *tx, user_id, t).await?;
+            if d.granted {
+                if active
+                    .as_ref()
+                    .is_some_and(|a| a.policy_version == d.policy_version)
+                {
+                    continue;
+                }
+                if let Some(old) = repo::consents::revoke_active(&mut *tx, user_id, t).await? {
+                    revoked.push(old);
+                }
+                repo::consents::insert_grant(&mut *tx, user_id, t, &d.policy_version, source)
+                    .await?;
+                storage_changed |= d.consent_type == ConsentType::AudioStorage && active.is_none();
+            } else if let Some(old) = repo::consents::revoke_active(&mut *tx, user_id, t).await? {
+                storage_changed |= d.consent_type == ConsentType::AudioStorage;
+                revoked.push(old);
+            }
+        }
+        if storage_changed {
+            let keep =
+                repo::consents::active(&mut *tx, user_id, ConsentType::AudioStorage.as_str())
+                    .await?
+                    .is_some();
+            let days = if keep {
+                self.cfg.audio_storage_retention_days
+            } else {
+                self.cfg.audio_retention_days
+            };
+            repo::attempts::recompute_retention(&mut *tx, user_id, days).await?;
+        }
+        tx.commit().await?;
+
+        for r in revoked {
+            self.publish(Event::ConsentRevoked(ConsentRevoked {
+                user_id,
+                consent_type: r.consent_type,
+                consent_id: r.id,
+                ts: OffsetDateTime::now_utc(),
+            }))
+            .await;
+        }
+        self.me(user_id).await
+    }
+
+    /// Consent gating for recording: active `audio_processing` and a confirmed age,
+    /// otherwise `403 consent_required` / `age_not_confirmed`.
+    pub async fn recording_gate(&self, user_id: Uuid) -> CoreResult<RecordingGate> {
+        let user = repo::users::find_by_id(&self.pool, user_id)
+            .await?
+            .filter(|u| u.deleted_at.is_none())
+            .ok_or_else(|| CoreError::new(ErrorCode::Unauthenticated))?;
+        if repo::consents::active(&self.pool, user_id, ConsentType::AudioProcessing.as_str())
+            .await?
+            .is_none()
+        {
+            return Err(CoreError::with_detail(
+                ErrorCode::ConsentRequired,
+                "Recording needs the audio_processing consent.",
+            ));
+        }
+        if user.age_confirmed_at.is_none() {
+            return Err(CoreError::with_detail(
+                ErrorCode::AgeNotConfirmed,
+                "Please confirm you are 18 or older before recording.",
+            ));
+        }
+        let keep_audio =
+            repo::consents::active(&self.pool, user_id, ConsentType::AudioStorage.as_str())
+                .await?
+                .is_some();
+        let profile = repo::users::get_profile(&self.pool, user_id)
+            .await?
+            .ok_or_else(|| CoreError::internal("user without profile"))?;
+        Ok(RecordingGate {
+            l1: profile.l1,
+            target_accent: profile.target_accent,
+            keep_audio,
+        })
+    }
+}
