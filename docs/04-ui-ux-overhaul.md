@@ -248,9 +248,25 @@ The streak icon comes from the P5-UX-1 icon set (no 🔥 emoji).
 
 - A Playwright script screenshots every route in "Screens in scope" above at 375 px and 1280 px, in en plus one CJK locale per run (rotating), with reduced motion both off and on.
 - Every UX PR attaches the before and after screenshots and three reviews: `design:design-critique` (hierarchy, consistency, the P5-UX-1 checklist), `design:accessibility-review`, and `design:ux-copy` for any changed string.
+- Agents also run the project skills in `.claude/skills/` that match the component (table below): `charles-unslop` and `charles-color-analysis` on UX-1 work, `charles-ux-animation` on UX-3 and UX-6, `charles-design-laws` and `charles-design-tips` on UX-9.
 - A short brand guide (`web/design/brand.md`) written from P5-UX-1's chosen direction, so every later agent builds to the same rules.
 
 **Done when:** the screenshot script runs in CI and uploads the set as an artifact; the PR template has the three review checkboxes; `web/design/brand.md` exists and P5-UX-1's checklist links to it.
+
+### Design skills in this repo
+
+Six of Charles Liu's design skills are installed project-scoped in `.claude/skills/`, copied unchanged from [LemonFace0309/charles-skills](https://github.com/LemonFace0309/charles-skills) at commit `a24c5f2c54d477c67e5407d49ae6c9da08c7ed80` (checked identical with `diff -r`, and vetted before install: no hooks, no settings, and network calls only to the hosts listed below). Licence: MIT (`.claude/skills/CHARLES-SKILLS-LICENSE`). The `charles-unslop` skill adapts [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), and those parts are CC BY 4.0. The credit is in that skill's README and must stay.
+
+| Skill | Use it for | Notes |
+|---|---|---|
+| `charles-unslop` | P5-UX-1 identity pass; any review of a screen that "looks AI-made" | Pairs with the P5-UX-1 checklist |
+| `charles-ux-animation` | P5-UX-3 motion system, P5-UX-6 feedback and score animation | Check its advice against the timing table in P5-UX-3; the table wins |
+| `charles-color-analysis` | P5-UX-1 palette, P5-UX-10 contrast audit | Its script runs a local Swift OCR helper and headless Chrome on the Mac |
+| `charles-design-laws` | P5-UX-9 reviews (Hick, Fitts, closure and the rest) | Text only |
+| `charles-design-tips` | P5-UX-9 reviews, general screen critique | Text only |
+| `charles-store-screenshots` | P5-BIZ-1 store listing screenshots, after the overhaul lands | **Costs money per run.** Calls OpenAI image generation (`api.openai.com`, high quality by default) and fal.ai BiRefNet (`fal.run`) for cut-outs, plus Google Fonts. Pass `--quality medium` or set `SHOTS_IMAGE_MODEL` to cut cost. Needs `OPENAI_API_KEY` and `FAL_KEY` from the environment or a `.env`, which is gitignored and must never be committed. Richard approves each paid run |
+
+Do not run `npm` or `pip` installs inside these folders, and do not update them in place. To upgrade, vet a new commit and copy it again.
 
 ---
 
