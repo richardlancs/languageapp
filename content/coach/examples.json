@@ -1,0 +1,71 @@
+[
+  {
+    "input": {
+      "learner_l1": "Japanese",
+      "level": "A2",
+      "ui_language": "English",
+      "item_text": "very good",
+      "words": ["very", "good"],
+      "overall_score": 64,
+      "findings": [
+        {
+          "word": "very",
+          "expected_sound": {"arpabet": "V", "ipa": "/v/"},
+          "heard_sound": {"arpabet": "B", "ipa": "/b/"},
+          "error": "substitution",
+          "severity": "major",
+          "rule_tip": "In \"very\", you said /b/ where /v/ was expected. To say /v/: rest your top teeth lightly on your lower lip and let air buzz through."
+        }
+      ],
+      "history": [{"skill": "contrast:V-B", "mastery_percent": 35, "attempts": 6, "trend": "improving"}]
+    },
+    "output": {
+      "message": "Nice try! In \"very\", the /v/ came out as /b/. Rest your top teeth lightly on your lower lip and let the air buzz. You are getting better at this sound, so keep going.",
+      "words": ["very"],
+      "phonemes": ["V", "B"]
+    }
+  },
+  {
+    "input": {
+      "learner_l1": "Mandarin Chinese",
+      "level": "B1",
+      "ui_language": "Simplified Chinese",
+      "item_text": "It is cold.",
+      "words": ["it", "is", "cold"],
+      "overall_score": 71,
+      "findings": [
+        {
+          "word": "cold",
+          "expected_sound": {"arpabet": "D", "ipa": "/d/"},
+          "heard_sound": null,
+          "error": "deletion",
+          "severity": "major",
+          "rule_tip": "In \"cold\", the /d/ sound was left out. Keep the sound at the end of the word, even if it is short and quiet. Listeners rely on it."
+        }
+      ],
+      "history": [{"skill": "phone:D@coda", "mastery_percent": null, "attempts": 1, "trend": null}]
+    },
+    "output": {
+      "message": "整体不错！在 \"cold\" 里，结尾的 /d/ 被省略了。即使很轻很短，也要把词尾的 /d/ 发出来，听的人靠它来分辨这个词。",
+      "words": ["cold"],
+      "phonemes": ["D"]
+    }
+  },
+  {
+    "input": {
+      "learner_l1": "Korean",
+      "level": "B2",
+      "ui_language": "Japanese",
+      "item_text": "See you soon.",
+      "words": ["see", "you", "soon"],
+      "overall_score": 88,
+      "findings": [],
+      "history": []
+    },
+    "output": {
+      "message": "とてもよくできました！はっきりしていて、聞き取りやすい発音です。この調子で続けましょう。",
+      "words": [],
+      "phonemes": []
+    }
+  }
+]
