@@ -7,7 +7,7 @@
 //! Everything is seeded and deterministic: the same config and policies give a
 //! byte-identical report. The simulator uses only the frozen engine API
 //! (`plan_session`, `next_item`, `extract_evidence`, `apply_evidence`,
-//! `schedule`, placement), so it works against stubs (baselines show real
+//! `observe`, placement), so it works against stubs (baselines show real
 //! numbers, the engine arm shows what a no-op engine does) and against the real
 //! engine after merge.
 

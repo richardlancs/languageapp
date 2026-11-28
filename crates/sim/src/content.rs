@@ -82,26 +82,6 @@ fn err(path: &Path, e: impl std::fmt::Display) -> ContentError {
     ContentError::Invalid(format!("{}: {e}", path.display()))
 }
 
-#[derive(Deserialize)]
-struct SkillsFile {
-    skills: Vec<SkillRow>,
-}
-
-#[derive(Deserialize)]
-struct SkillRow {
-    id: SkillId,
-    #[serde(default)]
-    display_name: String,
-    #[serde(default = "default_load")]
-    functional_load: u8,
-    #[serde(default)]
-    prerequisites: Vec<SkillId>,
-}
-
-fn default_load() -> u8 {
-    3
-}
-
 fn profile_skills(doc: &serde_yaml::Value) -> BTreeMap<SkillId, Likelihood> {
     let mut out: BTreeMap<SkillId, Likelihood> = BTreeMap::new();
     let Some(map) = doc.as_mapping() else {
@@ -159,10 +139,6 @@ struct BankPhones {
 impl World {
     /// Load from a content directory (`content/`).
     pub fn load(content_dir: &Path) -> Result<Self, ContentError> {
-        let path = content_dir.join("skills.yaml");
-        let text = fs::read_to_string(&path).map_err(|e| err(&path, e))?;
-        let file: SkillsFile = serde_yaml::from_str(&text).map_err(|e| err(&path, e))?;
-
         let mut profiles = BTreeMap::new();
         let dir = content_dir.join("l1_profiles");
         let entries = fs::read_dir(&dir).map_err(|e| err(&dir, e))?;
@@ -177,27 +153,8 @@ impl World {
             profiles.insert(stem.to_owned(), profile_skills(&doc));
         }
 
-        let skills = SkillTable::new(
-            file.skills
-                .into_iter()
-                .map(|r| {
-                    let l1_priors = profiles
-                        .iter()
-                        .map(|(l1, prof)| {
-                            let p = prof.get(&r.id).map_or(UNLISTED_PRIOR, |l| l.prior());
-                            (l1.clone(), p)
-                        })
-                        .collect();
-                    SkillInfo {
-                        id: r.id,
-                        display_name: r.display_name,
-                        functional_load: r.functional_load,
-                        prerequisites: r.prerequisites,
-                        l1_priors,
-                    }
-                })
-                .collect(),
-        );
+        let skills =
+            SkillTable::load(content_dir).map_err(|e| ContentError::Invalid(e.to_string()))?;
 
         let mut items = Vec::new();
         for name in ["words", "minimal_pairs", "sentences"] {
