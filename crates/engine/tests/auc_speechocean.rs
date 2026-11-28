@@ -6,7 +6,9 @@
 //! For every phone of utterance `t`, the model predicts correctness from the
 //! state after utterances `< t`; the label is "correct" when the phone accuracy
 //! is at least 1.5. Learner-model settings are picked on the train speakers and
-//! reported on the test speakers.
+//! reported on the test speakers. The shipped `zh` priors
+//! (`content/priors/zh.json`) were computed from the train split only
+//! (`examples/engine_priors.rs`), so the test speakers stay held out.
 //!
 //! Data: `$SPEECHOCEAN762_DIR` (default: the Phase 0 worktree's copy). The test
 //! is skipped (passes with a note) when the data is absent, as in CI.
@@ -147,9 +149,10 @@ fn to_attempt(utt: &[Vec<(Phoneme, f32)>], n: u128) -> (Item, ScoringResult) {
 /// How predictions are made.
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
-    /// The learner model as shipped (L1-profile priors).
+    /// The learner model as shipped (priors from the skill table: population
+    /// priors for zh plain phones, profile likelihoods elsewhere).
     Model,
-    /// L1 prior only, never updated.
+    /// Skill-table prior only, never updated.
     PriorOnly,
     /// Per-phone correct rate of the train speakers (not personalised).
     Population,
@@ -270,12 +273,12 @@ fn next_attempt_auc_on_speechocean762() {
         "test   model (k={} picked on train)     AUC {m_best:.4}",
         cfg.prior_strength
     );
-    eprintln!("test   L1 prior only                    AUC {prior:.4}");
+    eprintln!("test   skill-table prior only           AUC {prior:.4}");
     eprintln!("test   train per-phone rate (no user)   AUC {popu:.4}");
     eprintln!(
         "test   model + train per-phone prior (k={})  AUC {hyb:.4}",
         best_h.1.prior_strength
     );
-    // Sanity floor only: the 0.75 target is reported, not asserted (see report).
-    assert!(m_def > 0.6, "learner model AUC collapsed: {m_def}");
+    // P2-ENG-1 target (on this stand-in for Phase 1 data).
+    assert!(m_def >= 0.75, "learner model AUC below target: {m_def}");
 }

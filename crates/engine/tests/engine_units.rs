@@ -85,6 +85,14 @@ fn skill_table_loads_with_l1_priors() {
     assert!(t.len() >= 80);
     assert_eq!(t.prior(&sk("contrast:L-R"), Some("ja")), PRIOR_HIGH);
     assert_eq!(t.prior(&sk("phone:M"), Some("ja")), PRIOR_UNLISTED);
+    // zh plain phones use the population priors from content/priors/zh.json.
+    let zh_ah = t.prior(&sk("phone:AH"), Some("zh"));
+    assert!(
+        zh_ah > 0.8 && zh_ah < 0.95 && zh_ah != PRIOR_UNLISTED,
+        "{zh_ah}"
+    );
+    // Context skills keep the profile-based prior.
+    assert_ne!(t.prior(&sk("phone:T@coda"), Some("zh")), zh_ah);
     assert!(t.priority(&sk("contrast:L-R"), Some("ja")) > t.priority(&sk("contrast:L-R"), None));
     assert!(t.priority(&sk("contrast:L-R"), Some("ja")) <= 1.0);
     assert_eq!(

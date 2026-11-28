@@ -1,0 +1,208 @@
+{
+  "l1": "zh",
+  "source": "speechocean762 (resource/scores.json; Mandarin L1 adult and child speakers)",
+  "split": "train (train/utt2spk); test split held out",
+  "speakers": 125,
+  "utterances": 2500,
+  "label": "phone token correct when human phone accuracy >= 1.5 (scale 0-2)",
+  "smoothing": "(correct + 1) / (n + 2)",
+  "generated": "2026-11-27",
+  "generator": "cargo run -p clearspeak-engine --example engine_priors -- <speechocean762 dir> content/priors/zh.json <date>",
+  "skills": {
+    "phone:AA": {
+      "prior": 0.9043,
+      "n": 468,
+      "correct": 424
+    },
+    "phone:AE": {
+      "prior": 0.9159,
+      "n": 1390,
+      "correct": 1274
+    },
+    "phone:AH": {
+      "prior": 0.8883,
+      "n": 4393,
+      "correct": 3903
+    },
+    "phone:AO": {
+      "prior": 0.8919,
+      "n": 747,
+      "correct": 667
+    },
+    "phone:AW": {
+      "prior": 0.8794,
+      "n": 338,
+      "correct": 298
+    },
+    "phone:AY": {
+      "prior": 0.9249,
+      "n": 1236,
+      "correct": 1144
+    },
+    "phone:B": {
+      "prior": 0.9679,
+      "n": 901,
+      "correct": 873
+    },
+    "phone:CH": {
+      "prior": 0.9102,
+      "n": 165,
+      "correct": 151
+    },
+    "phone:D": {
+      "prior": 0.9121,
+      "n": 1806,
+      "correct": 1648
+    },
+    "phone:DH": {
+      "prior": 0.9166,
+      "n": 1532,
+      "correct": 1405
+    },
+    "phone:EH": {
+      "prior": 0.844,
+      "n": 1267,
+      "correct": 1070
+    },
+    "phone:ER": {
+      "prior": 0.8423,
+      "n": 632,
+      "correct": 533
+    },
+    "phone:EY": {
+      "prior": 0.8315,
+      "n": 805,
+      "correct": 670
+    },
+    "phone:F": {
+      "prior": 0.9652,
+      "n": 859,
+      "correct": 830
+    },
+    "phone:G": {
+      "prior": 0.9653,
+      "n": 575,
+      "correct": 556
+    },
+    "phone:HH": {
+      "prior": 0.9744,
+      "n": 1093,
+      "correct": 1066
+    },
+    "phone:IH": {
+      "prior": 0.9085,
+      "n": 2980,
+      "correct": 2708
+    },
+    "phone:IY": {
+      "prior": 0.9261,
+      "n": 1851,
+      "correct": 1715
+    },
+    "phone:JH": {
+      "prior": 0.911,
+      "n": 189,
+      "correct": 173
+    },
+    "phone:K": {
+      "prior": 0.9522,
+      "n": 1380,
+      "correct": 1315
+    },
+    "phone:L": {
+      "prior": 0.9093,
+      "n": 1784,
+      "correct": 1623
+    },
+    "phone:M": {
+      "prior": 0.9328,
+      "n": 1515,
+      "correct": 1414
+    },
+    "phone:N": {
+      "prior": 0.9248,
+      "n": 3002,
+      "correct": 2777
+    },
+    "phone:NG": {
+      "prior": 0.8937,
+      "n": 534,
+      "correct": 478
+    },
+    "phone:OW": {
+      "prior": 0.8792,
+      "n": 776,
+      "correct": 683
+    },
+    "phone:OY": {
+      "prior": 0.8947,
+      "n": 36,
+      "correct": 33
+    },
+    "phone:P": {
+      "prior": 0.9344,
+      "n": 699,
+      "correct": 654
+    },
+    "phone:R": {
+      "prior": 0.8829,
+      "n": 1245,
+      "correct": 1100
+    },
+    "phone:S": {
+      "prior": 0.9441,
+      "n": 2073,
+      "correct": 1958
+    },
+    "phone:SH": {
+      "prior": 0.8958,
+      "n": 353,
+      "correct": 317
+    },
+    "phone:T": {
+      "prior": 0.9331,
+      "n": 4019,
+      "correct": 3751
+    },
+    "phone:TH": {
+      "prior": 0.7822,
+      "n": 301,
+      "correct": 236
+    },
+    "phone:UH": {
+      "prior": 0.893,
+      "n": 568,
+      "correct": 508
+    },
+    "phone:UW": {
+      "prior": 0.9433,
+      "n": 1356,
+      "correct": 1280
+    },
+    "phone:V": {
+      "prior": 0.9184,
+      "n": 807,
+      "correct": 742
+    },
+    "phone:W": {
+      "prior": 0.9503,
+      "n": 1586,
+      "correct": 1508
+    },
+    "phone:Y": {
+      "prior": 0.9724,
+      "n": 577,
+      "correct": 562
+    },
+    "phone:Z": {
+      "prior": 0.8663,
+      "n": 1232,
+      "correct": 1068
+    },
+    "phone:ZH": {
+      "prior": 0.5,
+      "n": 6,
+      "correct": 3
+    }
+  }
+}

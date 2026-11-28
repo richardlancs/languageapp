@@ -6,6 +6,11 @@
 //! name it). A skill the profile does not mention starts at [`PRIOR_UNLISTED`]:
 //! the profile predicts no typical problem there. With no L1 (or an L1 without a
 //! profile) every skill starts at [`DEFAULT_PRIOR`].
+//!
+//! Population priors in `priors/<l1>.json` (measured offline, see
+//! `examples/engine_priors.rs`) replace the profile-based prior for the skills
+//! they cover with at least [`MIN_PRIOR_N`] observations. Today only `zh` has
+//! one (speechocean762 train split, plain `phone:<P>` skills).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -26,6 +31,8 @@ pub const PRIOR_MEDIUM: f32 = 0.45;
 pub const PRIOR_LOW: f32 = 0.55;
 /// Prior for a skill the L1 profile does not mention.
 pub const PRIOR_UNLISTED: f32 = 0.7;
+/// Fewest observations for a population prior (`priors/<l1>.json`) to be used.
+pub const MIN_PRIOR_N: u32 = 30;
 
 #[derive(Deserialize)]
 struct SkillsFile {
@@ -86,6 +93,53 @@ fn profile_priors(doc: &serde_yaml::Value) -> BTreeMap<String, f32> {
         }
     }
     out
+}
+
+#[derive(Deserialize)]
+struct PriorsFile {
+    l1: String,
+    skills: BTreeMap<String, PriorEntry>,
+}
+
+#[derive(Deserialize)]
+struct PriorEntry {
+    prior: f32,
+    n: u32,
+}
+
+/// Override L1 priors with population estimates from `priors/<l1>.json`
+/// (written offline by `examples/engine_priors.rs`), for skills with at least
+/// [`MIN_PRIOR_N`] observations. A missing `priors/` directory is fine.
+fn load_population_priors(
+    content_dir: &Path,
+    skills: &mut BTreeMap<SkillId, SkillInfo>,
+) -> Result<(), EngineError> {
+    let dir = content_dir.join("priors");
+    let Ok(rd) = fs::read_dir(&dir) else {
+        return Ok(());
+    };
+    let mut paths: Vec<_> = rd
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
+    paths.sort();
+    for path in paths {
+        let file: PriorsFile = serde_json::from_str(&read(&path)?)
+            .map_err(|e| EngineError::Parse(format!("{}: {e}", path.display())))?;
+        let l1 = file.l1.to_ascii_lowercase();
+        for (id, entry) in &file.skills {
+            let sid = parse_id(id, &format!("priors/{l1}"))?;
+            let info = skills.get_mut(&sid).ok_or_else(|| {
+                EngineError::Invalid(format!("priors/{l1}: skill {id:?} is not in skills.yaml"))
+            })?;
+            if entry.n >= MIN_PRIOR_N && entry.prior.is_finite() {
+                info.l1_priors
+                    .insert(l1.clone(), entry.prior.clamp(0.01, 0.99));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Weight of the L1 in [`SkillTable::priority`], from the prior: a low prior
@@ -201,6 +255,7 @@ impl SkillTable {
                 info.l1_priors.insert(l1.clone(), p);
             }
         }
+        load_population_priors(content_dir, &mut skills)?;
         Ok(Self { skills })
     }
 
