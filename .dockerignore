@@ -10,6 +10,8 @@ web/app/dist
 **/*.onnx
 **/*.onnx.data
 ml
+# Small model files compiled into binaries with include_str!.
+!ml/prosody/model
 models
 spikes
 qa
