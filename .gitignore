@@ -13,3 +13,4 @@ node_modules/
 *.pth
 *.gguf
 models/
+ml/tts/venv/
