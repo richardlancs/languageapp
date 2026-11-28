@@ -11,10 +11,28 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+# Real Whisper (needs cmake); forwards to clearspeak-asr.
+whisper = ["clearspeak-asr/whisper"]
+
 [dependencies]
 clearspeak-domain.workspace = true
 clearspeak-asr.workspace = true
+clearspeak-speech.workspace = true
+clearspeak-proto.workspace = true
+clearspeak-blobstore.workspace = true
 async-trait.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
+tokio-stream = "0.1"
+tonic.workspace = true
+tracing.workspace = true
 uuid.workspace = true
 
+[dev-dependencies]
+clearspeak-scoring = { path = "../scoring" }
+clearspeak-inference.workspace = true
+clearspeak-mdd.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true

@@ -622,10 +622,22 @@ dependencies = [
 name = "clearspeak-freespeech"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-trait",
  "clearspeak-asr",
+ "clearspeak-blobstore",
  "clearspeak-domain",
+ "clearspeak-inference",
+ "clearspeak-mdd",
+ "clearspeak-proto",
+ "clearspeak-scoring",
+ "clearspeak-speech",
+ "serde_json",
  "thiserror",
+ "tokio",
+ "tokio-stream",
+ "tonic",
+ "tracing",
  "uuid",
 ]
 

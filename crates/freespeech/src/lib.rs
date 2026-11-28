@@ -12,6 +12,25 @@
 
 #![forbid(unsafe_code)]
 
+pub mod audio_source;
+pub mod backend;
+pub mod fluency;
+pub mod grpc;
+pub mod pipeline;
+pub mod proto;
+pub mod stream;
+pub mod vad;
+
+#[cfg(test)]
+mod grpc_tests;
+#[cfg(test)]
+mod pipeline_tests;
+
+pub use backend::{IntelligibilityHook, SegmentError, SegmentRequest, SegmentScorer};
+pub use grpc::FreeSpeechService;
+pub use pipeline::{Meta, Pipeline};
+pub use stream::StreamSession;
+
 use clearspeak_asr::AsrError;
 use clearspeak_domain::{
     Accent, AsrWord, AudioQuality, FreeSpeechResult, FreeSpeechTask, FreeSpeechWord,
