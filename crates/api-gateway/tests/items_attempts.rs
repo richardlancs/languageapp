@@ -200,13 +200,21 @@ async fn multipart_attempt_is_scored_pushed_persisted_and_audio_deleted(pool: Pg
         .await
         .unwrap();
     assert_eq!(n, 6);
-    // No audio_storage consent: audio deleted after scoring.
-    let (status, _, deleted, retain) = attempt_row(&pool, &id).await;
+    // No audio_storage consent: audio deleted after scoring. Deletion runs after
+    // the result push, so wait for background work first.
+    t.settle().await;
+    let mut row = attempt_row(&pool, &id).await;
+    for _ in 0..200 {
+        if row.2 && t.blobs.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        row = attempt_row(&pool, &id).await;
+    }
+    let (status, _, deleted, retain) = row;
     assert_eq!(status, "scored");
     assert!(deleted);
     assert!(retain.unwrap() < time::OffsetDateTime::now_utc() + time::Duration::days(31));
-    // Audio deletion runs after the result push, so wait for background work first.
-    t.settle().await;
     assert!(t.blobs.is_empty(), "blobs left: {}", t.blobs.len());
     assert!(
         t.events
