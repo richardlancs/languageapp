@@ -241,6 +241,7 @@ pub fn build_router(state: AppState) -> Router {
         })
         .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)))
         .layer(middleware::from_fn(fill_problem))
+        .layer(middleware::from_fn(clearspeak_telemetry::metrics::http_metrics))
         .layer(SetRequestIdLayer::new(rid, MakeReqId))
         .with_state(state)
         .merge(webhook)

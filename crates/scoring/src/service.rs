@@ -11,10 +11,13 @@
 //!   service answers [`DEADLINE_MARGIN`] before the deadline so the client sees
 //!   this code rather than tonic's own `CANCELLED`. Work already handed to the
 //!   blocking pool finishes in the background and is discarded.
+//! * `RESOURCE_EXHAUSTED`: more than `SCORING_MAX_QUEUE` (default 8) requests are already
+//!   queued or running; the gateway reports `scoring_unavailable`.
 //! * `INTERNAL`: the model failed.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use clearspeak_domain as domain;
 use clearspeak_proto::scoring::v1 as pb;
@@ -83,9 +86,65 @@ impl Interceptor for SharedSecretAuth {
     }
 }
 
+/// Default for `SCORING_MAX_QUEUE`.
+pub const DEFAULT_MAX_QUEUE: usize = 8;
+
+/// Bounds the scoring requests queued or running; a full gate sheds load.
+#[derive(Debug, Clone)]
+pub struct QueueGate {
+    pending: Arc<AtomicUsize>,
+    max: usize,
+}
+
+/// A slot in the [`QueueGate`], released on drop.
+#[derive(Debug)]
+pub struct QueueSlot(Arc<AtomicUsize>);
+
+impl Drop for QueueSlot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+impl QueueGate {
+    /// At most `max` slots (at least 1).
+    pub fn new(max: usize) -> Self {
+        Self {
+            pending: Arc::new(AtomicUsize::new(0)),
+            max: max.max(1),
+        }
+    }
+
+    /// `SCORING_MAX_QUEUE`, default [`DEFAULT_MAX_QUEUE`].
+    pub fn from_env() -> Self {
+        Self::new(
+            std::env::var("SCORING_MAX_QUEUE")
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(DEFAULT_MAX_QUEUE),
+        )
+    }
+
+    /// A slot, or `None` when `max` requests are already queued or running.
+    pub fn try_acquire(&self) -> Option<QueueSlot> {
+        let prev = self.pending.fetch_add(1, Ordering::AcqRel);
+        if prev >= self.max {
+            self.pending.fetch_sub(1, Ordering::AcqRel);
+            return None;
+        }
+        Some(QueueSlot(self.pending.clone()))
+    }
+}
+
+/// True once `deadline` (if any) has passed.
+fn expired(deadline: Option<Instant>) -> bool {
+    deadline.is_some_and(|d| Instant::now() >= d)
+}
+
 /// The gRPC service.
 #[derive(Clone)]
 pub struct ScoringService {
+    gate: QueueGate,
     scorer: Arc<Scorer>,
     audio: Option<Arc<dyn AudioSource>>,
     reference: Option<Arc<dyn AudioSource>>,
@@ -105,10 +164,17 @@ impl ScoringService {
     /// Serve `scorer`, fetching `audio_key` requests from `audio` if given.
     pub fn new(scorer: Arc<Scorer>, audio: Option<Arc<dyn AudioSource>>) -> Self {
         Self {
+            gate: QueueGate::from_env(),
             scorer,
             audio,
             reference: None,
         }
+    }
+
+    /// Replace the queue bound (default: `SCORING_MAX_QUEUE`).
+    pub fn with_queue(mut self, gate: QueueGate) -> Self {
+        self.gate = gate;
+        self
     }
 
     /// Fetch `reference_audio_key` from `reference` (the reference bucket).
@@ -171,7 +237,11 @@ impl ScoringService {
         InterceptedService::new(self.into_server(), SharedSecretAuth::new(secret))
     }
 
-    async fn run(&self, req: pb::ScoreRequest) -> Result<pb::ScoringResult, Status> {
+    async fn run(
+        &self,
+        req: pb::ScoreRequest,
+        deadline: Option<Instant>,
+    ) -> Result<pb::ScoringResult, Status> {
         let attempt_id: uuid::Uuid = req.attempt_id.parse().map_err(|_| {
             Status::invalid_argument(format!("attempt_id {:?} is not a UUID", req.attempt_id))
         })?;
@@ -215,12 +285,24 @@ impl ScoringService {
         self.scorer
             .plan(&input.text, &input.expected)
             .map_err(score_status)?;
+        let slot = self
+            .gate
+            .try_acquire()
+            .ok_or_else(|| Status::resource_exhausted("scoring queue is full"))?;
         let scorer = self.scorer.clone();
-        let (result, detail) =
-            tokio::task::spawn_blocking(move || scorer.score_with_detail(&input))
-                .await
-                .map_err(|e| Status::internal(format!("scoring task failed: {e}")))?
-                .map_err(score_status)?;
+        let (result, detail) = tokio::task::spawn_blocking(move || {
+            // Held until the job ends, even if the caller gave up.
+            let _slot = slot;
+            // The caller's deadline passed while this waited: skip the inference.
+            if expired(deadline) {
+                return Err(Status::deadline_exceeded(
+                    "deadline passed before scoring started",
+                ));
+            }
+            scorer.score_with_detail(&input).map_err(score_status)
+        })
+        .await
+        .map_err(|e| Status::internal(format!("scoring task failed: {e}")))??;
         result
             .validate()
             .map_err(|e| Status::internal(e.to_string()))?;
@@ -249,13 +331,13 @@ impl pb::scoring_server::Scoring for ScoringService {
         let req = request.into_inner();
         let started = std::time::Instant::now();
         let out = match deadline {
-            None => self.run(req).await,
+            None => self.run(req, None).await,
             Some(d) => {
                 let budget = d.saturating_sub(DEADLINE_MARGIN);
                 if budget.is_zero() {
                     return Err(Status::deadline_exceeded("deadline too short to score"));
                 }
-                match tokio::time::timeout(budget, self.run(req)).await {
+                match tokio::time::timeout(budget, self.run(req, Some(started + budget))).await {
                     Ok(r) => r,
                     Err(_) => Err(Status::deadline_exceeded(format!(
                         "scoring did not finish within the {} ms deadline",
@@ -264,6 +346,14 @@ impl pb::scoring_server::Scoring for ScoringService {
                 }
             }
         };
+        let outcome = match &out {
+            Ok(_) => "ok",
+            Err(s) if s.code() == tonic::Code::DeadlineExceeded => "timeout",
+            Err(s) if s.code() == tonic::Code::InvalidArgument => "invalid",
+            // Includes a full queue (RESOURCE_EXHAUSTED).
+            Err(_) => "unavailable",
+        };
+        clearspeak_telemetry::metrics::record_scoring(outcome, started.elapsed());
         match &out {
             Ok(r) => {
                 tracing::info!(attempt_id = %r.attempt_id, ms = started.elapsed().as_millis() as u64, overall = r.overall_0_100, "scored")
@@ -639,5 +729,27 @@ mod tests {
         good.metadata_mut()
             .insert("authorization", "Bearer s3cret".parse().unwrap());
         assert_eq!(c.score(good).await.unwrap().into_inner().words.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    #[test]
+    fn gate_sheds_load_and_releases_slots() {
+        let g = QueueGate::new(2);
+        let a = g.try_acquire().expect("first");
+        let _b = g.try_acquire().expect("second");
+        assert!(g.try_acquire().is_none(), "third must be refused");
+        drop(a);
+        assert!(g.try_acquire().is_some(), "a freed slot is reusable");
+    }
+
+    #[test]
+    fn expired_deadlines() {
+        assert!(!expired(None));
+        assert!(expired(Some(Instant::now() - Duration::from_millis(1))));
+        assert!(!expired(Some(Instant::now() + Duration::from_secs(5))));
     }
 }

@@ -51,13 +51,17 @@ impl Args {
 }
 
 fn main() -> Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,ort=warn")),
-        )
-        .with_writer(std::io::stderr)
-        .init();
     let argv: Vec<String> = std::env::args().skip(1).collect();
+    // `serve` installs the telemetry subscriber inside its runtime; the CLI tools log to stderr.
+    if argv.first().map(String::as_str).unwrap_or("serve") != "serve" {
+        tracing_subscriber::fmt()
+            .with_env_filter(
+                EnvFilter::try_from_default_env()
+                    .unwrap_or_else(|_| EnvFilter::new("info,ort=warn")),
+            )
+            .with_writer(std::io::stderr)
+            .init();
+    }
     let cmd = argv.first().map(String::as_str).unwrap_or("serve");
     let args = Args(argv.iter().skip(1).cloned().collect());
     match cmd {
@@ -77,6 +81,7 @@ fn main() -> Result<()> {
 }
 
 fn serve() -> Result<()> {
+    let rt = tokio::runtime::Runtime::new()?;
     let cfg = Config::from_env()?;
     let scorer = Arc::new(cfg.build_scorer()?);
     // Prefer the object store when it is configured; fall back to a local directory.
@@ -123,7 +128,8 @@ fn serve() -> Result<()> {
     let svc = ScoringService::new(scorer.clone(), audio)
         .with_reference(reference)
         .into_authenticated_server(secret.clone());
-    let rt = tokio::runtime::Runtime::new()?;
+    let _enter = rt.enter();
+    let _telemetry = clearspeak_telemetry::init("scoring")?;
     rt.block_on(async move {
         tracing::info!(addr = %cfg.grpc_addr, "scoring gRPC listening");
         tonic::transport::Server::builder()

@@ -667,6 +667,7 @@ impl Core {
         .await?;
         tx.commit().await?;
 
+        clearspeak_telemetry::metrics::record_attempt("free_speech", "scored");
         self.notifier.notify(
             attempt.user_id,
             AttemptUpdate::Status {

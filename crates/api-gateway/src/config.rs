@@ -35,6 +35,9 @@ pub struct GatewayConfig {
     pub retention_sweep: Duration,
     /// Configured OIDC providers (`OAUTH_GOOGLE_*`).
     pub oidc: Vec<OidcConfig>,
+    /// `TRUSTED_PROXY_CIDRS` (comma-separated, e.g. `172.31.250.0/24`): peers allowed to set
+    /// `X-Forwarded-For` / `X-Real-IP`. Empty = forwarding headers are ignored.
+    pub trusted_proxies: Vec<crate::auth::Cidr>,
 }
 
 fn var(name: &str) -> Option<String> {
@@ -108,6 +111,15 @@ impl GatewayConfig {
             scoring_secret,
             retention_sweep,
             oidc,
+            trusted_proxies: var("TRUSTED_PROXY_CIDRS")
+                .map(|v| {
+                    v.split(',')
+                        .map(|s| s.trim().parse::<crate::auth::Cidr>())
+                        .collect::<Result<Vec<_>, _>>()
+                })
+                .transpose()
+                .map_err(|e| anyhow::anyhow!("TRUSTED_PROXY_CIDRS: {e}"))?
+                .unwrap_or_default(),
         })
     }
 
@@ -127,6 +139,7 @@ impl GatewayConfig {
             scoring_secret: None,
             retention_sweep: Duration::from_secs(300),
             oidc: Vec::new(),
+            trusted_proxies: Vec::new(),
         }
     }
 }

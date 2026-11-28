@@ -30,7 +30,6 @@ use clearspeak_events::bus::InProcessBus;
 use clearspeak_events::nats::{Layout, NatsBus};
 use clearspeak_events::{EventHandler, EventPublisher, jetstream};
 use clearspeak_llm::{Coach, CoachConfig};
-use tracing_subscriber::EnvFilter;
 
 async fn raw_blob_store(
     bucket: Option<&str>,
@@ -86,13 +85,7 @@ async fn blob_store(bucket: Option<&str>, what: &str) -> anyhow::Result<Arc<dyn 
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info,tower_http=info")),
-        )
-        .json()
-        .init();
+    let _telemetry = clearspeak_telemetry::init("api-gateway")?;
 
     let cmd = std::env::args()
         .nth(1)

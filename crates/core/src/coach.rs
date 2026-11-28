@@ -136,7 +136,19 @@ impl Core {
             findings: found,
             history,
         };
+        let llm_started = std::time::Instant::now();
         let mut msg = coach.coach(&request, &feedback).await;
+        if let Some(p) = coach.provider() {
+            clearspeak_telemetry::metrics::record_llm(
+                p.name(),
+                if msg.source == CoachSource::Template {
+                    "fallback"
+                } else {
+                    "ok"
+                },
+                llm_started.elapsed(),
+            );
+        }
         msg.attempt_id = attempt_id;
         if msg.text.chars().count() > 4000 {
             msg.text = msg.text.chars().take(4000).collect();

@@ -780,6 +780,7 @@ impl Core {
         .await?;
         tx.commit().await?;
 
+        clearspeak_telemetry::metrics::record_attempt("read", "scored");
         self.notifier.notify(
             attempt.user_id,
             AttemptUpdate::Status {
@@ -815,14 +816,18 @@ impl Core {
             .transition(attempt.id, from, AttemptStatus::Failed, &data)
             .await
         {
-            Ok(Transition::Applied(_)) => self.notifier.notify(
-                attempt.user_id,
-                AttemptUpdate::Status {
-                    attempt_id: attempt.id,
-                    status: AttemptStatus::Failed,
-                    failure: Some(AttemptFailure::from_code(code)),
-                },
-            ),
+            Ok(Transition::Applied(_)) => {
+                clearspeak_telemetry::metrics::record_attempt("read", "failed");
+                clearspeak_telemetry::metrics::record_error(code.as_str());
+                self.notifier.notify(
+                    attempt.user_id,
+                    AttemptUpdate::Status {
+                        attempt_id: attempt.id,
+                        status: AttemptStatus::Failed,
+                        failure: Some(AttemptFailure::from_code(code)),
+                    },
+                )
+            }
             Ok(Transition::Lost) => {}
             Err(e) => {
                 tracing::error!(attempt_id = %attempt.id, error = %e, "could not mark attempt failed")

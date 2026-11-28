@@ -23,6 +23,7 @@ clearspeak-mdd.workspace = true
 clearspeak-proto.workspace = true
 clearspeak-blobstore.workspace = true
 clearspeak-freespeech.workspace = true
+clearspeak-telemetry.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 serde.workspace = true

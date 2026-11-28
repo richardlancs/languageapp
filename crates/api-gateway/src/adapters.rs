@@ -970,3 +970,18 @@ impl clearspeak_blobstore::BlobStore for SharedBlob {
         self.0.ensure_bucket().await
     }
 }
+
+#[cfg(test)]
+mod status_tests {
+    use super::*;
+
+    #[test]
+    fn queue_full_is_scoring_unavailable() {
+        let f = map_status(&tonic::Status::resource_exhausted("scoring queue is full"));
+        assert!(matches!(f, ScoringFailure::Unavailable(_)));
+        assert!(matches!(
+            map_status(&tonic::Status::deadline_exceeded("late")),
+            ScoringFailure::Timeout
+        ));
+    }
+}

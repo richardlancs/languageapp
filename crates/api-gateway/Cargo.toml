@@ -30,6 +30,7 @@ clearspeak-dsar.workspace = true
 clearspeak-conversation.workspace = true
 clearspeak-tts.workspace = true
 clearspeak-speech.workspace = true
+clearspeak-telemetry = { workspace = true, features = ["axum"] }
 clearspeak-reports.workspace = true
 reqwest.workspace = true
 anyhow.workspace = true
