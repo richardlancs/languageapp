@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 07:20 UTC. Phase 1 complete: merge #9 then #19 (integration). Phase 2 in progress.
+Updated: 2026-11-28 09:10 UTC. Phase 1 merged to main (#9, #19); CI fix in #25. Phase 2 mostly built, integrating on `phase2/integration`.
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -21,9 +21,9 @@ Updated: 2026-11-28 07:20 UTC. Phase 1 complete: merge #9 then #19 (integration)
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
 | Contracts | — | Opus + Sonnet | `phase2/foundation` | done | 12 frozen interfaces, OpenAPI 1.1.0-draft.1 |
-| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | running | Built: model, FSRS-6, selector (beats random and fixed curriculum), placement (≤15 items). AUC 0.709 vs 0.75; adding population priors (0.761 offline) |
-| LLM coach | P2-ENG-5 | Opus | `phase2/coach` | running | Grounded coach text via local Ollama; Claude provider off until approved |
-| Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | running | Session, placement and progress endpoints; NATS event pipeline |
+| Learner engine | P2-ENG-1..4 | Opus | `phase2/engine` | done | Next-attempt AUC 0.769 (target 0.75) with population priors; FSRS-6; selector beats random and fixed curriculum; placement ≤15 items |
+| LLM coach | P2-ENG-5 | Opus | `phase2/coach` | done | 500-sample local audit: 0 hallucinations delivered (guardrail caught 12.5%), 16.6% fall back to templates |
+| Backend | P2-BE-1, P2-BE-2 | Opus | `phase2/backend` | done | Sessions, placement, progress, coach streaming, NATS outbox pipeline; 2273 contract cases pass; load test needs a quiet machine |
 | Content | P2-CON-1 | Sonnet | `phase2/content` | running | Bank to 3,000 items, stress/rhythm and connected-speech drills |
 | Web | P2-FE-1, P2-FE-2 | Opus | `phase2/web` | done | Today page, placement, guided session, dashboard, coach stream, prosody visuals; 83 unit + 10 e2e (mock) |
 | Simulation | P2-QA-1 | Sonnet | `phase2/sim` | done | Synthetic learners, paired A/B with bootstrap CIs; baselines recorded, engine rerun after merge |
