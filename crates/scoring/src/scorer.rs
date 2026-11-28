@@ -21,7 +21,9 @@
 
 use std::time::{Duration, Instant};
 
-use clearspeak_domain::{AudioQuality, PhoneScore, PhoneToken, ScoringResult, WordScore};
+use clearspeak_domain::{
+    AudioQuality, PhoneScore, PhoneToken, ProsodyDetail, ScoringResult, WordScore,
+};
 use clearspeak_inference::{AcousticModel, InferenceError, LogPosteriors, MIN_SAMPLES, Vocab};
 use clearspeak_mdd::{Classifier, SegmentFeatures, Verdict};
 use clearspeak_speech::align::Emission;
@@ -32,6 +34,8 @@ use clearspeak_speech::tokens::PhoneVocab;
 use clearspeak_speech::variants::segment_features;
 use clearspeak_speech::{SpeechError, audio};
 use uuid::Uuid;
+
+use crate::prosody::{self, ProsodyInput, ProsodyModel, ProsodyOutput};
 
 /// Something that turns 16 kHz audio into frame log-posteriors. Implemented by
 /// [`AcousticModel`]; tests use a fake.
@@ -88,7 +92,7 @@ pub struct ExpectedPhones {
 }
 
 /// One scoring request in domain terms.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ScoreInput {
     /// Attempt id echoed into the result.
     pub attempt_id: Uuid,
@@ -100,6 +104,10 @@ pub struct ScoreInput {
     pub expected: Vec<ExpectedPhones>,
     /// Learner L1 code, if known.
     pub l1: Option<String>,
+    /// 16 kHz reference audio of the item (TTS or human), for intonation.
+    pub reference: Option<Vec<f32>>,
+    /// Word indices the item marks as carrying sentence (nuclear) stress.
+    pub sentence_stress: Vec<u32>,
 }
 
 /// A word ready for alignment.
@@ -120,6 +128,8 @@ pub struct Timings {
     pub inference: Duration,
     /// Alignment, GOP and classification.
     pub align: Duration,
+    /// Prosody (pitch tracking, syllables, stress, rhythm, intonation).
+    pub prosody: Duration,
 }
 
 /// The scoring pipeline.
@@ -128,6 +138,7 @@ pub struct Scorer {
     vocab: PhoneVocab,
     lexicon: Lexicon,
     classifier: Classifier,
+    prosody: Option<ProsodyModel>,
 }
 
 impl std::fmt::Debug for Scorer {
@@ -136,13 +147,17 @@ impl std::fmt::Debug for Scorer {
             .field("model", &self.model.version())
             .field("lexicon_words", &self.lexicon.len())
             .field("classifier", &self.classifier.version())
+            .field(
+                "prosody",
+                &self.prosody.as_ref().map(|m| m.version.as_str()),
+            )
             .finish()
     }
 }
 
 impl Scorer {
-    /// Build a scorer. Fails if the model vocabulary lacks a token the phone
-    /// mapping needs.
+    /// Build a scorer with the committed prosody model. Fails if the model
+    /// vocabulary lacks a token the phone mapping needs.
     pub fn new(
         model: Box<dyn AcousticBackend>,
         lexicon: Lexicon,
@@ -155,7 +170,20 @@ impl Scorer {
             vocab,
             lexicon,
             classifier,
+            prosody: Some(ProsodyModel::builtin()),
         })
+    }
+
+    /// Replace the prosody model (`None` turns prosody off: no stress, no
+    /// `ProsodyScore`, no `ProsodyDetail`).
+    pub fn with_prosody(mut self, model: Option<ProsodyModel>) -> Self {
+        self.prosody = model;
+        self
+    }
+
+    /// The prosody model, if prosody is on.
+    pub fn prosody_model(&self) -> Option<&ProsodyModel> {
+        self.prosody.as_ref()
     }
 
     /// The phone classifier.
@@ -243,6 +271,16 @@ impl Scorer {
         self.score_detailed(input).map(|d| (d.result, d.timings))
     }
 
+    /// Score one attempt and also return its prosody detail (contour and
+    /// syllables), when prosody is on and the audio could be aligned.
+    pub fn score_with_detail(
+        &self,
+        input: &ScoreInput,
+    ) -> Result<(ScoringResult, Option<ProsodyDetail>), ScoreError> {
+        self.score_detailed(input)
+            .map(|d| (d.result, d.prosody.map(|p| p.detail)))
+    }
+
     /// Score one attempt and also return every phone's alignment and
     /// classifier features (for evaluation and parity tools).
     pub fn score_detailed(&self, input: &ScoreInput) -> Result<Detailed, ScoreError> {
@@ -269,6 +307,8 @@ impl Scorer {
             phones,
             segment: Vec::new(),
             verdicts: Vec::new(),
+            prosody: None,
+            frames: 0,
         };
         if quality.too_short || input.samples.len() < MIN_SAMPLES {
             return Ok(done(empty(quality), timings, Vec::new()));
@@ -358,12 +398,36 @@ impl Scorer {
             all.extend(scores);
         }
         timings.align = t2.elapsed();
+
+        let t3 = Instant::now();
+        let texts: Vec<String> = words.iter().map(|w| w.text.clone()).collect();
+        let prosody = self.prosody.as_ref().map(|m| {
+            let mut out = prosody::analyse(
+                m,
+                &ProsodyInput {
+                    samples: &input.samples,
+                    phones: &aligned.phones,
+                    frames: em.frames,
+                    words: &texts,
+                    reference: input.reference.as_deref(),
+                    sentence_stress: &input.sentence_stress,
+                },
+            );
+            out.detail.attempt_id = input.attempt_id;
+            out
+        });
+        if let Some(p) = &prosody {
+            for (w, s) in out_words.iter_mut().zip(&p.word_stress) {
+                w.stress = *s;
+            }
+        }
+        timings.prosody = t3.elapsed();
         let result = ScoringResult {
             attempt_id: input.attempt_id,
             model_version: self.model_version(),
             audio_quality: quality,
             words: out_words,
-            prosody: None,
+            prosody: prosody.as_ref().and_then(|p| p.score),
             overall_0_100: mean_score(&all),
         };
         debug_assert!(result.validate().is_ok());
@@ -373,6 +437,8 @@ impl Scorer {
             phones: aligned.phones,
             segment,
             verdicts,
+            prosody,
+            frames: em.frames,
         })
     }
 }
@@ -391,6 +457,10 @@ pub struct Detailed {
     pub segment: Vec<SegmentFeatures>,
     /// Classifier verdict per phone, at full precision.
     pub verdicts: Vec<Verdict>,
+    /// Prosody output (with per-word features), when prosody is on.
+    pub prosody: Option<ProsodyOutput>,
+    /// Acoustic frames (0 when the audio was too short).
+    pub frames: usize,
 }
 
 /// Phone score from the classifier's error probability (see module docs).
@@ -494,6 +564,7 @@ pub(crate) mod tests {
             text: text.into(),
             expected: Vec::new(),
             l1: Some("zh".into()),
+            ..Default::default()
         }
     }
 

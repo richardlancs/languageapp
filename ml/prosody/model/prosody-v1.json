@@ -1,0 +1,59 @@
+{
+  "version": "prosody-p2-v1",
+  "stress": {
+    "features": [
+      "log_nucleus_ms",
+      "log_syllable_ms",
+      "energy_mean_db/10",
+      "energy_max_db/10",
+      "f0_mean_st/3",
+      "f0_max_st/3",
+      "f0_range_st/3",
+      "voiced_frac",
+      "final_before_pause",
+      "gop/5"
+    ],
+    "weights": [
+      0.0612,
+      0.41543,
+      0.30073,
+      0.18327,
+      0.22538,
+      0.16267,
+      -0.03113,
+      0.13533,
+      -0.25331,
+      0.07545
+    ],
+    "prior_logit": 2.8975
+  },
+  "rhythm": {
+    "nucleus_ms": {
+      "primary": 180.0,
+      "secondary": 155.0,
+      "unstressed": 130.0,
+      "reduced": 90.0
+    },
+    "pause_factor": 1.8,
+    "scale": 65.836
+  },
+  "intonation": {
+    "r_floor": 0.0,
+    "r_ceiling": 0.8,
+    "min_frames": 20
+  },
+  "fit": {
+    "data": "speechocean762 train (2500 utterances), features from the Rust scorer",
+    "method": "two-stage: detector by cross-entropy on annotator-correct words, then temperature and prior by maximum likelihood of all labels",
+    "lambda": 100.0,
+    "cv": {
+      "placement_accuracy": 0.954865275043263,
+      "acoustic_placement_accuracy": 0.844543254086747,
+      "mean_log_lik": -0.17093379067466014,
+      "misplaced_recall": 0.0
+    },
+    "train_words": 2207,
+    "train_misplaced": 98,
+    "rhythm_train_spearman": 0.2071
+  }
+}

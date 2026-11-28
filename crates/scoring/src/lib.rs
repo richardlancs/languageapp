@@ -4,7 +4,8 @@
 //! `clearspeak_domain::ScoringResult`. Pipeline ([`scorer`]): text normaliser
 //! and CMUdict lookup with US and UK variants (`clearspeak-speech`), the ONNX
 //! phoneme model (`clearspeak-inference`), CTC forced alignment against every
-//! variant, GOP features, and the `clearspeak-mdd` classifier.
+//! variant, GOP features, the `clearspeak-mdd` classifier, and the prosody
+//! scorer ([`prosody`]: lexical and sentence stress, rhythm, intonation).
 //!
 //! The binary (`src/main.rs`) has three subcommands: `serve` (the gRPC
 //! server), `score` (one WAV to `ScoringResult` JSON) and `bench` (latency on
@@ -15,6 +16,8 @@
 pub mod audio_source;
 pub mod config;
 pub mod mdd_eval;
+pub mod prosody;
+pub mod prosody_eval;
 pub mod scorer;
 pub mod service;
 pub mod so762;

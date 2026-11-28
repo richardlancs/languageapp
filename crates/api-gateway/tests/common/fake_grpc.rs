@@ -86,6 +86,7 @@ impl pb::scoring_server::Scoring for FakeScoring {
             words,
             prosody: None,
             overall_0_100: 62,
+            prosody_detail: None,
         }))
     }
 }

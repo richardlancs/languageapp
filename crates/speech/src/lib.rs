@@ -3,7 +3,9 @@
 //! Owns: PCM/WAV decoding and audio quality estimates ([`audio`]), the
 //! pronunciation lexicon ([`lexicon`]), the item-text normaliser and tokenizer
 //! ([`text`]), the ARPAbet to model-token mapping ([`tokens`]), CTC forced
-//! alignment ([`align`]) and the per-phone GOP features ([`gop`]).
+//! alignment ([`align`]), the per-phone GOP features ([`gop`]), and for prosody
+//! the F0/energy tracker ([`pitch`]) and syllables with their acoustic
+//! measurements, nPVI and reference-contour warping ([`syllable`]).
 //!
 //! Everything here is pure Rust with no model dependency: the acoustic model
 //! lives in `clearspeak-inference`, and this crate only sees its frame-level
@@ -19,6 +21,8 @@ pub mod align;
 pub mod audio;
 pub mod gop;
 pub mod lexicon;
+pub mod pitch;
+pub mod syllable;
 pub mod text;
 pub mod tokens;
 pub mod variants;

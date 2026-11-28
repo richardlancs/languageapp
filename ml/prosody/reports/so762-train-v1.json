@@ -1,0 +1,28 @@
+{
+  "metrics": {
+    "acoustic_placement_accuracy": 0.84257942152679,
+    "acoustic_placement_accuracy_2syl": 0.8769143505388542,
+    "auc": 0.7406837557213497,
+    "balanced_accuracy": 0.4997629208155524,
+    "base_rate": 0.955595831445401,
+    "intonation": [
+      0,
+      0.0
+    ],
+    "misplaced": 98,
+    "misplaced_precision": 0.0,
+    "misplaced_recall": 0.0,
+    "npvi_spearman": -0.055874556965545545,
+    "placement_accuracy": 0.9551427276846398,
+    "prosody_ms_per_4s": [
+      1.7111031321619559,
+      27.146164705882352,
+      189.04951913357402
+    ],
+    "rhythm_spearman": 0.2067875362936878,
+    "utterances": 2500,
+    "words": 2207
+  },
+  "prosody_model": "prosody-p2-v1",
+  "split": "train"
+}

@@ -153,20 +153,22 @@ impl ScoringService {
                 })
                 .collect(),
             l1: Some(req.l1).filter(|s| !s.is_empty()),
+            ..Default::default()
         };
         // Fail fast on text problems before queueing for the model.
         self.scorer
             .plan(&input.text, &input.expected)
             .map_err(score_status)?;
         let scorer = self.scorer.clone();
-        let result = tokio::task::spawn_blocking(move || scorer.score(&input))
-            .await
-            .map_err(|e| Status::internal(format!("scoring task failed: {e}")))?
-            .map_err(score_status)?;
+        let (result, detail) =
+            tokio::task::spawn_blocking(move || scorer.score_with_detail(&input))
+                .await
+                .map_err(|e| Status::internal(format!("scoring task failed: {e}")))?
+                .map_err(score_status)?;
         result
             .validate()
             .map_err(|e| Status::internal(e.to_string()))?;
-        Ok(to_proto(&result))
+        Ok(to_proto_with_detail(&result, detail.as_ref()))
     }
 }
 
@@ -256,6 +258,8 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
                     expected_syllable: s.expected_syllable as u32,
                     detected_syllable: s.detected_syllable as u32,
                     correct: s.correct,
+                    syllable_count: s.syllable_count as u32,
+                    confidence: s.confidence,
                 }),
                 phones: w
                     .phones
@@ -276,9 +280,54 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
         prosody: r.prosody.map(|p| pb::ProsodyScore {
             rhythm_npvi: p.rhythm_npvi.unwrap_or(0.0),
             intonation_0_100: p.intonation_0_100.unwrap_or(0) as u32,
-            sentence_stress_0_100: 0,
+            sentence_stress_0_100: p.sentence_stress_0_100.unwrap_or(0) as u32,
+            score_0_100: Some(p.score_0_100 as u32),
+            lexical_stress_0_100: p.lexical_stress_0_100.map(u32::from),
+            rhythm_0_100: p.rhythm_0_100.map(u32::from),
+            reference_npvi: p.reference_npvi,
         }),
         overall_0_100: r.overall_0_100 as u32,
+        prosody_detail: None,
+    }
+}
+
+/// Convert a domain result and its prosody detail to the wire type.
+pub fn to_proto_with_detail(
+    r: &domain::ScoringResult,
+    detail: Option<&domain::ProsodyDetail>,
+) -> pb::ScoringResult {
+    let mut out = to_proto(r);
+    out.prosody_detail = detail.map(detail_to_proto);
+    out
+}
+
+/// `ProsodyDetail` on the wire: `None` F0 becomes 0.0, no reference becomes an
+/// empty list.
+pub fn detail_to_proto(d: &domain::ProsodyDetail) -> pb::ProsodyDetail {
+    let hz = |v: &[Option<f32>]| v.iter().map(|f| f.unwrap_or(0.0)).collect();
+    pb::ProsodyDetail {
+        model_version: d.model_version.clone(),
+        frame_ms: d.frame_ms as u32,
+        learner_f0_hz: hz(&d.learner_f0_hz),
+        reference_f0_hz: d.reference_f0_hz.as_deref().map(hz).unwrap_or_default(),
+        syllables: d
+            .syllables
+            .iter()
+            .map(|s| pb::SyllableProsody {
+                word_index: s.word_index,
+                syllable_index: s.syllable_index as u32,
+                start_ms: s.start_ms,
+                end_ms: s.end_ms,
+                expected_stress: s.expected_stress.digit() as u32,
+                prominence: s.prominence,
+                detected_primary: s.detected_primary,
+            })
+            .collect(),
+        nuclear_stress: d.nuclear_stress.map(|n| pb::NuclearStress {
+            expected_word_index: n.expected_word_index,
+            detected_word_index: n.detected_word_index,
+            correct: n.correct,
+        }),
     }
 }
 
@@ -347,6 +396,14 @@ mod tests {
         assert_eq!(r.words[0].phones.len(), 3);
         assert_eq!(r.words[0].phones[1].expected, "AE");
         assert_eq!(r.words[0].phones[1].error, pb::PhoneError::None as i32);
+        let d = r
+            .prosody_detail
+            .as_ref()
+            .expect("prosody detail on the wire");
+        assert_eq!(d.frame_ms, 20);
+        assert_eq!(d.learner_f0_hz.len(), 25);
+        assert!(d.reference_f0_hz.is_empty());
+        assert_eq!(d.syllables.len(), 1);
 
         let e = c.score(req("")).await.unwrap_err();
         assert_eq!(e.code(), Code::InvalidArgument);
