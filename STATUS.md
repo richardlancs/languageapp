@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-28 00:20 UTC. Phase 1 (core loop) in progress. Base branch: `phase1/foundation` (PR #9).
+Updated: 2026-11-28 00:35 UTC. Phase 1 (core loop) in progress. Base branch: `phase1/foundation` (PR #9).
 
 | Area | Components | Model | Branch | State | Current task |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ Updated: 2026-11-28 00:20 UTC. Phase 1 (core loop) in progress. Base branch: `ph
 | Backend | P1-BE-1, P1-BE-3 | Opus | `phase1/backend` | running | Auth, profile, attempts, WebSocket push |
 | Audio ingest | P1-BE-2 | Sonnet | `phase1/audio` | done | WebM/Ogg/WAV/MP4 decode in 2.2 ms per 4 s clip, S3 blob store |
 | Web app | P1-FE-1, P1-FE-2 | Opus | `phase1/web` | running | Shell, onboarding, recorder, results view |
-| Seed bank + reference audio | P1-CON-1, P1-CON-2 | Sonnet | `phase1/content` | running | 800 items, placeholder voices, seed loader |
+| Seed bank + reference audio | P1-CON-1, P1-CON-2 | Sonnet | `phase1/content` | done | 800 items, 1600 placeholder clips, idempotent seed loader |
 | Feedback composer | P1-ENG-1 | Sonnet | `phase1/engine` | done | Rule-based L1-aware tips, 27 tests pass |
 | Local stack + CI | P1-OPS-1 | Sonnet | `phase1/ops` | done | Dockerfiles, compose profiles, dev.sh/staging.sh, CI jobs |
 | QA | P1-QA-1 | — | `phase1/qa` | waiting | Starts after integration |
