@@ -156,9 +156,15 @@ export function SkillRow({
         {skill.attempts ? <span className="muted"> · {skill.attempts} takes</span> : null}
       </p>
       {skill.p_mastery !== null ? (
-        <button type="button" className="btn small" aria-expanded={open} aria-controls={`${id}-t`} onClick={toggle}>
+        <button
+          type="button"
+          className="btn small"
+          aria-expanded={open}
+          aria-controls={`${id}-t`}
+          aria-label={`${open ? 'Hide' : 'Show'} trend for ${name}`}
+          onClick={toggle}
+        >
           {open ? 'Hide trend' : 'Show trend'}
-          <span className="visually-hidden"> for {name}</span>
         </button>
       ) : null}
       <div id={`${id}-t`} hidden={!open}>

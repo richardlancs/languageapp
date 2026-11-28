@@ -1,4 +1,4 @@
-# Clearspeak web app (P1-FE-1, P1-FE-2)
+# Clearspeak web app (P1-FE-1, P1-FE-2, P2-FE-1, P2-FE-2)
 
 Vite + React 19 + TypeScript SPA (see `../design/stack-decision.md`). Styling uses `../design/tokens.css`
 (imported, not copied) plus CSS modules. The typed API client is generated from `../../openapi/openapi.yaml`.
@@ -22,6 +22,26 @@ register/login (clears them on logout), enforces the `X-CSRF-Token` double submi
 `202` multipart response, and serves `/v1/ws`, replaying the examples from `openapi/ws-messages.schema.json`
 after each upload. `POST /__mock/scenario {"scenario":"scored"|"scoring_timeout"|"ws_silent"}` switches the
 WebSocket behaviour (used by the e2e tests).
+
+Phase 2 (`mock/phase2-mock.ts`, stateful, reset on register/login): sessions (`/v1/sessions*`), placement
+(`/v1/placement*`, done after 4 answers), progress (`/v1/progress/*`), `GET /v1/attempts/{id}/prosody|coach`,
+and multipart `POST /v1/attempts` for its item bank (unique attempt IDs; `attempt.result`, then
+`coach.delta` chunks and `coach.done` on the socket). `POST /__mock/clock {"advance_s": 600}` moves the
+mock clock forward (the e2e test uses it to run out a 10-minute session); scenario `coach_off` sends no coach.
+
+## Phase 2 screens
+
+- `/today` (home): placement on first run, then today's 10-minute session (or resume), streak, focus sounds.
+- `/placement`: about 3 minutes; attempts use `session_id = placement_id` and are submitted as answers; ends
+  with "Your top 3 focus sounds".
+- `/session/:id`: `GET next` -> record (attempt with `session_id`) -> results -> next, with the "why this"
+  chip, item and time progress, skip and end. An extra "Try again" take is sent without `session_id`.
+  `/session/:id/summary` calls the idempotent `POST end`.
+- `/progress`: stat tiles, 28-day streak calendar, focus skills and all skills (mastery bar with its
+  uncertainty band, trend, status, per-skill history chart with a table view).
+- Results (drill and session): coach text streams in under the scores (`CoachText`; GET fallback), and
+  `ProsodyPanel` shows stress dots (expected vs detected), sentence stress and the pitch contour (yours solid,
+  example dashed; text summary and a per-word table).
 
 ## Notes
 
