@@ -20,11 +20,13 @@
 //! If the audio was too short to score (`audio_quality.too_short`), no tips are
 //! produced: the API layer reports that condition itself.
 //!
-//! Phase 2 adds the adaptive engine as pure, deterministic functions (frozen
-//! signatures; bodies are placeholders on `phase2/foundation`, filled in on
-//! `phase2/engine`): [`learner`] (P2-ENG-1), [`scheduler`] (P2-ENG-2, FSRS-6),
-//! [`selector`] (P2-ENG-3), [`placement`] (P2-ENG-4) and [`progress`], configured
-//! by [`EngineConfig`] and fed by [`skills::SkillTable`] and [`bank::ItemBank`].
+//! Phase 2 adds the adaptive engine as pure, deterministic functions:
+//! [`learner`] (P2-ENG-1, Beta-Bernoulli per skill), [`scheduler`] (P2-ENG-2,
+//! FSRS-6 over skills), [`selector`] (P2-ENG-3), [`placement`] (P2-ENG-4) and
+//! [`progress`], configured by [`EngineConfig`] and fed by
+//! [`skills::SkillTable`] and [`bank::ItemBank`]. The `attempt.scored` consumer
+//! should call [`learner::extract_evidence`] then [`learner::observe`] (Beta
+//! update plus FSRS review) once per attempt ID.
 
 #![forbid(unsafe_code)]
 
