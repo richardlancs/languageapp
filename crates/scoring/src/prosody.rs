@@ -736,12 +736,44 @@ mod tests {
                 (42, 53, 140.0, 0.3),
             ],
         );
+        let p_correct_case = analyse(
+            &m,
+            &input(
+                &audio(
+                    60,
+                    &[
+                        (5, 9, 120.0, 0.05),
+                        (14, 27, 170.0, 0.4),
+                        (42, 53, 140.0, 0.3),
+                    ],
+                ),
+                &phones,
+                &words,
+            ),
+        )
+        .words[0]
+            .p_expected;
+        // The fitted model: the acoustics peak on the wrong syllable and lower
+        // p(expected), but its calibrated prior (so762: ~96% of words are
+        // stressed correctly) keeps the verdict "correct" (silence beats wrong
+        // feedback).
         let out = analyse(&m, &input(&x, &phones, &words));
         assert_eq!(out.words[0].acoustic, 0);
+        assert!(
+            out.words[0].p_expected < p_correct_case,
+            "{} vs {p_correct_case}",
+            out.words[0].p_expected
+        );
+        assert!(m.stress.prior_logit > 0.0);
+        // Without the prior the same evidence flips the verdict.
+        let mut flat = m.clone();
+        flat.stress.prior_logit = 0.0;
+        let out = analyse(&flat, &input(&x, &phones, &words));
         assert!(out.words[0].p_expected < 0.5, "{}", out.words[0].p_expected);
         let s = out.word_stress[0].unwrap();
         assert_eq!(s.detected_syllable, 0);
         assert!(!s.correct);
+        assert!(s.confidence > 0.5);
         let score = out.score.unwrap();
         assert_eq!(score.lexical_stress_0_100, Some(0));
         assert!(score.rhythm_npvi.is_some() && score.reference_npvi.is_some());
