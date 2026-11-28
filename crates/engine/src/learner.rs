@@ -75,6 +75,10 @@ pub struct LearnerModelConfig {
     pub placement_weight: f32,
     /// Weight of perception evidence.
     pub perception_weight: f32,
+    /// Weight of free-speech evidence (Phase 3).
+    pub free_speech_weight: f32,
+    /// Weight of conversation-turn evidence (Phase 3).
+    pub conversation_weight: f32,
 }
 
 impl Default for LearnerModelConfig {
@@ -86,6 +90,8 @@ impl Default for LearnerModelConfig {
             practice_weight: 1.0,
             placement_weight: 1.0,
             perception_weight: 0.5,
+            free_speech_weight: 0.5,
+            conversation_weight: 0.4,
         }
     }
 }
@@ -96,6 +102,8 @@ impl LearnerModelConfig {
             EvidenceSource::Practice => self.practice_weight,
             EvidenceSource::Placement => self.placement_weight,
             EvidenceSource::Perception => self.perception_weight,
+            EvidenceSource::FreeSpeech => self.free_speech_weight,
+            EvidenceSource::Conversation => self.conversation_weight,
         }
     }
 }
