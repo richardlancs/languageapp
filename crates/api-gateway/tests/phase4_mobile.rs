@@ -736,6 +736,41 @@ async fn reminders_go_out_once_a_day_at_the_learners_local_time_with_opt_in(pool
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn a_late_evening_reminder_still_goes_out_after_local_midnight(pool: PgPool) {
+    let (t, fake) = push_app(pool.clone());
+    let core = &t.state.core;
+    let s = t.register("late@example.com").await;
+    make_due(&pool, s.user_id, "phone:TH").await;
+    opt_in(&t, &s, "22:30", "Asia/Tokyo", "tok-late-0001").await;
+
+    // 15:15 UTC is 00:15 the next day in Tokyo, 1 h 45 min after 22:30: inside the window.
+    let r = core
+        .run_reminders(at("2026-11-28T15:15:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(r.reminded, 1, "{r:?}");
+    // It counts for the evening it was scheduled (Nov 28 local), not the new date.
+    let (d,): (time::Date,) = sqlx::query_as("SELECT local_date FROM reminder_log")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(d.to_string(), "2026-11-28");
+    // Not repeated later that night.
+    let r = core
+        .run_reminders(at("2026-11-28T15:40:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(r.reminded, 0);
+    // The next evening's 22:30 slot is a new day.
+    let r = core
+        .run_reminders(at("2026-11-29T13:35:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(r.reminded, 1);
+    assert_eq!(fake.sent().len(), 2);
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
 async fn reminders_wait_for_due_reviews_and_drop_dead_devices(pool: PgPool) {
     let (t, fake) = push_app(pool.clone());
     let core = &t.state.core;

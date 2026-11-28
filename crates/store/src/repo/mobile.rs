@@ -309,14 +309,25 @@ pub async fn reminder_candidates(
               JOIN users u ON u.id = p.user_id AND u.deleted_at IS NULL
               LEFT JOIN user_profiles up ON up.user_id = p.user_id
              WHERE p.enabled AND EXISTS (SELECT 1 FROM devices d WHERE d.user_id = p.user_id)
+         ),
+         -- Seconds since the chosen local time, wrapped past midnight, so a 22:00 reminder can
+         -- still go out at 00:30. The reminder belongs to the local date it was scheduled for.
+         w AS (
+            SELECT user_id, ($1 AT TIME ZONE tz) AS local_ts,
+                   (extract(epoch FROM (($1 AT TIME ZONE tz))::time - local_time)::bigint
+                      + 86400) % 86400 AS elapsed
+              FROM z
+         ),
+         d AS (
+            SELECT user_id, elapsed,
+                   (local_ts - make_interval(secs => elapsed))::date AS local_date
+              FROM w
          )
-         SELECT user_id, (($1 AT TIME ZONE tz))::date AS local_date
-           FROM z
-          WHERE extract(epoch FROM (($1 AT TIME ZONE tz))::time - local_time)
-                BETWEEN 0 AND ($2::int * 60)
+         SELECT user_id, local_date
+           FROM d
+          WHERE elapsed <= ($2::int * 60)
             AND NOT EXISTS (SELECT 1 FROM reminder_log l
-                             WHERE l.user_id = z.user_id
-                               AND l.local_date = (($1 AT TIME ZONE tz))::date)
+                             WHERE l.user_id = d.user_id AND l.local_date = d.local_date)
           ORDER BY user_id",
     )
     .bind(now)
