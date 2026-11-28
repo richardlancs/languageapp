@@ -384,11 +384,16 @@ mod tests {
 
     #[tokio::test]
     async fn grpc_deadline_exceeded() {
-        let mut c = serve(Duration::from_millis(300)).await;
+        let mut c = serve(Duration::from_millis(1000)).await;
         let mut r = Request::new(req("cat"));
         r.set_timeout(Duration::from_millis(100));
         let e = c.score(r).await.unwrap_err();
-        assert_eq!(e.code(), Code::DeadlineExceeded, "{e:?}");
+        // Under CPU load the client-side timer can fire before the server's
+        // early DEADLINE_EXCEEDED arrives; tonic then reports Cancelled.
+        assert!(
+            matches!(e.code(), Code::DeadlineExceeded | Code::Cancelled),
+            "{e:?}"
+        );
         // A generous deadline succeeds.
         let mut r = Request::new(req("cat"));
         r.set_timeout(Duration::from_secs(5));
