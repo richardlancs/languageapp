@@ -22,7 +22,10 @@ problem. Three things combine:
    caught, 62 false flags), and the fp32 model gives 0.132. So the slice, not the model, sets the
    number.
 3. **The 0.562 is a different population.** It is `scoring mdd-eval` on all 2,500 test clips
-   (`ml/reports/p1-mdd.md`: P 0.483, R 0.671, 947 TP / 1,014 FP / 465 FN). FULL_RESULT_PLACEHOLDER
+   (`ml/reports/p1-mdd.md`: P 0.483, R 0.671, 947 TP / 1,014 FP / 465 FN). Re-run on 2026-11-29 with `A.int8.onnx` (`MODEL_VERSION=local`, default classifier):
+`scoring mdd-eval` on all 2,500 clips gives **F1 0.557** (P 0.485, R 0.654, AUC 0.968, 924 TP / 982 FP /
+488 FN, 47,369 phones, 1,412 wrong). That is within 0.006 of 0.562 (fp32), so the INT8 model reproduces the
+dev-set figure and P5-ML-2's gate holds.
 
 What it is not: the label mapping (the eval compares corpus ARPAbet phones with the scorer's expected
 phones and checks they are equal before counting), the classifier file (the default
