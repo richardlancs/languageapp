@@ -1,34 +1,42 @@
 /* Phone device for the landing hero. Light comes from the top left: the frame's sheen sits on
    the top-left edges and its darker edge on the bottom right. Sizes come from the parent:
    --phone-w (outer width). The screen UI is laid out at 300 px wide and scaled to fit. */
+/* Phone device for the landing hero, lit by one window to the left of the camera: the metal
+   rim catches light on its left side and turns dark on the right, and the glass carries a soft
+   reflection of that window. Sizes come from the parent: --phone-w (outer width). The screen UI
+   is laid out at 300 px wide and scaled to fit. */
 .phone {
-  --bezel: calc(var(--phone-w) * 0.04);
-  --frame-r: calc(var(--phone-w) * 0.16);
+  --rim: calc(var(--phone-w) * 0.016);
+  --bezel: calc(var(--phone-w) * 0.03);
+  --frame-r: calc(var(--phone-w) * 0.155);
   position: relative;
   width: var(--phone-w);
-  aspect-ratio: 9 / 18.6;
-  padding: var(--bezel);
+  aspect-ratio: 9 / 18.8;
+  padding: var(--rim);
   border-radius: var(--frame-r);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-text-muted) 70%, var(--color-text)) 0%,
-      var(--color-text) 38%,
-      var(--color-text) 100%
-    );
+  /* A rounded metal side: bright where it faces the window, a dark core, a faint rim light. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-neutral-300) 80%, var(--color-text)) 0%,
+    color-mix(in srgb, var(--color-neutral-500) 70%, var(--color-text)) 1.4%,
+    var(--color-neutral-700) 4%,
+    var(--color-neutral-800) 50%,
+    var(--color-text) 96%,
+    color-mix(in srgb, var(--color-neutral-600) 60%, var(--color-text)) 100%
+  );
   box-shadow:
-    inset 1.5px 1.5px 0 color-mix(in srgb, var(--color-surface) 38%, transparent),
-    inset -1.5px -1.5px 0 color-mix(in srgb, var(--color-text) 70%, transparent),
-    inset 0 0 0 3px color-mix(in srgb, var(--color-text) 92%, var(--color-text-muted));
+    inset 0 1px 0 color-mix(in srgb, var(--color-neutral-300) 60%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--color-neutral-200) 70%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-text) 80%, transparent);
 }
 /* Side buttons on the lit (left) edge. */
 .buttonTop,
 .buttonMid {
   position: absolute;
-  left: -2px;
-  width: 3px;
+  left: calc(var(--phone-w) * -0.008);
+  width: calc(var(--phone-w) * 0.012);
   border-radius: 2px 0 0 2px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text)), var(--color-text));
+  background: linear-gradient(90deg, var(--color-neutral-400), var(--color-neutral-700));
 }
 .buttonTop {
   top: 18%;
@@ -42,9 +50,29 @@
   position: relative;
   height: 100%;
   overflow: hidden;
-  border-radius: calc(var(--frame-r) - var(--bezel));
+  /* Black glass around the display, then the display itself. */
+  border: var(--bezel) solid var(--color-text);
+  border-radius: calc(var(--frame-r) - var(--rim));
   background: var(--color-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 60%, transparent);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color-neutral-500) 50%, transparent);
+}
+/* The window reflected in the glass: a broad soft sheen from the left, one faint narrow band. */
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      102deg,
+      color-mix(in srgb, var(--color-surface) 45%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 12%, transparent) 22%,
+      transparent 40%,
+      transparent 62%,
+      color-mix(in srgb, var(--color-surface) 16%, transparent) 67%,
+      transparent 74%
+    ),
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--color-text) 6%, transparent));
 }
 .island {
   position: absolute;
@@ -55,7 +83,7 @@
   transform: translateX(-50%);
   border-radius: var(--radius-pill);
   background: var(--color-text);
-  z-index: 1;
+  z-index: 3;
 }
 /* The result UI at real app sizes, scaled to the screen. */
 .content {
@@ -67,7 +95,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: 64px var(--space-4) var(--space-5);
+  padding: 64px var(--space-4) var(--space-7);
   color: var(--color-text);
   text-align: start;
 }
@@ -139,6 +167,10 @@
 .tip p {
   margin: 0;
 }
+.tip .tipTitle {
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-weight-bold);
+}
 .tipIcon {
   flex: none;
   display: grid;
@@ -166,4 +198,24 @@
   background: var(--color-surface);
   font-weight: var(--font-weight-medium);
   font-size: var(--font-size-sm);
+}
+
+/* The newest take arrives a moment after the page settles, as it would after you speak. */
+.latest {
+  animation: phone-take var(--motion-celebrate) var(--motion-ease) both;
+  animation-delay: calc(var(--motion-celebrate) * 1.6);
+}
+.improved.latest {
+  animation-delay: calc(var(--motion-celebrate) * 2);
+}
+@keyframes phone-take {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .latest {
+    animation: none;
+  }
 }

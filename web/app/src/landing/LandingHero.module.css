@@ -1,60 +1,89 @@
-/* Landing hero. One light source, top left: highlights on top/left edges, shading darker to the
-   bottom right, every shadow offset down-right. Colours are tokens only. */
+/* Landing hero: one photographic still life. A real room (Unsplash photo, see hero/CREDITS.md)
+   is the backdrop; the phone stands in a stone block on the photo's own desk. One light source,
+   a window to the left of the camera: highlights on left edges, shadows fall right and back.
+   Colours are tokens only; the photo was graded at export (hero/CREDITS.md). */
 .hero {
-  /* SWAP SLOT 1 – far background. To use a photo, put it in src/landing/hero/ (for example
-     hero/far.jpg, about 1600 px wide, under 150 KB) and change this one line to
-     url('./hero/far.jpg'). The layer keeps its depth blur and cool colour grade, and the scrim
-     behind the headline keeps the text readable on any image. */
-  --hero-far-image: url('./hero/far.svg');
-  --hero-far-blur: 6px;
-  /* SWAP SLOT 2 – stand surface. Default: "Grey Oak Veneer 01" (CC0, see hero/CREDITS.md). To use
-     another texture, put an AVIF + JPEG pair in src/landing/hero/ (seamless, about 768 px, under
-     100 KB) and change the two file names here. It sits under the stand's cool grade, shading and
-     edge highlight, so the top-left light and the contact shadow still apply. Tune
-     --hero-plinth-saturate (default 0.3) if a new texture is too warm. */
-  --hero-plinth-texture: image-set(url('./hero/grey_oak_veneer_01.avif') type('image/avif'), url('./hero/grey_oak_veneer_01.jpg') type('image/jpeg'));
-  --hero-plinth-size: cover;
-
-  --phone-w: 224px;
-  --stand-w: calc(var(--phone-w) * 1.7);
-  --stand-top: calc(var(--phone-w) * 0.095);
-  --stand-front: calc(var(--phone-w) * 0.2);
+  /* Phone size, and the stone block it stands in. */
+  --phone-w: 220px;
+  --block-w: calc(var(--phone-w) * 1.22);
+  --block-top: calc(var(--phone-w) * 0.1); /* visible depth of the block's top face */
+  --block-front: calc(var(--phone-w) * 0.2);
+  /* Where the block stands: --pad-b above the hero's bottom edge, and --desk-depth in front of
+     the line where the desk meets the wall. */
+  --pad-b: var(--space-7);
+  --desk-depth: calc(var(--phone-w) * 0.5);
+  --horizon: calc(var(--pad-b) + var(--desk-depth));
+  /* The photo: 900 x 619, the desk meets the wall 75.1% of the way down. */
+  --img-w: max(100cqw + var(--space-4) * 2, 1000px);
+  --img-h: calc(var(--img-w) * 0.6878);
   --shade: var(--color-text);
   --lit: var(--color-surface);
 
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding: var(--space-7) var(--space-4) var(--space-8);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-7) var(--space-4) var(--pad-b);
+  /* Matches the graded wall, so where the photo runs out above, the wall simply continues. */
+  background: var(--color-surface-2);
   text-align: center;
 }
-@media (min-width: 520px) {
+/* Phones and tablets: size the object so the phone, its block and a strip of desk land in the
+   first screen where there is room. */
+@media (max-width: 1023px) {
   .hero {
-    --phone-w: 256px;
+    --phone-w: clamp(172px, 50svh - 240px, 248px);
+    --pad-b: var(--space-5);
+    padding-top: var(--space-6);
   }
 }
 @media (min-width: 1024px) {
   .hero {
-    /* Wide screens: the whole phone and stand fit in the first screen (down to 1280 x 800). */
-    --phone-w: clamp(168px, 36svh - 120px, 236px);
-    padding-top: var(--space-6);
+    /* Wide screens: phone and block fit in the first screen (down to 1280 x 800). */
+    --phone-w: clamp(172px, 36svh - 114px, 240px);
+    --pad-b: var(--space-6);
+    min-height: calc(100svh - 61px);
+    padding-top: var(--space-5);
   }
 }
 
-/* ---------- Far layer: one swappable image, depth-of-field blur, cool grade ---------- */
-.far {
-  position: absolute;
-  inset: calc(var(--space-7) * -1);
-  z-index: -2;
-  background: var(--hero-far-image) center / cover no-repeat, var(--color-bg);
-  filter: blur(var(--hero-far-blur)) saturate(0.8);
-}
-/* Colour grade toward the cool neutrals, so a warm photo still sits in the palette. */
-.far::after {
-  content: '';
+/* ---------- Far and close: the photo, with the depth of field of a real lens ---------- */
+.scene {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
+  z-index: -1;
+}
+.far,
+.focus {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--horizon) - var(--img-h) * 0.249);
+  width: var(--img-w);
+  height: var(--img-h);
+  max-width: none;
+  translate: -50% 0;
+  /* Mirrored, so the photo's window light comes from the left, like everything drawn here
+     (the plant's shadow on the wall then falls right, as the phone's does). */
+  scale: -1 1;
+}
+/* The room behind the phone: out of focus, fading into the page at its top edge. */
+.far {
+  filter: blur(5px);
+  mask-image: linear-gradient(transparent, var(--color-text) 32%);
+}
+/* The same photo, sharp only on the band of desk the block stands on: the plane of focus.
+   Behind it (toward the wall) and in front of it (toward the camera) it falls off again. */
+.focus {
+  filter: blur(0.4px);
+  mask-image: linear-gradient(
+    to top,
+    transparent calc(var(--img-h) * 0.249 - var(--horizon)),
+    var(--color-text) calc(var(--img-h) * 0.249 - var(--horizon) + var(--pad-b) * 0.9),
+    transparent calc(var(--img-h) * 0.249 - var(--space-3))
+  );
 }
 
 /* ---------- Copy ---------- */
@@ -63,19 +92,10 @@
   max-width: 62rem;
   margin: 0 auto;
 }
-/* Scrim: a soft pool of page colour behind the text, so it passes AA on any far image. */
-.copy::before {
-  content: '';
-  position: absolute;
-  inset: -12% -8%;
-  z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-bg) 82%, transparent), color-mix(in srgb, var(--color-bg) 55%, transparent) 70%, transparent);
-  pointer-events: none;
-}
 .title {
   margin: 0 auto;
-  max-width: 14em;
-  font-size: clamp(2.125rem, min(1.1rem + 4.4vw, 7.6svh), 4.25rem);
+  max-width: 12em;
+  font-size: clamp(2.125rem, min(1.1rem + 4.4vw, 7svh), 4.25rem);
   font-weight: var(--font-weight-bold);
   line-height: 1.04;
   letter-spacing: -0.025em;
@@ -96,7 +116,7 @@
 }
 .lead {
   margin: var(--space-4) auto 0;
-  max-width: 36rem;
+  max-width: 40rem;
   font-size: var(--font-size-lg);
   color: var(--color-text-muted);
   text-wrap: pretty;
@@ -129,194 +149,179 @@
 .login:hover {
   color: var(--color-primary-strong);
 }
-
-/* ---------- Stage: mid and close layers ---------- */
-.stage {
-  position: relative;
-  margin-top: var(--space-5);
-  display: grid;
-  justify-items: center;
+@media (max-width: 599px) {
+  /* Phones: slide the room so the lamp stands at the right edge, a cue that this is a real desk. */
+  .far,
+  .focus {
+    translate: calc(-50% - 150px) 0;
+  }
+}
+@media (max-width: 1023px) {
+  .lead {
+    margin-top: var(--space-3);
+    font-size: var(--font-size-md);
+  }
+  .actions {
+    margin-top: var(--space-4);
+  }
 }
 
+/* ---------- Mid: the phone standing in a stone block on the desk ---------- */
+.figure {
+  margin: var(--space-5) 0 0;
+}
 @media (min-width: 1024px) {
   .actions {
     margin-top: var(--space-4);
   }
-  .stage {
-    margin-top: var(--space-2);
+  .figure {
+    margin-top: auto;
+    padding-top: var(--space-5);
   }
-}
-
-/* Soft waveform behind the phone (mid-far), breathing slowly. */
-.wave {
-  position: absolute;
-  top: calc(var(--phone-w) * 0.55);
-  left: 50%;
-  width: min(1100px, 150vw);
-  height: calc(var(--phone-w) * 0.45);
-  translate: -50% 0;
-  z-index: -1;
-  fill: none;
-  stroke: color-mix(in srgb, var(--color-primary) 22%, transparent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  filter: blur(1.5px);
-}
-.wave path {
-  vector-effect: non-scaling-stroke;
-}
-
-.figure {
-  margin: 0;
 }
 .object {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.object > :first-child {
+.device {
+  /* The phone sinks into the block's slot; the block's front lip covers its foot. */
   position: relative;
   z-index: 2;
-  /* The phone's own shading against the air: small, soft, down-right. */
-  filter: drop-shadow(6px 10px 14px color-mix(in srgb, var(--shade) 16%, transparent));
 }
 
-/* The stand: a pale stone slab seen slightly from above. */
-.stand {
+.block {
   position: relative;
-  z-index: 1;
-  width: min(var(--stand-w), calc(100vw - var(--space-5)));
-  margin-top: calc(var(--stand-top) * -0.55);
+  width: var(--block-w);
+  /* The phone's foot sinks below the top face, hidden by the lip and the front face. */
+  margin-top: calc((var(--block-top) + var(--phone-w) * 0.05) * -1);
 }
-.standTop {
+.blockTop,
+.blockFront {
   position: relative;
   display: block;
-  height: var(--stand-top);
-  overflow: hidden;
-  /* Slight perspective: the back edge is narrower than the front. */
-  clip-path: polygon(2.5% 0, 97.5% 0, 100% 100%, 0 100%);
-  filter: saturate(var(--hero-plinth-saturate, 0.3));
-  background:
-    /* top-left light falling across the face */
-    linear-gradient(100deg, color-mix(in srgb, var(--lit) 45%, transparent), transparent 55%, color-mix(in srgb, var(--shade) 8%, transparent)),
-    /* cool, pale grade so any texture sits in the palette */
-    linear-gradient(color-mix(in srgb, var(--color-bg) 30%, transparent), color-mix(in srgb, var(--color-bg) 30%, transparent)),
-    var(--hero-plinth-texture) center / var(--hero-plinth-size) no-repeat,
-    color-mix(in srgb, var(--color-surface) 45%, var(--color-surface-2));
+  /* A pale limestone, cooled toward the page neutrals. */
+  background-image: url('./hero/stone_tile.jpg');
+  background-size: calc(var(--block-w) * 1.4) auto;
 }
-/* Front edge catching the light, brightest on the left. */
-.standTop::after {
+/* Top face, seen from slightly above: narrower at the back, lit from the left. Behind the phone. */
+.blockTop {
+  z-index: 1;
+  height: var(--block-top);
+  clip-path: polygon(2.2% 0, 97.8% 0, 100% 100%, 0 100%);
+  background-position: 30% 10%;
+  filter: saturate(0.2) brightness(1.3) contrast(0.85);
+}
+.blockTop::before {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 95%, transparent), color-mix(in srgb, var(--lit) 45%, transparent));
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 30%, transparent), transparent 50%, color-mix(in srgb, var(--shade) 10%, transparent));
 }
-.standFront {
-  display: block;
-  height: var(--stand-front);
-  filter: saturate(var(--hero-plinth-saturate, 0.3));
-  border-radius: 0 0 calc(var(--radius-sm) * 0.75) calc(var(--radius-sm) * 0.75);
-  background:
-    /* lit from the left, turning away to the right */
-    linear-gradient(90deg, color-mix(in srgb, var(--lit) 22%, transparent), transparent 40%, color-mix(in srgb, var(--shade) 12%, transparent)),
-    /* a soft bevel catching light under the front edge, then darker toward the floor */
-    linear-gradient(180deg, color-mix(in srgb, var(--lit) 30%, transparent), transparent 12%, transparent 45%, color-mix(in srgb, var(--shade) 9%, transparent)),
-    /* cool, pale grade so any texture sits in the palette */
-    linear-gradient(color-mix(in srgb, var(--color-bg) 30%, transparent), color-mix(in srgb, var(--color-bg) 30%, transparent)),
-    var(--hero-plinth-texture) center / var(--hero-plinth-size) no-repeat,
-    color-mix(in srgb, var(--color-surface-2) 82%, var(--color-text-muted));
-  /* Tight contact where the stand meets the floor (the wide penumbra is .groundShadow). */
-  box-shadow:
-    1px 1px 1px color-mix(in srgb, var(--shade) 28%, transparent),
-    3px 4px 5px -2px color-mix(in srgb, var(--shade) 22%, transparent);
-}
-/* Contact shadow where the phone meets the stand, clipped to the top face. */
-.contactCore,
-.contactSoft {
+/* The slot's dark opening, and the shade the phone casts across the back of the top face. */
+.slot {
   position: absolute;
-  z-index: 1;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.contactCore {
-  top: calc(var(--stand-top) * 0.55 - 2px);
-  left: calc(50% - var(--phone-w) * 0.47 + 3px);
-  width: calc(var(--phone-w) * 0.94);
-  height: 7px;
-  background: color-mix(in srgb, var(--shade) 75%, transparent);
-  filter: blur(2.5px);
-}
-.contactSoft {
-  top: calc(var(--stand-top) * 0.1);
-  left: calc(50% - var(--phone-w) * 0.4);
-  width: calc(var(--phone-w) * 1.12);
-  height: var(--stand-top);
-  background: color-mix(in srgb, var(--shade) 30%, transparent);
-  filter: blur(7px);
-}
-/* The stand on the floor: a tight dark line where it touches, a wide soft penumbra to the right. */
-.groundShadow {
-  position: absolute;
-  z-index: 0;
-  bottom: -10px;
-  left: 50%;
-  width: min(calc(var(--stand-w) * 1.06), 100vw);
-  height: 26px;
-  translate: calc(-50% + var(--phone-w) * 0.08) 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--shade) 20%, transparent);
-  filter: blur(12px);
-  pointer-events: none;
-}
-
-
-/* Close layer: one chip in front of the phone's left edge, slightly out of focus. */
-.chip {
-  position: absolute;
-  z-index: 3;
-  /* Overlaps only the phone's left edge, level with the tip card on the screen. */
-  top: calc(var(--phone-w) * 1.2);
-  right: calc(50% + var(--phone-w) * 0.5 - 28px);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 13rem;
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-tight);
-  text-align: start;
-  box-shadow:
-    inset 1px 1px 0 color-mix(in srgb, var(--lit) 90%, transparent),
-    2px 4px 6px color-mix(in srgb, var(--shade) 10%, transparent),
-    16px 24px 32px -8px color-mix(in srgb, var(--shade) 22%, transparent);
+  top: 44%;
+  left: calc(50% - var(--phone-w) * 0.5 - 2px);
+  width: calc(var(--phone-w) + 4px);
+  height: 14%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--shade) 60%, transparent);
   filter: blur(0.6px);
 }
-.chipIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.slot::after {
+  content: '';
+  position: absolute;
+  top: -260%;
+  left: 45%;
+  width: 70%;
+  height: 300%;
+  background: color-mix(in srgb, var(--shade) 16%, transparent);
+  filter: blur(4px);
 }
-/* Narrow screens: no room beside the phone, so the chip sits over the empty lower screen. */
-@media (max-width: 719px) {
-  .chip {
-    top: calc(var(--phone-w) * 1.5);
-    right: auto;
-    left: max(var(--space-2), calc(50% - var(--phone-w) * 0.5 - 24px));
-    max-width: 11rem;
-    font-size: var(--font-size-xs);
-  }
+/* Front face, plus the front half of the top face (the lip in front of the slot). In front of the phone. */
+.blockFront {
+  z-index: 3;
+  height: var(--block-front);
+  border-radius: 0 0 2px 2px;
+  background-position: 30% 70%;
+  filter: saturate(0.25) brightness(1.06) contrast(0.9);
+}
+.blockFront::before {
+  /* Lip: the top face in front of the slot, lit like the rest of the top face. */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(var(--block-top) * 0.5);
+  background:
+    linear-gradient(color-mix(in srgb, var(--shade) 14%, transparent), transparent 70%),
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 34%, transparent), transparent 50%, color-mix(in srgb, var(--shade) 8%, transparent)),
+    url('./hero/stone_tile.jpg') 30% 40% / calc(var(--block-w) * 1.4) auto;
+  filter: saturate(0.2) brightness(1.22) contrast(0.85);
+}
+.blockFront::after {
+  /* Shading of the front face: lit from the left, turning away to the right, a bevel of light
+     along the top edge, darker toward the desk. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--lit) 70%, transparent) 0, color-mix(in srgb, var(--lit) 20%, transparent) 2px, transparent 4px),
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 22%, transparent), transparent 40%, color-mix(in srgb, var(--shade) 26%, transparent)),
+    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--shade) 18%, transparent));
+  box-shadow:
+    /* contact: where stone meets wood, almost black and very tight */
+    0 1px 1px color-mix(in srgb, var(--shade) 45%, transparent),
+    2px 2px 3px color-mix(in srgb, var(--shade) 22%, transparent);
+}
+
+/* The block's shadow on the desk: a dark, tight line where stone meets wood, and a soft wedge
+   running right and back toward the wall. */
+.deskShadow {
+  position: absolute;
+  z-index: 0;
+  bottom: calc(var(--space-1) * -0.5);
+  left: calc(50% - var(--block-w) * 0.5);
+  width: calc(var(--block-w) * 1.12);
+  height: calc(var(--block-front) + var(--block-top) * 2.4);
+  transform-origin: bottom;
+  transform: skewX(-52deg);
+  border-radius: 30% 50% 4px 4px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--shade) 52%, transparent), color-mix(in srgb, var(--shade) 22%, transparent) 55%, transparent);
+  filter: blur(7px);
+}
+.deskShadow::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 2%;
+  right: 6%;
+  height: 6px;
+  transform: skewX(52deg);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shade) 70%, transparent);
+  filter: blur(2px);
+}
+/* The phone's shadow, carried far back onto the wall: wide and faint, as window light makes it. */
+.wallShadow {
+  position: absolute;
+  z-index: 0;
+  bottom: calc(var(--desk-depth) - var(--space-2));
+  left: calc(50% - var(--phone-w) * 0.12);
+  width: calc(var(--phone-w) * 0.95);
+  height: calc(var(--phone-w) * 1.55);
+  border-radius: calc(var(--phone-w) * 0.18);
+  background: color-mix(in srgb, var(--shade) 16%, transparent);
+  filter: blur(22px);
+}
+/* The phone itself against the air: a soft falloff down and right. */
+.device {
+  filter: drop-shadow(5px 8px 12px color-mix(in srgb, var(--shade) 18%, transparent));
 }
 
 /* ---------- Motion ---------- */
@@ -330,9 +335,10 @@
 .copy > .reveal:nth-child(3) {
   animation-delay: var(--motion-base);
 }
-.stage.reveal {
+.figure.reveal {
+  animation-name: hero-settle;
   animation-duration: calc(var(--motion-celebrate) * 1.6);
-  animation-delay: calc(var(--motion-base) * 1.4);
+  animation-delay: calc(var(--motion-base) * 1.2);
 }
 @keyframes hero-rise {
   from {
@@ -340,47 +346,13 @@
     transform: translateY(16px);
   }
 }
-.wave {
-  animation: hero-breathe calc(var(--motion-stage) * 2.5) var(--motion-ease-in-out) infinite alternate;
-}
-@keyframes hero-breathe {
+@keyframes hero-settle {
   from {
-    transform: scaleY(0.7);
-    opacity: 0.6;
-  }
-  to {
-    transform: scaleY(1.05);
-    opacity: 1;
-  }
-}
-/* Parallax on scroll: the far layer lags behind, the chip runs ahead, the phone is the anchor. */
-@supports (animation-timeline: scroll()) {
-  .far {
-    animation: hero-far linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 100vh;
-  }
-  .chip {
-    animation: hero-near linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 100vh;
-  }
-}
-@keyframes hero-far {
-  to {
-    transform: translateY(18vh);
-  }
-}
-@keyframes hero-near {
-  to {
-    transform: translateY(-10vh);
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .wave,
-  .far,
-  .chip {
+  .reveal {
     animation: none;
   }
 }

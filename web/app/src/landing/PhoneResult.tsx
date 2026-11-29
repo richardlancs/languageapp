@@ -36,7 +36,7 @@ export function PhoneResult() {
                 </small>
               </span>
             </div>
-            <div className={s.take}>
+            <div className={`${s.take} ${s.latest}`}>
               <span className={s.takeLabel}>{t('landing.phone.thisTake')}</span>
               <span className={`${rs.chip} ${s.chip} v-good`} data-verdict="good">
                 <span className={rs.sym}>r</span>
@@ -45,7 +45,7 @@ export function PhoneResult() {
                 </small>
               </span>
             </div>
-            <p className={s.improved}>
+            <p className={`${s.improved} ${s.latest}`}>
               <Icon name="trend-up" /> {t('landing.phone.improved')}
             </p>
           </div>
@@ -54,7 +54,10 @@ export function PhoneResult() {
             <span className={s.tipIcon}>
               <Icon name="coach" />
             </span>
-            <p>{t('landing.phone.tip')}</p>
+            <div>
+              <p className={s.tipTitle}>{t('landing.hero.chip')}</p>
+              <p>{t('landing.phone.tip')}</p>
+            </div>
           </div>
 
           <div className={s.play}>
@@ -66,6 +69,8 @@ export function PhoneResult() {
             </span>
           </div>
         </div>
+        {/* Glass: the window's reflection across the screen. */}
+        <span className={s.glare} />
       </div>
     </div>
   );
