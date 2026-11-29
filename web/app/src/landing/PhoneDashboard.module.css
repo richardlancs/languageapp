@@ -1,7 +1,7 @@
 /* Phone device for the landing hero, lit by one window to the left of the camera: the metal
    rim catches light on its left side and turns dark on the right, and the glass carries a soft
    reflection of that window. Sizes come from the parent: --phone-w (outer width). The home screen
-   is laid out at 300 px wide (real app sizes) and scaled to fit. Tokens only. */
+   is laid out at 330 px wide (real app sizes, a large phone) and scaled to fit. Tokens only. */
 .phone {
   --rim: calc(var(--phone-w) * 0.016);
   --bezel: calc(var(--phone-w) * 0.03);
@@ -84,11 +84,11 @@
 /* The home screen at real app sizes, scaled to the screen. */
 .content {
   /* Scale = screen width / design width. tan(atan2()) turns the length ratio into a number. */
-  zoom: 0.68;
-  zoom: calc(tan(atan2(var(--phone-w), 300px)) * 0.92);
+  zoom: 0.62;
+  zoom: calc(tan(atan2(var(--phone-w), 330px)) * 0.92);
   /* Small text on the screen renders at 11 px or more (capped so it still fits). */
-  --min-text: min(15px, calc(11px / (tan(atan2(var(--phone-w), 300px)) * 0.92)));
-  width: 300px;
+  --min-text: min(15px, calc(11px / (tan(atan2(var(--phone-w), 330px)) * 0.92)));
+  width: 330px;
   height: 100%; /* percentages resolve after zoom in Chrome */
   position: relative;
   display: flex;
@@ -176,6 +176,10 @@
 .page [data-testid='words-to-practice'] :global(p.muted) {
   display: none;
 }
+/* Cards and word rows that would end under the tab bar (PhoneDashboard.tsx: useEndAboveTabs). */
+.page [data-cut] {
+  visibility: hidden;
+}
 .page :global(.card) {
   margin: 0;
 }
@@ -211,7 +215,7 @@
   margin-top: var(--space-3);
 }
 .actions > :global(.btn) {
-  flex: 1 1 100px;
+  flex: 1 1 auto;
   min-height: 36px;
   padding-inline: var(--space-3);
   font-size: max(var(--font-size-sm), var(--min-text));
@@ -220,7 +224,7 @@
 }
 /* The app's primary button, drawn without `.primary` (one primary in view on the landing page). */
 .actions > .filled {
-  flex: 1 1 100%;
+  flex: 1 1 auto;
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { Streak } from '../api/types';
 import { Icon, type IconName } from '../components/Icon';
 import type { CourseSummary, PracticeWord } from '../courses/api';
@@ -62,9 +63,46 @@ const NAV: { label: string; icon: IconName }[] = [
  * caption, set by the parent, is the text alternative. Its filled button is drawn with this file's
  * own class, not `.btn.primary`, so the page keeps one primary action in view.
  */
+/**
+ * Like a real scrolled screen, the page runs on under the tab bar; but nothing may show half-cut.
+ * Every card (and every row of the words list) that does not end above the tab bar is hidden,
+ * and a words card with no row that fits goes too. Re-run when the screen resizes or the
+ * language changes the text.
+ */
+function useEndAboveTabs(page: RefObject<HTMLDivElement | null>, tabs: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = page.current;
+    const bar = tabs.current;
+    if (!el || !bar || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const limit = bar.getBoundingClientRect().top;
+      const items = [...el.querySelectorAll<HTMLElement>(':scope > *, li')];
+      for (const x of items) delete x.dataset.cut;
+      for (const card of [...el.children] as HTMLElement[]) {
+        const rows = [...card.querySelectorAll<HTMLElement>('li')];
+        if (rows.length) {
+          for (const r of rows) if (r.getBoundingClientRect().bottom > limit) r.dataset.cut = '';
+          const kept = rows.filter((r) => !('cut' in r.dataset));
+          if (!kept.length) card.dataset.cut = '';
+        } else if (card.getBoundingClientRect().bottom > limit) {
+          card.dataset.cut = '';
+        }
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  });
+}
+
 export function PhoneDashboard() {
   const { t } = useT();
   const title = courseTitle(COURSE);
+  const page = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  useEndAboveTabs(page, tabs);
   return (
     <div className={s.phone}>
       <span className={s.buttonTop} />
@@ -85,7 +123,7 @@ export function PhoneDashboard() {
             </span>
           </div>
 
-          <div className={s.page}>
+          <div className={s.page} ref={page}>
             <p className={s.title}>{t('nav.today')}</p>
 
             <div className="card hero-card today-course">
@@ -112,7 +150,7 @@ export function PhoneDashboard() {
             <WordsToPractice words={WORDS} limit={3} headingLevel={3} />
           </div>
 
-          <div className={s.tabs}>
+          <div className={s.tabs} ref={tabs}>
             {NAV.map((n, i) => (
               <span key={n.label} className={s.tab} data-active={i === 0 || undefined}>
                 <Icon name={n.icon} />

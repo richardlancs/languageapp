@@ -55,7 +55,7 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       <a className="skip-link" href="#main">
         {t('shell.skip')}
       </a>
-      <header className={`topbar ${appHeader.bar}`}>
+      <header className={`topbar ${appHeader.bar}${nav ? ` ${appHeader.withNav}` : ''}`}>
         <div className={appHeader.inner}>
           <a className="brand" href="/">
             {t('shell.brand')}
