@@ -82,7 +82,7 @@ describe('words to practice: reason text', () => {
   });
 
   it('adds why now to the sound, and names the sound whenever there is one', () => {
-    const nosound = { weak_phones: [] as string[] };
+    const nosound = { weak_phones: [] as PracticeWord['weak_phones'] };
     expect(wordReason(word({ reason: 'recent_misses' }), NOW)).toBe('Tricky in your last few tries · the /r/ sound');
     expect(wordReason(word({ reason: 'recent_misses', ...nosound }), NOW)).toBe('Tricky in your last few tries');
     expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-26T09:00:00Z', weak_phones: ['F'] }), NOW)).toBe('Last practiced 3 days ago · the /f/ sound');

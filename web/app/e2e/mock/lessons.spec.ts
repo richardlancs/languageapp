@@ -98,3 +98,36 @@ test('lesson complete under reduced motion shows the final state at once', async
   // The streak went up today: said in words, without movement.
   await expect(dialog.getByRole('status')).toHaveText(/Your streak is now \d+ days?\./);
 });
+
+test('returning learner: continue the course worked on last; For you is recommended next', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('ann@example.com');
+  await page.getByLabel('Password').fill('correct-horse-battery-staple');
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/today$/);
+  const hero = page.locator('.hero-card');
+  await expect(hero).toContainText('Continue your course');
+  await expect(hero.getByRole('heading', { level: 2 })).toHaveText('R and L');
+  await expect(page.locator('.btn.primary:visible')).toHaveText(['Continue with lesson 3']);
+  await expect(page.getByTestId('recommended-next')).toContainText('For you');
+  await noHScroll(page);
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
+  const inProgress = page.getByRole('heading', { name: 'In progress' });
+  await expect(inProgress).toBeVisible();
+  await expect(page.locator('ul', { has: page.getByText('2 of 6 lessons') })).toContainText('R and L');
+});
+
+test('new learner Today: one primary (the check) and a text link to lesson 1', async ({ page }) => {
+  await setScenario(page, 'scored');
+  await signUpAndOnboard(page);
+  await expect(page.locator('.btn.primary:visible')).toHaveText(['Start the 3-minute check']);
+  await expect(page.getByRole('button', { name: 'Skip, start a session' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Or start R and L, lesson 1' }).click();
+  await expect(page).toHaveURL(/\/session\/[0-9a-f-]+$/);
+  // The why line names this lesson's sound, or says it is a practice word; never a focus skill.
+  await expect(page.locator('.why-chip')).toHaveText(/^\s*(This lesson: .+|Practice word: One of your words to practice, mixed into this lesson\.)$/);
+  await expect(page.locator('.why-chip')).not.toContainText('focus');
+  // No language switch inside a lesson.
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+});

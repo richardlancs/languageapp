@@ -897,5 +897,6 @@
   "words.reason.with": "{why} · {sound} 소리",
   "lesson.why.target": "이번 레슨",
   "lesson.why.word": "연습할 단어",
-  "lesson.why.wordText": "‘연습할 단어’ 중 하나를 이번 레슨에 넣었어요."
+  "lesson.why.wordText": "‘연습할 단어’ 중 하나를 이번 레슨에 넣었어요.",
+  "lesson.end": "레슨 끝내기"
 }

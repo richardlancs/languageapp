@@ -172,6 +172,14 @@
 .actions {
   margin-top: var(--space-5);
 }
+/* Stacked, primary on top: long course names ("Start Word stress and rhythm") never wrap. */
+.card .actions {
+  flex-direction: column-reverse;
+}
+.card .actions > * {
+  flex: none;
+  width: 100%;
+}
 .details {
   margin-top: var(--space-3);
   background: none;
@@ -207,12 +215,5 @@
   }
   .title {
     font-size: var(--font-size-xl);
-  }
-  .card .actions {
-    flex-direction: column-reverse;
-  }
-  .card .actions > * {
-    flex: none;
-    width: 100%;
   }
 }

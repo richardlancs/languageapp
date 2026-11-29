@@ -896,5 +896,6 @@
   "words.reason.with": "{why} · the {sound} sound",
   "lesson.why.target": "This lesson",
   "lesson.why.word": "Practice word",
-  "lesson.why.wordText": "One of your words to practice, mixed into this lesson."
+  "lesson.why.wordText": "One of your words to practice, mixed into this lesson.",
+  "lesson.end": "End lesson"
 }

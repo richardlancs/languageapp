@@ -168,7 +168,7 @@
 .ember {
   position: absolute;
   left: 50%;
-  top: 18%;
+  top: -4%;
   width: calc(var(--flame-size) * 0.13);
   height: calc(var(--flame-size) * 0.13);
   min-width: 4px;

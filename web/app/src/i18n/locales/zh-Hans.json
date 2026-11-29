@@ -897,5 +897,6 @@
   "words.reason.with": "{why} · {sound} 音",
   "lesson.why.target": "本课",
   "lesson.why.word": "待练单词",
-  "lesson.why.wordText": "你的待练单词之一，加入了本课。"
+  "lesson.why.wordText": "你的待练单词之一，加入了本课。",
+  "lesson.end": "结束本课"
 }

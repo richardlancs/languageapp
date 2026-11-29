@@ -897,5 +897,6 @@
   "words.reason.with": "{why} · âm {sound}",
   "lesson.why.target": "Bài này",
   "lesson.why.word": "Từ cần luyện",
-  "lesson.why.wordText": "Một trong các từ cần luyện của bạn, được thêm vào bài này."
+  "lesson.why.wordText": "Một trong các từ cần luyện của bạn, được thêm vào bài này.",
+  "lesson.end": "Kết thúc bài"
 }

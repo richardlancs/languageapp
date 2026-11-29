@@ -160,7 +160,7 @@ export function SessionPage() {
         <span />
       )}
       <button type="button" className="btn small" onClick={() => void finish()}>
-        {t('session.end')}
+        {lesson ? t('lesson.end') : t('session.end')}
       </button>
     </div>
   );

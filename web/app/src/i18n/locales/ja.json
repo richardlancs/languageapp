@@ -897,5 +897,6 @@
   "words.reason.with": "{why}・{sound}の音",
   "lesson.why.target": "このレッスン",
   "lesson.why.word": "練習したい単語",
-  "lesson.why.wordText": "「練習したい単語」のひとつを、このレッスンに入れています。"
+  "lesson.why.wordText": "「練習したい単語」のひとつを、このレッスンに入れています。",
+  "lesson.end": "レッスンを終える"
 }

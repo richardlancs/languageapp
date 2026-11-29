@@ -897,5 +897,6 @@
   "words.reason.with": "{why} · {sound} ध्वनि",
   "lesson.why.target": "यह पाठ",
   "lesson.why.word": "अभ्यास शब्द",
-  "lesson.why.wordText": "आपके अभ्यास वाले शब्दों में से एक, इस पाठ में जोड़ा गया।"
+  "lesson.why.wordText": "आपके अभ्यास वाले शब्दों में से एक, इस पाठ में जोड़ा गया।",
+  "lesson.end": "पाठ समाप्त करें"
 }
