@@ -7,14 +7,15 @@
      behind the headline keeps the text readable on any image. */
   --hero-far-image: url('./hero/far.svg');
   --hero-far-blur: 6px;
-  /* SWAP SLOT 2 – stand surface. To use a photo of real stone or light wood, put it in
-     src/landing/hero/ (for example hero/stone.jpg, a seamless crop, under 60 KB) and change this
-     line to url('./hero/stone.jpg'). It sits under the stand's shading and edge highlight, so the
-     top-left light and the contact shadow still apply. */
-  --hero-plinth-texture: url('./hero/stone.svg');
+  /* SWAP SLOT 2 – stand surface. Default: "Grey Oak Veneer 01" (CC0, see hero/CREDITS.md). To use
+     another texture, put an AVIF + JPEG pair in src/landing/hero/ (seamless, about 768 px, under
+     100 KB) and change the two file names here. It sits under the stand's cool grade, shading and
+     edge highlight, so the top-left light and the contact shadow still apply. Tune
+     --hero-plinth-saturate (default 0.3) if a new texture is too warm. */
+  --hero-plinth-texture: image-set(url('./hero/grey_oak_veneer_01.avif') type('image/avif'), url('./hero/grey_oak_veneer_01.jpg') type('image/jpeg'));
+  --hero-plinth-size: cover;
 
   --phone-w: 224px;
-  --phone-zoom: 0.644; /* (phone width x 0.92) / 320 px design width */
   --stand-w: calc(var(--phone-w) * 1.7);
   --stand-top: calc(var(--phone-w) * 0.095);
   --stand-front: calc(var(--phone-w) * 0.2);
@@ -30,13 +31,12 @@
 @media (min-width: 520px) {
   .hero {
     --phone-w: 256px;
-    --phone-zoom: 0.736;
   }
 }
 @media (min-width: 1024px) {
   .hero {
-    --phone-w: 236px;
-    --phone-zoom: 0.679;
+    /* Wide screens: the whole phone and stand fit in the first screen (down to 1280 x 800). */
+    --phone-w: clamp(168px, 36svh - 120px, 236px);
     padding-top: var(--space-6);
   }
 }
@@ -75,7 +75,7 @@
 .title {
   margin: 0 auto;
   max-width: 14em;
-  font-size: clamp(2.125rem, 1.1rem + 4.4vw, 4.25rem);
+  font-size: clamp(2.125rem, min(1.1rem + 4.4vw, 7.6svh), 4.25rem);
   font-weight: var(--font-weight-bold);
   line-height: 1.04;
   letter-spacing: -0.025em;
@@ -138,6 +138,15 @@
   justify-items: center;
 }
 
+@media (min-width: 1024px) {
+  .actions {
+    margin-top: var(--space-4);
+  }
+  .stage {
+    margin-top: var(--space-2);
+  }
+}
+
 /* Soft waveform behind the phone (mid-far), breathing slowly. */
 .wave {
   position: absolute;
@@ -188,10 +197,13 @@
   overflow: hidden;
   /* Slight perspective: the back edge is narrower than the front. */
   clip-path: polygon(2.5% 0, 97.5% 0, 100% 100%, 0 100%);
+  filter: saturate(var(--hero-plinth-saturate, 0.3));
   background:
     /* top-left light falling across the face */
     linear-gradient(100deg, color-mix(in srgb, var(--lit) 45%, transparent), transparent 55%, color-mix(in srgb, var(--shade) 8%, transparent)),
-    var(--hero-plinth-texture) center / cover no-repeat,
+    /* cool, pale grade so any texture sits in the palette */
+    linear-gradient(color-mix(in srgb, var(--color-bg) 30%, transparent), color-mix(in srgb, var(--color-bg) 30%, transparent)),
+    var(--hero-plinth-texture) center / var(--hero-plinth-size) no-repeat,
     color-mix(in srgb, var(--color-surface) 45%, var(--color-surface-2));
 }
 /* Front edge catching the light, brightest on the left. */
@@ -205,13 +217,16 @@
 .standFront {
   display: block;
   height: var(--stand-front);
+  filter: saturate(var(--hero-plinth-saturate, 0.3));
   border-radius: 0 0 calc(var(--radius-sm) * 0.75) calc(var(--radius-sm) * 0.75);
   background:
     /* lit from the left, turning away to the right */
     linear-gradient(90deg, color-mix(in srgb, var(--lit) 22%, transparent), transparent 40%, color-mix(in srgb, var(--shade) 12%, transparent)),
     /* a soft bevel catching light under the front edge, then darker toward the floor */
     linear-gradient(180deg, color-mix(in srgb, var(--lit) 30%, transparent), transparent 12%, transparent 45%, color-mix(in srgb, var(--shade) 9%, transparent)),
-    var(--hero-plinth-texture) center / cover no-repeat,
+    /* cool, pale grade so any texture sits in the palette */
+    linear-gradient(color-mix(in srgb, var(--color-bg) 30%, transparent), color-mix(in srgb, var(--color-bg) 30%, transparent)),
+    var(--hero-plinth-texture) center / var(--hero-plinth-size) no-repeat,
     color-mix(in srgb, var(--color-surface-2) 82%, var(--color-text-muted));
   /* Tight contact where the stand meets the floor (the wide penumbra is .groundShadow). */
   box-shadow:

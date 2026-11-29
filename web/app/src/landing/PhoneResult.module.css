@@ -1,6 +1,6 @@
 /* Phone device for the landing hero. Light comes from the top left: the frame's sheen sits on
    the top-left edges and its darker edge on the bottom right. Sizes come from the parent:
-   --phone-w (outer width) and --phone-zoom (screen UI scale, designed at 320 px wide). */
+   --phone-w (outer width). The screen UI is laid out at 300 px wide and scaled to fit. */
 .phone {
   --bezel: calc(var(--phone-w) * 0.04);
   --frame-r: calc(var(--phone-w) * 0.16);
@@ -59,8 +59,10 @@
 }
 /* The result UI at real app sizes, scaled to the screen. */
 .content {
-  zoom: var(--phone-zoom, 0.7);
-  width: 320px;
+  /* Scale = screen width / design width. tan(atan2()) turns the length ratio into a number. */
+  zoom: 0.68;
+  zoom: calc(tan(atan2(var(--phone-w), 300px)) * 0.92);
+  width: 300px;
   height: 100%; /* percentages resolve after zoom in Chrome */
   display: flex;
   flex-direction: column;
