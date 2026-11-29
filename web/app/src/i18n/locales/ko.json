@@ -43,7 +43,6 @@
   "auth.signup.title": "계정 만들기",
   "auth.welcome.haveAccount": "이미 계정이 있어요",
   "auth.welcome.lead": "단어나 문장을 말하면 잘 낸 소리와, 다음에 연습하면 좋을 한두 가지 소리를 알려 드려요. 내 모국어에 맞춘 팁도 함께요.",
-  "auth.welcome.start": "시작하기",
   "auth.welcome.title": "잘 들어 주는 코치와 영어를 또렷하게",
   "billing.account.endsOn": "{date}에 종료돼요",
   "billing.account.plan": "내 요금제: {plan}",

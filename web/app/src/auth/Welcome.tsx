@@ -9,7 +9,7 @@ export function Welcome() {
       <p className="lead">{t('auth.welcome.lead')}</p>
       <div className="actions">
         <Link className="btn primary" to="/signup">
-          {t('auth.welcome.start')}
+          {t('common.continue')}
         </Link>
         <Link className="btn" to="/login">
           {t('auth.welcome.haveAccount')}

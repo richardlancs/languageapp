@@ -22,7 +22,7 @@ export async function pick(page: Page, text: string) {
 export async function signUpAndOnboard(page: Page, { goal = true }: { goal?: boolean } = {}) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByRole('link', { name: 'Get started' }).click();
+  await page.getByRole('link', { name: 'Continue' }).click();
 
   // Account details (client-side validation first)
   await page.getByLabel('Email').fill('ann@example.com');

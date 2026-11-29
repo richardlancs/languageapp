@@ -43,7 +43,6 @@
   "auth.signup.title": "创建你的账户",
   "auth.welcome.haveAccount": "我已有账户",
   "auth.welcome.lead": "说一个单词或一句话，就能看到你说对的每个音，以及接下来要练的一两个音，还有为你的母语使用者量身定制的小提示。",
-  "auth.welcome.start": "开始使用",
   "auth.welcome.title": "把英语说清楚，有一位会倾听的教练",
   "billing.account.endsOn": "到期日：{date}",
   "billing.account.plan": "你的套餐：{plan}",
