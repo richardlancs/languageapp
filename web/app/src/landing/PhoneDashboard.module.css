@@ -176,6 +176,11 @@
 .page [data-testid='words-to-practice'] :global(p.muted) {
   display: none;
 }
+/* A word's reason wraps rather than ending in an ellipsis (longer languages). */
+.page [data-testid='words-to-practice'] [class*='wordReason'] {
+  white-space: normal;
+  overflow: visible;
+}
 /* Cards and word rows that would end under the tab bar (PhoneDashboard.tsx: useEndAboveTabs). */
 .page [data-cut] {
   visibility: hidden;

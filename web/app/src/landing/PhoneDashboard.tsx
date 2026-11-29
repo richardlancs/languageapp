@@ -25,7 +25,8 @@ const COURSE: CourseSummary = {
   progress_0_1: 2 / 6,
   next_lesson_id: 'r-and-l-3',
   locked: false,
-  recommended: true,
+  // Recommended goes on the For you course in the real Today, not on the one you continue.
+  recommended: false,
   estimated_minutes: 24,
   status: 'in_progress',
   last_activity_at: '2026-11-27T08:10:00Z',
@@ -38,8 +39,9 @@ const WORDS = (['right', 'light', 'rice'] as const).map(
     content_id: `landing-${word}`,
     kind: 'word',
     weakness_0_1: 0.7 - i * 0.1,
-    reason: i === 1 ? 'recent_misses' : 'l1_pattern',
-    reasons: i === 1 ? ['recent_misses', 'weak_phones'] : ['l1_pattern', 'weak_phones'],
+    // Reasons with short, time-independent text, so each fits one line.
+    reason: i === 1 ? 'new_word' : 'recent_misses',
+    reasons: i === 1 ? ['new_word', 'weak_phones'] : ['recent_misses', 'weak_phones'],
     last_practiced_at: '2026-11-27T08:10:00Z',
     weak_phones: [word === 'light' ? 'L' : 'R'],
     attempts: 3 - i,
