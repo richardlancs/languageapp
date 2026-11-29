@@ -67,7 +67,7 @@
   --color-verdict-unsure: #4A5068;
   --color-verdict-unsure-bg: #EEF0F5;
   --font-sans: "Be Vietnam Pro", "Noto Sans", "Noto Sans SC", "Noto Sans TC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", system-ui, sans-serif;
-  --font-phonetic: "Charis SIL", "Doulos SIL", "Noto Sans", serif;
+  --font-phonetic: "Noto Sans", "Be Vietnam Pro", "Lucida Grande", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-size-xs: 0.8125rem;
   --font-size-sm: 0.9375rem;
