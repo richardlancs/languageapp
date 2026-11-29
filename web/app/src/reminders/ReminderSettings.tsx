@@ -36,6 +36,7 @@ export function ReminderSettings() {
         <input
           id={timeId}
           type="time"
+          autoComplete="off"
           value={time}
           onChange={(e) => setTime(e.target.value)}
           onBlur={() => on && !busy && time !== prefs?.time && void run(() => changeTime(time, getLocale()))}

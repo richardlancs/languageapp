@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useOnboarding } from '../onboarding/OnboardingContext';
 import { GoogleButton } from './GoogleButton';
+import { LengthRing } from './LengthRing';
+import { Icon } from '../components/Icon';
 import { useT } from '../i18n/useT';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,6 +21,14 @@ export function SignUp() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>(
     serverError ? { [serverError.field]: serverError.message } : {},
   );
+  // Reward early, punish late (P5-UX-7): a valid value is confirmed while typing; an error waits
+  // until the learner leaves the field or submits, and clears the moment the value is fixed.
+  const emailOk = EMAIL_RE.test(email.trim());
+  const pwOk = pw.length >= 12;
+  function check(field: 'email' | 'password') {
+    if (field === 'email' && email.trim() && !emailOk) setErrors((e) => ({ ...e, email: t('auth.signup.emailInvalid') }));
+    if (field === 'password' && pw && !pwOk) setErrors((e) => ({ ...e, password: t('auth.signup.passwordShort') }));
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -48,11 +58,23 @@ export function SignUp() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email && EMAIL_RE.test(e.target.value.trim())) setErrors((x) => ({ ...x, email: undefined }));
+            }}
+            onBlur={() => check('email')}
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? 'su-email-err' : undefined}
             required
           />
+          {emailOk && !errors.email ? (
+            <span className="field-ok" aria-hidden="true">
+              <Icon name="check" />
+            </span>
+          ) : null}
           {errors.email ? (
             <span className="field-error" id="su-email-err">
               {errors.email}
@@ -66,13 +88,18 @@ export function SignUp() {
             type="password"
             autoComplete="new-password"
             value={pw}
-            onChange={(e) => setPw(e.target.value)}
+            onChange={(e) => {
+              setPw(e.target.value);
+              if (errors.password && e.target.value.length >= 12) setErrors((x) => ({ ...x, password: undefined }));
+            }}
+            onBlur={() => check('password')}
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={`su-password-hint${errors.password ? ' su-password-err' : ''}`}
             minLength={12}
             required
           />
-          <span className="hint" id="su-password-hint">
+          <span className="hint row" id="su-password-hint" style={{ gap: 8 }}>
+            <LengthRing length={pw.length} min={12} />
             {t('auth.signup.passwordHint')}
           </span>
           {errors.password ? (

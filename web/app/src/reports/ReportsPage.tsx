@@ -81,7 +81,7 @@ export function GoalForm({ initial, onSaved }: { initial: WeeklyGoal | null; onS
         ))}
       </select>
       <label htmlFor={`${id}-t`}>{tt(`goal.kind.${kind}.unit`)}</label>
-      <input id={`${id}-t`} type="number" inputMode="numeric" min={1} max={max} value={target} onChange={(e) => setTarget(e.target.value)} aria-describedby={`${id}-hint`} />
+      <input id={`${id}-t`} type="number" autoComplete="off" inputMode="numeric" min={1} max={max} value={target} onChange={(e) => setTarget(e.target.value)} aria-describedby={`${id}-hint`} />
       <span id={`${id}-hint`} className="muted">
         {tt('goal.range', { max })}
       </span>

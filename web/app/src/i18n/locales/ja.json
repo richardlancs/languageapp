@@ -43,7 +43,6 @@
   "auth.signup.title": "アカウントを作成",
   "auth.welcome.haveAccount": "アカウントをお持ちの方",
   "auth.welcome.lead": "単語や文を話すと、できていた音と、次に練習したい1〜2個の音が分かります。あなたの母語に合わせたヒントつきです。",
-  "auth.welcome.start": "はじめる",
   "auth.welcome.title": "聞いてくれるコーチと、英語をはっきり話そう",
   "billing.account.endsOn": "{date}に終了",
   "billing.account.plan": "現在のプラン：{plan}",
