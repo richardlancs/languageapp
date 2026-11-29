@@ -14,6 +14,28 @@ function setup(recording: Blob | null = new Blob(['x'], { type: 'audio/webm' }))
 }
 
 describe('ResultsView', () => {
+  it('flashes sounds that changed since the previous take and says so to screen readers', () => {
+    const player = { playBlob: vi.fn().mockResolvedValue(undefined), playUrl: vi.fn().mockResolvedValue(undefined), stop: vi.fn(), close: vi.fn() };
+    render(
+      <ResultsView
+        result={RESULT}
+        feedback={TIPS}
+        recording={null}
+        item={null}
+        accent="us"
+        onTryAgain={vi.fn()}
+        onNext={vi.fn()}
+        player={player}
+        previous={{ score: 40, verdicts: [['good', 'miss', 'good', 'miss']] }}
+      />,
+    );
+    const chips = within(screen.getByRole('group', { name: 'Sounds in think' })).getAllByRole('button');
+    expect(chips.map((c) => c.dataset.changed ?? null)).toEqual(['worse', 'better', null, null]);
+    expect(chips[1]).toHaveAccessibleName(/Better than last time$/);
+    expect(screen.getByRole('button', { name: /^think/ })).toHaveAttribute('data-changed', 'better');
+    expect(screen.getByRole('img', { name: /Overall score/ })).toHaveAccessibleName(`Overall score ${RESULT.overall_0_100} out of 100`);
+  });
+
   it('colours each phone with an icon and a text label, not colour alone', () => {
     setup();
     const group = screen.getByRole('group', { name: 'Sounds in think' });
