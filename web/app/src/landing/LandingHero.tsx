@@ -3,15 +3,17 @@ import { useT } from '../i18n/useT';
 import { PhoneResult } from './PhoneResult';
 import desk1200 from './hero/desk-wall-1200.webp';
 import desk2000 from './hero/desk-wall-2000.webp';
+import leafShadow from './hero/leaf-shadow.jpg';
+import notebook from './hero/notebook.webp';
 import s from './LandingHero.module.css';
 
 /**
  * Landing hero, composed as one photographic still life around one central object:
- *   far   – a real room (white wall, desk lamp, plant), out of focus behind the phone
+ *   far   – a real room (white wall, desk lamp, plant, leaf shadows), out of focus
  *   mid   – the desk top the phone stands on, in focus only around the stand
- *   close – the near edge of the desk, softened again by the same depth of field
- * The phone stands in a stone block on the desk. One light source, a window to the left of
- * the camera: highlights on left edges, every shadow falls to the right and back.
+ *   close – the learner's open notebook and pen, nearer than the phone, out of focus
+ * The phone stands in a wooden block on the desk. One light source, a window to the left:
+ * highlights on left edges, the stand's shadow falls down and to the right.
  */
 /** The room photo at two widths; it is drawn at least 1000 px wide (see --img-w). */
 const photo = {
@@ -30,6 +32,10 @@ export function LandingHero() {
         {/* One photo, drawn twice: a blurred room, and a sharp band of desk where the phone stands. */}
         <img className={s.far} {...photo} alt="" fetchPriority="high" />
         <img className={s.focus} {...photo} alt="" />
+        {/* Daylight through leaves outside the window, falling on the wall (a real shadow, photographed). */}
+        <img className={s.leaves} src={leafShadow} width={340} height={620} alt="" />
+        {/* Close layer: the learner's open notebook and pen, nearer than the phone, out of focus. */}
+        <img className={s.notebook} src={notebook} width={900} height={298} alt="" />
       </div>
 
       <div className={s.copy}>
@@ -49,7 +55,6 @@ export function LandingHero() {
 
       <figure className={`${s.figure} ${s.reveal}`}>
         <div className={s.object}>
-          <span className={s.wallShadow} aria-hidden="true" />
           <span className={s.deskShadow} aria-hidden="true" />
           <div className={s.device}>
             <PhoneResult />
@@ -59,6 +64,7 @@ export function LandingHero() {
               <span className={s.slot} />
             </span>
             <span className={s.blockFront} />
+            <span className={s.contact} />
           </div>
         </div>
         <figcaption className="visually-hidden">

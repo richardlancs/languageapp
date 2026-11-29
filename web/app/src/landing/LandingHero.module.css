@@ -1,9 +1,9 @@
 /* Landing hero: one photographic still life. A real room (Unsplash photo, see hero/CREDITS.md)
-   is the backdrop; the phone stands in a stone block on the photo's own desk. One light source,
-   a window to the left of the camera: highlights on left edges, shadows fall right and back.
+   is the backdrop; the phone stands in a wooden block on the photo's own desk. One light source,
+   a window to the left: highlights on left edges, the stand's shadow falls down and to the right.
    Colours are tokens only; the photo was graded at export (hero/CREDITS.md). */
 .hero {
-  /* Phone size, and the stone block it stands in. */
+  /* Phone size, and the wooden block it stands in. */
   --phone-w: 220px;
   --block-w: calc(var(--phone-w) * 1.22);
   --block-top: calc(var(--phone-w) * 0.1); /* visible depth of the block's top face */
@@ -45,10 +45,10 @@
 @media (min-width: 1024px) {
   .hero {
     /* Wide screens: phone and block fit in the first screen (down to 1280 x 800). */
-    --phone-w: clamp(172px, 36svh - 114px, 240px);
-    --pad-b: var(--space-6);
+    --phone-w: clamp(172px, 36svh - 106px, 248px);
+    --pad-b: var(--space-7);
     min-height: calc(100svh - 61px);
-    padding-top: var(--space-5);
+    padding-top: var(--space-4);
   }
 }
 
@@ -85,6 +85,38 @@
     var(--color-text) calc(var(--img-h) * 0.249 - var(--horizon) + var(--pad-b) * 0.9),
     transparent calc(var(--img-h) * 0.249 - var(--space-3))
   );
+}
+/* Leaf shadows on the left half of the wall: a real photographed shadow, used as a multiply layer
+   that darkens the wall by 8% at most, kept below the desk line and fading out before the copy. */
+.leaves {
+  position: absolute;
+  left: 0;
+  bottom: var(--horizon);
+  width: min(34cqw, 560px);
+  height: auto;
+  aspect-ratio: 340 / 620;
+  max-width: none;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(90deg, var(--color-text) 55%, transparent 96%), linear-gradient(to top, var(--color-text) 75%, transparent);
+  mask-composite: intersect;
+}
+/* The learner's open notebook and pen on the near desk: closer to the camera than the phone, so
+   more out of focus than the stand, and cut off by the frame like a real foreground. */
+.notebook {
+  position: absolute;
+  right: calc(50% + var(--block-w) * 0.62);
+  bottom: calc(var(--phone-w) * -0.2);
+  width: calc(var(--phone-w) * 2.5);
+  height: auto;
+  max-width: none;
+  filter: blur(3.5px) drop-shadow(3px 4px 6px color-mix(in srgb, var(--shade) 22%, transparent));
+}
+@media (max-width: 1023px) {
+  .leaves,
+  .notebook {
+    display: none;
+  }
 }
 
 /* ---------- Copy ---------- */
@@ -150,11 +182,15 @@
 .login:hover {
   color: var(--color-primary-strong);
 }
-@media (max-width: 599px) {
-  /* Phones: slide the room so the lamp stands at the right edge, a cue that this is a real desk. */
-  .far,
-  .focus {
-    translate: calc(-50% - 150px) 0;
+@media (max-width: 480px) {
+  /* A lower block on phones (about 30 px), so the screen keeps the room. */
+  .hero {
+    --block-top: calc(var(--phone-w) * 0.06);
+    --block-front: calc(var(--phone-w) * 0.11);
+  }
+  /* Phones: the header already has "Log in"; one call to action here. */
+  .login {
+    display: none;
   }
 }
 @media (max-width: 1023px) {
@@ -167,7 +203,7 @@
   }
 }
 
-/* ---------- Mid: the phone standing in a stone block on the desk ---------- */
+/* ---------- Mid: the phone standing in a wooden block on the desk ---------- */
 .figure {
   margin: var(--space-5) 0 0;
 }
@@ -203,9 +239,9 @@
 .blockFront {
   position: relative;
   display: block;
-  /* A pale limestone, cooled toward the page neutrals. */
-  background-image: url('./hero/stone_tile.jpg');
-  background-size: calc(var(--block-w) * 1.4) auto;
+  /* Smoked oak: real grain (Poly Haven, CC0), darker than the wall so it does not pull the eye. */
+  background-image: url('./hero/grey_oak.jpg');
+  background-size: calc(var(--block-w) * 1.1) auto;
 }
 /* Top face, seen from slightly above: narrower at the back, lit from the left. Behind the phone. */
 .blockTop {
@@ -213,7 +249,7 @@
   height: var(--block-top);
   clip-path: polygon(2.2% 0, 97.8% 0, 100% 100%, 0 100%);
   background-position: 30% 10%;
-  filter: saturate(0.2) brightness(1.3) contrast(0.85);
+  filter: saturate(0.55) brightness(0.86) contrast(1.05);
 }
 .blockTop::before {
   content: '';
@@ -227,9 +263,9 @@
   top: 44%;
   left: calc(50% - var(--phone-w) * 0.5 - 2px);
   width: calc(var(--phone-w) + 4px);
-  height: 14%;
+  height: 18%;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--shade) 60%, transparent);
+  background: color-mix(in srgb, var(--shade) 55%, transparent);
   filter: blur(0.6px);
 }
 .slot::after {
@@ -248,7 +284,8 @@
   height: var(--block-front);
   border-radius: 0 0 2px 2px;
   background-position: 30% 70%;
-  filter: saturate(0.25) brightness(1.06) contrast(0.9);
+  border-radius: 0 0 3px 3px;
+  filter: saturate(0.55) brightness(0.7) contrast(1.05);
 }
 .blockFront::before {
   /* Lip: the top face in front of the slot, lit like the rest of the top face. */
@@ -261,8 +298,8 @@
   background:
     linear-gradient(color-mix(in srgb, var(--shade) 14%, transparent), transparent 70%),
     linear-gradient(90deg, color-mix(in srgb, var(--lit) 34%, transparent), transparent 50%, color-mix(in srgb, var(--shade) 8%, transparent)),
-    url('./hero/stone_tile.jpg') 30% 40% / calc(var(--block-w) * 1.4) auto;
-  filter: saturate(0.2) brightness(1.22) contrast(0.85);
+    url('./hero/grey_oak.jpg') 30% 40% / calc(var(--block-w) * 1.1) auto;
+  filter: saturate(0.55) brightness(0.86) contrast(1.05);
 }
 .blockFront::after {
   /* Shading of the front face: lit from the left, turning away to the right, a bevel of light
@@ -279,49 +316,52 @@
     /* eased vertical edges: the left one catches the window, the right one turns into shade */
     inset 2px 0 2px -1px color-mix(in srgb, var(--lit) 55%, transparent),
     inset -3px 0 3px -1px color-mix(in srgb, var(--shade) 22%, transparent),
-    /* contact: where stone meets wood, almost black and very tight */
+    /* contact: where the block meets the desk, almost black and very tight */
     0 1px 1px color-mix(in srgb, var(--shade) 45%, transparent),
     2px 2px 3px color-mix(in srgb, var(--shade) 22%, transparent);
 }
 
-/* The block's shadow on the desk: a dark, tight line where stone meets wood, and a soft wedge
-   running right and back toward the wall. */
+/* Where the phone meets the lip of the slot: a 3 px dark line, half opacity. */
+.contact {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - var(--phone-w) * 0.47);
+  width: calc(var(--phone-w) * 0.94);
+  bottom: calc(var(--block-front) + var(--block-top) * 0.5 - 1px);
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--shade) 50%, transparent);
+  filter: blur(0.6px);
+}
+/* On the desk: ambient occlusion right under the stand (12 px blur), then the cast shadow of
+   phone and stand, falling down and to the right at about 30 degrees, 70 px long, 30% at most. */
 .deskShadow {
   position: absolute;
   z-index: 0;
-  bottom: calc(var(--space-1) * -0.5);
+  bottom: 0;
   left: calc(50% - var(--block-w) * 0.5);
-  width: calc(var(--block-w) * 1.12);
-  height: calc(var(--block-front) + var(--block-top) * 2.4);
-  transform-origin: bottom;
-  transform: skewX(-52deg);
-  border-radius: 30% 50% 4px 4px;
-  background: linear-gradient(to top, color-mix(in srgb, var(--shade) 52%, transparent), color-mix(in srgb, var(--shade) 22%, transparent) 55%, transparent);
-  filter: blur(7px);
+  width: var(--block-w);
+  height: var(--block-front);
+}
+.deskShadow::before {
+  content: '';
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: -6px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shade) 38%, transparent);
+  filter: blur(12px);
 }
 .deskShadow::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 2%;
-  right: 6%;
-  height: 6px;
-  transform: skewX(52deg);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--shade) 70%, transparent);
-  filter: blur(2px);
-}
-/* The phone's shadow, carried far back onto the wall: wide and faint, as window light makes it. */
-.wallShadow {
-  position: absolute;
-  z-index: 0;
-  bottom: calc(var(--desk-depth) - var(--space-2));
-  left: calc(50% - var(--phone-w) * 0.12);
-  width: calc(var(--phone-w) * 0.95);
-  height: calc(var(--phone-w) * 1.55);
-  border-radius: calc(var(--phone-w) * 0.18);
-  background: color-mix(in srgb, var(--shade) 16%, transparent);
-  filter: blur(22px);
+  inset: 10% 0 0;
+  translate: 66px 32px;
+  border-radius: 8px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--shade) 32%, transparent) 45%, color-mix(in srgb, var(--shade) 14%, transparent));
+  filter: blur(5px);
 }
 /* The phone itself against the air: a soft falloff down and right. */
 .device {

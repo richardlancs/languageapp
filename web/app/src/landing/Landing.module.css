@@ -27,7 +27,8 @@
 }
 .headerEnd :global(.locale-switch.compact select) {
   min-height: var(--size-tap-min);
-  max-width: 5.5rem;
+  /* Wide enough that "English" (and most language names) shows whole at 360 px. */
+  max-width: 7.5rem;
 }
 @media (min-width: 480px) {
   .headerEnd :global(.locale-switch.compact select) {
@@ -43,14 +44,21 @@
   display: inline-flex;
   align-items: center;
 }
+/* Ink, not Ultramarine: small thin blue text blurs (colour memo). Underlined on hover/focus. */
 .loginLink {
   min-height: var(--size-tap-min);
   display: inline-flex;
   align-items: center;
   padding: 0 var(--space-2);
   font-weight: var(--font-weight-medium);
-  color: var(--color-primary);
+  color: var(--color-text);
   line-height: var(--line-height-tight);
+  text-decoration: none;
+}
+.loginLink:hover,
+.loginLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .main {
   flex: 1;
