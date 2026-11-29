@@ -11,6 +11,8 @@
 //! scoring prosody-eval [--split test] [--n N] [--shard K/M] [--data DIR] [--cache DIR] [--references DIR] [--dump rows.jsonl] [--out summary.json]
 //!                                                   lexical-stress placement accuracy, rhythm
 //!                                                   correlation and prosody latency on so762
+//! scoring accuracy-eval --set <manifest|dir> --out scorecard.json [--half dev|test] [--strictness S]
+//!                                                   Phase 5A accent-ladder scorecard (qa/accuracy/)
 //! ```
 //! All subcommands read the model and lexicon from the environment (see
 //! `clearspeak_scoring::config`). `bench` defaults `--data` to
@@ -70,6 +72,7 @@ fn main() -> Result<()> {
         "bench" => bench(&args),
         "mdd-eval" => mdd_eval(&args),
         "prosody-eval" => prosody_eval(&args),
+        "accuracy-eval" => clearspeak_scoring::accuracy_eval::cli(&argv[1..]),
         "-h" | "--help" | "help" => {
             println!(
                 "usage: scoring [serve | score --wav F --text T [--l1 L] [--expect 'word=PH PH'] | bench [--n N] [--data DIR]]"
