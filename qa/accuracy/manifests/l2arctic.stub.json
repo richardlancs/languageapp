@@ -1,0 +1,8 @@
+{
+  "status": "TODO",
+  "source": "l2arctic",
+  "why": "L2-ARCTIC is about 9 GB, CC BY-NC (evaluation only) and not approved for download yet (D-A.3).",
+  "l1s": ["hi", "ko", "vi", "zh", "ar"],
+  "plan": "Annotated utterances only. One jsonl line per utterance with the same fields as so762.jsonl: source 'l2arctic', speaker, half (by speaker), l1, rung from the speaker's annotated error rate (highest = strong), words from the annotation's canonical phones, labels per canonical phone (substitution and deletion = wrong, 'distortion' = accented, correct = native), wav 'data:l2arctic/...', sha256. Add build_l2arctic.py beside build_manifests.py and freeze with --freeze.",
+  "license": "CC BY-NC 4.0, evaluation only, never used for training"
+}
