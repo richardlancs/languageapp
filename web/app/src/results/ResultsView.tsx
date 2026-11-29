@@ -252,7 +252,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
                 <Icon name="play" /> {t('results.play.example')}
               </button>
               <button type="button" className="btn small" onClick={() => playYours(range)} disabled={!recording}>
-                <Icon name="play" /> {phone ? t('results.play.yoursPhone', { phone: phone.expected }) : t('results.play.yours')}
+                <Icon name="play" /> {t('results.play.yourTake')}
               </button>
               <button type="button" className="btn small" onClick={() => playRef(0.75)}>
                 <Icon name="slow" /> {t('results.play.exampleSlow')}

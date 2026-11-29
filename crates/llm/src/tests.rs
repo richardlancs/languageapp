@@ -44,6 +44,7 @@ fn request() -> CoachRequest {
             template_tip: "Put your tongue between your teeth.".into(),
         }],
         history: vec![],
+        sounds: vec![],
     }
 }
 
@@ -312,14 +313,20 @@ async fn bad_output_falls_back_to_template_and_retries() {
     }];
     let o = coach.coach_detailed(&request(), &tips).await;
     assert_eq!(o.message.source, CoachSource::Template);
-    assert_eq!(o.message.text, "Template tip.");
+    assert_eq!(
+        o.message.text,
+        "Not quite: your TH in \"think\" came out as S. Listen to the example, then try again. Template tip."
+    );
     assert_eq!(o.attempts, 2);
     assert!(o.fallback_reason.unwrap().contains("sink"));
     // Without tips, the findings' template tips are used.
     let o = Coach::new(None, CoachConfig::default())
         .coach(&request(), &[])
         .await;
-    assert_eq!(o.text, "Put your tongue between your teeth.");
+    assert_eq!(
+        o.text,
+        "Not quite: your TH in \"think\" came out as S. Listen to the example, then try again. Put your tongue between your teeth."
+    );
 }
 
 struct Slow;
@@ -495,5 +502,156 @@ fn tips_lose_their_example_words() {
             "To say /i/ (as in \"see\"): raise your tongue. Like /s/ as in \"sun\", not \"ee\"."
         ),
         "To say /i/: raise your tongue. Like /s/, not \"ee\"."
+    );
+}
+
+/// "lemon" with its L (onset) marked `close` and the other sounds `good`: the case the
+/// judge found ('Nice, clear "lemon"' while the L chip said "almost").
+fn lemon_close() -> CoachRequest {
+    use clearspeak_domain::{CoachSound, SoundVerdict};
+    let mut r = request();
+    r.item_text = "lemon".into();
+    r.words = vec!["lemon".into()];
+    r.findings = vec![CoachFinding {
+        skill_id: "phone:L@onset".parse::<SkillId>().unwrap(),
+        word_index: 0,
+        word: "lemon".into(),
+        phone_index: Some(0),
+        expected: Some(Phoneme::L),
+        recognized: Some(Phoneme::L),
+        error: Some(PhoneError::Distortion),
+        severity: TipSeverity::Minor,
+        template_tip: "In \"lemon\", the L sound was close, but not quite clear yet.".into(),
+    }];
+    let phones = [Phoneme::L, Phoneme::Eh, Phoneme::M, Phoneme::Ah, Phoneme::N];
+    r.sounds = phones
+        .iter()
+        .enumerate()
+        .map(|(i, p)| CoachSound {
+            word_index: 0,
+            word: "lemon".into(),
+            phone_index: u32::try_from(i).unwrap(),
+            phone: *p,
+            verdict: if i == 0 {
+                SoundVerdict::Close
+            } else {
+                SoundVerdict::Good
+            },
+        })
+        .collect();
+    r
+}
+
+#[test]
+fn praise_of_an_almost_sound_is_blocked() {
+    let r = lemon_close();
+    for msg in [
+        "Nice, clear \"lemon\". In \"lemon\", aim for L.",
+        "Your L in \"lemon\" was clear.",
+        "Good /l/ in \"lemon\"!",
+        "Great job, that sounded perfect.",
+        "Nice lemon. Keep the tongue tip up for L.",
+    ] {
+        let err = validate_output(&r, &out(msg, &["lemon"], &["L"])).unwrap_err();
+        assert!(err.to_string().contains("praise"), "{msg}: {err}");
+    }
+    // The coach falls back to the verdict-led template.
+    let t = template_message(&r, &[]);
+    assert!(
+        t.text
+            .starts_with("Close! Your L in \"lemon\" was nearly there. Listen to the example, then try once more."),
+        "{}",
+        t.text
+    );
+    assert!(
+        validate_output(&r, &out(&t.text, &["lemon"], &["L"])).is_ok(),
+        "{}",
+        t.text
+    );
+}
+
+#[test]
+fn real_praise_and_honest_feedback_pass() {
+    let r = lemon_close();
+    for msg in [
+        // Effort praise is always fine.
+        "Good effort! In \"lemon\", the L was close. Touch your tongue tip behind your top teeth.",
+        "Nice try. The L in \"lemon\" is not quite clear yet.",
+    ] {
+        validate_output(&r, &out(msg, &["lemon"], &["L"])).unwrap_or_else(|e| panic!("{msg}: {e}"));
+    }
+    // Praise of a word whose sounds are all good, next to an honest note on the almost one.
+    let mut two = lemon_close();
+    two.item_text = "red lemon".into();
+    two.words = vec!["red".into(), "lemon".into()];
+    for s in &mut two.sounds {
+        s.word_index = 1;
+    }
+    two.findings[0].word_index = 1;
+    for (i, p) in [Phoneme::R, Phoneme::Eh, Phoneme::D].iter().enumerate() {
+        two.sounds.push(clearspeak_domain::CoachSound {
+            word_index: 0,
+            word: "red".into(),
+            phone_index: u32::try_from(i).unwrap(),
+            phone: *p,
+            verdict: clearspeak_domain::SoundVerdict::Good,
+        });
+    }
+    let msg = "Nice, clear \"red\". In \"lemon\", the L was nearly there.";
+    validate_output(&two, &out(msg, &["red", "lemon"], &["L"])).unwrap_or_else(|e| panic!("{e}"));
+    // ...but praising "lemon" itself is still blocked there.
+    let msg = "Clear \"red\" and clear \"lemon\".";
+    assert!(validate_output(&two, &out(msg, &["red", "lemon"], &[])).is_err());
+    // Every sound good: praise of the word passes.
+    let mut good = lemon_close();
+    good.findings.clear();
+    for s in &mut good.sounds {
+        s.verdict = clearspeak_domain::SoundVerdict::Good;
+    }
+    validate_output(
+        &good,
+        &out("Nice, clear \"lemon\". Great job.", &["lemon"], &[]),
+    )
+    .unwrap();
+}
+
+#[test]
+fn template_follows_a_miss_and_drops_contradicting_tips() {
+    let r = request(); // TH in "think" said as S, no sounds sent: the finding decides.
+    let praise = FeedbackTip {
+        skill_id: "phone:TH".parse().unwrap(),
+        word_index: Some(0),
+        phone_index: Some(0),
+        severity: TipSeverity::Info,
+        message: "Great job. That sounded clear and easy to understand.".into(),
+    };
+    let t = template_message(&r, std::slice::from_ref(&praise));
+    assert_eq!(
+        t.text,
+        "Not quite: your TH in \"think\" came out as S. Listen to the example, then try again."
+    );
+    // Other UI languages keep the composer's tips.
+    let mut ja = request();
+    ja.ui_lang = "ja".into();
+    let tip = FeedbackTip {
+        message: "「think」の TH に注意しましょう。".into(),
+        ..praise
+    };
+    assert_eq!(
+        template_message(&ja, &[tip]).text,
+        "「think」の TH に注意しましょう。"
+    );
+}
+
+#[test]
+fn prompt_carries_the_sound_verdicts() {
+    let r = lemon_close();
+    let input = crate::prompt::prompt_input(&r);
+    assert_eq!(input.sound_verdicts.len(), 1);
+    assert_eq!(input.sound_verdicts[0].word, "lemon");
+    let v = serde_json::to_value(&input.sound_verdicts[0].sounds[0]).unwrap();
+    assert_eq!(
+        v,
+        serde_json::json!({"arpabet": "L", "ipa": "/l/", "verdict": "close"})
     );
 }

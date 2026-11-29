@@ -567,7 +567,6 @@
   "results.play.notKept": "Your recording is only kept until you leave this page, so it can’t be played now.",
   "results.play.refUnavailable": "The example recording isn't available right now.",
   "results.play.yours": "Yours",
-  "results.play.yoursPhone": "Yours ({phone})",
   "results.play.yoursSlow": "Yours, slow",
   "results.scoreAria": "Overall score {score} out of 100",
   "results.severity.info": "Note",
@@ -799,7 +798,7 @@
   "nav.courses": "Courses",
   "courses.title": "Courses",
   "courses.detailTitle": "Course",
-  "courses.lead": "Short lessons that build on each other. Start with the one picked for you.",
+  "courses.lead": "Short lessons that build on each other. Pick up where you left off.",
   "courses.badge.recommended": "Recommended",
   "courses.badge.forYou": "Made for you",
   "courses.progress": "{done} of {total, plural, one {# lesson} other {# lessons}}",
@@ -910,5 +909,9 @@
   "perception.question": "Which word do you hear?",
   "perception.choicesLabel": "Answers",
   "perception.right": "Yes, it was “{word}”.",
-  "perception.wrong": "Not quite: it was “{word}”. Listen once more."
+  "perception.wrong": "Not quite: it was “{word}”. Listen once more.",
+  "results.play.yourTake": "Your take",
+  "prosody.zeroNote": "0 means this part did not match the example this time. Listen once more, then copy its beat.",
+  "words.pairSound": "{a} vs {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, one {# lesson} other {# lessons}}, about {minutes} minutes of practice."
 }

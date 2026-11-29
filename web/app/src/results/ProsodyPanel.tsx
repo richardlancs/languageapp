@@ -223,6 +223,23 @@ const SUBSCORES: { key: 'lexical_stress_0_100' | 'sentence_stress_0_100' | 'rhyt
   { key: 'intonation_0_100', get label() { return t('prosody.intonation'); } },
 ];
 
+type SubscoreKey = (typeof SUBSCORES)[number]['key'];
+
+/**
+ * Which numbers to show in the score grid. A missing (unmeasured) score is never shown as 0, and
+ * word stress is left out when the per-word stress verdicts below already say it in words: for a
+ * single word the share is all or nothing, and "0 / 100" under a good result reads as a failure.
+ */
+export function visibleSubscores(prosody: ScoringResult['prosody'], perWordStressShown: boolean): { key: SubscoreKey; label: string; value: number }[] {
+  if (!prosody) return [];
+  return SUBSCORES.flatMap((s) => {
+    const v = prosody[s.key];
+    if (v === null || v === undefined || !Number.isFinite(v)) return [];
+    if (s.key === 'lexical_stress_0_100' && perWordStressShown) return [];
+    return [{ key: s.key, label: s.label, value: v }];
+  });
+}
+
 export interface ProsodyPanelProps {
   attemptId: string;
   result: ScoringResult;
@@ -247,7 +264,7 @@ export function ProsodyPanel({ attemptId, result, fetch = fetchProsody }: Prosod
 
   const stress = stressWords(result, detail);
   const nuclear = detail?.nuclear_stress ?? null;
-  const scores = result.prosody ? SUBSCORES.filter((s) => result.prosody?.[s.key] !== null && result.prosody?.[s.key] !== undefined) : [];
+  const scores = visibleSubscores(result.prosody, stress.length > 0);
   if (!stress.length && !nuclear && !detail && !scores.length) return null;
 
   return (
@@ -261,13 +278,14 @@ export function ProsodyPanel({ attemptId, result, fetch = fetchProsody }: Prosod
             <div key={s.key}>
               <dt>{s.label}</dt>
               <dd>
-                {result.prosody?.[s.key]}
+                {s.value}
                 <small> / 100</small>
               </dd>
             </div>
           ))}
         </dl>
       ) : null}
+      {scores.some((s) => s.value === 0) ? <p className="muted">{t('prosody.zeroNote')}</p> : null}
       {stress.length ? (
         <>
           <h3 className={styles.h3}>{t('skill.stressLexical')}</h3>

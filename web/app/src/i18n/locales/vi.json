@@ -568,7 +568,6 @@
   "results.play.notKept": "Bản ghi âm của bạn chỉ được giữ cho đến khi bạn rời trang này, nên bây giờ không thể phát.",
   "results.play.refUnavailable": "Hiện chưa có bản ghi âm mẫu.",
   "results.play.yours": "Của bạn",
-  "results.play.yoursPhone": "Của bạn ({phone})",
   "results.play.yoursSlow": "Của bạn, chậm",
   "results.scoreAria": "Điểm tổng thể {score} trên 100",
   "results.severity.info": "Ghi chú",
@@ -800,7 +799,7 @@
   "nav.courses": "Khóa học",
   "courses.title": "Khóa học",
   "courses.detailTitle": "Khóa học",
-  "courses.lead": "Những bài học ngắn nối tiếp nhau. Hãy bắt đầu với khóa học được chọn cho bạn.",
+  "courses.lead": "Những bài học ngắn nối tiếp nhau. Hãy tiếp tục từ chỗ bạn dừng.",
   "courses.badge.recommended": "Đề xuất",
   "courses.badge.forYou": "Dành riêng cho bạn",
   "courses.progress": "{done}/{total, plural, other {# bài}}",
@@ -911,5 +910,9 @@
   "perception.question": "Bạn nghe thấy từ nào?",
   "perception.choicesLabel": "Câu trả lời",
   "perception.right": "Đúng rồi, đó là “{word}”.",
-  "perception.wrong": "Chưa đúng: đó là “{word}”. Hãy nghe lại một lần nữa."
+  "perception.wrong": "Chưa đúng: đó là “{word}”. Hãy nghe lại một lần nữa.",
+  "results.play.yourTake": "Bản ghi của bạn",
+  "prosody.zeroNote": "0 nghĩa là lần này phần này chưa khớp với mẫu. Hãy nghe lại rồi bắt chước nhịp.",
+  "words.pairSound": "{a} và {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, other {# bài}}, khoảng {minutes} phút luyện tập."
 }

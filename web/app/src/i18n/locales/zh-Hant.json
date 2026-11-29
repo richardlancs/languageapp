@@ -568,7 +568,6 @@
   "results.play.notKept": "你的錄音只保留到你離開此頁面為止，所以現在無法播放。",
   "results.play.refUnavailable": "示範錄音目前無法播放。",
   "results.play.yours": "你的",
-  "results.play.yoursPhone": "你的（{phone}）",
   "results.play.yoursSlow": "你的（慢速）",
   "results.scoreAria": "總分 {score}（滿分 100）",
   "results.severity.info": "說明",
@@ -800,7 +799,7 @@
   "nav.courses": "課程",
   "courses.title": "課程",
   "courses.detailTitle": "課程",
-  "courses.lead": "循序漸進的短課程。從為你挑選的課程開始吧。",
+  "courses.lead": "循序漸進的短課程。從上次停下的地方繼續吧。",
   "courses.badge.recommended": "推薦",
   "courses.badge.forYou": "為你量身打造",
   "courses.progress": "{total, plural, other {# 課}}中已完成 {done} 課",
@@ -911,5 +910,9 @@
   "perception.question": "你聽到的是哪個字？",
   "perception.choicesLabel": "答案",
   "perception.right": "對，是「{word}」。",
-  "perception.wrong": "差一點：是「{word}」。再聽一遍吧。"
+  "perception.wrong": "差一點：是「{word}」。再聽一遍吧。",
+  "results.play.yourTake": "你的錄音",
+  "prosody.zeroNote": "0 表示這一項這次沒有對上示範。再聽一遍，跟著節奏說。",
+  "words.pairSound": "{a} 與 {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, other {# 課}}，約 {minutes} 分鐘的練習。"
 }

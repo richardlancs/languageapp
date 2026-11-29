@@ -568,7 +568,6 @@
   "results.play.notKept": "आपकी रिकॉर्डिंग सिर्फ़ इस पेज से जाने तक रहती है, इसलिए अभी इसे चलाया नहीं जा सकता।",
   "results.play.refUnavailable": "उदाहरण रिकॉर्डिंग अभी उपलब्ध नहीं है।",
   "results.play.yours": "आपकी",
-  "results.play.yoursPhone": "आपकी ({phone})",
   "results.play.yoursSlow": "आपकी, धीमे",
   "results.scoreAria": "कुल स्कोर 100 में से {score}",
   "results.severity.info": "नोट",
@@ -800,7 +799,7 @@
   "nav.courses": "कोर्स",
   "courses.title": "कोर्स",
   "courses.detailTitle": "कोर्स",
-  "courses.lead": "एक-दूसरे पर आगे बढ़ने वाले छोटे पाठ। आपके लिए चुने गए कोर्स से शुरू करें।",
+  "courses.lead": "एक-दूसरे पर आगे बढ़ने वाले छोटे पाठ। जहाँ छोड़ा था वहीं से शुरू करें।",
   "courses.badge.recommended": "सुझाया गया",
   "courses.badge.forYou": "आपके लिए बना",
   "courses.progress": "{total, plural, one {# पाठ} other {# पाठों}} में से {done}",
@@ -911,5 +910,9 @@
   "perception.question": "आपको कौन सा शब्द सुनाई देता है?",
   "perception.choicesLabel": "उत्तर",
   "perception.right": "हाँ, यह “{word}” था।",
-  "perception.wrong": "लगभग: यह “{word}” था। एक बार और सुनें।"
+  "perception.wrong": "लगभग: यह “{word}” था। एक बार और सुनें।",
+  "results.play.yourTake": "आपकी रिकॉर्डिंग",
+  "prosody.zeroNote": "0 का अर्थ है कि इस बार यह हिस्सा उदाहरण से मेल नहीं खाया। एक बार और सुनें, फिर उसकी लय दोहराएँ।",
+  "words.pairSound": "{a} बनाम {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, one {# पाठ} other {# पाठ}}, लगभग {minutes} मिनट का अभ्यास।"
 }

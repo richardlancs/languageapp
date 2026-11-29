@@ -45,8 +45,8 @@ describe('ProsodyPanel', () => {
     render(<ProsodyPanel attemptId="a1" result={RESULT} fetch={fetch} />);
     expect(fetch).toHaveBeenCalledWith('a1');
 
-    // Sub-scores that apply (rhythm is null and hidden)
-    expect(screen.getByText('Word stress', { selector: 'dt' })).toBeInTheDocument();
+    // Sub-scores that apply (rhythm is null and hidden; word stress is said per word below, not as a number)
+    expect(screen.queryByText('Word stress', { selector: 'dt' })).toBeNull();
     expect(screen.queryByText('Rhythm', { selector: 'dt' })).toBeNull();
 
     // Stress dots: a sentence for screen readers plus a text badge (not colour only)
@@ -81,5 +81,22 @@ describe('ProsodyPanel', () => {
     const { container } = render(<ProsodyPanel attemptId="a1" result={plain} fetch={fetch} />);
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('never shows an unmeasured score as 0, and explains a real 0', async () => {
+    const { visibleSubscores } = await import('./ProsodyPanel');
+    const base = { score_0_100: 80, rhythm_npvi: null, reference_npvi: null, intonation_0_100: 72, lexical_stress_0_100: 0, sentence_stress_0_100: null, rhythm_0_100: null } as NonNullable<typeof RESULT.prosody>;
+    // Word stress is in the per-word verdicts, so no "0 / 100" next to a good result.
+    expect(visibleSubscores(base, true).map((s) => s.key)).toEqual(['intonation_0_100']);
+    // Without per-word verdicts a real 0 stays, and the panel explains it.
+    expect(visibleSubscores(base, false).map((s) => [s.key, s.value])).toEqual([
+      ['lexical_stress_0_100', 0],
+      ['intonation_0_100', 72],
+    ]);
+    // Null and undefined (not measured) are never turned into 0.
+    expect(visibleSubscores({ ...base, intonation_0_100: null, lexical_stress_0_100: null }, false)).toEqual([]);
+    expect(visibleSubscores(null, false)).toEqual([]);
+    render(<ProsodyPanel attemptId="a2" result={{ ...RESULT, words: RESULT.words.map((w) => ({ ...w, stress: null })), prosody: base }} fetch={vi.fn().mockResolvedValue(null)} />);
+    expect(await screen.findByText(/0 means this part did not match the example this time/)).toBeInTheDocument();
   });
 });

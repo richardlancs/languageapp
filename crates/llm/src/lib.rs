@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 
 use clearspeak_domain::{
     CefrLevel, CoachDelta, CoachFinding, CoachMessage, CoachRequest, CoachSkillHistory,
-    CoachSource, FeedbackTip, Phoneme, ScoringResult, TipSeverity,
+    CoachSource, FeedbackTip, PhoneError, Phoneme, ScoringResult, SoundVerdict, TipSeverity,
 };
 use serde::{Deserialize, Serialize};
 
@@ -540,23 +540,85 @@ pub fn check_grounding(request: &CoachRequest, out: &CoachOutput) -> Result<(), 
             )));
         }
     }
-    g.check_message(&out.message).map_err(LlmError::Guardrail)
+    g.check_message(&out.message).map_err(LlmError::Guardrail)?;
+    guard::check_praise(request, &out.message).map_err(LlmError::Guardrail)
+}
+
+/// Confidence below which a sound chip shows no verdict (same as the web UI).
+pub const VERDICT_CONFIDENCE: f32 = 0.5;
+
+/// The verdict of a finding's sound: from `request.sounds`, else from its error kind.
+fn finding_verdict(request: &CoachRequest, f: &CoachFinding) -> SoundVerdict {
+    if let Some(pi) = f.phone_index
+        && let Some(s) = request
+            .sounds
+            .iter()
+            .find(|s| s.word_index == f.word_index && s.phone_index == pi)
+    {
+        return s.verdict;
+    }
+    match f.error {
+        None => SoundVerdict::Unsure,
+        Some(PhoneError::Distortion) => SoundVerdict::Close,
+        Some(_) => SoundVerdict::Miss,
+    }
+}
+
+/// The English opening sentence that follows the first finding's chip verdict.
+fn verdict_lead(request: &CoachRequest) -> Option<String> {
+    let f = request.findings.iter().find(|f| f.expected.is_some())?;
+    let p = f.expected?;
+    let w = &f.word;
+    Some(match (finding_verdict(request, f), f.error, f.recognized) {
+        (SoundVerdict::Close, _, _) => format!(
+            "Close! Your {p} in \"{w}\" was nearly there. Listen to the example, then try once more."
+        ),
+        (SoundVerdict::Miss, Some(PhoneError::Deletion), _) => {
+            format!("Your {p} in \"{w}\" was left out. Listen to the example, then try again.")
+        }
+        (SoundVerdict::Miss, _, Some(r)) if r != p => format!(
+            "Not quite: your {p} in \"{w}\" came out as {r}. Listen to the example, then try again."
+        ),
+        (SoundVerdict::Miss, _, _) => format!(
+            "Not quite: your {p} in \"{w}\" needs another go. Listen to the example, then try again."
+        ),
+        _ => return None,
+    })
 }
 
 /// Rule-template fallback: the composer's tips joined (or, without tips, the
-/// findings' template tips).
+/// findings' template tips). It follows the sound chips: in an English UI it opens
+/// with a sentence matching the first finding's verdict (`close` gives "Close! Your L
+/// in "lemon" was nearly there. ..."), and any tip that would praise a sound the chips
+/// mark `close` or `miss` is dropped.
 pub fn template_message(request: &CoachRequest, fallback: &[FeedbackTip]) -> CoachMessage {
-    let mut parts: Vec<&str> = fallback.iter().map(|t| t.message.as_str()).collect();
+    let mut parts: Vec<String> = fallback.iter().map(|t| t.message.clone()).collect();
     if parts.is_empty() {
         parts = request
             .findings
             .iter()
-            .map(|f| f.template_tip.as_str())
+            .map(|f| f.template_tip.clone())
             .collect();
+    }
+    parts.retain(|p| guard::check_praise(request, p).is_ok());
+    let english = matches!(guard::primary_lang(&request.ui_lang).as_str(), "en" | "");
+    if english && let Some(lead) = verdict_lead(request) {
+        parts.insert(0, lead);
+    }
+    if parts.is_empty() {
+        parts.push(if english {
+            "Listen to the example, then try once more.".to_owned()
+        } else {
+            fallback
+                .iter()
+                .map(|t| t.message.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+        });
     }
     CoachMessage {
         attempt_id: request.attempt_id,
-        text: parts.join(" "),
+        text: parts.join(" ").trim().to_owned(),
         source: CoachSource::Template,
     }
 }
@@ -679,6 +741,7 @@ pub fn coach_request(
         overall_0_100: result.overall_0_100,
         findings,
         history,
+        sounds: clearspeak_domain::coach_sounds(result, VERDICT_CONFIDENCE),
     }
 }
 
