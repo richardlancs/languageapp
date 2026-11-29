@@ -15,6 +15,16 @@ use crate::MddError;
 pub(crate) const FORMAT: &str = "clearspeak-mdd-gbdt-v1";
 /// Format tag of models with segment + context features (`train.py --v2`).
 pub(crate) const FORMAT_V2: &str = "clearspeak-mdd-gbdt-v2";
+/// Format tag of the two-head, three-level models (`train_v3.py`, interface 4).
+pub(crate) const FORMAT_V3: &str = "clearspeak-mdd-gbdt-v3";
+/// Interface number a v3 model file must declare.
+pub(crate) const INTERFACE_V3: u32 = 4;
+
+/// Just the format tag, to pick the schema.
+#[derive(Debug, Deserialize)]
+pub(crate) struct FormatOnly {
+    pub format: String,
+}
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ModelFile {
@@ -30,6 +40,54 @@ pub(crate) struct ModelFile {
     pub lightgbm: LgbFile,
 }
 
+/// A v3 model file: two heads, a threshold table per strictness and the
+/// acoustic model the features came from.
+#[derive(Debug, Deserialize)]
+pub(crate) struct ModelFileV3 {
+    pub format: String,
+    pub interface: u32,
+    pub version: String,
+    pub feature_source: FeatureSourceFile,
+    pub feature_names: Vec<String>,
+    pub phones: Vec<String>,
+    pub none_id: u32,
+    pub no_sub_margin: f32,
+    /// Tree ensembles; each head names one by index (the ordinal model is shared).
+    pub ensembles: Vec<LgbFile>,
+    pub heads: HeadsFile,
+    pub strictness: BTreeMap<String, ThresholdsFile>,
+    pub l1_substitutions: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct FeatureSourceFile {
+    pub model: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct HeadsFile {
+    pub accented: HeadFile,
+    pub wrong: HeadFile,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct HeadFile {
+    /// `logistic` (binary head: sigmoid of the raw score) or `negate` (ordinal
+    /// regression on accuracy: minus the prediction) before the calibrator.
+    pub link: String,
+    /// Index into [`ModelFileV3::ensembles`].
+    pub ensemble: usize,
+    pub calibration: CalibrationFile,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ThresholdsFile {
+    pub accented: f64,
+    pub wrong: f64,
+    pub unjudged_below: f64,
+}
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct CalibrationFile {
     pub kind: String,
@@ -37,7 +95,7 @@ pub(crate) struct CalibrationFile {
     pub y: Vec<f64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub(crate) struct LgbFile {
     pub objective: String,
     pub num_class: u32,
@@ -45,12 +103,12 @@ pub(crate) struct LgbFile {
     pub tree_info: Vec<TreeInfo>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub(crate) struct TreeInfo {
     pub tree_structure: NodeFile,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub(crate) enum NodeFile {
     Split {
@@ -119,7 +177,19 @@ const ZERO_THRESHOLD: f64 = 1e-35;
 
 impl Ensemble {
     pub(crate) fn from_file(m: LgbFile, n_features: usize) -> Result<Self, MddError> {
-        if !m.objective.starts_with("binary") || m.num_class != 1 {
+        Self::from_file_with(m, n_features, false)
+    }
+
+    /// As [`Ensemble::from_file`]; `regression` also accepts an L2 regression
+    /// objective (the ordinal head of a v3 model).
+    pub(crate) fn from_file_with(
+        m: LgbFile,
+        n_features: usize,
+        regression: bool,
+    ) -> Result<Self, MddError> {
+        let ok = m.objective.starts_with("binary")
+            || (regression && m.objective.starts_with("regression"));
+        if !ok || m.num_class != 1 {
             return Err(MddError::Invalid(format!(
                 "unsupported objective {:?} with {} classes",
                 m.objective, m.num_class

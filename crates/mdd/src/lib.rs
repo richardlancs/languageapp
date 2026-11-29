@@ -30,6 +30,18 @@
 //!   still the most likely English phone, but badly produced.
 //!
 //! When not flagged: `error = None`, `recognized = expected`.
+//!
+//! # Three levels (Phase 5A, model file v3)
+//!
+//! A `clearspeak-mdd-gbdt-v3` model (`ml/mdd/train_v3.py`, interface 4) has
+//! two calibrated heads on the v2 input: `accented` = P(not native) and
+//! `wrong` = P(not the intended phoneme), a threshold table per
+//! [`Strictness`], and the `feature_source` (acoustic model file name and
+//! sha256) it was trained on. [`Classifier::classify_levels`] returns a
+//! [`LevelVerdict`] per phone; [`Classifier::check_feature_source`] (or
+//! [`Classifier::load_checked`]) refuses a model trained on another acoustic
+//! model. The pre-5A methods keep working on a v3 model, using the wrong head
+//! at the `clear` threshold.
 
 #![forbid(unsafe_code)]
 
@@ -37,7 +49,7 @@ mod gbdt;
 
 use std::path::Path;
 
-use clearspeak_domain::{PhoneError, Phoneme};
+use clearspeak_domain::{PhoneError, PhoneLevel, Phoneme, Strictness};
 
 /// GOP threshold picked in the Phase 0 bake-off (`ml/reports/p0-bakeoff.md`, model A).
 pub const BASELINE_GOP_THRESHOLD: f32 = -7.13;
@@ -242,13 +254,100 @@ pub const N_FEATURES_V2: usize = N_FEATURES + 5 + 14;
 /// Clip applied to the variant deltas.
 pub const VARIANT_DELTA_CLIP: f32 = 100.0;
 
+/// The acoustic model a v3 classifier's features were computed with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeatureSource {
+    /// File name of the ONNX model (for example `A.int8.onnx`).
+    pub model: String,
+    /// Lower-case hex sha256 of that file.
+    pub sha256: String,
+}
+
+/// Decision thresholds of a v3 model for one [`Strictness`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LevelThresholds {
+    /// `accented` when `p_accented >= accented` (and the phone is not wrong).
+    pub accented: f64,
+    /// `wrong` when `p_wrong >= wrong`.
+    pub wrong: f64,
+    /// `unjudged` when the confidence is below this.
+    pub unjudged_below: f64,
+}
+
+/// The three-level decision for one expected phone ([`Classifier::classify_levels`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LevelVerdict {
+    /// Native, accented, wrong or unjudged.
+    pub level: PhoneLevel,
+    /// Calibrated probability that the phone is not native-like (accented or wrong).
+    pub p_accented: f32,
+    /// Calibrated probability that the phone is not the intended phoneme.
+    pub p_wrong: f32,
+    /// The error type; `Some` only when `level` is [`PhoneLevel::Wrong`].
+    pub error: Option<PhoneError>,
+    /// The phone most likely produced (`None` = deleted). The expected phone
+    /// unless `level` is wrong.
+    pub recognized: Option<Phoneme>,
+    /// How far the decision is from ambiguous, 0 to 1: the three-level
+    /// posterior `(P_native, P_accented, P_wrong) = (1 - max(pa, pw),
+    /// max(pa - pw, 0), pw)` mapped so that the uniform posterior gives 0 and
+    /// a certain one gives 1, i.e. `(max_k P_k - 1/3) / (2/3)`. It does not
+    /// depend on the strictness thresholds, so a phone just past a threshold
+    /// is still shown when the model is sure it is not native.
+    pub confidence: f32,
+}
+
+#[derive(Debug, Clone)]
+struct Head {
+    ensemble: gbdt::Ensemble,
+    calibration: gbdt::Isotonic,
+    /// true: `negate` link (ordinal regression on accuracy); false: sigmoid.
+    negate: bool,
+}
+
+impl Head {
+    fn raw(&self, x: &[f32]) -> f64 {
+        let xd: Vec<f64> = x.iter().map(|v| f64::from(*v)).collect();
+        self.ensemble.raw_score(&xd)
+    }
+
+    fn prob_from_raw(&self, raw: f64) -> f64 {
+        let s = if self.negate {
+            -raw
+        } else {
+            1.0 / (1.0 + (-raw).exp())
+        };
+        self.calibration.apply(s)
+    }
+}
+
+#[derive(Debug, Clone)]
+struct V3 {
+    accented: Head,
+    /// Index by `strictness_index`.
+    thresholds: [LevelThresholds; 3],
+    feature_source: FeatureSource,
+}
+
+fn strictness_index(s: Strictness) -> usize {
+    match s {
+        Strictness::Intelligible => 0,
+        Strictness::Clear => 1,
+        Strictness::NearNative => 2,
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Gbdt {
     version: String,
-    /// `clearspeak-mdd-gbdt-v2`: segment + context features.
+    /// `clearspeak-mdd-gbdt-v2` or `-v3`: segment + context features.
     v2: bool,
-    ensemble: gbdt::Ensemble,
-    calibration: gbdt::Isotonic,
+    /// The only head of a v1/v2 model; the `wrong` head of a v3 model.
+    head: Head,
+    /// v3 only: the accented head, threshold table and feature source.
+    v3: Option<Box<V3>>,
+    /// v1/v2: the trained threshold. v3: the `clear` wrong threshold (used by
+    /// the pre-5A `classify*` methods).
     threshold: f64,
     no_sub_margin: f32,
     /// Per L1 code: for each expected phone, a bitmask of listed substitutes.
@@ -267,7 +366,8 @@ impl Classifier {
     }
 
     /// Load a trained classifier from `path`: the JSON model written by
-    /// `ml/mdd/train.py` (format `clearspeak-mdd-gbdt-v1`).
+    /// `ml/mdd/train.py` (formats `clearspeak-mdd-gbdt-v1` and `-v2`) or
+    /// `ml/mdd/train_v3.py` (`clearspeak-mdd-gbdt-v3`, two heads).
     pub fn load(path: &Path) -> Result<Self, MddError> {
         let text = std::fs::read_to_string(path).map_err(|source| MddError::Io {
             path: path.display().to_string(),
@@ -276,8 +376,26 @@ impl Classifier {
         Self::from_json(&text)
     }
 
+    /// Load a v3 classifier and refuse it unless its `feature_source` is the
+    /// served acoustic model (`model_file_name` and `sha256`, see
+    /// [`Classifier::check_feature_source`]).
+    pub fn load_checked(
+        path: &Path,
+        model_file_name: &str,
+        sha256: &str,
+    ) -> Result<Self, MddError> {
+        let c = Self::load(path)?;
+        c.check_feature_source(model_file_name, sha256)?;
+        Ok(c)
+    }
+
     /// Parse a trained classifier from the JSON text of a model file.
     pub fn from_json(text: &str) -> Result<Self, MddError> {
+        let tag: gbdt::FormatOnly =
+            serde_json::from_str(text).map_err(|e| MddError::Invalid(e.to_string()))?;
+        if tag.format == gbdt::FORMAT_V3 {
+            return Self::from_json_v3(text);
+        }
         let m: gbdt::ModelFile =
             serde_json::from_str(text).map_err(|e| MddError::Invalid(e.to_string()))?;
         let v2 = match m.format.as_str() {
@@ -286,12 +404,7 @@ impl Classifier {
             other => return Err(MddError::Invalid(format!("unknown format {other:?}"))),
         };
         let names: Vec<&str> = if v2 {
-            FEATURE_NAMES
-                .iter()
-                .chain(&SEGMENT_FEATURE_NAMES)
-                .chain(&CONTEXT_FEATURE_NAMES)
-                .copied()
-                .collect()
+            v2_names()
         } else {
             FEATURE_NAMES.to_vec()
         };
@@ -300,40 +413,247 @@ impl Classifier {
                 "feature list does not match this crate".into(),
             ));
         }
-        let phones: Vec<&str> = Phoneme::ALL.iter().map(|p| p.as_str()).collect();
-        if m.phones != phones || m.none_id != 39 {
-            return Err(MddError::Invalid("phone inventory does not match".into()));
-        }
+        check_phones(&m.phones, m.none_id)?;
         if !(0.0..=1.0).contains(&m.threshold) {
             return Err(MddError::Invalid("threshold outside 0..1".into()));
         }
-        let mut l1 = Vec::new();
-        for (code, map) in &m.l1_substitutions {
-            let mut masks = [0u64; 39];
-            for (target, subs) in map {
-                let t = phone_index_str(target)?;
-                for s in subs {
-                    masks[t] |= 1u64 << phone_index_str(s)?;
-                }
-            }
-            l1.push((code.clone(), masks));
-        }
-        if !l1.iter().any(|(c, _)| c == "*") {
-            return Err(MddError::Invalid(
-                "missing \"*\" L1 substitution map".into(),
-            ));
-        }
+        let l1 = l1_masks(&m.l1_substitutions)?;
         Ok(Self {
             kind: Kind::Gbdt(Box::new(Gbdt {
                 version: m.version,
                 v2,
-                ensemble: gbdt::Ensemble::from_file(m.lightgbm, names.len())?,
-                calibration: gbdt::Isotonic::from_file(m.calibration)?,
+                head: Head {
+                    ensemble: gbdt::Ensemble::from_file(m.lightgbm, names.len())?,
+                    calibration: gbdt::Isotonic::from_file(m.calibration)?,
+                    negate: false,
+                },
+                v3: None,
                 threshold: m.threshold,
                 no_sub_margin: m.no_sub_margin,
                 l1,
             })),
         })
+    }
+
+    fn from_json_v3(text: &str) -> Result<Self, MddError> {
+        let m: gbdt::ModelFileV3 =
+            serde_json::from_str(text).map_err(|e| MddError::Invalid(e.to_string()))?;
+        debug_assert_eq!(m.format, gbdt::FORMAT_V3);
+        if m.interface != gbdt::INTERFACE_V3 {
+            return Err(MddError::Invalid(format!(
+                "v3 model declares interface {}, this crate reads {}",
+                m.interface,
+                gbdt::INTERFACE_V3
+            )));
+        }
+        let names = v2_names();
+        if m.feature_names != names {
+            return Err(MddError::Invalid(
+                "feature list does not match this crate".into(),
+            ));
+        }
+        check_phones(&m.phones, m.none_id)?;
+        let ensembles = &m.ensembles;
+        let head = |h: gbdt::HeadFile| -> Result<Head, MddError> {
+            let negate = match h.link.as_str() {
+                "logistic" => false,
+                "negate" => true,
+                other => return Err(MddError::Invalid(format!("unknown head link {other:?}"))),
+            };
+            let lgb = ensembles
+                .get(h.ensemble)
+                .ok_or_else(|| MddError::Invalid(format!("no ensemble {}", h.ensemble)))?;
+            if lgb.feature_names != names {
+                return Err(MddError::Invalid(
+                    "head feature list does not match this crate".into(),
+                ));
+            }
+            Ok(Head {
+                ensemble: gbdt::Ensemble::from_file_with(lgb.clone(), names.len(), negate)?,
+                calibration: gbdt::Isotonic::from_file(h.calibration)?,
+                negate,
+            })
+        };
+        let mut thresholds = [LevelThresholds {
+            accented: 0.0,
+            wrong: 0.0,
+            unjudged_below: 0.0,
+        }; 3];
+        for (key, s) in [
+            ("intelligible", Strictness::Intelligible),
+            ("clear", Strictness::Clear),
+            ("near_native", Strictness::NearNative),
+        ] {
+            let t = m
+                .strictness
+                .get(key)
+                .ok_or_else(|| MddError::Invalid(format!("missing strictness {key:?}")))?;
+            if [t.accented, t.wrong, t.unjudged_below]
+                .iter()
+                .any(|v| !(0.0..=1.0).contains(v))
+            {
+                return Err(MddError::Invalid(format!(
+                    "strictness {key:?} thresholds outside 0..1"
+                )));
+            }
+            thresholds[strictness_index(s)] = LevelThresholds {
+                accented: t.accented,
+                wrong: t.wrong,
+                unjudged_below: t.unjudged_below,
+            };
+        }
+        let sha = m.feature_source.sha256.to_ascii_lowercase();
+        if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(MddError::Invalid(
+                "feature_source.sha256 is not a sha256".into(),
+            ));
+        }
+        let l1 = l1_masks(&m.l1_substitutions)?;
+        let threshold = thresholds[strictness_index(Strictness::Clear)].wrong;
+        Ok(Self {
+            kind: Kind::Gbdt(Box::new(Gbdt {
+                version: m.version,
+                v2: true,
+                head: head(m.heads.wrong)?,
+                v3: Some(Box::new(V3 {
+                    accented: head(m.heads.accented)?,
+                    thresholds,
+                    feature_source: FeatureSource {
+                        model: m.feature_source.model,
+                        sha256: sha,
+                    },
+                })),
+                threshold,
+                no_sub_margin: m.no_sub_margin,
+                l1,
+            })),
+        })
+    }
+
+    /// True for a v3 model (two calibrated heads, three levels).
+    pub fn is_three_level(&self) -> bool {
+        matches!(&self.kind, Kind::Gbdt(g) if g.v3.is_some())
+    }
+
+    /// The acoustic model a v3 classifier was trained on; `None` before v3.
+    pub fn feature_source(&self) -> Option<&FeatureSource> {
+        match &self.kind {
+            Kind::Gbdt(g) => g.v3.as_ref().map(|v| &v.feature_source),
+            Kind::Threshold { .. } => None,
+        }
+    }
+
+    /// Fail unless this is a v3 model trained on features of the acoustic
+    /// model with file name `model_file_name` (only the last path component is
+    /// compared) and hex `sha256` (case-insensitive). The caller hashes the
+    /// served file. v1/v2 models and the baseline carry no feature source and
+    /// always fail.
+    pub fn check_feature_source(
+        &self,
+        model_file_name: &str,
+        sha256: &str,
+    ) -> Result<(), MddError> {
+        let fs = self.feature_source().ok_or_else(|| {
+            MddError::Invalid("classifier has no feature_source (not a v3 model)".into())
+        })?;
+        let name = Path::new(model_file_name)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(model_file_name);
+        if fs.model != name || !fs.sha256.eq_ignore_ascii_case(sha256) {
+            return Err(MddError::Invalid(format!(
+                "classifier was trained on {} (sha256 {}), but the served model is {name} (sha256 {sha256})",
+                fs.model, fs.sha256
+            )));
+        }
+        Ok(())
+    }
+
+    /// The v3 thresholds for `strictness`; `None` before v3.
+    pub fn level_thresholds(&self, strictness: Strictness) -> Option<LevelThresholds> {
+        match &self.kind {
+            Kind::Gbdt(g) => {
+                g.v3.as_ref()
+                    .map(|v| v.thresholds[strictness_index(strictness)])
+            }
+            Kind::Threshold { .. } => None,
+        }
+    }
+
+    /// Uncalibrated outputs `(accented, wrong)` of both v3 heads for every
+    /// phone of an utterance; `None` before v3.
+    pub fn raw_scores_levels(
+        &self,
+        phones: &[PhoneFeatures],
+        seg: Option<&[SegmentFeatures]>,
+        l1: Option<&str>,
+    ) -> Option<Vec<(f64, f64)>> {
+        match &self.kind {
+            Kind::Gbdt(g) => {
+                let v3 = g.v3.as_ref()?;
+                let seg = seg.filter(|s| s.len() == phones.len());
+                Some(
+                    g.inputs(phones, seg, l1)
+                        .iter()
+                        .map(|x| (v3.accented.raw(x), g.head.raw(x)))
+                        .collect(),
+                )
+            }
+            Kind::Threshold { .. } => None,
+        }
+    }
+
+    /// Three-level verdicts for every expected phone of an utterance, at
+    /// `strictness` (Phase 5A, interface 1).
+    ///
+    /// With a v3 model: a phone is **wrong** when `p_wrong >= t.wrong` (or it
+    /// has no frames), else **accented** when `p_accented >= t.accented`, else
+    /// **native**; then **unjudged** when its confidence (see
+    /// [`LevelVerdict::confidence`]) is below `t.unjudged_below`, except for
+    /// phones with no frames. `error` and `recognized` follow the v2 rule and
+    /// are set only for wrong phones.
+    ///
+    /// Before v3 (v1/v2 models, baseline) there is no accented head: the
+    /// pre-5A verdict maps to wrong or native, both probabilities are
+    /// `p_error`, and `strictness` is ignored.
+    pub fn classify_levels(
+        &self,
+        phones: &[PhoneFeatures],
+        seg: Option<&[SegmentFeatures]>,
+        l1: Option<&str>,
+        strictness: Strictness,
+    ) -> Vec<LevelVerdict> {
+        match &self.kind {
+            Kind::Gbdt(g) if g.v3.is_some() => {
+                let seg = seg.filter(|s| s.len() == phones.len());
+                g.inputs(phones, seg, l1)
+                    .iter()
+                    .enumerate()
+                    .map(|(i, x)| g.level_verdict(&phones[i], x, seg.map(|s| &s[i]), strictness))
+                    .collect()
+            }
+            _ => self
+                .classify_utterance(phones, seg, l1)
+                .into_iter()
+                .zip(phones)
+                .map(|(v, f)| LevelVerdict {
+                    level: if v.error.is_some() {
+                        PhoneLevel::Wrong
+                    } else {
+                        PhoneLevel::Native
+                    },
+                    p_accented: v.p_error,
+                    p_wrong: v.p_error,
+                    error: v.error,
+                    recognized: if v.error.is_some() {
+                        v.recognized
+                    } else {
+                        Some(f.expected)
+                    },
+                    confidence: v.confidence,
+                })
+                .collect(),
+        }
     }
 
     /// A short identifier for `ScoringResult.model_version`.
@@ -553,13 +873,83 @@ impl Gbdt {
     }
 
     fn raw(&self, x: &[f32]) -> f64 {
-        let xd: Vec<f64> = x.iter().map(|v| f64::from(*v)).collect();
-        self.ensemble.raw_score(&xd)
+        self.head.raw(x)
+    }
+
+    fn level_verdict(
+        &self,
+        f: &PhoneFeatures,
+        x: &[f32],
+        seg: Option<&SegmentFeatures>,
+        strictness: Strictness,
+    ) -> LevelVerdict {
+        let v3 = self.v3.as_ref().expect("v3 model");
+        let t = v3.thresholds[strictness_index(strictness)];
+        let pa = v3.accented.prob_from_raw(v3.accented.raw(x));
+        let pw = self.head.prob_from_raw(self.head.raw(x));
+        let confidence = level_confidence(pa, pw);
+        let no_frames = f.frames == 0;
+        let level = if no_frames || pw >= t.wrong {
+            PhoneLevel::Wrong
+        } else if pa >= t.accented {
+            PhoneLevel::Accented
+        } else {
+            PhoneLevel::Native
+        };
+        let level = if !no_frames && confidence < t.unjudged_below {
+            PhoneLevel::Unjudged
+        } else {
+            level
+        };
+        let (error, recognized) = if level == PhoneLevel::Wrong {
+            self.diagnose(f, x, seg)
+        } else {
+            (None, Some(f.expected))
+        };
+        LevelVerdict {
+            level,
+            p_accented: pa as f32,
+            p_wrong: if no_frames { pw.max(t.wrong) } else { pw } as f32,
+            error,
+            recognized,
+            confidence: confidence as f32,
+        }
+    }
+
+    /// Error type and recognised phone of a flagged phone (the v2 rule).
+    fn diagnose(
+        &self,
+        f: &PhoneFeatures,
+        x: &[f32],
+        seg: Option<&SegmentFeatures>,
+    ) -> (Option<PhoneError>, Option<Phoneme>) {
+        let (lp_exp, best, lp_best) = (x[48], x[49] as usize, x[50]);
+        let variant = seg.and_then(|s| {
+            // v2: trust the local re-alignment when a variant beats the canonical phone.
+            if s.deletion_delta > 0.0 && s.deletion_delta >= s.sub_delta {
+                Some((Some(PhoneError::Deletion), None))
+            } else if s.sub_delta > 0.0 {
+                s.sub_best
+                    .map(|b| (Some(PhoneError::Substitution), Some(b)))
+            } else {
+                None
+            }
+        });
+        if f.frames == 0
+            || (lp_exp < NEGLIGIBLE_LOG_POSTERIOR && lp_best < NEGLIGIBLE_LOG_POSTERIOR)
+        {
+            (Some(PhoneError::Deletion), None)
+        } else if let Some(v) = variant {
+            v
+        } else if lp_best > lp_exp {
+            (Some(PhoneError::Substitution), Some(Phoneme::ALL[best]))
+        } else {
+            (Some(PhoneError::Distortion), Some(f.expected))
+        }
     }
 
     fn verdict(&self, f: &PhoneFeatures, x: &[f32], seg: Option<&SegmentFeatures>) -> Verdict {
-        let raw = self.raw(x);
-        let p = self.calibration.apply(1.0 / (1.0 + (-raw).exp()));
+        let p = self.head.prob_from_raw(self.raw(x));
         let t = self.threshold;
         let flagged = f.frames == 0 || p >= t;
         let p_error = if f.frames == 0 { p.max(t) } else { p };
@@ -572,29 +962,7 @@ impl Gbdt {
         let (error, recognized) = if !flagged {
             (None, Some(f.expected))
         } else {
-            let (lp_exp, best, lp_best) = (x[48], x[49] as usize, x[50]);
-            let variant = seg.and_then(|s| {
-                // v2: trust the local re-alignment when a variant beats the canonical phone.
-                if s.deletion_delta > 0.0 && s.deletion_delta >= s.sub_delta {
-                    Some((Some(PhoneError::Deletion), None))
-                } else if s.sub_delta > 0.0 {
-                    s.sub_best
-                        .map(|b| (Some(PhoneError::Substitution), Some(b)))
-                } else {
-                    None
-                }
-            });
-            if f.frames == 0
-                || (lp_exp < NEGLIGIBLE_LOG_POSTERIOR && lp_best < NEGLIGIBLE_LOG_POSTERIOR)
-            {
-                (Some(PhoneError::Deletion), None)
-            } else if let Some(v) = variant {
-                v
-            } else if lp_best > lp_exp {
-                (Some(PhoneError::Substitution), Some(Phoneme::ALL[best]))
-            } else {
-                (Some(PhoneError::Distortion), Some(f.expected))
-            }
+            self.diagnose(f, x, seg)
         };
         Verdict {
             error,
@@ -654,6 +1022,55 @@ fn context_features(
         o[13] = u_mar;
     }
     out
+}
+
+/// [`LevelVerdict::confidence`] from the calibrated heads.
+fn level_confidence(pa: f64, pw: f64) -> f64 {
+    let p_native = 1.0 - pa.max(pw);
+    let p_accented = (pa - pw).max(0.0);
+    let top = p_native.max(p_accented).max(pw);
+    ((top - 1.0 / 3.0) / (2.0 / 3.0)).clamp(0.0, 1.0)
+}
+
+fn v2_names() -> Vec<&'static str> {
+    FEATURE_NAMES
+        .iter()
+        .chain(&SEGMENT_FEATURE_NAMES)
+        .chain(&CONTEXT_FEATURE_NAMES)
+        .copied()
+        .collect()
+}
+
+fn check_phones(phones: &[String], none_id: u32) -> Result<(), MddError> {
+    let ours: Vec<&str> = Phoneme::ALL.iter().map(|p| p.as_str()).collect();
+    if phones != ours || none_id != 39 {
+        return Err(MddError::Invalid("phone inventory does not match".into()));
+    }
+    Ok(())
+}
+
+type L1Masks = Vec<(String, [u64; 39])>;
+
+fn l1_masks(
+    maps: &std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<String>>>,
+) -> Result<L1Masks, MddError> {
+    let mut l1 = Vec::new();
+    for (code, map) in maps {
+        let mut masks = [0u64; 39];
+        for (target, subs) in map {
+            let t = phone_index_str(target)?;
+            for s in subs {
+                masks[t] |= 1u64 << phone_index_str(s)?;
+            }
+        }
+        l1.push((code.clone(), masks));
+    }
+    if !l1.iter().any(|(c, _)| c == "*") {
+        return Err(MddError::Invalid(
+            "missing \"*\" L1 substitution map".into(),
+        ));
+    }
+    Ok(l1)
 }
 
 /// `numpy.min` semantics: NaN propagates.
@@ -731,6 +1148,36 @@ mod tests {
     fn baseline_accepts_good_gop() {
         let v = Classifier::threshold_baseline().classify(&feats(-0.5, Phoneme::ALL[0]), None);
         assert_eq!(v.error, None);
+    }
+
+    #[test]
+    fn level_confidence_is_distance_from_uniform() {
+        // a sure native phone, a sure wrong phone, and the ambiguous middle
+        assert!((level_confidence(0.0, 0.0) - 1.0).abs() < 1e-12);
+        assert!((level_confidence(1.0, 1.0) - 1.0).abs() < 1e-12);
+        assert!(level_confidence(2.0 / 3.0, 1.0 / 3.0) < 1e-12);
+        // just past a low wrong threshold, but clearly not native: still judged
+        assert!(level_confidence(0.95, 0.35) > 0.3);
+        // inconsistent heads (p_wrong > p_accented) do not go negative
+        let c = level_confidence(0.2, 0.4);
+        assert!((0.0..=1.0).contains(&c));
+    }
+
+    #[test]
+    fn baseline_level_api_maps_to_two_levels() {
+        let clf = Classifier::threshold_baseline();
+        let v = clf.classify_levels(
+            &[feats(-10.0, Phoneme::ALL[5]), feats(-0.5, Phoneme::ALL[0])],
+            None,
+            None,
+            Strictness::NearNative,
+        );
+        assert_eq!(v[0].level, PhoneLevel::Wrong);
+        assert_eq!(v[0].error, Some(PhoneError::Substitution));
+        assert_eq!(v[1].level, PhoneLevel::Native);
+        assert_eq!(v[1].error, None);
+        assert_eq!(v[1].recognized, Some(Phoneme::ALL[0]));
+        assert!(clf.feature_source().is_none());
     }
 
     #[test]
