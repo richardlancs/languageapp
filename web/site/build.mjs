@@ -313,7 +313,7 @@ export async function build({
   });
   await writeFile(join(outDir, 'assets', 'hero.svg'), svg);
   await writeFile(join(outDir, 'assets', 'favicon.svg'),
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${tokens['--color-brand']}"/><path d="M9 20v-8M13 23V9M17 20v-8M21 17v-2" stroke="${tokens['--color-on-brand']}" stroke-width="2.5" stroke-linecap="round"/></svg>\n`);
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${tokens['--color-primary']}"/><path d="M9 20v-8M13 23V9M17 20v-8M21 17v-2" stroke="${tokens['--color-on-primary']}" stroke-width="2.5" stroke-linecap="round"/></svg>\n`);
 
   const written = [];
   for (const { tag, region } of LOCALES) {

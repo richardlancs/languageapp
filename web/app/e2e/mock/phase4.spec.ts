@@ -15,7 +15,7 @@ async function swReady(page: Page) {
 test('installable: manifest, icons and an active service worker', async ({ page }) => {
   await page.goto('/welcome');
   const manifest = await (await page.request.get('/manifest.webmanifest')).json();
-  expect(manifest).toMatchObject({ display: 'standalone', theme_color: '#0B6B6B', start_url: '/today' });
+  expect(manifest).toMatchObject({ display: 'standalone', theme_color: '#2F3BD6', start_url: '/today' });
   const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
   expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
   for (const i of manifest.icons) expect((await page.request.get(i.src)).ok(), i.src).toBe(true);

@@ -14,7 +14,7 @@ export function LengthRing({ length, min }: { length: number; min: number }) {
         cy="10"
         r={r}
         fill="none"
-        stroke={done >= 1 ? 'var(--color-verdict-good)' : 'var(--color-brand)'}
+        stroke={done >= 1 ? 'var(--color-verdict-good)' : 'var(--color-primary)'}
         strokeWidth="3"
         strokeLinecap="round"
         strokeDasharray={`${c * done} ${c}`}
