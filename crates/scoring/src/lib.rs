@@ -13,6 +13,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod accuracy_eval;
 pub mod audio_source;
 pub mod config;
 pub mod freespeech;
