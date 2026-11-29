@@ -23,6 +23,9 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const gains = summary.mastery_changes.filter((c) => c.p_after > c.p_before);
+  // Peak-end rule (P5-UX-6): end on the single biggest step, named in one sentence.
+  const peak = gains.reduce<(typeof gains)[number] | null>((best, c) => (!best || c.p_after - c.p_before > best.p_after - best.p_before ? c : best), null);
+  const peakPoints = peak ? pct(peak.p_after) - pct(peak.p_before) : 0;
   return (
     <section aria-labelledby="sum-h">
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
@@ -35,6 +38,11 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
             : t('summary.lead.noGains')
           : t('summary.lead.none')}
       </p>
+      {peak && peakPoints > 0 ? (
+        <p className="peak card">
+          <Icon name="trend-up" /> <span>{t('summary.peak', { skill: skillLabel(peak.skill_id), points: peakPoints })}</span>
+        </p>
+      ) : null}
       <dl className="stat-tiles">
         <div className="card">
           <dt>{t('summary.takes')}</dt>

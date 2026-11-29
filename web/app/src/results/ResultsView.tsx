@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FeedbackTip, Item, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { ClipPlayer } from './playback';
 import { firstWordToOpen, phoneDetail, phoneVerdict, sortTips, summarize, VERDICT_META, wordVerdict, type Verdict } from './verdict';
@@ -6,6 +6,8 @@ import styles from './Results.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
+import { CountUp } from './CountUp';
+import { change, type TakeSnapshot } from './previousTake';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
 function around(id: string, values: Record<string, string | number> = {}): [string, string] {
@@ -28,6 +30,8 @@ export interface ResultsViewProps {
   /** Phase 2: stress dots and pitch contour. */
   prosody?: ReactNode;
   nextLabel?: string;
+  /** The previous take on this item (P5-UX-6): the score rolls from it and changed sounds flash. */
+  previous?: TakeSnapshot | null;
 }
 
 function VerdictIcon({ v }: { v: Verdict }) {
@@ -62,7 +66,7 @@ const SEVERITY_LABEL: Record<FeedbackTip['severity'], string> = {
   get info() { return t('results.severity.info'); },
 };
 
-export function ResultsView({ result, feedback, recording, item, accent, onTryAgain, onNext, player: injected, coach, prosody, nextLabel }: ResultsViewProps) {
+export function ResultsView({ result, feedback, recording, item, accent, onTryAgain, onNext, player: injected, coach, prosody, nextLabel, previous = null }: ResultsViewProps) {
   useT();
   const [player] = useState(() => injected ?? new ClipPlayer());
   useEffect(() => () => player.close(), [player]);
@@ -76,6 +80,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   const [announce, setAnnounce] = useState('');
   const [allTips, setAllTips] = useState(false);
   const [playMsg, setPlayMsg] = useState<string | null>(null);
+  // Which sound is playing, so the matching chip lights up while it is heard (redundancy gain).
+  const [playing, setPlaying] = useState<{ word: number; phone: number | null } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the result and announce it once (aria-live content set after mount is read reliably).
@@ -98,10 +104,13 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
       setPlayMsg(t('results.play.notKept'));
       return;
     }
+    setPlaying({ word: wordIdx, phone: phoneIdx });
     try {
       await player.playBlob(recording, range, rate);
     } catch {
       setPlayMsg(t('results.play.failed'));
+    } finally {
+      setPlaying(null);
     }
   }
   async function playRef(rate = 1) {
@@ -127,7 +136,13 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   function selectPhone(i: number) {
     setPhoneIdx(i);
     const p = word?.phones[i];
-    if (p && recording) void playYours({ startMs: p.start_ms, endMs: p.end_ms });
+    if (p && recording) {
+      setPlaying({ word: wordIdx, phone: i });
+      player
+        .playBlob(recording, { startMs: p.start_ms, endMs: p.end_ms }, 1)
+        .catch(() => setPlayMsg(t('results.play.failed')))
+        .finally(() => setPlaying(null));
+    }
   }
   function showTip(tip: FeedbackTip) {
     if (tip.word_index === null || !result.words[tip.word_index]) return;
@@ -149,7 +164,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
           <p className="lead">{summary.lead}</p>
         </div>
         <div className={styles.score} role="img" aria-label={t('results.scoreAria', { score: result.overall_0_100 })}>
-          <span className={styles.scoreNum}>{result.overall_0_100}</span>
+          <CountUp className={styles.scoreNum} from={previous?.score ?? null} to={result.overall_0_100} />
           <span className={styles.scoreOf}>/ 100</span>
         </div>
       </div>
@@ -157,12 +172,14 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
       <div className={styles.words} lang="en" role="group" aria-label={t('results.wordsAria')}>
         {result.words.map((w, i) => {
           const v = wordVerdict(w);
+          const improved = w.phones.some((p, j) => change(previous?.verdicts[i]?.[j], phoneVerdict(p)) === 'better');
           return (
             <button
               key={i}
               type="button"
               className={styles.word}
               data-verdict={v}
+              data-changed={improved ? 'better' : undefined}
               aria-expanded={i === wordIdx}
               aria-controls="word-panel"
               aria-label={t('results.wordAria', { word: w.text, verdict: VERDICT_META[v].label })}
@@ -184,15 +201,22 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
           <div className="row" role="group" aria-label={t('results.soundsInAria', { word: word.text })}>
             {word.phones.map((p, i) => {
               const v = phoneVerdict(p);
+              const moved = change(previous?.verdicts[wordIdx]?.[i], v);
               return (
                 <button
                   key={i}
                   type="button"
                   className={`${styles.chip} v-${v}`}
                   data-verdict={v}
+                  data-changed={moved ?? undefined}
+                  data-playing={playing?.word === wordIdx && playing.phone === i ? 'true' : undefined}
+                  style={{ '--i': i } as CSSProperties}
                   aria-pressed={i === phoneIdx}
                   // Accessible name starts with the visible text (WCAG 2.5.3 label-in-name).
-                  aria-label={t('results.chipAria', { aria: `${p.expected} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected })}
+                  aria-label={
+                    t('results.chipAria', { aria: `${p.expected} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected }) +
+                    (moved ? `. ${moved === 'better' ? t('results.changed.better') : t('results.changed.worse')}` : '')
+                  }
                   onClick={() => selectPhone(i)}
                 >
                   <span className={styles.sym}>{p.expected}</span>

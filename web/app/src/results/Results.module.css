@@ -105,3 +105,36 @@
   justify-content: center;
   margin-top: var(--space-5);
 }
+
+/* P5-UX-6: digits keep their width while the score rolls. */
+.scoreNum {
+  font-variant-numeric: tabular-nums;
+}
+/* Phones of the open word appear left to right, as one group (stagger under 300 ms). */
+.chip {
+  animation: chip-in var(--motion-base) var(--motion-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--motion-stagger));
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* Change blindness: a sound whose verdict moved since the last take flashes its new state once. */
+.chip[data-changed],
+.word[data-changed] {
+  animation:
+    chip-in var(--motion-base) var(--motion-ease) both,
+    changed var(--motion-celebrate) var(--motion-ease) var(--motion-base) both;
+}
+@keyframes changed {
+  40% {
+    box-shadow: 0 0 0 4px currentColor;
+  }
+}
+/* Redundancy gain: the sound being heard is the one lit on screen. */
+.chip[data-playing='true'] {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
