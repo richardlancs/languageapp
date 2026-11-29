@@ -845,9 +845,9 @@ paths:
       summary: Words that need practice
       description: |
         The learner's word and word-pair items ranked by `weakness_0_1`, highest first
-        (ties: practised before new, older practice first, then `content_id`). Weakness
+        (ties: practiced before new, older practice first, then `content_id`). Weakness
         combines the recency-weighted miss rate of the learner's attempts on the item, the
-        mastery of its weakest skills, the time since it was last practised (FSRS
+        mastery of its weakest skills, the time since it was last practiced (FSRS
         retrievability where scheduled) and a boost for sounds the learner's first language
         makes hard. Items never attempted are ranked by their skills only, discounted, with
         `reason: new_word`. A new learner gets L1-based suggestions.
