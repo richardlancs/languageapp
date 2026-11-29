@@ -5,9 +5,9 @@
 .hero {
   /* Phone size, and the wooden block it stands in. */
   --phone-w: 220px;
-  --block-w: calc(var(--phone-w) * 1.22);
-  --block-top: calc(var(--phone-w) * 0.1); /* visible depth of the block's top face */
-  --block-front: calc(var(--phone-w) * 0.2);
+  --block-w: calc(var(--phone-w) * 1.16);
+  --block-top: calc(var(--phone-w) * 0.075); /* visible depth of the block's top face */
+  --block-front: calc(var(--phone-w) * 0.135);
   /* Where the block stands: --pad-b above the hero's bottom edge, and --desk-depth in front of
      the line where the desk meets the wall. */
   --pad-b: var(--space-7);
@@ -86,19 +86,19 @@
     transparent calc(var(--img-h) * 0.249 - var(--space-3))
   );
 }
-/* Leaf shadows on the left half of the wall: a real photographed shadow, used as a multiply layer
-   that darkens the wall by 8% at most, kept below the desk line and fading out before the copy. */
+/* Leaf shadows on the left 30% of the wall: a real photographed shadow, used as a multiply layer
+   that darkens the wall by 14% at most, standing on the desk line and fading out before the copy. */
 .leaves {
   position: absolute;
   left: 0;
   bottom: var(--horizon);
-  width: min(34cqw, 560px);
+  width: 30cqw;
   height: auto;
   aspect-ratio: 340 / 620;
   max-width: none;
   object-fit: cover;
   mix-blend-mode: multiply;
-  mask-image: linear-gradient(90deg, var(--color-text) 55%, transparent 96%), linear-gradient(to top, var(--color-text) 75%, transparent);
+  mask-image: linear-gradient(90deg, var(--color-text) 60%, transparent), linear-gradient(to top, var(--color-text) 70%, transparent);
   mask-composite: intersect;
 }
 /* The learner's open notebook and pen on the near desk: closer to the camera than the phone, so
@@ -110,12 +110,21 @@
   width: calc(var(--phone-w) * 2.5);
   height: auto;
   max-width: none;
-  filter: blur(3.5px) drop-shadow(3px 4px 6px color-mix(in srgb, var(--shade) 22%, transparent));
+  /* A little less blur than before, so the handwriting reads as faint lines; a soft contact
+     shadow along the far edge and down-right where the cover meets the desk. */
+  filter: blur(2.4px) drop-shadow(0 -1px 1.5px color-mix(in srgb, var(--shade) 22%, transparent)) drop-shadow(3px 4px 6px color-mix(in srgb, var(--shade) 22%, transparent));
 }
 @media (max-width: 1023px) {
-  .leaves,
-  .notebook {
+  .leaves {
     display: none;
+  }
+  /* Phones and tablets: just the corner of the notebook's left page and its pen, bottom left,
+     about 28% of the width, partly behind the stand. */
+  .notebook {
+    right: auto;
+    left: calc(var(--phone-w) * -0.42);
+    bottom: calc(var(--phone-w) * -0.14);
+    width: calc(var(--phone-w) * 2);
   }
 }
 
@@ -183,10 +192,10 @@
   color: var(--color-primary-strong);
 }
 @media (max-width: 480px) {
-  /* A lower block on phones (about 30 px), so the screen keeps the room. */
+  /* A lower block on phones (about 26 px), so the screen keeps the room. */
   .hero {
     --block-top: calc(var(--phone-w) * 0.06);
-    --block-front: calc(var(--phone-w) * 0.11);
+    --block-front: calc(var(--phone-w) * 0.1);
   }
   /* Phones: the header already has "Log in"; one call to action here. */
   .login {
@@ -233,92 +242,75 @@
   position: relative;
   width: var(--block-w);
   /* The phone's foot sinks below the top face, hidden by the lip and the front face. */
-  margin-top: calc((var(--block-top) + var(--phone-w) * 0.05) * -1);
+  margin-top: calc((var(--block-top) + var(--phone-w) * 0.04) * -1);
 }
-.blockTop,
-.blockFront {
-  position: relative;
-  display: block;
-  /* Smoked oak: real grain (Poly Haven, CC0), darker than the wall so it does not pull the eye. */
-  background-image: url('./hero/grey_oak.jpg');
-  background-size: calc(var(--block-w) * 1.1) auto;
-}
-/* Top face, seen from slightly above: narrower at the back, lit from the left. Behind the phone. */
+/* The stand is a real wooden phone stand (Unsplash IvFxrW3x274), its top and front faces unwarped
+   flat and graded to warm oak (OKLCH hue about 62). */
 .blockTop {
+  position: relative;
   z-index: 1;
+  display: block;
   height: var(--block-top);
-  clip-path: polygon(2.2% 0, 97.8% 0, 100% 100%, 0 100%);
-  background-position: 30% 10%;
-  filter: saturate(0.55) brightness(0.86) contrast(1.05);
+  clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  background: url('./hero/stand-top.webp') 0 0 / 100% 100%;
 }
 .blockTop::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 30%, transparent), transparent 50%, color-mix(in srgb, var(--shade) 10%, transparent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 16%, transparent), transparent 45%, color-mix(in srgb, var(--shade) 18%, transparent));
 }
 /* The slot's dark opening, and the shade the phone casts across the back of the top face. */
 .slot {
   position: absolute;
-  top: 44%;
+  top: 40%;
   left: calc(50% - var(--phone-w) * 0.5 - 2px);
   width: calc(var(--phone-w) + 4px);
-  height: 18%;
+  height: 22%;
   border-radius: 2px;
   background: color-mix(in srgb, var(--shade) 55%, transparent);
   filter: blur(0.6px);
 }
-.slot::after {
-  content: '';
-  position: absolute;
-  top: -260%;
-  left: 45%;
-  width: 70%;
-  height: 300%;
-  background: color-mix(in srgb, var(--shade) 16%, transparent);
-  filter: blur(4px);
-}
 /* Front face, plus the front half of the top face (the lip in front of the slot). In front of the phone. */
 .blockFront {
+  position: relative;
   z-index: 3;
+  display: block;
   height: var(--block-front);
-  border-radius: 0 0 2px 2px;
-  background-position: 30% 70%;
   border-radius: 0 0 3px 3px;
-  filter: saturate(0.55) brightness(0.7) contrast(1.05);
+  /* The hole-free left quarter of the real front face; the grain runs lengthwise, so it stretches. */
+  background: url('./hero/stand-front.webp') 0 0 / 400% 100%;
 }
 .blockFront::before {
-  /* Lip: the top face in front of the slot, lit like the rest of the top face. */
+  /* Lip: the top face in front of the slot, with a rounded highlight on the front edge. */
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
   height: calc(var(--block-top) * 0.5);
+  border-radius: 2px 2px 0 0;
   background:
-    linear-gradient(color-mix(in srgb, var(--shade) 14%, transparent), transparent 70%),
-    linear-gradient(90deg, color-mix(in srgb, var(--lit) 34%, transparent), transparent 50%, color-mix(in srgb, var(--shade) 8%, transparent)),
-    url('./hero/grey_oak.jpg') 30% 40% / calc(var(--block-w) * 1.1) auto;
-  filter: saturate(0.55) brightness(0.86) contrast(1.05);
+    linear-gradient(transparent calc(100% - 2px), color-mix(in srgb, var(--lit) 55%, transparent) calc(100% - 1px), transparent),
+    linear-gradient(color-mix(in srgb, var(--shade) 22%, transparent), transparent 70%),
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 18%, transparent), transparent 45%, color-mix(in srgb, var(--shade) 16%, transparent)),
+    url('./hero/stand-top.webp') 0 100% / 100% 200%;
 }
 .blockFront::after {
-  /* Shading of the front face: lit from the left, turning away to the right, a bevel of light
-     along the top edge, darker toward the desk. */
+  /* Window light across the front: light on the left, turning dark on the right, and darker
+     toward the desk. */
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--lit) 70%, transparent) 0, color-mix(in srgb, var(--lit) 20%, transparent) 2px, transparent 4px),
-    linear-gradient(90deg, color-mix(in srgb, var(--lit) 22%, transparent), transparent 40%, color-mix(in srgb, var(--shade) 26%, transparent)),
-    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--shade) 18%, transparent) 88%, color-mix(in srgb, var(--color-verdict-close-bg) 22%, transparent));
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 24%, transparent), transparent 42%, color-mix(in srgb, var(--shade) 30%, transparent)),
+    linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--shade) 16%, transparent));
   box-shadow:
-    /* eased vertical edges: the left one catches the window, the right one turns into shade */
-    inset 2px 0 2px -1px color-mix(in srgb, var(--lit) 55%, transparent),
-    inset -3px 0 3px -1px color-mix(in srgb, var(--shade) 22%, transparent),
+    inset 1px 0 1px color-mix(in srgb, var(--lit) 35%, transparent),
+    inset -2px 0 2px color-mix(in srgb, var(--shade) 25%, transparent),
     /* contact: where the block meets the desk, almost black and very tight */
-    0 1px 1px color-mix(in srgb, var(--shade) 45%, transparent),
-    2px 2px 3px color-mix(in srgb, var(--shade) 22%, transparent);
+    0 1px 1px color-mix(in srgb, var(--shade) 50%, transparent);
 }
 
 /* Where the phone meets the lip of the slot: a 3 px dark line, half opacity. */
@@ -334,7 +326,7 @@
   filter: blur(0.6px);
 }
 /* On the desk: ambient occlusion right under the stand (12 px blur), then the cast shadow of
-   phone and stand, falling down and to the right at about 30 degrees, 70 px long, 30% at most. */
+   phone and stand, running sideways along the desk to the right (about 100 px). */
 .deskShadow {
   position: absolute;
   z-index: 0;
@@ -357,11 +349,15 @@
 .deskShadow::after {
   content: '';
   position: absolute;
-  inset: 10% 0 0;
-  translate: 66px 32px;
-  border-radius: 8px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--shade) 32%, transparent) 45%, color-mix(in srgb, var(--shade) 14%, transparent));
-  filter: blur(5px);
+  left: 55%;
+  bottom: -1px;
+  width: calc(45% + 110px);
+  height: calc(var(--block-front) * 1.05);
+  transform-origin: bottom left;
+  transform: skewX(-30deg);
+  border-radius: 3px 60% 40% 3px / 3px 80% 30% 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--shade) 42%, transparent) 30%, color-mix(in srgb, var(--shade) 28%, transparent) 70%, color-mix(in srgb, var(--shade) 6%, transparent));
+  filter: blur(4px);
 }
 /* The phone itself against the air: a soft falloff down and right. */
 .device {
