@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { useT } from '../i18n/useT';
 import { PhoneResult } from './PhoneResult';
-import deskWall from './hero/desk-wall.webp';
+import desk1200 from './hero/desk-wall-1200.webp';
+import desk2000 from './hero/desk-wall-2000.webp';
 import s from './LandingHero.module.css';
 
 /**
@@ -12,14 +13,23 @@ import s from './LandingHero.module.css';
  * The phone stands in a stone block on the desk. One light source, a window to the left of
  * the camera: highlights on left edges, every shadow falls to the right and back.
  */
+/** The room photo at two widths; it is drawn at least 1000 px wide (see --img-w). */
+const photo = {
+  src: desk2000,
+  srcSet: `${desk1200} 1200w, ${desk2000} 2000w`,
+  sizes: '(max-width: 1000px) 1000px, 100vw',
+  width: 2000,
+  height: 1375,
+} as const;
+
 export function LandingHero() {
   const { t } = useT();
   return (
     <section aria-labelledby="landing-hero-h" className={s.hero}>
       <div className={s.scene} aria-hidden="true">
         {/* One photo, drawn twice: a blurred room, and a sharp band of desk where the phone stands. */}
-        <img className={s.far} src={deskWall} width={900} height={619} alt="" fetchPriority="high" decoding="async" />
-        <img className={s.focus} src={deskWall} width={900} height={619} alt="" decoding="async" />
+        <img className={s.far} {...photo} alt="" fetchPriority="high" />
+        <img className={s.focus} {...photo} alt="" />
       </div>
 
       <div className={s.copy}>
