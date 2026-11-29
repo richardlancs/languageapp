@@ -1,0 +1,269 @@
+/* Streak fire (StreakFlame.tsx). Colours are token mixes: a red-orange outer flame (miss red
+   warmed with the close-verdict yellow), a yellow inner flame and a pale core. The number beside
+   it carries the meaning; the flame is decoration. */
+.root {
+  --flame-celebrate: calc(var(--motion-celebrate) * 2.4);
+  --flame-idle: calc(var(--motion-loop) * 3.2);
+  --flame-size: 1.5em;
+  --flame-stroke: 2;
+  /* flat two-tone: ink outline, pale tint, solid inner flame */
+  --flame-ink: color-mix(in oklch, var(--color-verdict-miss) 88%, var(--color-verdict-close));
+  --flame-tint: var(--color-verdict-close-bg);
+  --flame-core: color-mix(in oklch, var(--color-verdict-miss) 62%, var(--color-verdict-close-bg));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  vertical-align: middle;
+  line-height: 1;
+}
+.root[data-size='md'] {
+  --flame-size: 44px;
+  --flame-stroke: 1.6;
+  font-size: var(--font-size-xl);
+  gap: var(--space-2);
+}
+.root[data-size='lg'] {
+  --flame-size: 60px;
+  --flame-stroke: 1.5;
+  font-size: var(--font-size-2xl);
+  gap: var(--space-2);
+}
+.root:not([data-lit]) {
+  --flame-ink: var(--color-neutral-400);
+  --flame-tint: var(--color-surface-2);
+  --flame-core: var(--color-neutral-200);
+}
+
+.art {
+  position: relative;
+  display: inline-block;
+  width: var(--flame-size);
+  height: var(--flame-size);
+  flex: none;
+}
+.flame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 92%;
+}
+.outerPath {
+  fill: var(--flame-tint);
+  stroke: var(--flame-ink);
+  stroke-width: var(--flame-stroke);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.innerPath {
+  fill: var(--flame-core);
+}
+.outer,
+.inner {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* Idle: the inner flame breathes, the outer one sways a degree. Slow and small on purpose. */
+.root[data-lit]:not([data-celebrate]) .inner {
+  animation: flicker calc(var(--flame-idle) / 2) var(--motion-ease-in-out) infinite alternate;
+}
+.root[data-lit]:not([data-celebrate]) .outer {
+  animation: sway var(--flame-idle) var(--motion-ease-in-out) infinite alternate;
+}
+@keyframes flicker {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(0.94, 1.06);
+  }
+}
+@keyframes sway {
+  from {
+    transform: skewX(-1.5deg);
+  }
+  to {
+    transform: skewX(1.5deg) scaleY(1.02);
+  }
+}
+
+/* Celebrate: wind-up, grow with a flicker, settle. */
+.root[data-celebrate] .flame {
+  animation: grow var(--flame-celebrate) var(--motion-ease) var(--flame-delay) both;
+}
+.root[data-celebrate] .inner {
+  animation: flare var(--flame-celebrate) var(--motion-ease) var(--flame-delay) both;
+}
+@keyframes grow {
+  0% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(0.92);
+  }
+  34% {
+    transform: scale(1.42) rotate(-2deg);
+  }
+  48% {
+    transform: scale(1.32, 1.42) rotate(2.5deg);
+  }
+  62% {
+    transform: scale(1.38) rotate(-1.5deg);
+  }
+  80% {
+    transform: scale(1.12) rotate(0.5deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes flare {
+  0%,
+  10% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.12, 1.22);
+  }
+  50% {
+    transform: scale(0.96, 1.08);
+  }
+  66% {
+    transform: scale(1.06, 1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.glow {
+  position: absolute;
+  inset: -45% -55% -15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--flame-tint), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.root[data-celebrate] .glow {
+  animation: glow var(--flame-celebrate) var(--motion-ease) var(--flame-delay) both;
+}
+@keyframes glow {
+  0%,
+  10% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.ember {
+  position: absolute;
+  left: 50%;
+  top: -4%;
+  width: calc(var(--flame-size) * 0.13);
+  height: calc(var(--flame-size) * 0.13);
+  min-width: 4px;
+  min-height: 4px;
+  margin-left: calc(var(--flame-size) * -0.065);
+  border-radius: 50%;
+  background: var(--flame-core);
+  box-shadow: 0 0 0 1px var(--flame-tint);
+  opacity: 0;
+  pointer-events: none;
+}
+.root[data-celebrate] .ember {
+  animation: rise calc(var(--flame-celebrate) * 0.75) var(--motion-ease) calc(var(--flame-delay) + var(--motion-celebrate) * 0.56 + var(--ed)) both;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(var(--es));
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--ex) * 1.4), calc(var(--flame-size) * -0.95)) scale(calc(var(--es) * 0.45));
+  }
+}
+
+/* Number */
+.num {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.rolling {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.slot {
+  display: inline-grid;
+  overflow: hidden;
+  /* room for the glyph's full height while it slides */
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.slot > * {
+  grid-area: 1 / 1;
+}
+.digitOut {
+  animation: roll-out calc(var(--motion-celebrate) * 0.8) var(--motion-ease-in-out) var(--roll-delay) both;
+}
+.digitIn {
+  animation: roll-in calc(var(--motion-celebrate) * 0.8) var(--motion-ease-in-out) var(--roll-delay) both;
+}
+[data-dir='down'] .digitOut {
+  animation-name: roll-out-down;
+}
+[data-dir='down'] .digitIn {
+  animation-name: roll-in-down;
+}
+@keyframes roll-out {
+  to {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+@keyframes roll-in {
+  from {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+@keyframes roll-out-down {
+  to {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+@keyframes roll-in-down {
+  from {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root .flame,
+  .root .inner,
+  .root .outer,
+  .root .glow,
+  .root .ember,
+  .digitOut,
+  .digitIn {
+    animation: none !important;
+  }
+  .digitOut {
+    display: none;
+  }
+}

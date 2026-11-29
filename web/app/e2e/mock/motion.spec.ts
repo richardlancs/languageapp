@@ -7,7 +7,7 @@ test('reduced motion: nothing animates on the main screens', async ({ page }) =>
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setScenario(page, 'scored');
   await signUpAndOnboard(page);
-  for (const path of ['/today', '/practice', '/progress', '/speak', '/account']) {
+  for (const path of ['/today', '/courses', '/courses/r-and-l', '/practice', '/progress', '/speak', '/account']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForTimeout(400);

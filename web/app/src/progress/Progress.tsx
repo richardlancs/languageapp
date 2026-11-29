@@ -11,6 +11,7 @@ import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
 import { streakNotes } from './streakNotes';
+import { StreakFlame } from '../streak/StreakFlame';
 
 /** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
 export function MasteryBar({ skill }: { skill: SkillProgress }) {
@@ -189,7 +190,7 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
   return (
     <div>
       <p className={styles.streakBig}>
-        <Icon name="streak" />{' '}
+        <StreakFlame days={s.current_days} size="md" showNumber={false} />{' '}
         <strong>{s.current_days}</strong> {t('progress.streak.inARow', { count: s.current_days })}
         <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
       </p>

@@ -119,8 +119,15 @@
 
 /* Streak calendar */
 .streakBig {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   font-size: var(--font-size-lg);
   margin: 0 0 var(--space-1);
+}
+.streakBig strong {
+  font-size: var(--font-size-xl);
 }
 .calendar {
   list-style: none;

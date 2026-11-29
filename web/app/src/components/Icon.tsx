@@ -1,3 +1,5 @@
+import { FLAME_INNER, FLAME_OUTER } from '../streak/flamePaths';
+
 /**
  * One icon set for the whole app (P5-UX-1): 24 × 24 grid, 2 px round strokes, `currentColor`.
  * Replaces emoji and text glyphs, which render differently per platform and shift the baseline
@@ -24,7 +26,12 @@ const PATHS = {
     </>
   ),
   coach: <path d="M5 6.5h14v9H11l-4 3v-3H5z" />,
-  streak: <path d="M12 3.5c.5 3-3.5 4.5-3.5 8.5a3.5 3.5 0 0 0 7 0c0-1.2-.4-2.2-1-3 2 .6 3.5 2.6 3.5 5a6 6 0 0 1-12 0c0-5 6-6.5 6-10.5z" />,
+  streak: (
+    <>
+      <path d={FLAME_OUTER} />
+      <path d={FLAME_INNER} fill="currentColor" stroke="none" />
+    </>
+  ),
   record: <circle cx="12" cy="12" r="6" fill="currentColor" stroke="none" />,
   stop: <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />,
   close: <path d="M7 7l10 10M17 7L7 17" />,
@@ -50,6 +57,36 @@ const PATHS = {
   explore: <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />,
   'stress-main': <path d="M12 6l6 11H6z" fill="currentColor" />,
   dot: <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />,
+  lock: (
+    <>
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3" />
+    </>
+  ),
+  ear: <path d="M8 9.5a4.5 4.5 0 1 1 9 0c0 2.6-2.5 3.6-3 5.6-.4 1.8-1.5 3.4-3.5 3.4M10.5 9.5a2 2 0 0 1 4 0" />,
+  path: (
+    <>
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+      <path d="M9 6.5h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6" />
+    </>
+  ),
+  sparkle: <path d="M12 3.5l1.8 6.7 6.7 1.8-6.7 1.8-1.8 6.7-1.8-6.7L3.5 12l6.7-1.8z" />,
+  chevron: <path d="M9.5 6l6 6-6 6" />,
+  back: <path d="M14.5 6l-6 6 6 6" />,
+  home: <path d="M4.5 10.5L12 4l7.5 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" />,
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="3.75" />
+      <path d="M4.75 20a7.25 7.25 0 0 1 14.5 0" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -21,6 +21,8 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/speak/free/:itemId', 'title.freeSpeech'],
   ['/speak/conversation/:conversationId', 'title.conversation'],
   ['/today', 'nav.today'],
+  ['/courses', 'courses.title'],
+  ['/courses/:courseId', 'courses.detailTitle'],
   ['/practice', 'practice.list.title'],
   ['/progress', 'progress.title'],
   ['/speak', 'speak.hub.title'],

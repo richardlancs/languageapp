@@ -1,3 +1,5 @@
+import { alignGraphemes } from './graphemes';
+import { soundName } from '../courses/wordReason';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FeedbackTip, Item, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { ClipPlayer } from './playback';
@@ -93,6 +95,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   }, [result, summary.lead]);
 
   const word: WordScore | undefined = result.words[wordIdx];
+  const [showCodes, setShowCodes] = useState(false);
+  const letters = useMemo(() => (word ? alignGraphemes(word.text, word.phones.map((p) => p.expected)) : null), [word]);
   const phone: PhoneScore | null = word && phoneIdx !== null ? (word.phones[phoneIdx] ?? null) : null;
   const ref = item?.reference_audio.find((r) => r.accent === accent) ?? item?.reference_audio[0] ?? null;
   const tips = sortTips(feedback);
@@ -185,7 +189,9 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
               aria-label={t('results.wordAria', { word: w.text, verdict: VERDICT_META[v].label })}
               onClick={() => selectWord(i)}
             >
-              {w.text} {v !== 'good' ? <VerdictIcon v={v} /> : null}
+              {/* A dot plus the underline style, not a cross (which reads as "remove"). */}
+              {w.text}
+              {v !== 'good' ? <span className={styles.wordDot} data-verdict={v} aria-hidden="true" /> : null}
             </button>
           );
         })}
@@ -201,6 +207,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
           <div className="row" role="group" aria-label={t('results.soundsInAria', { word: word.text })}>
             {word.phones.map((p, i) => {
               const v = phoneVerdict(p);
+              // Letters from the word by default; ARPAbet codes behind "Show sounds".
+              const sym = showCodes ? p.expected : (letters?.[i] || soundName(p.expected));
               const moved = change(previous?.verdicts[wordIdx]?.[i], v);
               return (
                 <button
@@ -214,12 +222,14 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
                   aria-pressed={i === phoneIdx}
                   // Accessible name starts with the visible text (WCAG 2.5.3 label-in-name).
                   aria-label={
-                    t('results.chipAria', { aria: `${p.expected} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected }) +
+                    t('results.chipAria', { aria: `${sym} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected }) +
                     (moved ? `. ${moved === 'better' ? t('results.changed.better') : t('results.changed.worse')}` : '')
                   }
                   onClick={() => selectPhone(i)}
                 >
-                  <span className={styles.sym}>{p.expected}</span>
+                  <span className={styles.sym} lang={showCodes ? undefined : 'en'} data-codes={showCodes || undefined}>
+                    {sym}
+                  </span>
                   <small>
                     <VerdictIcon v={v} /> {phoneDetail(p, v)}
                   </small>
@@ -227,6 +237,11 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
               );
             })}
           </div>
+          <p className={styles.codesToggle}>
+            <button type="button" className="link-btn" aria-pressed={showCodes} onClick={() => setShowCodes((x) => !x)}>
+              {t('practice.prompt.showSounds')}
+            </button>
+          </p>
 
           <div className={styles.compare}>
             <p style={{ margin: '16px 0 8px' }}>
@@ -237,7 +252,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
                 <Icon name="play" /> {t('results.play.example')}
               </button>
               <button type="button" className="btn small" onClick={() => playYours(range)} disabled={!recording}>
-                <Icon name="play" /> {phone ? t('results.play.yoursPhone', { phone: phone.expected }) : t('results.play.yours')}
+                <Icon name="play" /> {t('results.play.yourTake')}
               </button>
               <button type="button" className="btn small" onClick={() => playRef(0.75)}>
                 <Icon name="slow" /> {t('results.play.exampleSlow')}
