@@ -1203,3 +1203,17 @@ h2 {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+/* Narrow phones: brand, language and account must share 360 px without sideways scroll. */
+@media (max-width: 479px) {
+  .topbar {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+  .topbar-end {
+    min-width: 0;
+    gap: var(--space-1);
+  }
+  .locale-switch.compact select {
+    max-width: 7.5rem;
+  }
+}
