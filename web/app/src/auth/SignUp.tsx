@@ -4,6 +4,7 @@ import { useOnboarding } from '../onboarding/OnboardingContext';
 import { GoogleButton } from './GoogleButton';
 import { LengthRing } from './LengthRing';
 import { Icon } from '../components/Icon';
+import { SHARED_CTA, SharedElement } from '../components/transitions';
 import { useT } from '../i18n/useT';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -114,9 +115,11 @@ export function SignUp() {
           </label>
           <input id="su-name" type="text" autoComplete="nickname" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <button type="submit" className="btn primary" style={{ width: '100%' }}>
-          {t('common.continue')}
-        </button>
+        <SharedElement name={SHARED_CTA}>
+          <button type="submit" className="btn primary" style={{ width: '100%' }}>
+            {t('common.continue')}
+          </button>
+        </SharedElement>
       </form>
       <p className="muted center" style={{ marginTop: 24 }}>
         {t('auth.signup.haveAccount')} <Link to="/login">{t('auth.login.submit')}</Link>
