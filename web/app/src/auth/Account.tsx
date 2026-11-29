@@ -7,6 +7,7 @@ import { config } from '../config';
 import { CONSENTS, LAUNCH_L1S, OTHER_L1S } from '../onboarding/options';
 import { useAuth } from './AuthContext';
 import { ReminderSettings } from '../reminders/ReminderSettings';
+import { StrictnessPicker } from '../results/StrictnessPicker';
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { useT } from '../i18n/useT';
 
@@ -56,6 +57,10 @@ export function Account() {
       <h2>{t('locale.label')}</h2>
       <div className="card">
         <LocaleSwitcher />
+      </div>
+      <h2>{t('strictness.title')}</h2>
+      <div className="card">
+        <StrictnessPicker />
       </div>
       <h2>{t('reminders.title')}</h2>
       <ReminderSettings />
