@@ -237,12 +237,29 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run test
+      - name: Design tokens are in sync and every text pair passes WCAG AA contrast
+        run: |
+          node ../design/tools/build-tokens.mjs
+          git diff --exit-code ../design/tokens.css
+          node ../design/tools/check-contrast.mjs
       - run: pnpm run build
       - name: Install Chrome for Playwright (projects use channel "chrome")
         run: pnpm exec playwright install --with-deps chrome
       - name: Mock e2e (Playwright, Chromium, mocked API)
         # Firefox/WebKit projects are a local macOS check: Linux WebKit cannot record with the fake mic.
         run: pnpm exec playwright test --trace off --project=chrome --project=chrome-mobile
+      - name: Design QA screenshots of the key screens (P5-UX-11)
+        if: github.event_name == 'pull_request'
+        env:
+          SCREENS_DIR: ${{ runner.temp }}/screens
+        run: pnpm exec playwright test e2e/mock/screens.spec.ts --trace off --project=chrome --project=chrome-mobile
+      - name: Upload screenshots for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: ${{ runner.temp }}/screens
+          retention-days: 14
 
   contract:
     needs: detect
