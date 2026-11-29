@@ -22,6 +22,7 @@ pub mod audio;
 pub mod gop;
 pub mod lexicon;
 pub mod pitch;
+pub mod recognise;
 pub mod syllable;
 pub mod text;
 pub mod tokens;
