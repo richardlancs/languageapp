@@ -356,8 +356,15 @@
   transform-origin: bottom left;
   transform: skewX(-30deg);
   border-radius: 3px 60% 40% 3px / 3px 80% 30% 3px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--shade) 42%, transparent) 30%, color-mix(in srgb, var(--shade) 28%, transparent) 70%, color-mix(in srgb, var(--shade) 6%, transparent));
-  filter: blur(4px);
+  /* The last 110 px lie past the stand's right edge: about 25% for the first 40 px, gone by 110 px. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--shade) 60%, transparent) 0,
+    color-mix(in srgb, var(--shade) 55%, transparent) calc(100% - 110px),
+    color-mix(in srgb, var(--shade) 34%, transparent) calc(100% - 70px),
+    transparent
+  );
+  filter: blur(3px);
 }
 /* The phone itself against the air: a soft falloff down and right. */
 .device {
