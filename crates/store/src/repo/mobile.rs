@@ -287,6 +287,8 @@ pub struct ReminderCandidate {
     pub user_id: Uuid,
     /// The learner's local date.
     pub local_date: time::Date,
+    /// The zone the local date was cut in (IANA).
+    pub tz: String,
 }
 
 /// Opted-in learners with a device whose local time is within `window_minutes` after their
@@ -313,17 +315,17 @@ pub async fn reminder_candidates(
          -- Seconds since the chosen local time, wrapped past midnight, so a 22:00 reminder can
          -- still go out at 00:30. The reminder belongs to the local date it was scheduled for.
          w AS (
-            SELECT user_id, ($1 AT TIME ZONE tz) AS local_ts,
+            SELECT user_id, tz, ($1 AT TIME ZONE tz) AS local_ts,
                    (extract(epoch FROM (($1 AT TIME ZONE tz))::time - local_time)::bigint
                       + 86400) % 86400 AS elapsed
               FROM z
          ),
          d AS (
-            SELECT user_id, elapsed,
+            SELECT user_id, tz, elapsed,
                    (local_ts - make_interval(secs => elapsed))::date AS local_date
               FROM w
          )
-         SELECT user_id, local_date
+         SELECT user_id, local_date, tz
            FROM d
           WHERE elapsed <= ($2::int * 60)
             AND NOT EXISTS (SELECT 1 FROM reminder_log l

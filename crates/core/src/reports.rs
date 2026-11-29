@@ -186,11 +186,12 @@ impl ReportSource for PgReportSource {
             .map_err(source_err)?
             .unwrap_or_else(|| "UTC".to_owned());
         let last_day = (end - Duration::seconds(1)).date();
-        let days: Vec<time::Date> = repo::activity::practice_days(pool, user_id, &tz)
+        let (_, days, items) = repo::activity::streak_inputs(pool, user_id, &tz)
             .await
-            .map_err(source_err)?
+            .map_err(source_err)?;
+        let days: Vec<(time::Date, u32)> = crate::progress::practice_days(days, items)
             .into_iter()
-            .filter(|d| *d <= last_day)
+            .filter(|(d, _)| *d <= last_day)
             .collect();
         let streak_days = crate::progress::streak(&days, last_day, &tz).current_days;
         let week = iso_week(week_start);

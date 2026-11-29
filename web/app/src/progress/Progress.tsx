@@ -9,6 +9,7 @@ import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATU
 import styles from './Progress.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { streakNotes } from './streakNotes';
 
 /** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
 export function MasteryBar({ skill }: { skill: SkillProgress }) {
@@ -194,6 +195,11 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
       <p className="muted" style={{ marginTop: 0 }}>
         {s.practised_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
       </p>
+      {streakNotes(s).map((n) => (
+        <p key={n} className="muted" style={{ marginTop: 0 }}>
+          {n}
+        </p>
+      ))}
       <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: 28 })}>
         {days.map((d) => {
           const a = byDay.get(d);

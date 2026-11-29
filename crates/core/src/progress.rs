@@ -15,18 +15,33 @@ use uuid::Uuid;
 use crate::Core;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 
-/// `Streak`.
+/// `Streak` (P5-UX-8 rules, see `docs/runbooks/ux-8-streak.md`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Streak {
-    /// Consecutive days ending today or yesterday.
+    /// Practice days in the current streak (alive if it ends today or is still
+    /// repairable today); missed days covered by a freeze or a repair keep it alive
+    /// but are not counted.
     pub current_days: u32,
-    /// Longest run.
+    /// Longest streak, counted the same way.
     pub best_days: u32,
-    /// Practised today.
+    /// At least one scored take today.
     pub practised_today: bool,
     /// Zone used.
     pub timezone: String,
+    /// The automatic freeze of the current ISO week has been used.
+    pub freeze_used_this_week: bool,
+    /// Yesterday was missed and the week's freeze covered it.
+    pub freeze_covered_yesterday: bool,
+    /// Yesterday was missed with no freeze left: takes on 2 different items today
+    /// repair it.
+    pub repair_needed_today: bool,
+    /// The streak is alive and today is not done yet (no take today, or a repair
+    /// still needs a second item).
+    pub at_risk: bool,
 }
+
+/// Distinct items with a scored take on the day after a missed day that repair it.
+pub const REPAIR_ITEMS: u32 = 2;
 
 /// `ProgressSummary`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -164,31 +179,131 @@ pub fn parse_days(raw: Option<&str>, default: i32) -> CoreResult<i32> {
     }
 }
 
-/// Current and best streak from sorted distinct practice days.
-pub fn streak(days: &[Date], today: Date, tz: &str) -> Streak {
+/// How the missed days between two practice days (or between the last practice day
+/// and today) are covered.
+enum Bridge {
+    /// Every missed day is covered by a freeze (or there are none).
+    Covered(Vec<Date>),
+    /// Every missed day but the last is covered by a freeze; the last one (the day
+    /// before `to`) needs a repair on `to`.
+    NeedsRepair(Vec<Date>),
+    /// A missed day has neither.
+    Broken,
+}
+
+fn iso_week(d: Date) -> (i32, u8) {
+    let (y, w, _) = d.to_iso_week_date();
+    (y, w)
+}
+
+/// Missed days strictly between `from` and `to`. A freeze is used first (one per ISO
+/// week, automatic); only the day right before `to` can be repaired instead.
+fn bridge(from: Date, to: Date, used: &BTreeMap<(i32, u8), Date>) -> Bridge {
+    let mut frozen = Vec::new();
+    let mut weeks: Vec<(i32, u8)> = Vec::new();
+    let mut d = from.next_day();
+    while let Some(m) = d.filter(|m| *m < to) {
+        let w = iso_week(m);
+        if !used.contains_key(&w) && !weeks.contains(&w) {
+            weeks.push(w);
+            frozen.push(m);
+        } else if m.next_day() == Some(to) {
+            return Bridge::NeedsRepair(frozen);
+        } else {
+            return Bridge::Broken;
+        }
+        d = m.next_day();
+    }
+    Bridge::Covered(frozen)
+}
+
+/// Current and best streak from sorted distinct practice days, each with the number of
+/// distinct items that got a scored take that day. Rules (D-UX-4):
+///
+/// 1. A day counts when it has at least one scored take.
+/// 2. A missed day inside a streak is covered by the automatic freeze of its ISO week
+///    (one per week, used on the first missed day of that week).
+/// 3. A missed day with no freeze left is repaired when the next day has scored takes on
+///    at least [`REPAIR_ITEMS`] different items.
+/// 4. Any other missed day ends the streak. Today is never missed: it is still open.
+pub fn streak(days: &[(Date, u32)], today: Date, tz: &str) -> Streak {
+    let mut used: BTreeMap<(i32, u8), Date> = BTreeMap::new();
     let mut best = 0u32;
     let mut run = 0u32;
     let mut prev: Option<Date> = None;
-    for &d in days {
-        run = match prev {
-            Some(p) if p.next_day() == Some(d) => run + 1,
-            _ => 1,
+    let mut repair_pending = false;
+    for &(d, items) in days.iter().filter(|(d, _)| *d <= today) {
+        let keep = match prev {
+            None => None,
+            Some(p) => match bridge(p, d, &used) {
+                Bridge::Covered(f) => Some(f),
+                Bridge::NeedsRepair(f) if items >= REPAIR_ITEMS => Some(f),
+                // Today is still open: a second item later today repairs it.
+                Bridge::NeedsRepair(f) if d == today => {
+                    repair_pending = true;
+                    Some(f)
+                }
+                Bridge::NeedsRepair(_) | Bridge::Broken => None,
+            },
+        };
+        run = match keep {
+            Some(frozen) => {
+                for f in frozen {
+                    used.insert(iso_week(f), f);
+                }
+                run + 1
+            }
+            None => 1,
         };
         best = best.max(run);
         prev = Some(d);
     }
-    let practised_today = days.last() == Some(&today);
+    let practised_today = prev == Some(today);
+    let mut current = 0;
+    let mut repair_needed_today = repair_pending;
+    if let Some(last) = prev {
+        if last == today {
+            current = run;
+        } else {
+            match bridge(last, today, &used) {
+                Bridge::Covered(f) => {
+                    for m in f {
+                        used.insert(iso_week(m), m);
+                    }
+                    current = run;
+                }
+                Bridge::NeedsRepair(f) => {
+                    for m in f {
+                        used.insert(iso_week(m), m);
+                    }
+                    current = run;
+                    repair_needed_today = true;
+                }
+                Bridge::Broken => {}
+            }
+        }
+    }
+    let alive = current > 0;
     let yesterday = today.previous_day();
-    let current = match days.last() {
-        Some(&last) if last == today || Some(last) == yesterday => run,
-        _ => 0,
-    };
     Streak {
         current_days: current,
         best_days: best,
         practised_today,
         timezone: tz.to_owned(),
+        freeze_used_this_week: alive && used.contains_key(&iso_week(today)),
+        freeze_covered_yesterday: alive
+            && yesterday.is_some_and(|y| used.get(&iso_week(y)) == Some(&y)),
+        repair_needed_today: alive && repair_needed_today,
+        at_risk: alive && (!practised_today || repair_needed_today),
     }
+}
+
+/// Zip the two arrays from [`repo::activity::streak_inputs`].
+pub(crate) fn practice_days(days: Vec<Date>, items: Vec<i64>) -> Vec<(Date, u32)> {
+    days.into_iter()
+        .zip(items.into_iter().chain(std::iter::repeat(1)))
+        .map(|(d, n)| (d, u32::try_from(n).unwrap_or(1).max(1)))
+        .collect()
 }
 
 fn date_str(d: Date) -> String {
@@ -206,8 +321,8 @@ impl Core {
     }
 
     async fn streak_for(&self, user_id: Uuid, tz: &str) -> CoreResult<Streak> {
-        let (today, days) = repo::activity::streak_inputs(&self.pool, user_id, tz).await?;
-        Ok(streak(&days, today, tz))
+        let (today, days, items) = repo::activity::streak_inputs(&self.pool, user_id, tz).await?;
+        Ok(streak(&practice_days(days, items), today, tz))
     }
 
     /// `GET /v1/progress/summary`.
@@ -397,13 +512,17 @@ mod tests {
         Date::from_calendar_date(y, time::Month::try_from(m).unwrap(), d).unwrap()
     }
 
+    fn ones(days: &[Date]) -> Vec<(Date, u32)> {
+        days.iter().map(|&d| (d, 1)).collect()
+    }
+
     #[test]
     fn streaks() {
         let t = date(2026, 11, 27);
         let s = streak(&[], t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
-            (0, 0, false)
+            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (0, 0, false, false)
         );
         let days = [
             date(2026, 11, 1),
@@ -412,20 +531,89 @@ mod tests {
             date(2026, 11, 25),
             date(2026, 11, 26),
         ];
-        let s = streak(&days, t, "UTC");
+        let s = streak(&ones(&days), t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
-            (2, 3, false)
+            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (2, 3, false, true)
         );
         let mut d2 = days.to_vec();
         d2.push(t);
-        let s = streak(&d2, t, "Asia/Tokyo");
+        let s = streak(&ones(&d2), t, "Asia/Tokyo");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
-            (3, 3, true)
+            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (3, 3, true, false)
         );
-        let s = streak(&days[..3], t, "UTC");
+        let s = streak(&ones(&days[..3]), t, "UTC");
+        assert_eq!((s.current_days, s.at_risk), (0, false));
+        // Days after `today` (a zone mismatch) are ignored.
+        let s = streak(&ones(&[date(2026, 11, 28)]), t, "UTC");
         assert_eq!(s.current_days, 0);
+    }
+
+    // 2026-11-23 is a Monday; ISO week 48 runs to Sunday 2026-11-29.
+
+    #[test]
+    fn a_freeze_covers_one_missed_day_a_week() {
+        let days = ones(&[date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 26)]);
+        let s = streak(&days, date(2026, 11, 26), "UTC");
+        assert_eq!(s.current_days, 3);
+        assert!(s.freeze_used_this_week && s.freeze_covered_yesterday);
+        assert!(!s.at_risk && !s.repair_needed_today);
+        // The next day the freeze is still used, but it did not cover yesterday.
+        let s = streak(&days, date(2026, 11, 27), "UTC");
+        assert_eq!(s.current_days, 3);
+        assert!(s.freeze_used_this_week && !s.freeze_covered_yesterday && s.at_risk);
+        // A new ISO week has a new freeze.
+        let s = streak(&days, date(2026, 11, 30), "UTC");
+        assert_eq!(s.current_days, 0, "27, 28 and 29 missed");
+        let days = ones(&[date(2026, 11, 28), date(2026, 12, 1)]);
+        let s = streak(&days, date(2026, 12, 1), "UTC");
+        assert_eq!(
+            s.current_days, 2,
+            "Sunday (week 48) and Monday (week 49) frozen"
+        );
+        assert!(s.freeze_used_this_week && s.freeze_covered_yesterday);
+    }
+
+    #[test]
+    fn a_second_missed_day_is_repaired_by_two_items_the_next_day() {
+        // 24 is frozen; 26 is missed with no freeze left.
+        let base = [(date(2026, 11, 23), 1), (date(2026, 11, 25), 1)];
+        let with = |extra: &[(Date, u32)]| {
+            let mut v = base.to_vec();
+            v.extend_from_slice(extra);
+            v
+        };
+        // One item on 27: not repaired, the streak restarts on 27.
+        let s = streak(&with(&[(date(2026, 11, 27), 1)]), date(2026, 11, 28), "UTC");
+        assert_eq!((s.current_days, s.best_days), (1, 2));
+        // Two items on 27: repaired.
+        let s = streak(&with(&[(date(2026, 11, 27), 2)]), date(2026, 11, 28), "UTC");
+        assert_eq!((s.current_days, s.best_days), (3, 3));
+        assert!(s.at_risk && !s.repair_needed_today);
+        // On 27 itself the repair is open until the day ends.
+        let s = streak(&with(&[]), date(2026, 11, 27), "UTC");
+        assert_eq!(s.current_days, 2);
+        assert!(s.repair_needed_today && s.at_risk && !s.practised_today);
+        let s = streak(&with(&[(date(2026, 11, 27), 1)]), date(2026, 11, 27), "UTC");
+        assert_eq!(s.current_days, 3);
+        assert!(s.repair_needed_today && s.at_risk && s.practised_today);
+        let s = streak(&with(&[(date(2026, 11, 27), 2)]), date(2026, 11, 27), "UTC");
+        assert_eq!(s.current_days, 3);
+        assert!(!s.repair_needed_today && !s.at_risk);
+    }
+
+    #[test]
+    fn two_uncovered_missed_days_reset_the_streak() {
+        let days = ones(&[date(2026, 11, 23)]);
+        // 24 frozen, 25 repairable today.
+        let s = streak(&days, date(2026, 11, 26), "UTC");
+        assert_eq!(s.current_days, 1);
+        assert!(s.repair_needed_today);
+        // 24 frozen, 25 and 26 not covered.
+        let s = streak(&days, date(2026, 11, 27), "UTC");
+        assert_eq!((s.current_days, s.best_days, s.at_risk), (0, 1, false));
+        assert!(!s.freeze_used_this_week);
     }
 
     #[test]

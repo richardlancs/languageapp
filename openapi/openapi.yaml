@@ -2894,10 +2894,14 @@ components:
       type: object
       required: [current_days, best_days, practised_today, timezone]
       properties:
-        current_days: { type: integer, minimum: 0, description: 'Consecutive days with at least one scored attempt, ending today or yesterday.' }
-        best_days: { type: integer, minimum: 0 }
-        practised_today: { type: boolean }
+        current_days: { type: integer, minimum: 0, description: 'Practice days (at least one scored attempt) in the current streak. A missed day is covered by the automatic freeze of its ISO week (one a week) or repaired by scored attempts on 2 different items the next day; any other missed day ends the streak. Covered days keep the streak alive but are not counted. 0 when there is no alive streak.' }
+        best_days: { type: integer, minimum: 0, description: Longest streak, counted the same way. }
+        practised_today: { type: boolean, description: At least one scored attempt today. }
         timezone: { type: string, description: Time zone used to cut days. }
+        freeze_used_this_week: { type: boolean, description: 'The automatic freeze of the current ISO week has been used. Added in P5-UX-8; absent from older servers.' }
+        freeze_covered_yesterday: { type: boolean, description: 'Yesterday was missed and the freeze covered it. Added in P5-UX-8.' }
+        repair_needed_today: { type: boolean, description: 'Yesterday was missed with no freeze left; scored attempts on 2 different items today repair it. Added in P5-UX-8.' }
+        at_risk: { type: boolean, description: 'The streak is alive and today is not done yet (no scored attempt today, or a repair still needs a second item). Added in P5-UX-8.' }
     ActivityDay:
       type: object
       required: [date, attempts, minutes]
