@@ -1,0 +1,399 @@
+# Authored courses (1.4). Generated from content/bank by a one-off script, then reviewed.
+# Each lesson lists bank content IDs in play order (easy to hard along the ladder
+# perception -> word -> minimal pair -> phrase -> sentence). Validated by
+# crates/engine/src/courses.rs (every item and skill must exist).
+courses:
+  - id: r-and-l
+    title_key: course.r_and_l.title
+    description_key: course.r_and_l.description
+    skills: ["contrast:L-R", "phone:R@onset", "phone:L@onset", "phone:L@coda"]
+    lessons:
+      - id: r-and-l-1
+        title_key: course.r_and_l.l1.title
+        estimated_minutes: 5
+        skills: ["contrast:L-R"]
+        items:
+          - pc-right-light  # perception A1: right
+          - pc-call-core  # perception A2: call
+          - mp-late-rate  # minimal_pair A1: late / rate
+          - mp-led-red  # minimal_pair A1: led / red
+          - mp-light-right  # minimal_pair A1: light / right
+          - mp-long-wrong  # minimal_pair A1: long / wrong
+      - id: r-and-l-2
+        title_key: course.r_and_l.l2.title
+        estimated_minutes: 5
+        skills: ["phone:R@onset"]
+        items:
+          - w-bring  # word A1: bring
+          - w-cross  # word A1: cross
+          - w-ground  # word A1: ground
+          - w-press  # word A1: press
+          - w-price  # word A1: price
+          - ph-9852bd99  # phrase A1: right around
+          - s-45fa8bce  # sentence B2: The rabbit crossed the road in the rain.
+      - id: r-and-l-3
+        title_key: course.r_and_l.l3.title
+        estimated_minutes: 5
+        skills: ["phone:L@onset"]
+        items:
+          - w-land  # word A1: land
+          - w-learn  # word A1: learn
+          - w-leave  # word A1: leave
+          - w-likely  # word A1: likely
+          - w-listen  # word A1: listen
+          - ph-66727387  # phrase A1: let me listen
+          - s-9c6f0095  # sentence B2: Let the little lamb lie on the lawn.
+      - id: r-and-l-4
+        title_key: course.r_and_l.l4.title
+        estimated_minutes: 5
+        skills: ["contrast:L-R"]
+        items:
+          - pc-pool-poor  # perception A2: pool
+          - mp-call-core  # minimal_pair A2: call / core
+          - mp-false-force  # minimal_pair A2: false / force
+          - mp-fell-fair  # minimal_pair A2: fell / fair
+          - ph-9c452861  # phrase A1: a long road
+          - ph-c9c2e5f1  # phrase A1: right and left
+          - s-1bd2de6c  # sentence A1: Please turn the radio down a little.
+          - s-84ad6bd7  # sentence A1: Please turn right at the light.
+      - id: r-and-l-5
+        title_key: course.r_and_l.l5.title
+        estimated_minutes: 5
+        skills: ["phone:L@coda", "phone:R@coda"]
+        items:
+          - pc-goal-go  # perception A1: goal
+          - w-able  # word A1: able
+          - w-air  # word A1: air
+          - w-care  # word A1: care
+          - mp-goal-go  # minimal_pair A1: goal / go
+          - mp-role-row  # minimal_pair A2: role / row
+          - ph-e6bf62fa  # phrase A1: all the girls
+          - s-2b95bad6  # sentence B1: The car is near the door of the garage.
+      - id: r-and-l-6
+        title_key: course.r_and_l.l6.title
+        estimated_minutes: 5
+        skills: ["contrast:L-R"]
+        items:
+          - pc-well-wear  # perception A2: well
+          - mp-fill-fear  # minimal_pair A2: fill / fear
+          - ph-d554f5ba  # phrase A1: please read
+          - ph-362f1f17  # phrase A2: red lights
+          - s-74b9d768  # sentence A2: The river is cold and clear in early spring.
+          - s-a332392a  # sentence A2: The rain fell on the lake all night.
+          - s-a3b9dc7d  # sentence A2: He will teach the early class on Friday.
+          - s-d6fbe499  # sentence A2: The lovely rose grew along the right river.
+  - id: th-sounds
+    title_key: course.th_sounds.title
+    description_key: course.th_sounds.description
+    skills: ["phone:TH", "phone:DH", "contrast:TH-S", "contrast:DH-D"]
+    lessons:
+      - id: th-sounds-1
+        title_key: course.th_sounds.l1.title
+        estimated_minutes: 5
+        skills: ["phone:TH"]
+        items:
+          - w-anything  # word A1: anything
+          - w-earth  # word A1: earth
+          - w-everything  # word A1: everything
+          - w-health  # word A1: health
+          - w-months  # word A1: months
+          - w-north  # word A1: north
+      - id: th-sounds-2
+        title_key: course.th_sounds.l2.title
+        estimated_minutes: 5
+        skills: ["phone:DH"]
+        items:
+          - w-although  # word A1: although
+          - w-another  # word A1: another
+          - w-brother  # word A1: brother
+          - w-father  # word A1: father
+          - w-further  # word A1: further
+          - s-48614c3d  # sentence A1: Please bring this to the other room.
+      - id: th-sounds-3
+        title_key: course.th_sounds.l3.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-S"]
+        items:
+          - pc-bath-bass  # perception B1: bath
+          - pc-force-forth  # perception B1: force
+          - mp-faith-face  # minimal_pair A2: faith / face
+          - mp-fourth-force  # minimal_pair A2: fourth / force
+          - mp-path-pass  # minimal_pair A2: path / pass
+          - mp-theme-seem  # minimal_pair A2: theme / seem
+          - ph-6b360599  # phrase A2: thank Sam
+      - id: th-sounds-4
+        title_key: course.th_sounds.l4.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-T", "contrast:TH-F"]
+        items:
+          - pc-free-three  # perception A1: free
+          - pc-thought-taught  # perception A2: thought
+          - mp-three-free  # minimal_pair A1: three / free
+          - mp-through-true  # minimal_pair A1: through / true
+          - mp-both-boat  # minimal_pair A2: both / boat
+          - ph-7d16c08c  # phrase A1: a fine thing
+          - ph-7676ad09  # phrase B2: the third tooth
+          - s-02e97dbb  # sentence A2: The third floor is on the other side.
+      - id: th-sounds-5
+        title_key: course.th_sounds.l5.title
+        estimated_minutes: 5
+        skills: ["contrast:DH-D", "contrast:DH-Z"]
+        items:
+          - pc-they-day  # perception A1: they
+          - pc-clothing-closing  # perception B1: clothing
+          - mp-they-day  # minimal_pair A1: they / day
+          - mp-clothing-closing  # minimal_pair B1: clothing / closing
+          - ph-0d8ac902  # phrase A1: this and that day
+          - ph-efa6717a  # phrase A2: close the clothes
+          - s-138289de  # sentence A1: My mother and father will do this together.
+          - s-a5516d15  # sentence A2: My brother wants those clothes.
+      - id: th-sounds-6
+        title_key: course.th_sounds.l6.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-S", "contrast:DH-D"]
+        items:
+          - mp-worth-worse  # minimal_pair A2: worth / worse
+          - mp-there-dare  # minimal_pair B1: there / dare
+          - ph-0ec65817  # phrase B2: a thick sweater
+          - s-3d6e9c08  # sentence A1: I thought about it all of last summer.
+          - s-00e337f5  # sentence A2: Then the day was clear and the weather was warm.
+          - s-395586dc  # sentence A2: Thank you for the sweet gift on Thursday.
+          - s-651000b9  # sentence B1: That day the dog and the duck were there.
+          - s-73c4e74e  # sentence B1: They did their homework with their mother.
+  - id: vowel-length
+    title_key: course.vowel_length.title
+    description_key: course.vowel_length.description
+    skills: ["contrast:IY-IH", "contrast:UW-UH", "phone:IY", "phone:IH"]
+    lessons:
+      - id: vowel-length-1
+        title_key: course.vowel_length.l1.title
+        estimated_minutes: 5
+        skills: ["phone:IY", "phone:IH"]
+        items:
+          - w-baby  # word A1: baby
+          - w-become  # word A1: become
+          - w-behind  # word A1: behind
+          - w-building  # word A1: building
+          - w-city  # word A1: city
+          - w-completely  # word A1: completely
+      - id: vowel-length-2
+        title_key: course.vowel_length.l2.title
+        estimated_minutes: 5
+        skills: ["contrast:IY-IH"]
+        items:
+          - pc-heating-hitting  # perception B1: heating
+          - pc-sheep-ship  # perception B1: sheep
+          - mp-beat-bit  # minimal_pair A1: beat / bit
+          - mp-least-list  # minimal_pair A1: least / list
+          - mp-feel-fill  # minimal_pair A2: feel / fill
+          - mp-field-filled  # minimal_pair A2: field / filled
+          - mp-heat-hit  # minimal_pair A2: heat / hit
+      - id: vowel-length-3
+        title_key: course.vowel_length.l3.title
+        estimated_minutes: 5
+        skills: ["contrast:IY-IH"]
+        items:
+          - pc-slip-sleep  # perception B1: slip
+          - mp-leaving-living  # minimal_pair A2: leaving / living
+          - mp-reach-rich  # minimal_pair A2: reach / rich
+          - mp-seat-sit  # minimal_pair A2: seat / sit
+          - ph-e0bfb02b  # phrase A2: sit in the seat
+          - s-53b8c01e  # sentence A1: It is easy to live in this city.
+          - s-d3aa39da  # sentence A1: The team will meet in the building.
+          - s-33cd3346  # sentence A2: He will sit in the seat and read.
+      - id: vowel-length-4
+        title_key: course.vowel_length.l4.title
+        estimated_minutes: 5
+        skills: ["contrast:UW-UH"]
+        items:
+          - pc-pull-pool  # perception A2: pull
+          - pc-fool-full  # perception B1: fool
+          - mp-pool-pull  # minimal_pair A2: pool / pull
+          - mp-fool-full  # minimal_pair B1: fool / full
+          - ph-1efdd6f6  # phrase A1: two books
+          - ph-ab0214f1  # phrase A1: a good school
+          - ph-0c7bb468  # phrase A2: look at the moon
+      - id: vowel-length-5
+        title_key: course.vowel_length.l5.title
+        estimated_minutes: 5
+        skills: ["contrast:UW-UH"]
+        items:
+          - pc-pools-pulls  # perception B2: pools
+          - mp-pools-pulls  # minimal_pair B2: pools / pulls
+          - ph-1daafafc  # phrase A2: a full pool
+          - ph-34bb734d  # phrase A2: a woman in a suit
+          - s-12f89b83  # sentence A2: The cook took a good book to school.
+          - s-2a5ff4f6  # sentence A2: The room was full of cool air and good music.
+          - s-74d589c0  # sentence A2: The cook took a good look at the new book.
+          - s-7cfd29fa  # sentence A2: I would choose the blue shoes, too.
+      - id: vowel-length-6
+        title_key: course.vowel_length.l6.title
+        estimated_minutes: 5
+        skills: ["contrast:IY-IH", "contrast:UW-UH"]
+        items:
+          - mp-steel-still  # minimal_pair A2: steel / still
+          - mp-cooed-could  # minimal_pair C1: cooed / could
+          - ph-5d214caa  # phrase A2: foot of the room
+          - ph-7a61ccd7  # phrase B2: a big feast
+          - s-87657955  # sentence A2: Please fill the cup with tea and milk.
+          - s-b2685944  # sentence A2: Pick a seat and keep still.
+          - s-c6443f86  # sentence A2: The room is cool and the pool is full.
+          - s-216befe6  # sentence B1: I put the full bowl of fruit on the school bus.
+  - id: final-consonants
+    title_key: course.final_consonants.title
+    description_key: course.final_consonants.description
+    skills: ["phone:T@coda", "phone:D@coda", "phone:K@coda", "phone:S@coda", "phone:Z@coda"]
+    lessons:
+      - id: final-consonants-1
+        title_key: course.final_consonants.l1.title
+        estimated_minutes: 5
+        skills: ["phone:T@coda"]
+        items:
+          - pc-based-base  # perception A1: based
+          - w-brought  # word A1: brought
+          - w-complete  # word A1: complete
+          - w-create  # word A1: create
+          - mp-based-base  # minimal_pair A1: based / base
+          - mp-built-bill  # minimal_pair A1: built / bill
+      - id: final-consonants-2
+        title_key: course.final_consonants.l2.title
+        estimated_minutes: 5
+        skills: ["phone:D@coda"]
+        items:
+          - pc-build-built  # perception A1: build
+          - w-ahead  # word A1: ahead
+          - w-decided  # word A1: decided
+          - w-include  # word A1: include
+          - mp-allowed-allow  # minimal_pair A1: allowed / allow
+          - mp-build-bill  # minimal_pair A1: build / bill
+          - ph-438e1472  # phrase A1: read and write
+      - id: final-consonants-3
+        title_key: course.final_consonants.l3.title
+        estimated_minutes: 5
+        skills: ["phone:K@coda", "phone:P@coda"]
+        items:
+          - pc-joke-joe  # perception A2: joke
+          - w-ask  # word A1: ask
+          - w-help  # word A1: help
+          - mp-keep-key  # minimal_pair A1: keep / key
+          - mp-think-thing  # minimal_pair A1: think / thing
+          - ph-278b9994  # phrase A1: help me up
+          - s-3f7ed6ef  # sentence A2: Mike took a break to speak with Jack.
+      - id: final-consonants-4
+        title_key: course.final_consonants.l4.title
+        estimated_minutes: 5
+        skills: ["phone:S@coda", "phone:Z@coda"]
+        items:
+          - pc-books-book  # perception A1: books
+          - w-access  # word A1: access
+          - w-areas  # word A1: areas
+          - mp-books-book  # minimal_pair A1: books / book
+          - mp-comes-come  # minimal_pair A1: comes / come
+          - ph-0b0523db  # phrase A1: the price of peace
+          - ph-6804a031  # phrase A1: she says
+          - s-30de1e1b  # sentence A2: His eyes are blue, and his clothes are new.
+      - id: final-consonants-5
+        title_key: course.final_consonants.l5.title
+        estimated_minutes: 5
+        skills: ["phone:N@coda", "phone:V@coda"]
+        items:
+          - pc-known-know  # perception A1: known
+          - w-above  # word A1: above
+          - w-anyone  # word A1: anyone
+          - w-believe  # word A1: believe
+          - mp-known-know  # minimal_pair A1: known / know
+          - mp-pain-pay  # minimal_pair A1: pain / pay
+          - ph-0cd98dcd  # phrase A1: learn to run
+          - s-5547f1e2  # sentence A2: I love to give and have the five above.
+      - id: final-consonants-6
+        title_key: course.final_consonants.l6.title
+        estimated_minutes: 5
+        skills: ["phone:T@cluster", "phone:T@coda"]
+        items:
+          - w-almost  # word A1: almost
+          - w-central  # word A1: central
+          - w-despite  # word A1: despite
+          - mp-date-day  # minimal_pair A1: date / day
+          - ph-029a0fc5  # phrase A1: what a hot day
+          - ph-26d226dd  # phrase A1: just asked
+          - s-84028c0a  # sentence A1: I asked and he worked the next night.
+          - s-dda6be44  # sentence A1: Don't forget to write out the date.
+  - id: stress-rhythm
+    title_key: course.stress_rhythm.title
+    description_key: course.stress_rhythm.description
+    skills: ["stress:lexical", "rhythm:sentence", "phone:AH@unstressed"]
+    lessons:
+      - id: stress-rhythm-1
+        title_key: course.stress_rhythm.l1.title
+        estimated_minutes: 5
+        skills: ["stress:lexical"]
+        items:
+          - w-according  # word A1: according
+          - w-account  # word A1: account
+          - w-ago  # word A1: ago
+          - w-among  # word A1: among
+          - w-available  # word A1: available
+          - w-department  # word A1: department
+      - id: stress-rhythm-2
+        title_key: course.stress_rhythm.l2.title
+        estimated_minutes: 5
+        skills: ["stress:lexical"]
+        items:
+          - w-development  # word A1: development
+          - w-example  # word A1: example
+          - w-experience  # word A1: experience
+          - w-idea  # word A1: idea
+          - mp-stress-content  # minimal_pair A1: content (noun) / content (verb)
+          - mp-stress-increase  # minimal_pair A1: increase (noun) / increase (verb)
+          - mp-stress-perfect  # minimal_pair A1: perfect (noun) / perfect (verb)
+      - id: stress-rhythm-3
+        title_key: course.stress_rhythm.l3.title
+        estimated_minutes: 5
+        skills: ["phone:AH@unstressed"]
+        items:
+          - w-company  # word A1: company
+          - w-couple  # word A1: couple
+          - w-finally  # word A1: finally
+          - w-media  # word A1: media
+          - w-middle  # word A1: middle
+          - ph-c539fada  # phrase A1: about America
+          - s-d2857d09  # sentence A1: My family is coming to visit tomorrow.
+      - id: stress-rhythm-4
+        title_key: course.stress_rhythm.l4.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence"]
+        items:
+          - cs-05d0cd50  # phrase A1: Ask him to wait.
+          - cs-0899fd2d  # phrase A1: You've got to see it.
+          - cs-0b1fbee0  # phrase A1: they are in
+          - cs-0cb9449f  # phrase A1: ask her about it
+          - cs-0f88644f  # phrase A1: Do I know you?
+          - cs-111df4e9  # phrase A1: Who could have told you?
+          - cs-0293ce2a  # sentence A1: They came from a small town.
+          - cs-0755497d  # sentence A1: They're going to meet at eight.
+      - id: stress-rhythm-5
+        title_key: course.stress_rhythm.l5.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence"]
+        items:
+          - cs-11a66785  # phrase A1: turn on the light
+          - cs-14be7c45  # phrase A1: They want to meet you.
+          - cs-19ab4703  # sentence A1: He gave it away and asked for another.
+          - cs-1a8c6c33  # sentence A1: I'll turn it off in an hour.
+          - cs-21f795c7  # sentence A1: Black and white, up and down.
+          - cs-2cd82fde  # sentence A1: The rest of the day is free.
+          - cs-3e1fcf89  # sentence A1: You and I should talk to her.
+          - cs-4f32e1e5  # sentence A1: Try it on and I'll see it.
+      - id: stress-rhythm-6
+        title_key: course.stress_rhythm.l6.title
+        estimated_minutes: 5
+        skills: ["stress:lexical", "rhythm:sentence"]
+        items:
+          - w-important  # word A1: important
+          - w-original  # word A1: original
+          - mp-stress-present  # minimal_pair A1: present (noun) / present (verb)
+          - mp-stress-project  # minimal_pair A1: project (noun) / project (verb)
+          - cs-17c8cfe3  # phrase A1: What would you do?
+          - cs-1a7703bb  # phrase A1: I'll see you tomorrow.
+          - cs-52c02038  # sentence A1: I used to live in London.
+          - s-688eba53  # sentence A1: I would like to understand the question.

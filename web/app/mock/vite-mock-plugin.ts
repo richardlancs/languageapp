@@ -11,6 +11,8 @@
  *   multipart attempts for its item bank (unique attempt IDs, results per item, coach.delta/coach.done
  *   after attempt.result). POST /__mock/clock {"advance_s": 540} moves its clock forward.
  * - Phase 4: `phase4-mock.ts` answers drill packs, batch attempts and devices (see its header).
+ * - 1.4: `courses-mock.ts` answers courses, lesson start and practice words; lessons run as phase 2
+ *   mock sessions. Register gives a new learner, login a returning one (POST /__mock/learner switches).
  * - Phase 3: `phase3-mock.ts` answers prompt items, conversations, reports/goals, plans/billing and
  *   DSAR, and handles streamed audio on the socket (stream.start, binary frames, stream.end ->
  *   stream.ack, stream.partial, free_speech.result; conversation.turn / conversation.status).
@@ -21,6 +23,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin, ProxyOptions } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
+import { createCoursesMock } from './courses-mock.ts';
 import { createPhase2Mock, type Scenario } from './phase2-mock.ts';
 import { createPhase3Mock } from './phase3-mock.ts';
 import { createPhase4Mock } from './phase4-mock.ts';
@@ -103,6 +106,8 @@ export function createMock(prismUrl: string) {
     },
   });
 
+  const courses = createCoursesMock(phase2);
+
   function onAttemptCreated() {
     if (scenario === 'ws_silent') return;
     const ex = loadExamples();
@@ -129,6 +134,7 @@ export function createMock(prismUrl: string) {
           phase2.reset();
           phase3.reset();
           phase4.reset();
+          courses.reset(path === '/v1/auth/login' ? 'returning' : 'new');
           const csrf = randomBytes(16).toString('hex');
           proxyRes.headers['set-cookie'] = [
             'cs_session=mock-session; Path=/; HttpOnly; SameSite=Lax',
@@ -171,6 +177,7 @@ export function createMock(prismUrl: string) {
     }
     phase4
       .handle(req, res, !!cookies.cs_session)
+      .then((handled) => handled || courses.handle(req, res, !!cookies.cs_session))
       .then((handled) => handled || phase3.handle(req, res, !!cookies.cs_session))
       .then((handled) => handled || phase2.handle(req, res, !!cookies.cs_session))
       .then((handled) => {

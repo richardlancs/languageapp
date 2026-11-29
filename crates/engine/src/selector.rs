@@ -132,6 +132,7 @@ pub fn plan_session(
         steps: Vec::new(),
         started_at: now,
         ended_at: None,
+        lesson: None,
     }
 }
 
@@ -653,6 +654,8 @@ pub fn summarize(
         average_overall_0_100: average,
         skills_practiced,
         mastery_changes,
+        lesson: None,
+        streak: None,
     }
 }
 

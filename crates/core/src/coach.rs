@@ -135,6 +135,7 @@ impl Core {
             overall_0_100: result.overall_0_100,
             findings: found,
             history,
+            sounds: clearspeak_domain::coach_sounds(&result, clearspeak_engine::MIN_CONFIDENCE),
         };
         let llm_started = std::time::Instant::now();
         let mut msg = coach.coach(&request, &feedback).await;

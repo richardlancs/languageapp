@@ -4,7 +4,9 @@
 
 use std::sync::OnceLock;
 
-use clearspeak_domain::{CefrLevel, CoachRequest, PhoneError, Phoneme, TipSeverity, Trend};
+use clearspeak_domain::{
+    CefrLevel, CoachRequest, PhoneError, Phoneme, SoundVerdict, TipSeverity, Trend,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::guard::primary_lang;
@@ -53,6 +55,25 @@ pub struct PromptFinding {
     pub rule_tip: String,
 }
 
+/// One sound of a word with the verdict its chip shows the learner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PromptSoundVerdict {
+    /// The sound.
+    #[serde(flatten)]
+    pub sound: PromptSound,
+    /// `good`, `close` (almost), `miss` or `unsure` (no verdict shown).
+    pub verdict: SoundVerdict,
+}
+
+/// A word of a finding with every sound's verdict (what the learner sees on the chips).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PromptWordVerdicts {
+    /// Word as written.
+    pub word: String,
+    /// Its sounds in order.
+    pub sounds: Vec<PromptSoundVerdict>,
+}
+
 /// One skill's history as shown to the model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PromptHistory {
@@ -86,6 +107,10 @@ pub struct PromptInput {
     pub findings: Vec<PromptFinding>,
     /// History of the finding skills.
     pub history: Vec<PromptHistory>,
+    /// The finding words' sounds with their chip verdicts. Never call a word or sound
+    /// clear, nice or good when its verdict is `close` or `miss`.
+    #[serde(default)]
+    pub sound_verdicts: Vec<PromptWordVerdicts>,
 }
 
 #[derive(Deserialize)]
@@ -169,7 +194,38 @@ pub fn prompt_input(request: &CoachRequest) -> PromptInput {
                 trend: h.trend,
             })
             .collect(),
+        sound_verdicts: word_verdicts(request),
     }
+}
+
+/// Per finding word (first occurrence, at most 3 words), its sounds and verdicts.
+fn word_verdicts(request: &CoachRequest) -> Vec<PromptWordVerdicts> {
+    let mut idx: Vec<u32> = Vec::new();
+    for f in request.findings.iter().take(3) {
+        if !idx.contains(&f.word_index) {
+            idx.push(f.word_index);
+        }
+    }
+    idx.into_iter()
+        .filter_map(|wi| {
+            let sounds: Vec<PromptSoundVerdict> = request
+                .sounds
+                .iter()
+                .filter(|s| s.word_index == wi)
+                .map(|s| PromptSoundVerdict {
+                    sound: PromptSound::of(s.phone),
+                    verdict: s.verdict,
+                })
+                .collect();
+            let word = request
+                .sounds
+                .iter()
+                .find(|s| s.word_index == wi)?
+                .word
+                .clone();
+            Some(PromptWordVerdicts { word, sounds })
+        })
+        .collect()
 }
 
 /// Remove example words from a rule tip (`(as in "father")`, `as in "see"`):

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::SkillId;
+use crate::{LessonOutcome, LessonPlan, SkillId, StreakChange};
 
 /// Kind of learning session. Matches `sessions.kind` and `SessionKind` in OpenAPI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -131,6 +131,9 @@ pub struct SessionPlan {
     /// End time, once ended.
     #[serde(default, with = "time::serde::rfc3339::option")]
     pub ended_at: Option<OffsetDateTime>,
+    /// Set when the session plays a course lesson (API 1.4): `next` serves its queue in order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lesson: Option<LessonPlan>,
 }
 
 /// Change in one skill's mastery over a session.
@@ -162,4 +165,10 @@ pub struct SessionSummary {
     pub skills_practiced: Vec<SkillId>,
     /// Mastery changes, largest first.
     pub mastery_changes: Vec<MasteryChange>,
+    /// How the lesson ended, for lesson sessions (API 1.4).
+    #[serde(default)]
+    pub lesson: Option<LessonOutcome>,
+    /// Streak before and after the session's attempts (API 1.4; `None` in older summaries).
+    #[serde(default)]
+    pub streak: Option<StreakChange>,
 }

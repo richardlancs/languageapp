@@ -599,6 +599,7 @@ impl crate::engine::Engine for FakeEngine {
             steps: Vec::new(),
             started_at: now,
             ended_at: None,
+            lesson: None,
         }
     }
 
@@ -669,6 +670,8 @@ impl crate::engine::Engine for FakeEngine {
             }),
             skills_practiced: skills,
             mastery_changes: changes,
+            lesson: None,
+            streak: None,
         }
     }
 

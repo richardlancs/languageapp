@@ -149,6 +149,16 @@ pub fn build_router(state: AppState) -> Router {
             post(routes::sessions::skip),
         )
         .route("/v1/sessions/{session_id}/end", post(routes::sessions::end))
+        .route("/v1/courses", get(routes::courses::list))
+        .route("/v1/courses/{course_id}", get(routes::courses::get_one))
+        .route(
+            "/v1/lessons/{lesson_id}/start",
+            post(routes::courses::start_lesson),
+        )
+        .route(
+            "/v1/me/practice-words",
+            get(routes::courses::practice_words),
+        )
         .route("/v1/placement", post(routes::placement::start))
         .route(
             "/v1/placement/{placement_id}",

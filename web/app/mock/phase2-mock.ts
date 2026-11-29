@@ -102,6 +102,8 @@ interface MockAttempt {
 }
 interface MockStep {
   item: Item;
+  /** Lesson sessions: the lesson's sound and sentence instead of the item's own skill. */
+  label?: MockLessonLabel;
   reason: ChoiceReason;
   served_at: number;
   attempt_id: string | null;
@@ -119,6 +121,23 @@ interface MockSession {
   steps: MockStep[];
   before: Record<string, number>;
   summary: S['SessionSummary'] | null;
+  /** Set for lesson sessions (courses-mock.ts): the planned queue served in order. */
+  lesson?: MockLessonBinding;
+}
+/** What `courses-mock.ts` hands over when it starts a lesson session. */
+export interface MockLessonLabel {
+  skill: string;
+  reason: ChoiceReason;
+  why: string;
+}
+export interface MockLessonBinding {
+  ref: S['SessionLesson'];
+  queue: Item[];
+  /** Same length as `queue`: what each pick is reported as. */
+  labels?: MockLessonLabel[];
+  focus: string[];
+  /** Called once on end with the scored overall scores and whether every planned item was answered. */
+  onEnd: (scores: number[], allAnswered: boolean) => S['LessonOutcome'];
 }
 interface MockSkill {
   p: number;
@@ -299,6 +318,9 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   let placement: { id: string; answered: string[]; step: MockStep | null; result: S['PlacementResult'] | null } | null = null;
   let skills = new Map<string, MockSkill>();
   let counter = 0;
+  /** Items other mocks add (courses-mock.ts lesson items), served like BANK items. */
+  const extra: Item[] = [];
+  const findItem = (id: string) => BANK.find((b) => b.id === id) ?? extra.find((b) => b.id === id);
   /** Practice minutes per earlier day, so the streak and calendar have something to show. */
   let pastDays: { date: string; attempts: number; minutes: number }[] = [];
 
@@ -352,7 +374,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   }
 
   function createAttempt(itemId: string, sessionId: string | null): MockAttempt | null {
-    const it = BANK.find((b) => b.id === itemId);
+    const it = findItem(itemId);
     if (!it) return null;
     const n = counter++;
     const id = randomUUID();
@@ -421,6 +443,9 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   }
 
   function choice(step: MockStep): S['ItemChoice'] {
+    if (step.label) {
+      return { item_id: step.item.id, content_id: step.item.content_id, skill_id: step.label.skill, reason: step.label.reason, why: step.label.why, expected_success: 0.7, gain: 0.4 };
+    }
     const sk = step.item.primary_skill ?? step.item.skills[0];
     return {
       item_id: step.item.id,
@@ -440,8 +465,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       status: s.status,
       time_budget_s: s.budget_s,
       target_items: s.target_items,
-      focus_skills: placement?.result?.focus_skills ?? [],
-      review_skills: ['phone:V'],
+      focus_skills: s.lesson?.focus ?? placement?.result?.focus_skills ?? [],
+      review_skills: s.lesson ? [] : ['phone:V'],
       steps: s.steps.map((st) => ({
         item_id: st.item.id,
         skill_id: st.item.primary_skill ?? st.item.skills[0],
@@ -453,6 +478,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       })),
       started_at: iso(s.started),
       ended_at: s.ended ? iso(s.ended) : null,
+      lesson: s.lesson?.ref ?? null,
     };
   }
 
@@ -478,6 +504,14 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     if (pending) return { ...base, done: false, choice: choice(pending), item: pending.item };
     if (elapsed >= s.budget_s || done >= s.target_items) return { ...base, done: true, choice: null, item: null };
     const k = s.steps.length;
+    if (s.lesson) {
+      const next = s.lesson.queue[k];
+      if (!next) return { ...base, done: true, choice: null, item: null };
+      const label = s.lesson.labels?.[k];
+      const step: MockStep = { item: next, label, reason: label?.reason ?? 'focus', served_at: now(), attempt_id: null, overall: null, skipped: false };
+      s.steps.push(step);
+      return { ...base, done: false, choice: choice(step), item: step.item };
+    }
     const step: MockStep = { item: BANK[(k + 1) % BANK.length], reason: SESSION_REASONS[k % SESSION_REASONS.length], served_at: now(), attempt_id: null, overall: null, skipped: false };
     s.steps.push(step);
     return { ...base, done: false, choice: choice(step), item: step.item };
@@ -498,6 +532,13 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       average_overall_0_100: scored.length ? Math.round(scored.reduce((a, x) => a + (x.overall ?? 0), 0) / scored.length) : null,
       skills_practiced: practiced,
       mastery_changes: practiced.map((id) => ({ skill_id: id, p_before: s.before[id] ?? skill(id).p, p_after: Math.round(skill(id).p * 100) / 100 })),
+      lesson: s.lesson
+        ? s.lesson.onEnd(
+            scored.map((x) => x.overall ?? 0),
+            s.lesson.queue.length > 0 && s.steps.length >= s.lesson.queue.length && s.steps.every((x) => x.attempt_id || x.skipped),
+          )
+        : null,
+      streak: streakChange(s.id),
     };
     return s.summary;
   }
@@ -509,15 +550,22 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     return { placement_id: p.id, status: 'in_progress', choice: choice(p.step), item: p.step.item, items_answered: p.answered.length, max_items: 20, result: null };
   }
 
-  function activityDays() {
+  /** Streak without and with one session's attempts (SessionSummary.streak). */
+  function streakChange(sessionId: string): S['StreakChange'] {
+    const after = streak().current_days;
+    const before = streak(sessionId).current_days;
+    return { before_days: before, after_days: after, increased: after > before };
+  }
+
+  function activityDays(excludeSession?: string) {
     const today = day(now());
-    const todays = [...attempts.values()].filter((a) => !a.failed && day(a.createdAt) === today);
+    const todays = [...attempts.values()].filter((a) => !a.failed && day(a.createdAt) === today && (!excludeSession || a.sessionId !== excludeSession));
     const days = pastDays.filter((d) => d.date !== today);
     if (todays.length) days.push({ date: today, attempts: todays.length, minutes: Math.max(1, Math.round(todays.length * 0.6)) });
     return days;
   }
-  function streak(): S['Streak'] {
-    const days = new Set(activityDays().map((d) => d.date));
+  function streak(excludeSession?: string): S['Streak'] {
+    const days = new Set(activityDays(excludeSession).map((d) => d.date));
     const t = now();
     const practicedToday = days.has(day(t));
     let current = 0;
@@ -589,7 +637,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       /^\/v1\/attempts\/[^/]+\/(prosody|coach)$/.test(path) ||
       (path === '/v1/attempts' && m === 'POST' && String(req.headers['content-type'] ?? '').startsWith('multipart/form-data')) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && attempts.has(path.split('/')[3])) ||
-      (/^\/v1\/items\/[^/]+$/.test(path) && m === 'GET' && BANK.some((b) => b.id === path.split('/')[3]));
+      (/^\/v1\/items\/[^/]+$/.test(path) && m === 'GET' && !!findItem(path.split('/')[3]));
     if (!phase2) return false;
     if (!authed) {
       problem(res, 401, 'unauthenticated', 'Sign in required');
@@ -597,7 +645,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     }
 
     if ((match = /^\/v1\/items\/([^/]+)$/.exec(path))) {
-      send(res, 200, BANK.find((b) => b.id === match![1]));
+      send(res, 200, findItem(match![1]));
       return true;
     }
 
@@ -634,7 +682,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
         problem(res, 404, 'not_found', 'Not available yet');
         return true;
       }
-      if (match[2] === 'prosody') send(res, 200, synthProsody(BANK.find((b) => b.id === a.itemId), a.result, a.n));
+      if (match[2] === 'prosody') send(res, 200, synthProsody(findItem(a.itemId), a.result, a.n));
       else if (a.coach && (now() >= a.coachAt || scenario === 'ws_silent')) send(res, 200, { attempt_id: a.id, text: a.coach, source: 'llm' });
       else problem(res, 404, 'not_found', 'The coach is still writing');
       return true;
@@ -728,9 +776,34 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     return true;
   }
 
+  /** Start a lesson session (used by courses-mock.ts): abandons the active one, serves `binding.queue` in order. */
+  function startLessonSession(binding: MockLessonBinding): S['Session'] {
+    for (const s of sessions.values()) if (s.status === 'active') s.status = 'abandoned';
+    const s: MockSession = {
+      id: randomUUID(),
+      kind: 'practice',
+      status: 'active',
+      budget_s: 1800,
+      target_items: binding.queue.length,
+      started: now(),
+      ended: null,
+      steps: [],
+      before: Object.fromEntries([...skills.entries()].map(([k, v]) => [k, Math.round(v.p * 100) / 100])),
+      summary: null,
+      lesson: binding,
+    };
+    for (const it of binding.queue) for (const id of it.skills) if (!(id in s.before)) s.before[id] = skill(id).p;
+    sessions.set(s.id, s);
+    return sessionView(s);
+  }
+
   return {
     handle,
     reset,
     setScenario: (s: Scenario) => (scenario = s),
+    startLessonSession,
+    registerItems: (items: Item[]) => {
+      for (const it of items) if (!findItem(it.id)) extra.push(it);
+    },
   };
 }
