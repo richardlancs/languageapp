@@ -7,19 +7,23 @@
    export (hero/CREDITS.md). */
 .hero {
   /* Phone size, and the wooden block it stands in. */
-  --phone-w: min(76cqw, 330px);
+  /* Phones: about 78% of the width. */
+  --phone-w: min(78cqw, 340px);
   --block-w: calc(var(--phone-w) * 1.16);
   --block-top: calc(var(--phone-w) * 0.06); /* visible depth of the block's top face */
   --block-front: calc(var(--phone-w) * 0.1);
   /* Where the block stands: --pad-b above the hero's bottom edge, and --desk-depth in front of
      the line where the desk meets the wall. */
-  --pad-b: var(--space-7);
-  --desk-depth: calc(var(--phone-w) * 0.55);
+  --pad-b: var(--space-6);
+  /* Below 1024 px the desk runs up behind the lower part of the phone (on phones, high enough to
+     show in the first screen behind the phone): the photo is drawn large (2400 px on phones, the
+     2000 px original slightly enlarged under the blur) and the desk line sits that high. */
+  --desk-depth: calc(var(--block-front) + var(--phone-w) * 2.09 * 0.58);
   /* Never above the photo's own desk line, so the desk always reaches the hero's bottom edge. */
   --horizon: min(var(--pad-b) + var(--desk-depth), var(--img-h) * 0.249);
   /* The photo: 2000 x 1375, the desk meets the wall 75.1% of the way down. --img-x moves it
      sideways (wide screens push the lamp to the right, clear of the phone). */
-  --img-w: max(100cqw, 1000px);
+  --img-w: max(100cqw, 2400px);
   --img-h: calc(var(--img-w) * 0.6878);
   --img-x: 0px;
   --far-blur: 8px;
@@ -46,11 +50,13 @@
 }
 @media (min-width: 768px) {
   .hero {
-    --phone-w: min(44cqw, 360px);
+    /* Tablets: the phone, its stand and the desk all land in the first screen (768 x 1024). */
+    --phone-w: min(36cqw, 320px);
     --block-top: calc(var(--phone-w) * 0.07);
     --block-front: calc(var(--phone-w) * 0.12);
-    --pad-b: var(--space-7);
-    --desk-depth: calc(var(--phone-w) * 0.7);
+    --pad-b: var(--space-6);
+    --desk-depth: calc(var(--block-front) + var(--phone-w) * 2.09 * 0.4);
+    --img-w: max(100cqw, 2000px);
   }
   .stage {
     padding-top: calc(var(--header-h, 68px) + var(--space-6));
@@ -153,8 +159,8 @@
   /* Phones and tablets: the corner of the notebook's left page and its pen, bottom left, over the
      stand's left foot. */
   left: calc(50% - var(--phone-w) * 1.5);
-  bottom: calc(var(--phone-w) * -0.2);
-  width: calc(var(--phone-w) * 1.6);
+  bottom: calc(var(--phone-w) * -0.16);
+  width: calc(var(--phone-w) * 1.2);
   /* Closer than the phone, so further out of focus; a soft contact shadow where it meets the desk. */
   filter: blur(var(--near-blur)) drop-shadow(0 -1px 2px color-mix(in srgb, var(--shade) 20%, transparent))
     drop-shadow(calc(var(--phone-w) * 0.02) calc(var(--phone-w) * 0.03) calc(var(--phone-w) * 0.04) color-mix(in srgb, var(--shade) 24%, transparent));

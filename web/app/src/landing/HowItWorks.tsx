@@ -25,12 +25,12 @@ function SayIt() {
   );
 }
 
-/** Step 2: the word and one chip per sound, as on the result screen. */
+/** Step 2: the word and one chip per sound, as on the result screen: different, almost, clear. */
 function SeeSounds() {
   const { t } = useT();
   const sounds = [
     { sym: 'r', verdict: 'miss', icon: 'cross', text: t('verdict.said', { phone: 'l' }) },
-    { sym: 'aɪ', verdict: 'good', icon: 'check', text: t('verdict.good') },
+    { sym: 'aɪ', verdict: 'close', icon: 'approx', text: t('verdict.close') },
     { sym: 't', verdict: 'good', icon: 'check', text: t('verdict.good') },
   ] as const;
   return (

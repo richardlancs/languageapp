@@ -11,9 +11,8 @@ import './transitions.css';
  */
 export const PAGE_TRANSITION = 'cs-page';
 
-/** Shared-element names: the brand, and the call to action that becomes the form's button. */
-export const SHARED_BRAND = 'cs-brand';
-export const SHARED_CTA = 'cs-cta';
+/** Shared-element name of the guest header, which stays put while the main area cross-fades. */
+export const SHARED_HEADER = 'cs-header';
 
 /** A class for our page transition only; `none` for every other transition. */
 const only = (cls: string) => ({ [PAGE_TRANSITION]: cls, default: 'none' });
@@ -45,7 +44,7 @@ export function usePageNavigate() {
   );
 }
 
-/** A whole page: it fades out as it leaves, and fades in with a small upward settle as it arrives. */
+/** A page's main area: it fades out as it leaves, and fades in with a small upward settle as it arrives. */
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <ViewTransition enter={only('cs-page-in')} exit={only('cs-page-out')} update="none" default="none">
@@ -55,9 +54,9 @@ export function PageTransition({ children }: { children: ReactNode }) {
 }
 
 /**
- * One element that appears on both pages (the brand, the call to action and the form's button):
- * it moves and resizes from the old page to the new one. `active` is false on copies that should
- * not take part (two links with the same name on one page would cancel the pair).
+ * One element that appears on both pages (the guest header): it is captured on its own, so it
+ * holds still (or moves and resizes) while the page around it changes. `active` is false on
+ * copies that should not take part (two elements with one name on a page cancel the pair).
  */
 export function SharedElement({ name, active = true, children }: { name: string; active?: boolean; children: ReactNode }) {
   return (

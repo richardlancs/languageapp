@@ -1,7 +1,8 @@
 /* Page transitions (see transitions.tsx). React names the elements and sets these classes only
-   for the `cs-page` transition type. Leaving page: a quick fade with a small lift. Arriving page:
-   a fade with a 12 px upward settle, starting as the old one is half gone. Shared elements move
-   and resize on the in-out curve. Tokens only; nothing runs under reduced motion. */
+   for the `cs-page` transition type. Leaving main area: a quick fade with a small lift. Arriving
+   main area: a fade with a 12 px upward settle, starting once the old one is half gone (the new
+   page has laid out by then: the snapshot is taken after React commits). The shared header holds
+   still. Tokens only; nothing runs under reduced motion. */
 ::view-transition-old(.cs-page-out) {
   animation: cs-page-out var(--motion-base) var(--motion-ease) both;
 }
@@ -9,29 +10,17 @@
   animation: cs-page-in calc(var(--motion-enter) + var(--motion-press) * 0.6) var(--motion-ease) both;
   animation-delay: calc(var(--motion-base) * 0.4);
 }
+/* The shared header: the same box on both pages, so it holds still; its contents swap at once. */
 ::view-transition-group(.cs-morph) {
   animation-duration: calc(var(--motion-enter) + var(--motion-press) * 0.6);
   animation-timing-function: var(--motion-ease-in-out);
 }
-::view-transition-old(.cs-morph),
+::view-transition-old(.cs-morph) {
+  animation: none;
+  opacity: 0;
+}
 ::view-transition-new(.cs-morph) {
-  animation-duration: calc(var(--motion-enter) + var(--motion-press) * 0.6);
-  animation-timing-function: var(--motion-ease);
-}
-/* The call to action: the two looks cross-fade inside the moving box, neither stretched. The old
-   one (the spinner circle) stays round and is gone in the first half; the new one (the form's
-   button) keeps its text at its own size. */
-::view-transition-old(cs-cta),
-::view-transition-new(cs-cta) {
-  height: 100%;
-}
-::view-transition-old(cs-cta) {
-  object-fit: contain;
-  animation-duration: calc(var(--motion-base) * 0.6);
-}
-::view-transition-new(cs-cta) {
-  object-fit: cover;
-  border-radius: var(--radius-pill);
+  animation: none;
 }
 @keyframes cs-page-out {
   to {

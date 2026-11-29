@@ -5,9 +5,9 @@ import { isOnboarded, useAuth } from './auth/AuthContext';
 import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
 import { Legal } from './components/Legal';
+import { GuestLayout } from './landing/GuestLayout';
 import { Landing } from './landing/Landing';
 import { RouteA11y } from './components/RouteA11y';
-import { PageTransition, SHARED_BRAND, SharedElement } from './components/transitions';
 import { PageSkeleton } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
 import { GoalStep } from './onboarding/GoalStep';
@@ -37,46 +37,41 @@ import { useOnline } from './offline/useOnline';
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
   const { t } = useT();
   const online = useOnline();
-  // The whole page fades in when it is reached from the landing page (transitions.tsx).
   return (
-    <PageTransition>
-      <div className={`shell${nav ? '' : ' no-nav'}`}>
-        <a className="skip-link" href="#main">
-          {t('shell.skip')}
+    <div className={`shell${nav ? '' : ' no-nav'}`}>
+      <a className="skip-link" href="#main">
+        {t('shell.skip')}
+      </a>
+      <header className="topbar">
+        <a className="brand" href="/">
+          {t('shell.brand')}
         </a>
-        <header className="topbar">
-          <SharedElement name={SHARED_BRAND}>
-            <a className="brand" href="/">
-              {t('shell.brand')}
-            </a>
-          </SharedElement>
-          <LocaleSwitcher compact />
-        </header>
-        {!online ? (
-          <p className="offline-banner" role="status">
-            {t('offline.banner')} <a href="/offline">{t('offline.link')}</a>
-          </p>
-        ) : null}
-        {nav ? (
-          <nav className="nav" aria-label={t('nav.label')}>
-            <NavLink to="/today">{t('nav.today')}</NavLink>
-            <NavLink to="/practice" end>
-              {t('nav.practice')}
-            </NavLink>
-            <NavLink to="/speak" end>
-              {t('nav.speak')}
-            </NavLink>
-            <NavLink to="/progress">{t('nav.progress')}</NavLink>
-            <NavLink to="/account" end>
-              {t('nav.account')}
-            </NavLink>
-          </nav>
-        ) : null}
-        <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}`} tabIndex={-1}>
-          <Outlet />
-        </main>
-      </div>
-    </PageTransition>
+        <LocaleSwitcher compact />
+      </header>
+      {!online ? (
+        <p className="offline-banner" role="status">
+          {t('offline.banner')} <a href="/offline">{t('offline.link')}</a>
+        </p>
+      ) : null}
+      {nav ? (
+        <nav className="nav" aria-label={t('nav.label')}>
+          <NavLink to="/today">{t('nav.today')}</NavLink>
+          <NavLink to="/practice" end>
+            {t('nav.practice')}
+          </NavLink>
+          <NavLink to="/speak" end>
+            {t('nav.speak')}
+          </NavLink>
+          <NavLink to="/progress">{t('nav.progress')}</NavLink>
+          <NavLink to="/account" end>
+            {t('nav.account')}
+          </NavLink>
+        </nav>
+      ) : null}
+      <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}`} tabIndex={-1}>
+        <Outlet />
+      </main>
+    </div>
   );
 }
 
@@ -151,9 +146,14 @@ export function App() {
     <Routes>
       <Route index element={<Home />} />
       <Route path="welcome" element={<GuestOnly><Landing /></GuestOnly>} />
-      <Route element={<Shell nav={false} />}>
+      {/* Sign up and log in share the landing page's header and room (and its page transition). */}
+      <Route element={<GuestLayout link="login" />}>
         <Route path="signup" element={<GuestOnly><SignUp /></GuestOnly>} />
+      </Route>
+      <Route element={<GuestLayout link="signup" />}>
         <Route path="login" element={<GuestOnly><LogIn /></GuestOnly>} />
+      </Route>
+      <Route element={<Shell nav={false} />}>
         <Route path="onboarding/language" element={<OnboardingGate><LanguageStep /></OnboardingGate>} />
         <Route path="onboarding/goal" element={<OnboardingGate><GoalStep /></OnboardingGate>} />
         <Route path="onboarding/consent" element={<OnboardingGate><ConsentStep /></OnboardingGate>} />

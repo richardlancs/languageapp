@@ -1,6 +1,6 @@
 /* Landing page: everything except the hero. Tokens only. */
 .page {
-  /* The header floats over the hero photo; the hero reserves this much room for it. */
+  /* The guest header (SiteHeader) floats over the hero photo; the hero reserves this much room. */
   --header-h: calc(var(--size-tap-min) + var(--space-3) * 2);
   position: relative;
   min-height: 100dvh;
@@ -8,95 +8,6 @@
   flex-direction: column;
   background: var(--color-bg);
   color: var(--color-text);
-}
-/* Seamless: no band and no rule. The header sits on the photo's own wall (near white, so ink text
-   stays well above AA) and scrolls away with it. */
-.header {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  background: transparent;
-}
-.headerInner {
-  max-width: 72rem;
-  height: var(--header-h);
-  margin: 0 auto;
-  padding: 0 var(--space-4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.headerEnd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-/* Narrow screens with a long language name: the select gives way (ellipsis); "Log in" never wraps. */
-.headerEnd > a {
-  flex: none;
-  white-space: nowrap;
-}
-/* The language select is as wide as the language it shows (field-sizing), with the same padding
-   on both sides of the name and a drawn chevron, so "English" has no gap before its arrow.
-   Browsers without field-sizing keep a capped width. */
-.headerEnd :global(.locale-switch.compact) {
-  position: relative;
-  display: block;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.headerEnd :global(.locale-switch.compact select) {
-  appearance: none;
-  field-sizing: content;
-  min-height: var(--size-tap-min);
-  max-width: 7.5rem;
-  padding: 0 calc(var(--space-3) + 14px) 0 var(--space-3);
-  border-color: color-mix(in srgb, var(--color-text) 16%, transparent);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease),
-    border-color var(--motion-fast) var(--motion-ease);
-}
-@supports (field-sizing: content) {
-  .headerEnd :global(.locale-switch.compact select) {
-    max-width: min(16rem, 100%);
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .headerEnd :global(.locale-switch.compact select:hover) {
-    border-color: color-mix(in srgb, var(--color-text) 32%, transparent);
-    background: var(--color-surface);
-  }
-}
-/* The chevron: two strokes of the text colour, inside the right padding, not clickable. */
-.headerEnd :global(.locale-switch.compact)::after {
-  content: '';
-  position: absolute;
-  top: calc(50% - 5px);
-  right: calc(var(--space-3) + 1px);
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--color-text);
-  border-bottom: 1.5px solid var(--color-text);
-  rotate: 45deg;
-  pointer-events: none;
-}
-.brand {
-  flex: none;
-  font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-lg);
-  color: var(--color-primary);
-  text-decoration: none;
-  min-height: var(--size-tap-min);
-  display: inline-flex;
-  align-items: center;
 }
 .main {
   flex: 1;
@@ -272,15 +183,3 @@
   }
 }
 
-/* Small phones: tighter header padding so a long language name keeps a few more letters. */
-@media (max-width: 400px) {
-  .headerInner {
-    gap: var(--space-2);
-  }
-  .headerEnd > a {
-    padding-inline: var(--space-2);
-  }
-  .headerEnd :global(.locale-switch.compact select) {
-    padding-left: var(--space-2);
-  }
-}

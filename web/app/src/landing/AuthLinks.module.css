@@ -1,7 +1,7 @@
 /* Landing call-to-action buttons, one family: the primary "Start free" and the quiet "Log in".
    Hover (real pointers only): a colour step plus a 1 px lift with a soft blue shadow. Press: scale
    to --motion-press-scale. Focus: the app's focus ring. Colour 120 ms, lift and shadow 150 ms,
-   press 100 ms, the click morph 200 ms. Tokens only; reduced motion turns every duration to 0. */
+   press 100 ms, the label-to-spinner swap 120 ms. Tokens only; reduced motion turns every duration to 0. */
 :global(.btn).cta {
   position: relative;
   display: inline-grid;
@@ -16,10 +16,7 @@
     border-color var(--motion-fast) var(--motion-ease),
     box-shadow calc(var(--motion-base) * 0.75) var(--motion-ease),
     translate calc(var(--motion-base) * 0.75) var(--motion-ease),
-    transform var(--motion-press) var(--motion-ease),
-    width var(--motion-base) var(--motion-ease),
-    margin var(--motion-base) var(--motion-ease),
-    padding var(--motion-base) var(--motion-ease);
+    transform var(--motion-press) var(--motion-ease);
 }
 :global(.btn).large {
   min-height: 52px;
@@ -60,10 +57,8 @@
   opacity: 0;
   scale: 0.6;
 }
-/* Clicked: the pill closes into a circle (its width is set in AuthLinks.tsx), the label fades and
-   shrinks, the spinner grows in and turns. */
+/* Clicked: the pill keeps its size; the label fades and shrinks, the spinner grows in and turns. */
 :global(.btn).cta[data-state='pending'] {
-  padding-inline: 0;
   cursor: progress;
   translate: 0 0;
   background: var(--color-primary-strong);
