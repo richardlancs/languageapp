@@ -47,7 +47,7 @@ pub enum EvidenceSource {
 pub struct SkillEvidence {
     /// The attempt the evidence comes from.
     pub attempt_id: Uuid,
-    /// The item practised.
+    /// The item practiced.
     pub item_id: Uuid,
     /// The skill observed.
     pub skill_id: SkillId,

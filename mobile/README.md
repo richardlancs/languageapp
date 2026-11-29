@@ -74,7 +74,7 @@ Android (Android Studio):
 - Android `android/app/src/main/AndroidManifest.xml`: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`,
   `POST_NOTIFICATIONS`; notification icon `res/drawable/ic_stat_clearspeak.xml`.
 - The microphone prompt appears on the first Record tap (WebView `getUserMedia`). On Android 13+ the
-  notification prompt appears when the learner switches on "Remind me to practise".
+  notification prompt appears when the learner switches on "Remind me to practice".
 
 ## Reminders
 

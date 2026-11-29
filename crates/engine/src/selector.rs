@@ -594,7 +594,7 @@ pub fn is_finished(session: &SessionPlan, now: OffsetDateTime) -> bool {
 }
 
 /// End-of-session summary: counts, duration, mean overall score, distinct
-/// skills practised (first-served order) and the change in `p_mastery` of
+/// skills practiced (first-served order) and the change in `p_mastery` of
 /// every skill whose estimate moved, largest change first. Skills with no
 /// state in `before` are left out (their L1 prior is not stored in the state;
 /// the caller can seed `before` with [`learner::initial_mastery`]).
@@ -620,10 +620,10 @@ pub fn summarize(
         let sum: u32 = scored.iter().map(|&o| u32::from(o)).sum();
         u8::try_from((sum + scored.len() as u32 / 2) / scored.len() as u32).unwrap_or(100)
     });
-    let mut skills_practised: Vec<SkillId> = Vec::new();
+    let mut skills_practiced: Vec<SkillId> = Vec::new();
     for s in session.steps.iter().filter(|s| s.attempt_id.is_some()) {
-        if !skills_practised.contains(&s.skill_id) {
-            skills_practised.push(s.skill_id.clone());
+        if !skills_practiced.contains(&s.skill_id) {
+            skills_practiced.push(s.skill_id.clone());
         }
     }
     let mut mastery_changes: Vec<MasteryChange> = after
@@ -651,7 +651,7 @@ pub fn summarize(
         duration_s: u32::try_from((end - session.started_at).whole_seconds().max(0))
             .unwrap_or(u32::MAX),
         average_overall_0_100: average,
-        skills_practised,
+        skills_practiced,
         mastery_changes,
     }
 }

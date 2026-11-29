@@ -201,6 +201,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck (scripts and load test)
         run: shellcheck -x -P scripts scripts/*.sh qa/load/run.sh
+      - name: US spelling of "practice" in every file
+        run: scripts/check-spelling.sh
       - name: actionlint
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7

@@ -155,10 +155,11 @@ pub struct ConversationSummary {
     pub words_spoken: u32,
     /// Mean reliable intelligibility over the learner's turns.
     pub average_intelligibility_0_100: Option<u8>,
-    /// Words to practise next (from the scored turns).
+    /// Words to practice next (from the scored turns).
     pub focus_words: Vec<String>,
     /// Skills with evidence from this conversation.
-    pub skills_practised: Vec<SkillId>,
+    #[serde(alias = "skills_practised")]
+    pub skills_practiced: Vec<SkillId>,
     /// Validated text in the UI language.
     pub text: String,
     /// Where the text came from.

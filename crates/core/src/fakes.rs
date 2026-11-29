@@ -667,7 +667,7 @@ impl crate::engine::Engine for FakeEngine {
                 )
                 .unwrap_or(100)
             }),
-            skills_practised: skills,
+            skills_practiced: skills,
             mastery_changes: changes,
         }
     }

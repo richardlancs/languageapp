@@ -449,7 +449,7 @@ fn reviews_are_interleaved_and_review_sessions_end() {
     let c = support::shared();
     let cfg = EngineConfig::default();
     let mut state = LearnerState::new(Uuid::nil(), Some("zh".into()), None, day(0));
-    // Two skills practised long ago are due.
+    // Two skills practiced long ago are due.
     for s in ["phone:TH", "contrast:IY-IH"] {
         let mut m = mastery_after(&[(Rating::Good, 0)]);
         m.skill_id = sk(s);

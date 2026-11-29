@@ -207,8 +207,8 @@ Rules:
 
 1. **Three questions first** (written in the component's PR): Does it reward the real behaviour (speaking a little every day)? Is the reward tied to real progress, not vanity points? Could it shame or pressure someone anxious about their accent? Points, badges and leaderboards are **not** built: they mean nothing alone, and public comparison of accents works against the product.
 2. **One small daily action.** One sentence counts as a day. Today shows a single "Your one sentence for today" action when the day is not done.
-3. **Forgiveness before anything else.** A missed day can be repaired by practising twice the next day, and one freeze per week is given automatically. The rule is computed on the server (the streak lives in `activity.streak`).
-4. **Reminder only when at risk.** A push reminder is sent only if the learner has not practised by their usual time and the streak is alive; never more than one a day; quiet hours respected.
+3. **Forgiveness before anything else.** A missed day can be repaired by practicing twice the next day, and one freeze per week is given automatically. The rule is computed on the server (the streak lives in `activity.streak`).
+4. **Reminder only when at risk.** A push reminder is sent only if the learner has not practiced by their usual time and the streak is alive; never more than one a day; quiet hours respected.
 5. **Decide with day-7 retention.** The P5-QA-2 beta reads out day-7 retention with the streak on; the vision target is 35%.
 
 The streak icon comes from the P5-UX-1 icon set (no 🔥 emoji).
@@ -279,7 +279,7 @@ Each has a recommendation; work continues on the recommendation while it waits.
 | D-UX-1 | Can a new learner try one sentence before making an account? | Yes. Guest attempt with a short-lived anonymous token, audio not kept, account asked for after the first result as "Save your progress". Needs a small backend change and counsel's view on guest audio in P5-SEC-2 | P5-UX-7 |
 | D-UX-2 | Typeface for Latin text | Pick from two or three self-hosted options shown in P5-UX-1's two directions; licence must allow web and app embedding | P5-UX-1 |
 | D-UX-3 | A mascot that reacts to takes (anthropomorphism tip) | Not now. It risks feeling childish for adult professionals and adds art cost; revisit after the beta | — |
-| D-UX-4 | Streak rules | One sentence counts as a day; repair a missed day by practising twice next day; one automatic freeze a week | P5-UX-8 |
+| D-UX-4 | Streak rules | One sentence counts as a day; repair a missed day by practicing twice next day; one automatic freeze a week | P5-UX-8 |
 | D-UX-5 | End each session on an item the learner is likely to pass | Yes, as a soft rule in the engine (last item only) | P5-UX-6 (Summary celebration still ships without it) |
 
 Also: pick one of the two visual directions in P5-UX-1.

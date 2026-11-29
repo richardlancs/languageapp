@@ -194,15 +194,15 @@ pub struct LearnerOutcome {
     pub success_rate: f32,
     /// Share of attempts whose true success probability was inside the target band.
     pub band_adherence: f32,
-    /// Reviews (primary skill practised on an earlier day) per practised day.
+    /// Reviews (primary skill practiced on an earlier day) per practiced day.
     pub reviews_per_day: f32,
     /// Most reviews in one day.
     pub max_daily_reviews: u32,
     /// Days over the review budget.
     pub over_budget_days: u32,
-    /// Mean practised skills that were overdue at day end.
+    /// Mean practiced skills that were overdue at day end.
     pub overdue_skills: f32,
-    /// Mean true ability lost since last practice, over practised skills, at the end.
+    /// Mean true ability lost since last practice, over practiced skills, at the end.
     pub decay_loss: f32,
     /// Placement items answered (if placement ran).
     pub placement_items: Option<u32>,
@@ -239,7 +239,7 @@ pub struct ArmReport {
     /// Share of attempts inside the target success band.
     #[serde(default)]
     pub success_band_adherence: f32,
-    /// Mean overdue practised skills at day end.
+    /// Mean overdue practiced skills at day end.
     #[serde(default)]
     pub mean_overdue_skills: f32,
     /// Mean true ability lost to forgetting since last practice.
