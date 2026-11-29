@@ -1,0 +1,239 @@
+/* How it works: three steps, each a small piece of the real UI above a number, a title and one
+   line. Left to right with a connector on wide screens, stacked with a short connector on phones.
+   Tokens only. */
+.steps {
+  --art-h: 132px;
+  --gap: var(--space-6);
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gap);
+}
+.step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.art {
+  display: grid;
+  place-items: center;
+  height: var(--art-h);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+}
+.num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+.body {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+  text-wrap: pretty;
+}
+
+/* Connectors: a hairline from one step's picture to the next, with a small chevron at its end.
+   Phones: down the middle of the gap between two stacked steps. */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: var(--gap);
+  background: linear-gradient(var(--color-border), var(--color-text-muted));
+  transform-origin: top;
+}
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 3px);
+  top: calc(100% + var(--gap) - 6px);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--color-text-muted);
+  border-bottom: 1.5px solid var(--color-text-muted);
+  rotate: 45deg;
+}
+
+/* ---------- Step 1: record button and waveform ---------- */
+.say {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 16rem;
+}
+.mic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--color-text);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--color-primary) 14%, transparent),
+    0 0 0 12px color-mix(in srgb, var(--color-primary) 6%, transparent);
+}
+.wave {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 44px;
+}
+.wave i {
+  flex: 1;
+  height: var(--h);
+  min-height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+.time {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Step 2: word and sound chips ---------- */
+.see {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.word {
+  min-height: 0;
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  cursor: default;
+}
+.chips {
+  display: flex;
+  gap: var(--space-2);
+}
+.chip {
+  min-width: 56px;
+  cursor: default;
+}
+
+/* ---------- Step 3: the tip card ---------- */
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 17rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+  text-align: start;
+}
+.tipIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.tipTitle {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-weight-bold);
+}
+.tipText {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 800px) {
+  .steps {
+    --art-h: 148px;
+    --gap: var(--space-7);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Wide: the connector runs across the gap at the pictures' middle. */
+  .step:not(:last-child)::after {
+    left: calc(100% + var(--space-3));
+    top: calc(var(--art-h) / 2);
+    width: calc(var(--gap) - var(--space-3) * 2);
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-border), var(--color-text-muted));
+    transform-origin: left;
+  }
+  .step:not(:last-child)::before {
+    left: calc(100% + var(--gap) - var(--space-3) - 6px);
+    top: calc(var(--art-h) / 2 - 3px);
+    rotate: -45deg;
+  }
+}
+
+/* ---------- Reveal: one after another, 75 ms apart, the connectors drawing in after ---------- */
+.steps[data-reveal] .step {
+  transition:
+    opacity calc(var(--motion-celebrate) * 0.8) var(--motion-ease),
+    translate calc(var(--motion-celebrate) * 0.8) var(--motion-ease);
+  transition-delay: calc(var(--i) * var(--motion-stagger) * 3);
+}
+.steps[data-reveal] .step::after,
+.steps[data-reveal] .step::before {
+  transition:
+    scale var(--motion-celebrate) var(--motion-ease),
+    opacity var(--motion-celebrate) var(--motion-ease);
+  transition-delay: calc(var(--i) * var(--motion-stagger) * 3 + var(--motion-base));
+}
+.steps[data-reveal='armed'] .step {
+  opacity: 0;
+  translate: 0 var(--space-4);
+}
+.steps[data-reveal='armed'] .step::after {
+  scale: 0;
+}
+.steps[data-reveal='armed'] .step::before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps[data-reveal] .step,
+  .steps[data-reveal] .step::after,
+  .steps[data-reveal] .step::before {
+    transition: none;
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
