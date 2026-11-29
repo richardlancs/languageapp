@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.3.0-draft.1
+  version: 1.4.0-draft.1
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -79,6 +79,8 @@ tags:
     description: Data-subject requests (export, delete) (Phase 3).
   - name: mobile
     description: Offline drill packs, offline attempt uploads, devices and review reminders (Phase 4).
+  - name: courses
+    description: Courses, lessons and practice words (1.4).
 
 paths:
   /v1/config:
@@ -745,6 +747,125 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/courses:
+    get:
+      tags: [courses]
+      operationId: listCourses
+      summary: Courses with the learner's progress
+      description: |
+        The authored courses (from `content/courses/`) plus the generated **For you** course
+        (`id: for-you`, `kind: generated`), each with the learner's progress. Exactly one course
+        is `recommended`: For you once the learner has scored attempts, otherwise the authored
+        course whose skills best match the learner's focus skills (L1 priors). Courses are
+        never `locked` in this version (the flag is reserved for plan gating). Titles and
+        descriptions are i18n keys in the web locale files.
+      responses:
+        '200':
+          description: The courses, authored first (content order), For you last.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseList' }
+              examples:
+                default: { $ref: '#/components/examples/CourseList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/courses/{course_id}:
+    get:
+      tags: [courses]
+      operationId: getCourse
+      summary: A course with its ordered lessons
+      description: |
+        Lesson rules: the first lesson is `available`; each next lesson unlocks when the
+        previous one is `completed`. A started but unfinished lesson is `in_progress`.
+        Completed lessons can be replayed (`best_score_0_100` keeps the best).
+
+        For you (`for-you`) is generated per learner, in rounds of 5 lessons
+        (`for-you-1` .. `for-you-5`, then `for-you-6` ..): completed lessons of the current
+        round, then the next lesson (always `available`), then the rest of the round
+        (`locked`). Its lessons target the learner's two weakest skills at request time
+        (`skills`); the items are picked when the lesson starts.
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: The course.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseDetail' }
+              examples:
+                default: { $ref: '#/components/examples/CourseDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/lessons/{lesson_id}/start:
+    post:
+      tags: [courses]
+      operationId: startLesson
+      summary: Start a lesson as a session
+      description: |
+        Creates a learning session bound to the lesson and returns it (`Session.lesson` is
+        set). Any other `active` session becomes `abandoned`. The session runs on the normal
+        session endpoints: `GET /v1/sessions/{session_id}/next` serves the lesson's planned
+        items in order (`target_items` = `lesson.item_count`), attempts are recorded with
+        `POST /v1/attempts` and this `session_id`, `POST .../skip` skips one, and
+        `POST .../end` returns the `SessionSummary` with `lesson` and `streak` filled.
+
+        An authored lesson serves its listed items in order with 2 or 3 of the learner's
+        practice words interleaved. A For you lesson serves 8 items on the learner's two
+        weakest skills along the ladder (weak words first) and closes on an easier item.
+
+        `404 not_found` for an unknown lesson, `409 invalid_state` for a `locked` lesson.
+        Idempotent with `Idempotency-Key`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: The new lesson session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+              examples:
+                default: { $ref: '#/components/examples/LessonSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/practice-words:
+    get:
+      tags: [courses]
+      operationId: listPracticeWords
+      summary: Words that need practice
+      description: |
+        The learner's word and word-pair items ranked by `weakness_0_1`, highest first
+        (ties: practised before new, older practice first, then `content_id`). Weakness
+        combines the recency-weighted miss rate of the learner's attempts on the item, the
+        mastery of its weakest skills, the time since it was last practised (FSRS
+        retrievability where scheduled) and a boost for sounds the learner's first language
+        makes hard. Items never attempted are ranked by their skills only, discounted, with
+        `reason: new_word`. A new learner gets L1-based suggestions.
+      parameters:
+        - name: limit
+          in: query
+          description: Number of words.
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: The words.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PracticeWordList' }
+              examples:
+                default: { $ref: '#/components/examples/PracticeWordList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /v1/placement:
@@ -1936,6 +2057,18 @@ components:
       in: query
       description: IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`.
       schema: { type: string, maxLength: 64, pattern: '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$', default: UTC }
+    CourseId:
+      name: course_id
+      in: path
+      required: true
+      description: Course ID.
+      schema: { $ref: '#/components/schemas/CourseIdValue' }
+    LessonId:
+      name: lesson_id
+      in: path
+      required: true
+      description: Lesson ID.
+      schema: { $ref: '#/components/schemas/LessonIdValue' }
     ConversationId:
       name: conversation_id
       in: path
@@ -2895,7 +3028,7 @@ components:
       required: [current_days, best_days, practiced_today, timezone]
       properties:
         current_days: { type: integer, minimum: 0, description: 'Practice days (at least one scored attempt) in the current streak. A missed day is covered by the automatic freeze of its ISO week (one a week) or repaired by scored attempts on 2 different items the next day; any other missed day ends the streak. Covered days keep the streak alive but are not counted. 0 when there is no alive streak.' }
-        best_days: { type: integer, minimum: 0, description: Longest streak, counted the same way. }
+        best_days: { type: integer, minimum: 0, description: 'Longest streak, counted the same way.' }
         practiced_today: { type: boolean, description: At least one scored attempt today. }
         timezone: { type: string, description: Time zone used to cut days. }
         freeze_used_this_week: { type: boolean, description: 'The automatic freeze of the current ISO week has been used. Added in P5-UX-8; absent from older servers.' }
@@ -3010,6 +3143,9 @@ components:
         started_at: { $ref: '#/components/schemas/Timestamp' }
         ended_at:
           oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        lesson:
+          description: 'The course lesson this session plays; `null` for engine-planned sessions. Added in 1.4.'
+          oneOf: [{ $ref: '#/components/schemas/SessionLesson' }, { type: 'null' }]
     SessionNext:
       type: object
       required: [session_id, done, choice, item, steps_done, target_items, elapsed_s]
@@ -3047,6 +3183,160 @@ components:
         mastery_changes:
           type: array
           items: { $ref: '#/components/schemas/MasteryChange' }
+        lesson:
+          description: 'Set when the session played a course lesson (`POST /v1/lessons/{lesson_id}/start`); `null` otherwise. Added in 1.4.'
+          oneOf: [{ $ref: '#/components/schemas/LessonOutcome' }, { type: 'null' }]
+        streak:
+          description: 'Streak before and after this session''s attempts. `null` for sessions ended before 1.4. Added in 1.4.'
+          oneOf: [{ $ref: '#/components/schemas/StreakChange' }, { type: 'null' }]
+    SessionLesson:
+      type: object
+      description: The lesson a session plays, for a lesson progress bar.
+      required: [lesson_id, course_id, index, lesson_count, item_count]
+      properties:
+        lesson_id: { $ref: '#/components/schemas/LessonIdValue' }
+        course_id: { $ref: '#/components/schemas/CourseIdValue' }
+        index: { type: integer, minimum: 1, description: 'The lesson''s position in its course (1-based, same as `Lesson.order`).' }
+        lesson_count: { type: integer, minimum: 1, description: 'Lessons in the course (For you: in the current round).' }
+        item_count: { type: integer, minimum: 0, description: 'Planned items in this session (same as `Session.target_items`); progress is `SessionNext.steps_done / item_count`.' }
+    LessonOutcome:
+      type: object
+      description: |
+        How a lesson session ended. A lesson is `completed` when every planned item was
+        served and answered (scored or skipped) and at least one was scored; completing it
+        unlocks the next lesson. Play the big progress animation from
+        `course_progress_before_0_1` to `course_progress_after_0_1` when `completed` is true.
+      required: [lesson_id, course_id, completed, score_0_100, course_progress_before_0_1, course_progress_after_0_1, next_lesson_id]
+      properties:
+        lesson_id: { $ref: '#/components/schemas/LessonIdValue' }
+        course_id: { $ref: '#/components/schemas/CourseIdValue' }
+        completed: { type: boolean }
+        score_0_100:
+          description: Mean overall score of this run's scored items.
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        course_progress_before_0_1: { type: number, minimum: 0, maximum: 1 }
+        course_progress_after_0_1: { type: number, minimum: 0, maximum: 1 }
+        next_lesson_id:
+          description: The lesson to offer next (the unlocked one, or the first not completed); `null` when the course is finished.
+          oneOf: [{ $ref: '#/components/schemas/LessonIdValue' }, { type: 'null' }]
+    StreakChange:
+      type: object
+      description: 'The streak (`Streak.current_days`, learner''s profile time zone, else UTC) without and with this session''s attempts. Play the fire animation when `increased` is true.'
+      required: [before_days, after_days, increased]
+      properties:
+        before_days: { type: integer, minimum: 0 }
+        after_days: { type: integer, minimum: 0 }
+        increased: { type: boolean, description: '`after_days > before_days`.' }
+
+    CourseIdValue:
+      type: string
+      description: Course ID (`for-you` is the generated course).
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      maxLength: 64
+    LessonIdValue:
+      type: string
+      description: 'Lesson ID: `<course_id>-<n>`, for example `r-and-l-2` or `for-you-7`.'
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      maxLength: 80
+    CourseKind:
+      type: string
+      enum: [authored, generated]
+    LessonStatus:
+      type: string
+      enum: [locked, available, in_progress, completed]
+    CourseSummary:
+      type: object
+      required: [id, title_key, description_key, kind, skills, lesson_count, lessons_completed, next_lesson_id, progress_0_1, locked, recommended, estimated_minutes]
+      properties:
+        id: { $ref: '#/components/schemas/CourseIdValue' }
+        title_key: { type: string, description: 'i18n key, for example `course.r_and_l.title`.' }
+        description_key: { type: string, description: i18n key. }
+        kind: { $ref: '#/components/schemas/CourseKind' }
+        skills:
+          type: array
+          description: Skills the course trains (For you, the learner's weakest skills now).
+          items: { $ref: '#/components/schemas/SkillId' }
+        lesson_count: { type: integer, minimum: 0, description: 'Lessons in the course (For you: in the current round of 5).' }
+        lessons_completed: { type: integer, minimum: 0, description: Completed lessons counted in `lesson_count`. }
+        next_lesson_id:
+          description: The lesson to start next (in progress, else the first available); `null` when every lesson is completed.
+          oneOf: [{ $ref: '#/components/schemas/LessonIdValue' }, { type: 'null' }]
+        progress_0_1: { type: number, minimum: 0, maximum: 1, description: '`lessons_completed / lesson_count`.' }
+        locked: { type: boolean, description: Reserved (plan gating); always false in 1.4. }
+        recommended: { type: boolean, description: Exactly one course is recommended. }
+        estimated_minutes: { type: integer, minimum: 0, description: Sum of the lessons' estimates. }
+    Lesson:
+      type: object
+      required: [id, course_id, title_key, order, item_count, estimated_minutes, skills, status, best_score_0_100, completed_at]
+      properties:
+        id: { $ref: '#/components/schemas/LessonIdValue' }
+        course_id: { $ref: '#/components/schemas/CourseIdValue' }
+        title_key: { type: string, description: 'i18n key. For you lessons share `course.for_you.lesson.title`, which takes `{n}` (= `order`).' }
+        order: { type: integer, minimum: 1 }
+        item_count: { type: integer, minimum: 0, description: 'Planned items when started (authored: listed items plus 2-3 practice words).' }
+        estimated_minutes: { type: integer, minimum: 1 }
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillId' }
+        status: { $ref: '#/components/schemas/LessonStatus' }
+        best_score_0_100:
+          oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
+        completed_at:
+          description: First completion.
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+    CourseList:
+      type: object
+      required: [courses]
+      properties:
+        courses:
+          type: array
+          items: { $ref: '#/components/schemas/CourseSummary' }
+    CourseDetail:
+      allOf:
+        - $ref: '#/components/schemas/CourseSummary'
+        - type: object
+          required: [lessons]
+          properties:
+            lessons:
+              type: array
+              description: Ordered by `order`.
+              items: { $ref: '#/components/schemas/Lesson' }
+    PracticeReason:
+      type: string
+      description: |
+        Why a word needs practice: `weak_phones` (its sounds have low mastery),
+        `recent_misses` (recent attempts on it went badly), `not_practiced_lately` (it is
+        fading), `l1_pattern` (your first language makes its sounds hard), `new_word`
+        (never attempted; suggested from its sounds).
+      enum: [weak_phones, recent_misses, not_practiced_lately, l1_pattern, new_word]
+    PracticeWord:
+      type: object
+      required: [word, item_id, content_id, kind, weakness_0_1, reason, reasons, last_practiced_at, weak_phones, attempts]
+      properties:
+        word: { type: string, description: 'The item text (`think` or `think / sink`).' }
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        content_id: { type: string }
+        kind: { $ref: '#/components/schemas/ItemKind' }
+        weakness_0_1: { type: number, minimum: 0, maximum: 1 }
+        reason: { $ref: '#/components/schemas/PracticeReason' }
+        reasons:
+          type: array
+          description: Every reason that applies, strongest first (`reason` is the first).
+          items: { $ref: '#/components/schemas/PracticeReason' }
+        last_practiced_at:
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
+        weak_phones:
+          type: array
+          description: The item's weakest sounds, weakest first.
+          items: { $ref: '#/components/schemas/Phoneme' }
+        attempts: { type: integer, minimum: 0, description: Scored attempts on this item. }
+    PracticeWordList:
+      type: object
+      required: [words]
+      properties:
+        words:
+          type: array
+          items: { $ref: '#/components/schemas/PracticeWord' }
 
     PlacementAnswerRequest:
       type: object
@@ -3568,6 +3858,109 @@ components:
 
 
   examples:
+    CourseList:
+      value:
+        courses:
+          - id: r-and-l
+            title_key: course.r_and_l.title
+            description_key: course.r_and_l.description
+            kind: authored
+            skills: ['contrast:L-R', 'phone:R@onset', 'phone:L@onset', 'phone:L@coda']
+            lesson_count: 6
+            lessons_completed: 2
+            next_lesson_id: r-and-l-3
+            progress_0_1: 0.333
+            locked: false
+            recommended: false
+            estimated_minutes: 30
+          - id: for-you
+            title_key: course.for_you.title
+            description_key: course.for_you.description
+            kind: generated
+            skills: ['contrast:L-R', 'phone:TH']
+            lesson_count: 5
+            lessons_completed: 1
+            next_lesson_id: for-you-2
+            progress_0_1: 0.2
+            locked: false
+            recommended: true
+            estimated_minutes: 25
+    CourseDetail:
+      value:
+        id: r-and-l
+        title_key: course.r_and_l.title
+        description_key: course.r_and_l.description
+        kind: authored
+        skills: ['contrast:L-R', 'phone:R@onset', 'phone:L@onset', 'phone:L@coda']
+        lesson_count: 2
+        lessons_completed: 1
+        next_lesson_id: r-and-l-2
+        progress_0_1: 0.5
+        locked: false
+        recommended: false
+        estimated_minutes: 10
+        lessons:
+          - id: r-and-l-1
+            course_id: r-and-l
+            title_key: course.r_and_l.l1.title
+            order: 1
+            item_count: 9
+            estimated_minutes: 5
+            skills: ['contrast:L-R', 'phone:R@onset']
+            status: completed
+            best_score_0_100: 78
+            completed_at: '2026-11-27T10:06:00Z'
+          - id: r-and-l-2
+            course_id: r-and-l
+            title_key: course.r_and_l.l2.title
+            order: 2
+            item_count: 10
+            estimated_minutes: 5
+            skills: ['contrast:L-R', 'phone:L@onset']
+            status: available
+            best_score_0_100: null
+            completed_at: null
+    LessonSession:
+      value:
+        session_id: 7d2e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60
+        kind: practice
+        status: active
+        time_budget_s: 1800
+        target_items: 9
+        focus_skills: ['contrast:L-R', 'phone:R@onset']
+        review_skills: []
+        steps: []
+        started_at: '2026-11-27T10:00:00Z'
+        ended_at: null
+        lesson:
+          lesson_id: r-and-l-1
+          course_id: r-and-l
+          index: 1
+          lesson_count: 6
+          item_count: 9
+    PracticeWordList:
+      value:
+        words:
+          - word: light
+            item_id: 2b1f0c8e-6a8d-4f5e-9a51-1c2d3e4f5a6b
+            content_id: w-light
+            kind: word
+            weakness_0_1: 0.71
+            reason: recent_misses
+            reasons: [recent_misses, weak_phones, l1_pattern]
+            last_practiced_at: '2026-11-26T09:12:00Z'
+            weak_phones: [L]
+            attempts: 3
+          - word: think / sink
+            item_id: 4c1d2e3f-7a8b-4c9d-8e0f-1a2b3c4d5e6f
+            content_id: mp-think-sink
+            kind: minimal_pair
+            weakness_0_1: 0.42
+            reason: new_word
+            reasons: [new_word, l1_pattern]
+            last_practiced_at: null
+            weak_phones: [TH]
+            attempts: 0
     Me:
       value:
         id: 7d0b5a3c-1e2f-4a5b-8c9d-0e1f2a3b4c5d

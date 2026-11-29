@@ -119,6 +119,16 @@ interface MockSession {
   steps: MockStep[];
   before: Record<string, number>;
   summary: S['SessionSummary'] | null;
+  /** Set for lesson sessions (courses-mock.ts): the planned queue served in order. */
+  lesson?: MockLessonBinding;
+}
+/** What `courses-mock.ts` hands over when it starts a lesson session. */
+export interface MockLessonBinding {
+  ref: S['SessionLesson'];
+  queue: Item[];
+  focus: string[];
+  /** Called once on end with the scored overall scores and whether every planned item was answered. */
+  onEnd: (scores: number[], allAnswered: boolean) => S['LessonOutcome'];
 }
 interface MockSkill {
   p: number;
@@ -440,8 +450,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       status: s.status,
       time_budget_s: s.budget_s,
       target_items: s.target_items,
-      focus_skills: placement?.result?.focus_skills ?? [],
-      review_skills: ['phone:V'],
+      focus_skills: s.lesson?.focus ?? placement?.result?.focus_skills ?? [],
+      review_skills: s.lesson ? [] : ['phone:V'],
       steps: s.steps.map((st) => ({
         item_id: st.item.id,
         skill_id: st.item.primary_skill ?? st.item.skills[0],
@@ -453,6 +463,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       })),
       started_at: iso(s.started),
       ended_at: s.ended ? iso(s.ended) : null,
+      lesson: s.lesson?.ref ?? null,
     };
   }
 
@@ -478,6 +489,13 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     if (pending) return { ...base, done: false, choice: choice(pending), item: pending.item };
     if (elapsed >= s.budget_s || done >= s.target_items) return { ...base, done: true, choice: null, item: null };
     const k = s.steps.length;
+    if (s.lesson) {
+      const next = s.lesson.queue[k];
+      if (!next) return { ...base, done: true, choice: null, item: null };
+      const step: MockStep = { item: next, reason: 'focus', served_at: now(), attempt_id: null, overall: null, skipped: false };
+      s.steps.push(step);
+      return { ...base, done: false, choice: choice(step), item: step.item };
+    }
     const step: MockStep = { item: BANK[(k + 1) % BANK.length], reason: SESSION_REASONS[k % SESSION_REASONS.length], served_at: now(), attempt_id: null, overall: null, skipped: false };
     s.steps.push(step);
     return { ...base, done: false, choice: choice(step), item: step.item };
@@ -498,6 +516,13 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       average_overall_0_100: scored.length ? Math.round(scored.reduce((a, x) => a + (x.overall ?? 0), 0) / scored.length) : null,
       skills_practiced: practiced,
       mastery_changes: practiced.map((id) => ({ skill_id: id, p_before: s.before[id] ?? skill(id).p, p_after: Math.round(skill(id).p * 100) / 100 })),
+      lesson: s.lesson
+        ? s.lesson.onEnd(
+            scored.map((x) => x.overall ?? 0),
+            s.lesson.queue.length > 0 && s.steps.length >= s.lesson.queue.length && s.steps.every((x) => x.attempt_id || x.skipped),
+          )
+        : null,
+      streak: streakChange(s.id),
     };
     return s.summary;
   }
@@ -509,15 +534,22 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     return { placement_id: p.id, status: 'in_progress', choice: choice(p.step), item: p.step.item, items_answered: p.answered.length, max_items: 20, result: null };
   }
 
-  function activityDays() {
+  /** Streak without and with one session's attempts (SessionSummary.streak). */
+  function streakChange(sessionId: string): S['StreakChange'] {
+    const after = streak().current_days;
+    const before = streak(sessionId).current_days;
+    return { before_days: before, after_days: after, increased: after > before };
+  }
+
+  function activityDays(excludeSession?: string) {
     const today = day(now());
-    const todays = [...attempts.values()].filter((a) => !a.failed && day(a.createdAt) === today);
+    const todays = [...attempts.values()].filter((a) => !a.failed && day(a.createdAt) === today && (!excludeSession || a.sessionId !== excludeSession));
     const days = pastDays.filter((d) => d.date !== today);
     if (todays.length) days.push({ date: today, attempts: todays.length, minutes: Math.max(1, Math.round(todays.length * 0.6)) });
     return days;
   }
-  function streak(): S['Streak'] {
-    const days = new Set(activityDays().map((d) => d.date));
+  function streak(excludeSession?: string): S['Streak'] {
+    const days = new Set(activityDays(excludeSession).map((d) => d.date));
     const t = now();
     const practicedToday = days.has(day(t));
     let current = 0;
@@ -728,9 +760,31 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     return true;
   }
 
+  /** Start a lesson session (used by courses-mock.ts): abandons the active one, serves `binding.queue` in order. */
+  function startLessonSession(binding: MockLessonBinding): S['Session'] {
+    for (const s of sessions.values()) if (s.status === 'active') s.status = 'abandoned';
+    const s: MockSession = {
+      id: randomUUID(),
+      kind: 'practice',
+      status: 'active',
+      budget_s: 1800,
+      target_items: binding.queue.length,
+      started: now(),
+      ended: null,
+      steps: [],
+      before: Object.fromEntries([...skills.entries()].map(([k, v]) => [k, Math.round(v.p * 100) / 100])),
+      summary: null,
+      lesson: binding,
+    };
+    for (const it of binding.queue) for (const id of it.skills) if (!(id in s.before)) s.before[id] = skill(id).p;
+    sessions.set(s.id, s);
+    return sessionView(s);
+  }
+
   return {
     handle,
     reset,
     setScenario: (s: Scenario) => (scenario = s),
+    startLessonSession,
   };
 }
