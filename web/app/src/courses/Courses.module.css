@@ -364,3 +364,24 @@
   height: 16px;
   vertical-align: 0;
 }
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-tap-min);
+  margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .again:hover {
+    background: var(--color-surface-2);
+  }
+}

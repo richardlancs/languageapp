@@ -849,7 +849,7 @@
   "lesson.complete.score": "平均スコア{score}。",
   "lesson.complete.barLabel": "{course}の進み具合",
   "lesson.complete.barText": "{from}%から{to}%へ",
-  "lesson.complete.streak": "{days}日連続。また明日。",
+  "lesson.complete.streak": "{days, plural, other {日連続}}。また明日。",
   "lesson.complete.today": "「今日」に戻る",
   "lesson.complete.next": "次のレッスン",
   "lesson.complete.details": "詳細を見る",

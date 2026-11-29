@@ -849,7 +849,7 @@
   "lesson.complete.score": "औसत स्कोर {score}।",
   "lesson.complete.barLabel": "{course} की प्रगति",
   "lesson.complete.barText": "{from}% से {to}% तक",
-  "lesson.complete.streak": "{days} दिन की लय। कल मिलते हैं।",
+  "lesson.complete.streak": "{days, plural, one {दिन} other {दिन}} लगातार। कल मिलते हैं।",
   "lesson.complete.today": "आज पर वापस जाएँ",
   "lesson.complete.next": "अगला पाठ",
   "lesson.complete.details": "विवरण देखें",

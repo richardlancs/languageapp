@@ -849,7 +849,7 @@
   "lesson.complete.score": "평균 점수 {score}.",
   "lesson.complete.barLabel": "{course} 진행률",
   "lesson.complete.barText": "{from}%에서 {to}%로",
-  "lesson.complete.streak": "{days}일 연속. 내일 또 만나요.",
+  "lesson.complete.streak": "{days, plural, other {일 연속}}. 내일 또 만나요.",
   "lesson.complete.today": "오늘로 돌아가기",
   "lesson.complete.next": "다음 레슨",
   "lesson.complete.details": "자세히 보기",

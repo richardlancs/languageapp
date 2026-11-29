@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { RollingNumber } from './RollingNumber';
@@ -48,6 +48,7 @@ export function StreakFlame({
   useT();
   const id = useId().replace(/:/g, '');
   const [finished, setFinished] = useState(false);
+  const svg = useRef<SVGSVGElement>(null);
   const [announce, setAnnounce] = useState('');
   const reduce = prefersReducedMotion();
 
@@ -56,10 +57,16 @@ export function StreakFlame({
     // The live region is in the DOM first, then gets its text, so screen readers hear it.
     const say = window.setTimeout(() => setAnnounce(t('streak.announce', { days })), reduce ? 50 : delayMs + 400);
     if (reduce) return () => window.clearTimeout(say);
-    const done = window.setTimeout(() => setFinished(true), delayMs + FLAME_CELEBRATE_MS + 50);
+    // Ends when the flame's own animation ends (so it can be paused or slowed in DevTools), with a
+    // fallback in case animations never run (a background tab).
+    const el = svg.current;
+    const end = (e: AnimationEvent) => e.target === el && setFinished(true);
+    el?.addEventListener('animationend', end);
+    const done = window.setTimeout(() => setFinished(true), delayMs + FLAME_CELEBRATE_MS * 4);
     return () => {
       window.clearTimeout(say);
       window.clearTimeout(done);
+      el?.removeEventListener('animationend', end);
     };
   }, [celebrate, days, delayMs, reduce]);
 
@@ -77,7 +84,7 @@ export function StreakFlame({
     >
       <span className={styles.art} aria-hidden="true">
         <span className={styles.glow} />
-        <svg className={styles.flame} viewBox="0 0 48 56" focusable="false">
+        <svg ref={svg} className={styles.flame} viewBox="0 0 48 56" focusable="false">
           <defs>
             <linearGradient id={`${id}-o`} x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" className={styles.stopOuterLow} />

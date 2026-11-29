@@ -791,6 +791,7 @@ h2 {
 /* 1.4 lessons: the lesson bar at the top of a lesson session (courses/LessonProgress.tsx). */
 .session-head.is-lesson {
   align-items: flex-end;
+  margin-bottom: var(--space-5);
 }
 .lesson-progress {
   flex: 1;
@@ -880,6 +881,9 @@ h2 {
 .hero-card.today-course .actions {
   margin-top: var(--space-4);
 }
+.promise-list + .today-course {
+  margin-top: var(--space-5);
+}
 .today-course-actions {
   display: flex;
   margin-top: var(--space-3);
@@ -905,10 +909,13 @@ h2 {
   margin: 0 0 var(--space-3);
 }
 .today-placement {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--space-2);
+}
+.today-placement .icon {
+  align-self: center;
 }
 .today-links {
   margin-top: var(--space-6);
@@ -928,6 +935,7 @@ h2 {
 }
 .today-streak .streak-line {
   margin: 0;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
 }
 .today-streak .streak-note {
@@ -1032,5 +1040,15 @@ h2 {
     font-size: var(--font-size-xs);
     padding: 0 2px;
     text-align: center;
+  }
+}
+/* Phones: stacked hero buttons, the primary on top where the thumb is. */
+@media (max-width: 479px) {
+  .hero-card .actions {
+    flex-direction: column-reverse;
+  }
+  .hero-card .actions > * {
+    flex: none;
+    width: 100%;
   }
 }

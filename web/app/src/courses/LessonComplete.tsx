@@ -14,20 +14,26 @@ export const LC_BAR_DELAY_MS = 250;
 export const LC_BAR_MS = 1000;
 export const LC_FLAME_DELAY_MS = 1050;
 
-function useCountTo(from: number, to: number, play: boolean): number {
+/**
+ * The percentage follows the bar's own animation clock (so pausing or slowing it in DevTools keeps
+ * the two in step); without one it follows the wall clock.
+ */
+function useCountTo(from: number, to: number, play: boolean, anim: { current: Animation | null }): number {
   const [v, setV] = useState(play ? from : to);
   useEffect(() => {
     if (!play) return;
     let raf = 0;
-    const t0 = performance.now() + LC_BAR_DELAY_MS;
+    const t0 = performance.now();
     const step = (now: number) => {
-      const ms = Math.max(0, now - t0);
-      setV(tweenAt(from, to, ms, LC_BAR_MS * 0.72));
-      if (ms < LC_BAR_MS) raf = requestAnimationFrame(step);
+      const a = anim.current;
+      const ms = a && typeof a.currentTime === 'number' ? a.currentTime - LC_BAR_DELAY_MS : now - t0 - LC_BAR_DELAY_MS;
+      setV(tweenAt(from, to, Math.max(0, ms), LC_BAR_MS * 0.72));
+      if (a ? a.playState !== 'finished' : ms < LC_BAR_MS) raf = requestAnimationFrame(step);
+      else setV(to);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [from, to, play]);
+  }, [from, to, play, anim]);
   return play ? v : to;
 }
 
@@ -62,7 +68,8 @@ export function LessonComplete({
   const fill = useRef<HTMLElement>(null);
   const before = outcome.course_progress_before_0_1;
   const after = Math.max(before, outcome.course_progress_after_0_1);
-  const shown = useCountTo(before, after, !reduce);
+  const barAnim = useRef<Animation | null>(null);
+  const shown = useCountTo(before, after, !reduce, barAnim);
   const flame = streakIncreased(streak) && streak ? streak : null;
   const finished = outcome.next_lesson_id === null;
 
@@ -84,7 +91,11 @@ export function LessonComplete({
       })),
       { duration: LC_BAR_MS, delay: LC_BAR_DELAY_MS, fill: 'both' },
     );
-    return () => a.cancel();
+    barAnim.current = a;
+    return () => {
+      barAnim.current = null;
+      a.cancel();
+    };
   }, [before, after, reduce]);
 
   // A small focus loop inside the dialog; Escape shows the details underneath.

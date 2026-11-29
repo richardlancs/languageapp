@@ -143,7 +143,7 @@ export function CourseDetailPage() {
                     {lesson.busy === l.id ? t('lesson.starting') : l.status === 'in_progress' ? t('courses.continueLesson', { n: l.order }) : t('courses.startLesson', { n: l.order })}
                   </button>
                 ) : state === 'completed' ? (
-                  <button type="button" className="btn small" onClick={() => start(l)} disabled={lesson.busy !== null}>
+                  <button type="button" className={styles.again} onClick={() => start(l)} disabled={lesson.busy !== null}>
                     <Icon name="repeat" /> {lesson.busy === l.id ? t('lesson.starting') : t('courses.path.again')}
                   </button>
                 ) : null}

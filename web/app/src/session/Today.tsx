@@ -313,7 +313,10 @@ export function TodayView({
       {resume}
       {!summary.placement_done ? (
         <p className="notice info today-placement">
-          <Icon name="compass" /> <span>{t('home.back.placement')}</span> <Link to="/placement">{t('today.placement.start')}</Link>
+          <Icon name="compass" />
+          <span>
+            {t('home.back.placement')} <Link to="/placement">{t('today.placement.start')}</Link>
+          </span>
         </p>
       ) : null}
 

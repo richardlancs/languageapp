@@ -196,3 +196,21 @@
 .scrim[data-reduced] .sparkle {
   display: none;
 }
+.streak > span:last-child {
+  text-align: left;
+}
+@media (max-width: 479px) {
+  .card {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .title {
+    font-size: var(--font-size-xl);
+  }
+  .card .actions {
+    flex-direction: column-reverse;
+  }
+  .card .actions > * {
+    flex: none;
+    width: 100%;
+  }
+}

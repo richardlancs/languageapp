@@ -849,7 +849,7 @@
   "lesson.complete.score": "平均分 {score}。",
   "lesson.complete.barLabel": "{course}進度",
   "lesson.complete.barText": "從 {from}% 到 {to}%",
-  "lesson.complete.streak": "連續 {days} 天。明天見。",
+  "lesson.complete.streak": "{days, plural, other {天連續練習}}。明天見。",
   "lesson.complete.today": "返回今日",
   "lesson.complete.next": "下一課",
   "lesson.complete.details": "查看詳情",

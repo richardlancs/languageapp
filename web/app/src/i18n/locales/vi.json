@@ -849,7 +849,7 @@
   "lesson.complete.score": "Điểm trung bình {score}.",
   "lesson.complete.barLabel": "Tiến độ {course}",
   "lesson.complete.barText": "Từ {from}% lên {to}%",
-  "lesson.complete.streak": "Chuỗi {days} ngày. Hẹn gặp lại ngày mai.",
+  "lesson.complete.streak": "{days, plural, other {ngày liên tiếp}}. Hẹn gặp lại ngày mai.",
   "lesson.complete.today": "Về trang Hôm nay",
   "lesson.complete.next": "Bài tiếp theo",
   "lesson.complete.details": "Xem chi tiết",

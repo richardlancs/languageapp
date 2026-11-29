@@ -25,7 +25,7 @@ test('no serious or critical axe findings on the main routes', async ({ page }) 
 
   await setScenario(page, 'scored');
   await signUpAndOnboard(page);
-  for (const path of ['/today', '/practice', '/speak', '/progress', '/reports', '/account', '/account/billing', '/account/privacy']) {
+  for (const path of ['/today', '/courses', '/courses/r-and-l', '/courses/for-you', '/practice', '/speak', '/progress', '/reports', '/account', '/account/billing', '/account/privacy']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');

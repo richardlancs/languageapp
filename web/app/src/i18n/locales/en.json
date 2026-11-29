@@ -848,7 +848,7 @@
   "lesson.complete.score": "Average score {score}.",
   "lesson.complete.barLabel": "{course} progress",
   "lesson.complete.barText": "From {from}% to {to}%",
-  "lesson.complete.streak": "{days}-day streak. See you tomorrow.",
+  "lesson.complete.streak": "{days, plural, one {day} other {days}} in a row. See you tomorrow.",
   "lesson.complete.today": "Back to Today",
   "lesson.complete.next": "Next lesson",
   "lesson.complete.details": "See the details",

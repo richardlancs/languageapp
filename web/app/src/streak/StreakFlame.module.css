@@ -185,13 +185,13 @@
   position: absolute;
   left: 50%;
   top: 18%;
-  width: calc(var(--flame-size) * 0.1);
-  height: calc(var(--flame-size) * 0.1);
-  min-width: 3px;
-  min-height: 3px;
-  margin-left: calc(var(--flame-size) * -0.05);
+  width: calc(var(--flame-size) * 0.13);
+  height: calc(var(--flame-size) * 0.13);
+  min-width: 4px;
+  min-height: 4px;
+  margin-left: calc(var(--flame-size) * -0.065);
   border-radius: 50%;
-  background: var(--flame-outer-high);
+  background: radial-gradient(circle, var(--flame-inner-high) 0 30%, var(--flame-outer-low) 70%);
   opacity: 0;
   pointer-events: none;
 }
@@ -208,7 +208,7 @@
   }
   100% {
     opacity: 0;
-    transform: translate(var(--ex), calc(var(--flame-size) * -0.75)) scale(calc(var(--es) * 0.4));
+    transform: translate(calc(var(--ex) * 1.4), calc(var(--flame-size) * -0.95)) scale(calc(var(--es) * 0.45));
   }
 }
 
