@@ -165,6 +165,7 @@
   grid-template-columns: auto 1fr;
   column-gap: var(--space-4);
   align-items: start;
+  align-content: start;
 }
 .step::before {
   content: counter(step);
