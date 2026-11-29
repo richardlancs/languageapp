@@ -4,7 +4,7 @@ Every verdict uses a colour **and** an icon **and** a text label, so colour is n
 
 | Component | States | Notes |
 |---|---|---|
-| **Record button** | idle · requesting-permission · recording (with live level ring and timer) · auto-stopping (silence detected) · uploading · disabled (no mic) · error | 88 px circle, `--color-record`. Space or Enter toggles it. `aria-pressed` while recording. Max 30 s in Phase 1. Stops automatically after 1.2 s of silence |
+| **Record button** | idle · requesting-permission · recording (with live level ring and timer) · auto-stopping (silence detected) · uploading · disabled (no mic) · error | 88 px circle, lime `--color-accent` fill with ink `--color-on-accent` icon and label and a 2 px ink (`--color-text`) ring; ink fill, white stop icon and "Stop" while recording. Space or Enter toggles it. `aria-pressed` while recording. Max 30 s in Phase 1. Stops automatically after 1.2 s of silence |
 | **Level meter** | silent · good · too loud (clipping) | A ring around the record button, plus a bar on the mic check screen. The "too quiet" and "too loud" hints are text |
 | **Phone chip** | good (✓) · close (≈) · miss (✗, shows "you said X") · missing (– "not heard") · unsure (no verdict, grey) | Shows the ARPAbet symbol with an IPA tooltip. Tapping plays that slice of yours next to the reference |
 | **Word card** | collapsed (score ring + word) · expanded (row of phone chips) · has-stress (Phase 2) | Words in the results sentence are tappable buttons |
