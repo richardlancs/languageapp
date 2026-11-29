@@ -138,6 +138,9 @@ a {
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) calc(var(--space-8) + 56px);
 }
+.shell-main.wide {
+  max-width: 76rem;
+}
 .shell-main.focus-mode {
   padding-bottom: var(--space-8);
 }

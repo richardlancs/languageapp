@@ -1,8 +1,8 @@
-/* How it works: three steps, each a small piece of the real UI above a number, a title and one
-   line. Left to right with a connector on wide screens, stacked with a short connector on phones.
+/* How it works: three steps, each a piece of the real UI filling its card, above a title and one
+   line (the order is carried by the list and the connectors, not by numbers). Left to right with a connector on wide screens, stacked with a short connector on phones.
    Tokens only. */
 .steps {
-  --art-h: 132px;
+  --art-h: 168px;
   --gap: var(--space-6);
   list-style: none;
   margin: var(--space-5) 0 0;
@@ -14,14 +14,14 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
 }
 .art {
   display: grid;
   place-items: center;
   height: var(--art-h);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
@@ -29,30 +29,17 @@
   overflow: hidden;
 }
 .title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
 }
-.num {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-}
-.body {
+.step .body {
   margin: 0;
+  /* Fill the column (outranks the section's 40rem paragraph measure). */
+  max-width: none;
   color: var(--color-text-muted);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   line-height: var(--line-height-body);
   text-wrap: pretty;
 }
@@ -88,14 +75,14 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  max-width: 16rem;
+  max-width: 24rem;
 }
 .mic {
   flex: none;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: 2px solid var(--color-text);
   background: var(--color-accent);
@@ -108,8 +95,8 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 44px;
+  gap: 4px;
+  height: 60px;
 }
 .wave i {
   flex: 1;
@@ -133,8 +120,8 @@
 }
 .word {
   min-height: 0;
-  padding: 0 var(--space-3);
-  font-size: var(--font-size-lg);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   cursor: default;
 }
@@ -143,7 +130,7 @@
   gap: var(--space-2);
 }
 .chip {
-  min-width: 56px;
+  min-width: 72px;
   cursor: default;
 }
 
@@ -152,12 +139,12 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  max-width: 17rem;
-  padding: var(--space-3);
+  max-width: 24rem;
+  padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   line-height: var(--line-height-tight);
   text-align: start;
 }
@@ -183,7 +170,7 @@
 
 @media (min-width: 800px) {
   .steps {
-    --art-h: 148px;
+    --art-h: 200px;
     --gap: var(--space-7);
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

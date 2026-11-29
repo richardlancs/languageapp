@@ -1,0 +1,197 @@
+/* Today, the home page: stats across the top, then the lessons (main) beside the week and words
+   to practice (side). One column on phones; two from 960 px of content. Tokens only. */
+.home {
+  container-type: inline-size;
+}
+.head :global(.lead) {
+  margin-bottom: 0;
+}
+
+/* ---------- Stats ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+}
+.stat {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+}
+.stat dt {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+.stat dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  min-height: 44px;
+}
+.statIcon {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+}
+.statValue {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.statNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+@container (min-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Two columns ---------- */
+.grid {
+  display: grid;
+  gap: var(--space-5);
+}
+.main,
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.main > :global(.card),
+.side > :global(.card),
+.side > section,
+.main > section {
+  margin: 0;
+}
+.main h2,
+.side h2 {
+  margin-top: 0;
+}
+@container (min-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+.sideTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+/* ---------- Lessons for you ---------- */
+.lessonsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.lessonsHead h2 {
+  margin: 0;
+}
+.lessonsHead a {
+  font-weight: var(--font-weight-medium);
+}
+.lessonList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+}
+.lessonText {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.lessonTitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.lessonTitle:hover {
+  text-decoration: underline;
+}
+.lesson :global(.btn) {
+  flex: none;
+}
+@media (max-width: 479px) {
+  .lesson {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ---------- How a lesson works (new learners), side by side when there is room ---------- */
+@container (min-width: 640px) {
+  .how {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- More ---------- */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-weight: var(--font-weight-medium);
+}
+.more > * {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+/* Phones: compact tiles, so the next lesson is still in the first screen. */
+@media (max-width: 479px) {
+  .stats {
+    gap: var(--space-2);
+    margin: var(--space-4) 0;
+  }
+  .stat {
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+  .stat dt {
+    font-size: var(--font-size-xs);
+  }
+  .stat dd {
+    min-height: 0;
+    gap: var(--space-1) var(--space-2);
+  }
+  .statIcon {
+    display: none;
+  }
+  .statValue {
+    font-size: var(--font-size-xl);
+  }
+  .statStreak :global([data-size='md']) {
+    --flame-size: 28px;
+    font-size: var(--font-size-xl);
+  }
+  .statNote {
+    font-size: var(--font-size-xs);
+  }
+}

@@ -121,12 +121,7 @@ export function HowItWorks() {
           <div className={s.art} aria-hidden="true">
             {art}
           </div>
-          <h3 className={s.title}>
-            <span className={s.num} aria-hidden="true">
-              {n}
-            </span>
-            {t(`landing.how.step${n}.title`)}
-          </h3>
+          <h3 className={s.title}>{t(`landing.how.step${n}.title`)}</h3>
           <p className={s.body}>{t(`landing.how.step${n}.body`)}</p>
         </li>
       ))}

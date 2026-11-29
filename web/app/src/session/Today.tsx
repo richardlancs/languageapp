@@ -14,6 +14,7 @@ import { coursesApi, planCourses, isNewLearner, lessonNumber, orderCourses, type
 import { CourseBadge, CourseMeter } from '../courses/CourseParts';
 import { courseDescription, courseTitle } from '../courses/courseText';
 import { useStartLesson } from '../courses/useStartLesson';
+import hs from './Home.module.css';
 import { WordsToPractice } from '../courses/WordsToPractice';
 import { StreakFlame } from '../streak/StreakFlame';
 import { localDay, readSeen, seenAfterVisit, shouldCelebrateOnToday, writeSeen } from '../streak/streakSeen';
@@ -41,8 +42,8 @@ function weekdayInitial(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(getLocale(), { weekday: 'narrow', timeZone: 'UTC' });
 }
 
-/** The streak fire on Today: celebrates once on the first visit after the streak went up. */
-function StreakCard({ streak, children, intro }: { streak: Streak; children?: ReactNode; intro?: string }) {
+/** Whether the flame should celebrate on this visit (the streak went up since the last one). */
+function useStreakCelebration(streak: Streak) {
   const tz = timezone();
   const [today] = useState(() => localDay(new Date(), tz));
   const [play] = useState(() => shouldCelebrateOnToday(readSeen(), streak, today));
@@ -51,25 +52,63 @@ function StreakCard({ streak, children, intro }: { streak: Streak; children?: Re
     const write = seenAfterVisit(readSeen(), streak.current_days, today, play);
     if (write) writeSeen(write);
   }, [streak.current_days, today, play]);
+  return { play, from: play && from !== undefined && from < streak.current_days ? from : undefined };
+}
+
+/** The stats row: streak (the fire, which celebrates once after it goes up), lessons, minutes, recordings. */
+function StatTiles({ summary, lessonsDone }: { summary: ProgressSummary; lessonsDone: number }) {
+  const { streak } = summary;
+  const fire = useStreakCelebration(streak);
+  return (
+    <dl className={hs.stats} aria-label={t('home.stats.label')}>
+      <div className={`card ${hs.stat} ${hs.statStreak}`}>
+        <dt>{t('home.stats.streak')}</dt>
+        <dd>
+          <StreakFlame days={streak.current_days} from={fire.from} celebrate={fire.play} size="md" />
+          {streak.best_days > 0 ? <span className={hs.statNote}>{t('home.stats.best', { days: streak.best_days })}</span> : null}
+        </dd>
+      </div>
+      <div className={`card ${hs.stat}`}>
+        <dt>{t('home.stats.lessons')}</dt>
+        <dd>
+          <Icon name="path" className={hs.statIcon} />
+          <span className={hs.statValue}>{lessonsDone}</span>
+        </dd>
+      </div>
+      <div className={`card ${hs.stat}`}>
+        <dt>{t('home.stats.minutes')}</dt>
+        <dd>
+          <Icon name="slow" className={hs.statIcon} />
+          <span className={hs.statValue}>{summary.minutes_last_7_days}</span>
+        </dd>
+      </div>
+      <div className={`card ${hs.stat}`}>
+        <dt>{t('home.stats.recordings')}</dt>
+        <dd>
+          <Icon name="mic" className={hs.statIcon} />
+          <span className={hs.statValue}>{summary.attempts_total}</span>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/** This week: the streak in words, its notes, and the last 7 days. */
+function WeekCard({ streak, activity, minutes, intro }: { streak: Streak; activity: Activity | null; minutes: number; intro?: string }) {
   const zero = streak.current_days === 0;
   return (
-    <section className="card today-streak" aria-labelledby="streak-h">
-      <h2 id="streak-h" className="visually-hidden">
-        {t('summary.streak')}
+    <section className="card today-streak" aria-labelledby="week-h">
+      <h2 id="week-h" className={hs.sideTitle}>
+        {t('home.week.label')}
       </h2>
-      <div className="today-streak-main">
-        <StreakFlame days={streak.current_days} from={play && from !== undefined && from < streak.current_days ? from : undefined} celebrate={play} size="md" />
-        <div>
-          <p className="streak-line">{zero && intro ? intro : streakText(streak)}</p>
-          {zero ? <p className="muted streak-note">{t('home.streak.zero')}</p> : null}
-          {streakNotes(streak).map((n) => (
-            <p key={n} className="muted streak-note">
-              {n}
-            </p>
-          ))}
-        </div>
-      </div>
-      {children}
+      <p className="streak-line">{zero && intro ? intro : streakText(streak)}</p>
+      {zero ? <p className="muted streak-note">{t('home.streak.zero')}</p> : null}
+      {streakNotes(streak).map((n) => (
+        <p key={n} className="muted streak-note">
+          {n}
+        </p>
+      ))}
+      {activity ? <WeekStrip activity={activity} minutes={minutes} /> : null}
     </section>
   );
 }
@@ -100,16 +139,56 @@ function WeekStrip({ activity, minutes }: { activity: Activity; minutes: number 
   );
 }
 
-const PROMISES: { icon: IconName; key: string }[] = [
-  { icon: 'target', key: 'home.new.point1' },
-  { icon: 'ear', key: 'home.new.point2' },
-  { icon: 'trend-up', key: 'home.new.point3' },
-];
 const HOW: { icon: IconName; key: string }[] = [
   { icon: 'play', key: 'home.how.step1' },
   { icon: 'mic', key: 'home.how.step2' },
   { icon: 'check', key: 'home.how.step3' },
 ];
+
+/** "Lessons for you": every open course with its progress and a one-tap start for its next lesson. */
+function LessonList({
+  courses,
+  recommendedId,
+  lessonBusy,
+  onStartLesson,
+}: {
+  courses: CourseSummary[];
+  /** The course Courses also shows as "Recommended next" (returning learners). */
+  recommendedId?: string;
+  lessonBusy: string | null;
+  onStartLesson: (lessonId: string, course: CourseSummary) => void;
+}) {
+  if (courses.length === 0) return null;
+  return (
+    <section className={hs.lessons} aria-labelledby="lessons-h">
+      <div className={hs.lessonsHead}>
+        <h2 id="lessons-h">{t('home.lessons.title')}</h2>
+        <Link to="/courses">{t('home.link.courses')}</Link>
+      </div>
+      <ul className={hs.lessonList}>
+        {courses.map((c) => (
+          <li key={c.id} className={`card ${hs.lesson}`} data-testid={c.id === recommendedId ? 'recommended-next' : 'home-lesson'}>
+            <div className={hs.lessonText}>
+              {c.id === recommendedId ? <span className="eyebrow">{t('home.back.recommendedNext')}</span> : null}
+              <CourseBadge course={c} />
+              <Link className={hs.lessonTitle} to={`/courses/${c.id}`}>
+                {courseTitle(c)}
+              </Link>
+              <CourseMeter course={c} label={t('courses.progressLabel', { course: courseTitle(c) })} />
+            </div>
+            {c.next_lesson_id ? (
+              <button type="button" className="btn" disabled={lessonBusy !== null} onClick={() => onStartLesson(c.next_lesson_id!, c)}>
+                {lessonBusy === c.next_lesson_id
+                  ? t('lesson.starting')
+                  : t(c.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(c.next_lesson_id) })}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export interface TodayData {
   summary: ProgressSummary;
@@ -119,7 +198,11 @@ export interface TodayData {
   activity: Activity | null;
 }
 
-/** Today, from loaded data: the welcome layout for a new learner, "continue" for a returning one. */
+/**
+ * Today, the home page: stats across the top, the next lesson as the one primary action, every
+ * other open course one tap away below it, and the week and words to practice beside them.
+ * A new learner gets a welcome, the placement check first, and how a lesson works.
+ */
 export function TodayView({
   data,
   onStartSession,
@@ -138,11 +221,7 @@ export function TodayView({
   const layout = todayLayout(courses);
   const minutes = Math.round(SESSION_BUDGET_S / 60);
   const ordered = courses ? orderCourses(courses) : [];
-  const sessionButton = (label = t('today.start', { minutes })) => (
-    <button type="button" className="btn" onClick={onStartSession} disabled={starting}>
-      {starting ? t('today.starting') : label}
-    </button>
-  );
+  const lessonsDone = ordered.reduce((n, c) => n + c.lessons_completed, 0);
   const textButton = (label: string, onClick: () => void, busy = false, testId?: string) => (
     <button type="button" className="link-btn" onClick={onClick} disabled={busy} data-testid={testId}>
       {label}
@@ -160,6 +239,17 @@ export function TodayView({
         {lessonBusy === c.next_lesson_id ? t('lesson.starting') : (label ?? t('courses.startLesson', { n: lessonNumber(c.next_lesson_id) }))}
       </button>
     ) : null;
+  const sessionCard = (
+    <div className="card hero-card">
+      <h2>{t('today.session.title', { minutes })}</h2>
+      <p>{t('today.session.body')}</p>
+      <div className="actions">
+        <button type="button" className="btn primary" onClick={onStartSession} disabled={starting}>
+          {starting ? t('today.starting') : t('today.start', { minutes })}
+        </button>
+      </div>
+    </div>
+  );
   const resume = summary.active_session_id ? (
     <p className="today-resume">
       <Link to={`/session/${summary.active_session_id}`}>{t('today.resume.button')}</Link>
@@ -172,8 +262,10 @@ export function TodayView({
       </p>
     ) : null;
   const focus = summary.focus_skills.length ? (
-    <>
-      <h2>{t('today.focus.title')}</h2>
+    <section aria-labelledby="focus-h">
+      <h2 id="focus-h" className={hs.sideTitle}>
+        {t('today.focus.title')}
+      </h2>
       <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label={t('today.focus.label')}>
         {summary.focus_skills.map((s) => (
           <li key={s} className="badge v-unsure" lang="en">
@@ -181,177 +273,139 @@ export function TodayView({
           </li>
         ))}
       </ul>
-    </>
+    </section>
   ) : null;
 
+  let hero: ReactNode;
+  let heroCourse: CourseSummary | null = null;
+  let rec: CourseSummary | null = null;
   if (layout === 'new') {
     const first = ordered.find((c) => c.recommended) ?? ordered[0] ?? null;
-    return (
-      <section aria-labelledby="today-h" data-layout="new">
-        <h1 id="today-h">{t('home.new.title')}</h1>
-        <p className="lead">{t('home.new.lead')}</p>
-
-        {!summary.placement_done ? (
-          <div className="card hero-card">
-            <h2>{t('today.placement.title')}</h2>
-            <p>{t('today.placement.body')}</p>
-            <div className="actions">
-              <Link className="btn primary" to="/placement">
-                {t('today.placement.start')}
-              </Link>
-            </div>
-            {first?.next_lesson_id ? (
-              <p className="hero-alt">
-                {textButton(
-                  lessonBusy === first.next_lesson_id ? t('lesson.starting') : t('home.new.orStart', { course: courseTitle(first), n: lessonNumber(first.next_lesson_id) }),
-                  () => onStartLesson(first.next_lesson_id!, first),
-                  lessonBusy !== null,
-                  'today-first-lesson',
-                )}
-              </p>
-            ) : null}
-          </div>
-        ) : first ? (
-          <div className="card hero-card today-course">
-            <p className="eyebrow">{t('home.new.firstCourse')}</p>
-            <CourseBadge course={first} />
-            <h2>{courseTitle(first)}</h2>
-            <p className="muted">{courseDescription(first)}</p>
-            <p className="today-meta">
-              <Icon name="path" /> {t('courses.meta', { lessons: first.lesson_count, minutes: first.estimated_minutes })}
-            </p>
-            <div className="actions">{lessonButton(first, true)}</div>
-            <p className="hero-alt">{textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting)}</p>
-          </div>
-        ) : (
-          <div className="card hero-card">
-            <h2>{t('today.session.title', { minutes })}</h2>
-            <p>{t('today.session.body')}</p>
-            <div className="actions">
-              <button type="button" className="btn primary" onClick={onStartSession} disabled={starting}>
-                {starting ? t('today.starting') : t('today.start', { minutes })}
-              </button>
-            </div>
-          </div>
-        )}
-        {resume}
-
-        <h2>{t('home.new.pointsTitle')}</h2>
-        <ul className="promise-list">
-          {PROMISES.map((p) => (
-            <li key={p.key}>
-              <span className="promise-icon" aria-hidden="true">
-                <Icon name={p.icon} />
-              </span>
-              <span>{t(p.key)}</span>
-            </li>
-          ))}
-        </ul>
-
-        <h2>{t('home.how.title')}</h2>
-        <ol className="how-list">
-          {HOW.map((h, i) => (
-            <li key={h.key}>
-              <span className="how-num" aria-hidden="true">
-                <Icon name={h.icon} />
-              </span>
-              <span>
-                <strong className="how-step">{t('home.how.stepN', { n: i + 1 })}</strong> {t(h.key)}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="muted">{t('home.how.note')}</p>
-
-        <StreakCard streak={summary.streak} intro={t('home.streak.zeroTitle')} />
-        {focus}
-        <p className="today-links">
-          <Link to="/courses">{t('home.link.courses')}</Link> · <Link to="/practice">{t('today.link.practice')}</Link>
-        </p>
-      </section>
-    );
-  }
-
-  // Same selection as the Courses page (planCourses).
-  const plan = planCourses(ordered);
-  const cont = plan.primary;
-  const rec = plan.recommended;
-  return (
-    <section aria-labelledby="today-h" data-layout="returning">
-      <h1 id="today-h">{t('nav.today')}</h1>
-      <p className="lead">{t('home.back.lead')}</p>
-      {cont ? (
-        <div className="card hero-card today-course">
-          <p className="eyebrow">{t('home.back.continue')}</p>
-          <CourseBadge course={cont} />
-          <h2>
-            <Link className="today-course-link" to={`/courses/${cont.id}`}>
-              {courseTitle(cont)}
+    if (!summary.placement_done) {
+      hero = (
+        <div className="card hero-card">
+          <h2>{t('today.placement.title')}</h2>
+          <p>{t('today.placement.body')}</p>
+          <div className="actions">
+            <Link className="btn primary" to="/placement">
+              {t('today.placement.start')}
             </Link>
-          </h2>
-          <CourseMeter course={cont} label={t('courses.progressLabel', { course: courseTitle(cont) })} />
-          {cont.next_lesson_id ? (
-            <p className="today-meta">
-              <Icon name="path" /> {t('home.back.next', { n: lessonNumber(cont.next_lesson_id), total: cont.lesson_count })}
+          </div>
+          {first?.next_lesson_id ? (
+            <p className="hero-alt">
+              {textButton(
+                lessonBusy === first.next_lesson_id ? t('lesson.starting') : t('home.new.orStart', { course: courseTitle(first), n: lessonNumber(first.next_lesson_id) }),
+                () => onStartLesson(first.next_lesson_id!, first),
+                lessonBusy !== null,
+                'today-first-lesson',
+              )}
             </p>
           ) : null}
-          <div className="actions">
-            <Link className="btn" to="/courses">
-              {t('home.link.courses')}
-            </Link>
-            {lessonButton(cont, true, t(cont.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(cont.next_lesson_id ?? '1') }))}
-          </div>
         </div>
-      ) : (
-        <div className="card hero-card">
-          <h2>{t('today.session.title', { minutes })}</h2>
-          <p>{t('today.session.body')}</p>
-          <div className="actions">
-            <button type="button" className="btn primary" onClick={onStartSession} disabled={starting}>
-              {starting ? t('today.starting') : t('today.start', { minutes })}
-            </button>
-          </div>
+      );
+      heroCourse = first;
+    } else if (first) {
+      heroCourse = first;
+      hero = (
+        <div className="card hero-card today-course">
+          <p className="eyebrow">{t('home.new.firstCourse')}</p>
+          <CourseBadge course={first} />
+          <h2>{courseTitle(first)}</h2>
+          <p className="muted">{courseDescription(first)}</p>
+          <p className="today-meta">
+            <Icon name="path" /> {t('courses.meta', { lessons: first.lesson_count, minutes: first.estimated_minutes })}
+          </p>
+          <div className="actions">{lessonButton(first, true)}</div>
+          <p className="hero-alt">{textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting)}</p>
         </div>
-      )}
-      {resume}
-      <StreakCard streak={summary.streak}>{activity ? <WeekStrip activity={activity} minutes={summary.minutes_last_7_days} /> : null}</StreakCard>
-      {rec ? (
-        <Link to={`/courses/${rec.id}`} className="card today-next lesson-card" data-testid="recommended-next">
-          <span className="eyebrow">{t('home.back.recommendedNext')}</span>
-          <span className="today-next-title">
-            {courseTitle(rec)}
-            {rec.kind === 'generated' ? (
-              <span className="today-next-tag">
-                <Icon name="sparkle" /> {t('courses.badge.forYou')}
-              </span>
-            ) : null}
-          </span>
-          <span className="muted">{courseDescription(rec)}</span>
-          <Icon name="chevron" className="today-next-go" />
-        </Link>
-      ) : null}
-      {due}
-      {words ? <WordsToPractice words={words} limit={4} /> : null}
-      {!summary.placement_done ? (
-        <p className="notice info today-placement">
-          <Icon name="compass" />
-          <span>
-            {t('home.back.placement')} <Link to="/placement">{t('today.placement.start')}</Link>
-          </span>
-        </p>
-      ) : null}
-
-      {focus}
-      <h2>{t('home.more.title')}</h2>
-      <div className="row today-more">
-        {cont ? sessionButton() : null}
-        <Link className="btn" to="/practice">
-          {t('today.link.practice')}
-        </Link>
+      );
+    } else hero = sessionCard;
+  } else {
+    // Same selection as the Courses page (planCourses).
+    const plan = planCourses(ordered);
+    const cont = plan.primary;
+    rec = plan.recommended;
+    heroCourse = cont;
+    hero = cont ? (
+      <div className="card hero-card today-course">
+        <p className="eyebrow">{t('home.back.continue')}</p>
+        <CourseBadge course={cont} />
+        <h2>
+          <Link className="today-course-link" to={`/courses/${cont.id}`}>
+            {courseTitle(cont)}
+          </Link>
+        </h2>
+        <CourseMeter course={cont} label={t('courses.progressLabel', { course: courseTitle(cont) })} />
+        {cont.next_lesson_id ? (
+          <p className="today-meta">
+            <Icon name="path" /> {t('home.back.next', { n: lessonNumber(cont.next_lesson_id), total: cont.lesson_count })}
+          </p>
+        ) : null}
+        <div className="actions">
+          {lessonButton(cont, true, t(cont.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(cont.next_lesson_id ?? '1') }))}
+        </div>
       </div>
-      <p className="today-links">
-        <Link to="/progress">{t('today.link.progress')}</Link>
-      </p>
+    ) : (
+      sessionCard
+    );
+  }
+  // Every other course that still has a lesson to start, recommended next first.
+  const others = ordered
+    .filter((c) => c.id !== heroCourse?.id && c.next_lesson_id && !c.locked)
+    .sort((a, b) => Number(b.id === rec?.id) - Number(a.id === rec?.id));
+
+  return (
+    <section aria-labelledby="today-h" data-layout={layout} className={hs.home}>
+      <header className={hs.head}>
+        <h1 id="today-h">{layout === 'new' ? t('home.new.title') : t('nav.today')}</h1>
+        <p className="lead">{layout === 'new' ? t('home.new.lead') : t('home.back.lead')}</p>
+      </header>
+
+      <StatTiles summary={summary} lessonsDone={lessonsDone} />
+
+      <div className={hs.grid}>
+        <div className={hs.main}>
+          {hero}
+          {resume}
+          <LessonList courses={others} recommendedId={rec?.id} lessonBusy={lessonBusy} onStartLesson={onStartLesson} />
+          {layout === 'new' ? (
+            <section aria-labelledby="how-h">
+              <h2 id="how-h">{t('home.how.title')}</h2>
+              <ol className={`how-list ${hs.how}`}>
+                {HOW.map((h) => (
+                  <li key={h.key}>
+                    <span className="how-num" aria-hidden="true">
+                      <Icon name={h.icon} />
+                    </span>
+                    <span>{t(h.key)}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="muted">{t('home.how.note')}</p>
+            </section>
+          ) : null}
+        </div>
+
+        <aside className={hs.side} aria-label={t('home.side.label')}>
+          <WeekCard streak={summary.streak} activity={activity} minutes={summary.minutes_last_7_days} intro={layout === 'new' ? t('home.streak.zeroTitle') : undefined} />
+          {due}
+          {words ? <WordsToPractice words={words} limit={4} /> : null}
+          {layout === 'returning' && !summary.placement_done ? (
+            <p className="notice info today-placement">
+              <Icon name="compass" />
+              <span>
+                {t('home.back.placement')} <Link to="/placement">{t('today.placement.start')}</Link>
+              </span>
+            </p>
+          ) : null}
+          {focus}
+          <nav className={hs.more} aria-label={t('home.more.title')}>
+            {layout === 'returning' && heroCourse ? textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting) : null}
+            <Link to="/practice">{t('today.link.practice')}</Link>
+            <Link to="/progress">{t('today.link.progress')}</Link>
+          </nav>
+        </aside>
+      </div>
     </section>
   );
 }
