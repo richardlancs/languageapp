@@ -17,6 +17,9 @@ computes, plus context and L1-prior features. The ensemble is exported to one JS
 | `exp_seg.py`, `exp_ctx.py`, `exp_ctx2.py` | Validation-only (train OOF) experiments that chose the v2 feature set. |
 | `rust_parity.py` | Feature and p_error parity between the Rust scoring pipeline (`scoring mdd-eval --dump`) and this Python code on the same ONNX model. |
 | `model/mdd-gbdt-v2.json` | **Shipped model** (v2: 76 columns, 0.8 MB). The scoring service loads it by default. |
+| `train_v3.py` | PA-ML-2: the strict two-head classifier (three levels), trained on `scoring mdd-eval --dump` features from the served model. Writes `model/mdd-gbdt-v3.json` and `crates/mdd/tests/fixtures/parity_v3.json`. |
+| `librispeech_set.py` | A speechocean762-shaped copy of LibriSpeech test-clean (every phone native) so `scoring mdd-eval` can dump native features for the false-flag guard. |
+| `model/mdd-gbdt-v3.json` | v3 (interface 4, `mdd-gbdt-p5a-v3`, 1.7 MB): `accented` and `wrong` heads, threshold table per strictness, `feature_source` = `A.int8.onnx`. Report: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md). |
 | `model/mdd-gbdt-v1.json` | The first model (57 columns, 1.7 MB), kept for comparison. |
 
 `out/` holds features, runs and candidate models. It is gitignored, and none of it is committed.
@@ -148,3 +151,38 @@ There are three checks:
 3. **Gated end-to-end test:** `crates/scoring/tests/real_model.rs::real_model_mdd_feature_parity` runs check 2 on 50 clips, with tolerance 1e-3 for the float features and exact match for the integer and categorical ones.
 
 The measured differences are in `ml/reports/p1-mdd.md`. The Rust side needed no fixes; it already matched the definitions above.
+
+## v3: three levels, two heads (Phase 5A, PA-ML-2)
+
+Results and decisions: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md).
+
+```sh
+# features from the served model (Rust service code path), from the repo root
+set -a; . .env; set +a            # MODEL_PATH=.../A.int8.onnx
+export MDD_MODEL_PATH=ml/mdd/model/mdd-gbdt-v2.json   # v2 so the dump carries segment features
+for s in train test; do ./target/release/scoring mdd-eval --split $s --dump ml/mdd/out/int8_$s.jsonl; done
+(cd ml/mdd && $PY -I librispeech_set.py --libri $CLEARSPEAK_ML_DIR/data/LibriSpeech/test-clean \
+   --lexicon $CLEARSPEAK_ML_DIR/data/cmudict.dict --out out/libri --per-speaker 20)
+./target/release/scoring mdd-eval --data ml/mdd/out/libri --split test --dump ml/mdd/out/int8_libri.jsonl
+cd ml/mdd && DYLD_LIBRARY_PATH=... $PY train_v3.py --out out/v3final --lr 0.1 --ord-weight 3 --acoustic-model $MODEL_PATH
+cd ../.. && cargo test -p clearspeak-mdd
+```
+
+* **Label:** mean expert accuracy `>= 1.5` native, `>= 0.5` accented, else wrong.
+* **Heads:** `accented` = P(acc < 1.5), `wrong` = P(acc < 0.5). Each head is a binary LightGBM model or the
+  shared ordinal model (L2 regression on accuracy, non-native rows weighted 3), whichever has the higher
+  train OOF average precision. Each head has its own isotonic calibrator (input: sigmoid of the raw score
+  for `logistic`, minus the prediction for `negate`).
+* **Levels:** wrong when `p_wrong >= t.wrong` (or no frames), else accented when `p_accented >= t.accented`,
+  else native; unjudged when confidence `< t.unjudged_below`. Confidence =
+  `(max(P_native, P_accented, P_wrong) - 1/3) / (2/3)` with `P_native = 1 - max(pa, pw)`,
+  `P_accented = max(pa - pw, 0)`, `P_wrong = pw`.
+* **Thresholds:** per strictness on train OOF plus half of the LibriSpeech speakers (the other half reports).
+* **Hooks:** `--extra-rows synth.npz` adds training rows (the `load_dump` keys plus `spk`; for the PA-EVAL-1
+  synthetic accents, keep held-out voices out). Free-decode features (PA-ML-3) are not in yet.
+
+**Model file v3** (`clearspeak-mdd-gbdt-v3`): `format`, `interface` (4), `version`, `feature_source`
+{`model`, `sha256`}, `feature_names` (the 76 v2 columns), `categorical`, `phones`, `none_id`, `no_sub_margin`,
+`levels`, `ensembles` (pruned LightGBM dumps), `heads.{accented,wrong}` {`kind`, `link`, `ensemble` index,
+`calibration`}, `strictness.{intelligible,clear,near_native}` {`accented`, `wrong`, `unjudged_below`},
+`default_strictness`, `l1_substitutions`, `meta`.
