@@ -90,10 +90,10 @@
   --min-text: min(15px, calc(11px / (tan(atan2(var(--phone-w), 300px)) * 0.92)));
   width: 300px;
   height: 100%; /* percentages resolve after zoom in Chrome */
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 var(--space-4);
+  overflow: hidden;
   background: var(--color-bg);
   color: var(--color-text);
   text-align: start;
@@ -108,7 +108,7 @@
   align-items: center;
   justify-content: space-between;
   height: 46px;
-  padding: 2px var(--space-3) 0 var(--space-4);
+  padding: 2px calc(var(--space-3) + var(--space-4)) 0 calc(var(--space-4) * 2);
   font-size: 14px;
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.01em;
@@ -160,180 +160,105 @@
   background: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 
-/* Greeting and page title. */
-.head {
+/* The Today page, as the app lays it out on a phone: 16 px gutters, cards 12 px apart. It runs
+   on under the tab bar, as a scrolled screen does. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
-  gap: 2px;
-  margin-top: var(--space-1);
-}
-.greeting {
-  color: var(--color-text-muted);
-}
-.today {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.01em;
-}
-
-/* Streak: a lime flame badge, the day count and this week's days (practiced days in Jade). */
-.streak {
-  display: flex;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-1) var(--space-4) 0;
 }
-.flame {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 20px;
+/* The words card without its explanatory line, so its first words show above the tab bar. */
+.page [data-testid='words-to-practice'] :global(p.muted) {
+  display: none;
 }
-.streakText {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+.page :global(.card) {
+  margin: 0;
 }
-.streakText strong {
-  font-size: max(var(--font-size-md), var(--min-text));
-}
-.week {
-  display: flex;
-  gap: 4px;
-}
-.day {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: var(--font-weight-bold);
-}
-.day[data-done] {
-  background: var(--color-secondary);
-  color: var(--color-on-secondary);
-}
-.day[data-today] {
-  box-shadow:
-    0 0 0 2px var(--color-surface),
-    0 0 0 3.5px var(--color-secondary);
-}
-
-/* Today's lesson: the hero card of the Today screen, with the one filled button. */
-.lesson {
-  display: grid;
-  gap: 4px;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-.eyebrow {
-  color: var(--color-primary-strong);
-  font-weight: var(--font-weight-bold);
-  font-size: max(var(--font-size-xs), var(--min-text));
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.course {
+.title {
+  margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+  line-height: var(--line-height-tight);
 }
-.meta {
-  color: var(--color-text-muted);
-}
-.progressRow {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: max(var(--font-size-xs), var(--min-text));
-}
-.progressRow span:last-child {
-  color: var(--color-text);
+/* The course card's title is an h2 in the app; here a paragraph with its size (the screen is a
+   picture, not part of the page outline). */
+.courseTitle {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
 }
-.pbar {
-  margin-top: 2px;
+.page :global(.today-streak) {
+  margin: 0;
 }
-.continue {
+.page :global(.today-streak) {
+  padding-block: var(--space-3);
+}
+.page :global(.today-streak .streak-line) {
+  margin: 0;
+  font-size: max(var(--font-size-sm), var(--min-text));
+}
+.actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
+  flex-wrap: wrap-reverse;
+  gap: var(--space-2);
   margin-top: var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-md);
 }
-
-/* Words to practice, in the result screen's word boxes with their verdict underlines. */
-.words {
-  display: grid;
-  gap: var(--space-2);
-}
-.wordsTitle {
-  font-weight: var(--font-weight-bold);
-}
-.wordRow {
-  display: flex;
-  gap: var(--space-2);
-}
-.word {
-  flex: 1;
-  min-height: 38px;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
+.actions > :global(.btn) {
+  flex: 1 1 100px;
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  font-size: max(var(--font-size-sm), var(--min-text));
+  white-space: nowrap;
   cursor: default;
 }
-
-.cheer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-secondary-strong);
-  font-weight: var(--font-weight-medium);
-}
-.cheer :global(.icon) {
-  flex: none;
+/* The app's primary button, drawn without `.primary` (one primary in view on the landing page). */
+.actions > .filled {
+  flex: 1 1 100%;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
-/* Bottom tab bar, as in the app on phones, and the home indicator. */
+/* The app's bottom navigation on phones (app.css .nav), in place at the foot of the screen. */
 .tabs {
+  flex: none;
   display: flex;
-  margin: auto calc(var(--space-4) * -1) 0;
-  padding-bottom: 22px;
+  padding-bottom: 20px;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 .tab {
   flex: 1;
-  display: grid;
-  place-items: center;
-  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: var(--space-1) 0;
   color: var(--color-text-muted);
+  font-size: 11px;
   font-weight: var(--font-weight-medium);
-  font-size: max(var(--font-size-xs), var(--min-text));
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.tab :global(.icon) {
+  width: 22px;
+  height: 22px;
 }
 .tab[data-active] {
   color: var(--color-primary-strong);
   box-shadow: inset 0 3px 0 var(--color-primary);
+}
+.tab[data-active] :global(.icon) {
+  stroke-width: 2.4;
 }
 .home {
   position: absolute;
@@ -348,25 +273,18 @@
 }
 
 /* The screen wakes as the page settles: the cards arrive one after another, as an app's do. */
-.streak,
-.lesson,
-.words,
-.cheer {
+.page > :global(*) {
   animation: phone-in var(--motion-celebrate) var(--motion-ease) both;
-  animation-delay: calc(var(--motion-celebrate) * 1.4);
+  animation-delay: calc(var(--motion-celebrate) * 1.4 + var(--i, 0) * var(--motion-stagger) * 3);
 }
-.lesson {
-  animation-delay: calc(var(--motion-celebrate) * 1.4 + var(--motion-stagger) * 3);
+.page > :nth-child(2) {
+  --i: 1;
 }
-.words {
-  animation-delay: calc(var(--motion-celebrate) * 1.4 + var(--motion-stagger) * 6);
+.page > :nth-child(3) {
+  --i: 2;
 }
-.cheer {
-  animation-delay: calc(var(--motion-celebrate) * 1.4 + var(--motion-stagger) * 9);
-}
-.pbar > i {
-  animation: phone-fill var(--motion-celebrate) var(--motion-ease-in-out) both;
-  animation-delay: calc(var(--motion-celebrate) * 1.9);
+.page > :nth-child(4) {
+  --i: 3;
 }
 @keyframes phone-in {
   from {
@@ -374,17 +292,8 @@
     transform: translateY(6px);
   }
 }
-@keyframes phone-fill {
-  from {
-    width: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .streak,
-  .lesson,
-  .words,
-  .cheer,
-  .pbar > i {
+  .page > :global(*) {
     animation: none;
   }
 }

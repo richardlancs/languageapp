@@ -1,39 +1,75 @@
-import { Icon } from '../components/Icon';
+import type { Streak } from '../api/types';
+import { Icon, type IconName } from '../components/Icon';
+import type { CourseSummary, PracticeWord } from '../courses/api';
+import { CourseBadge, CourseMeter } from '../courses/CourseParts';
+import { courseTitle } from '../courses/courseText';
+import { WordsToPractice } from '../courses/WordsToPractice';
 import { useT } from '../i18n/useT';
-import rs from '../results/Results.module.css';
+import { streakText } from '../session/Today';
+import { StreakFlame } from '../streak';
 import s from './PhoneDashboard.module.css';
 
-/** The learner on the phone: a Japanese speaker five days into a streak, lesson 3 of 8. */
-const STREAK_DAYS = 5;
-const LESSON = 3;
-const LESSONS = 8;
-const MINUTES = 4;
-/** Monday 23 to Sunday 29 November 2026; Monday to Friday practiced, today is Friday. */
-const WEEK = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 10, 23 + i)));
-const TODAY = 4;
-const WORDS = [
-  { word: 'right', verdict: 'miss' },
-  { word: 'light', verdict: 'close' },
-  { word: 'rice', verdict: 'miss' },
-] as const;
+/**
+ * Seed data for the phone: a Japanese speaker five days into a streak, two lessons into the
+ * six-lesson "R and L" course, with three words the engine would pick for them.
+ */
+const COURSE: CourseSummary = {
+  id: 'r-and-l',
+  title_key: 'course.r_and_l.title',
+  description_key: 'course.r_and_l.description',
+  kind: 'authored',
+  skills: ['contrast:L-R', 'phone:R@onset', 'phone:L@onset', 'phone:L@coda'],
+  lesson_count: 6,
+  lessons_completed: 2,
+  progress_0_1: 2 / 6,
+  next_lesson_id: 'r-and-l-3',
+  locked: false,
+  recommended: true,
+  estimated_minutes: 24,
+  status: 'in_progress',
+  last_activity_at: '2026-11-27T08:10:00Z',
+} as CourseSummary;
+const STREAK: Streak = { current_days: 5, best_days: 9, practiced_today: true, timezone: 'Asia/Tokyo' } as Streak;
+const WORDS = (['right', 'light', 'rice'] as const).map(
+  (word, i): PracticeWord => ({
+    word,
+    item_id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+    content_id: `landing-${word}`,
+    kind: 'word',
+    weakness_0_1: 0.7 - i * 0.1,
+    reason: i === 1 ? 'recent_misses' : 'l1_pattern',
+    reasons: i === 1 ? ['recent_misses', 'weak_phones'] : ['l1_pattern', 'weak_phones'],
+    last_practiced_at: '2026-11-27T08:10:00Z',
+    weak_phones: [word === 'light' ? 'L' : 'R'],
+    attempts: 3 - i,
+  }),
+);
+/** The app's bottom navigation on phones (App.tsx NAV), Today selected. */
+const NAV: { label: string; icon: IconName }[] = [
+  { label: 'nav.today', icon: 'home' },
+  { label: 'nav.courses', icon: 'path' },
+  { label: 'nav.practice', icon: 'target' },
+  { label: 'nav.speak', icon: 'coach' },
+  { label: 'nav.progress', icon: 'trend-up' },
+];
 
 /**
- * The central object of the landing hero: a phone showing the app's home screen (Today), with
- * the streak, today's lesson and its Continue button, course progress, words to practice and a
- * word of encouragement. It reuses the app's own pieces: the streak icon, the word boxes and
- * verdict underlines from the result screen, the progress bar and the bottom tab bar.
- * The screen is decorative (aria-hidden); the figure's caption, set by the parent, is the text
- * alternative. It has no `.btn.primary`, so the page keeps one primary action in view.
+ * The central object of the landing hero: a phone showing the app's Today screen for a returning
+ * learner, built from the app's own pieces with seed data: the "Continue your course" card (badge,
+ * course meter, next lesson, actions), the streak card with the StreakFlame, the Words to practice
+ * card and the five-tab bottom navigation.
+ * The screen is decorative: aria-hidden and inert (its links can't be reached), and the figure's
+ * caption, set by the parent, is the text alternative. Its filled button is drawn with this file's
+ * own class, not `.btn.primary`, so the page keeps one primary action in view.
  */
 export function PhoneDashboard() {
-  const { t, locale } = useT();
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' });
-  const pct = new Intl.NumberFormat(locale, { style: 'percent' }).format((LESSON - 1) / LESSONS);
+  const { t } = useT();
+  const title = courseTitle(COURSE);
   return (
     <div className={s.phone}>
       <span className={s.buttonTop} />
       <span className={s.buttonMid} />
-      <div className={s.screen} aria-hidden="true">
+      <div className={s.screen} aria-hidden="true" inert>
         <span className={s.island} />
         <div className={s.content}>
           <div className={s.status}>
@@ -49,65 +85,40 @@ export function PhoneDashboard() {
             </span>
           </div>
 
-          <div className={s.head}>
-            <span className={s.greeting}>{t('landing.phone.greeting', { name: 'Aiko' })}</span>
-            <span className={s.today}>{t('nav.today')}</span>
-          </div>
+          <div className={s.page}>
+            <p className={s.title}>{t('nav.today')}</p>
 
-          <div className={s.streak}>
-            <span className={s.flame}>
-              <Icon name="streak" />
-            </span>
-            <span className={s.streakText}>
-              <strong>{t('landing.phone.streak', { days: STREAK_DAYS })}</strong>
-              <span className={s.week}>
-                {WEEK.map((d, i) => (
-                  <span key={i} className={s.day} data-done={i <= TODAY || undefined} data-today={i === TODAY || undefined}>
-                    {day.format(d)}
-                  </span>
-                ))}
-              </span>
-            </span>
-          </div>
+            <div className="card hero-card today-course">
+              <p className="eyebrow">{t('home.back.continue')}</p>
+              <CourseBadge course={COURSE} />
+              <p className={s.courseTitle}>{title}</p>
+              <CourseMeter course={COURSE} label={t('courses.progressLabel', { course: title })} />
+              <p className="today-meta">
+                <Icon name="path" /> {t('home.back.next', { n: 3, total: COURSE.lesson_count })}
+              </p>
+              <div className={s.actions}>
+                <span className="btn">{t('home.link.courses')}</span>
+                <span className={`btn ${s.filled}`}>{t('courses.continueLesson', { n: 3 })}</span>
+              </div>
+            </div>
 
-          <div className={s.lesson}>
-            <span className={s.eyebrow}>{t('landing.phone.lesson')}</span>
-            <span className={s.course}>{t('landing.phone.course')}</span>
-            <span className={s.meta}>
-              {t('landing.phone.lessonOf', { n: LESSON, total: LESSONS })} · {t('landing.phone.minutes', { minutes: MINUTES })}
-            </span>
-            <span className={s.progressRow}>
-              <span>{t('landing.phone.progress')}</span>
-              <span>{pct}</span>
-            </span>
-            <span className={`pbar ${s.pbar}`}>
-              <i style={{ width: `${((LESSON - 1) / LESSONS) * 100}%` }} />
-            </span>
-            <span className={s.continue}>{t('common.continue')}</span>
-          </div>
+            <div className="card today-streak">
+              <div className="today-streak-main">
+                <StreakFlame days={STREAK.current_days} size="md" />
+                <p className="streak-line">{streakText(STREAK)}</p>
+              </div>
+            </div>
 
-          <div className={s.words}>
-            <span className={s.wordsTitle}>{t('landing.phone.words')}</span>
-            <span className={s.wordRow} lang="en">
-              {WORDS.map((w) => (
-                <span key={w.word} className={`${rs.word} ${s.word}`} data-verdict={w.verdict}>
-                  {w.word}
-                </span>
-              ))}
-            </span>
+            <WordsToPractice words={WORDS} limit={3} headingLevel={3} />
           </div>
-
-          <p className={s.cheer}>
-            <Icon name="trend-up" /> {t('landing.phone.cheer')}
-          </p>
 
           <div className={s.tabs}>
-            <span className={s.tab} data-active>
-              {t('nav.today')}
-            </span>
-            <span className={s.tab}>{t('nav.practice')}</span>
-            <span className={s.tab}>{t('nav.speak')}</span>
-            <span className={s.tab}>{t('nav.progress')}</span>
+            {NAV.map((n, i) => (
+              <span key={n.label} className={s.tab} data-active={i === 0 || undefined}>
+                <Icon name={n.icon} />
+                <span>{t(n.label)}</span>
+              </span>
+            ))}
           </div>
           <span className={s.home} />
         </div>
