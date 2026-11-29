@@ -125,6 +125,19 @@ async fn main() -> anyhow::Result<()> {
     }
     let skills = load_skill_table(Path::new(&cfg.content_dir));
     tracing::info!(skills = skills.len(), "skill table loaded");
+    let courses = match clearspeak_engine::courses::CourseCatalog::load(Path::new(&cfg.content_dir))
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::warn!(error = %e, "courses unavailable in CONTENT_DIR, using the built-in catalog");
+            clearspeak_engine::courses::CourseCatalog::builtin()
+        }
+    };
+    let unknown_skills = courses.validate(&skills, |_| true);
+    if !unknown_skills.is_empty() && !skills.is_empty() {
+        tracing::warn!(problems = ?unknown_skills, "courses name skills missing from skills.yaml");
+    }
+    tracing::info!(courses = courses.courses().len(), "courses loaded");
     let engine = Arc::new(RealEngine::new(
         skills,
         clearspeak_engine::EngineConfig::default(),
@@ -180,6 +193,7 @@ async fn main() -> anyhow::Result<()> {
         oidc,
         config: CoreConfig {
             scoring_timeout: cfg.scoring_timeout,
+            courses: Arc::new(courses),
             ..CoreConfig::default()
         },
         limiters: Limiters::default(),

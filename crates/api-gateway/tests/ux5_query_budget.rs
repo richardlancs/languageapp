@@ -316,3 +316,77 @@ async fn pricing_plans_need_no_database(pool: PgPool) {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(n, 0, "plans are served from the in-memory catalogue");
 }
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn courses_and_practice_words_do_not_grow_with_history(pool: PgPool) {
+    let t = app(pool.clone(), Opts::default());
+    let s = t.register("ux5-courses@example.com").await;
+    let item = seed_item(&pool, "w-a-0001", "word", "think", &["phone:TH"], &["ja"]).await;
+    seed_item(&pool, "w-a-0002", "word", "thin", &["phone:TH"], &["ja"]).await;
+    let scored = |n: i32| {
+        let pool = pool.clone();
+        let user = s.user_id;
+        async move {
+            seed_attempts(&pool, user, item, n).await;
+            sqlx::query(
+                "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version)
+                 SELECT a.id, jsonb_build_object('attempt_id', a.id::text, 'overall_0_100', 40, 'model_version', 'm'), 40, 'm'
+                 FROM attempts a LEFT JOIN attempt_results r ON r.attempt_id = a.id
+                 WHERE a.user_id = $1 AND r.attempt_id IS NULL",
+            )
+            .bind(user)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    };
+    let lessons = |ids: Vec<String>| {
+        let pool = pool.clone();
+        let user = s.user_id;
+        async move {
+            for id in ids {
+                let course = id.rsplit_once('-').unwrap().0.to_owned();
+                sqlx::query(
+                    "INSERT INTO lesson_progress (user_id, course_id, lesson_id, status, best_score, attempts, completed_at)
+                     VALUES ($1, $2, $3, 'completed', 80, 1, now())",
+                )
+                .bind(user)
+                .bind(course)
+                .bind(id)
+                .execute(&pool)
+                .await
+                .unwrap();
+            }
+        }
+    };
+    scored(2).await;
+    lessons(vec!["r-and-l-1".into(), "for-you-1".into()]).await;
+    let paths = [
+        "/v1/courses",
+        "/v1/courses/r-and-l",
+        "/v1/courses/for-you",
+        "/v1/me/practice-words?limit=20",
+    ];
+    let (counter, _g) = install();
+    // Warm the item-bank cache so both measurements read it from memory.
+    for p in paths {
+        let (st, body, _) = counted(&t, &counter, get(p, &s)).await;
+        assert_eq!(st, StatusCode::OK, "{p}: {body:#}");
+    }
+    let mut small = Vec::new();
+    for p in paths {
+        let (_, _, n) = counted(&t, &counter, get(p, &s)).await;
+        small.push(n);
+    }
+    scored(150).await;
+    let mut more: Vec<String> = (2..=6).map(|i| format!("r-and-l-{i}")).collect();
+    more.extend((2..=12).map(|i| format!("for-you-{i}")));
+    more.extend((1..=6).map(|i| format!("th-sounds-{i}")));
+    lessons(more).await;
+    for (p, n_small) in paths.iter().zip(small) {
+        let (st, _, n) = counted(&t, &counter, get(p, &s)).await;
+        assert_eq!(st, StatusCode::OK, "{p}");
+        assert_eq!(n, n_small, "{p} must not query per lesson or attempt");
+        assert!((2..=6).contains(&n), "{p}: {n} statements");
+    }
+}
