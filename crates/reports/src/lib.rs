@@ -157,10 +157,10 @@ mod tests {
     #[test]
     fn numbers_must_be_grounded() {
         let r = report();
-        assert!(check_numbers(&r, "You practised 42 minutes on 4 days. TH rose to 55%.").is_ok());
+        assert!(check_numbers(&r, "You practiced 42 minutes on 4 days. TH rose to 55%.").is_ok());
         assert!(check_numbers(&r, "Your intelligibility fell 3 points.").is_ok());
         assert_eq!(
-            check_numbers(&r, "You practised 45 minutes.").unwrap_err(),
+            check_numbers(&r, "You practiced 45 minutes.").unwrap_err(),
             "45"
         );
     }

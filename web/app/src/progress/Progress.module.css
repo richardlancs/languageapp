@@ -141,7 +141,7 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }
-.day[data-practised='true'] {
+.day[data-practiced='true'] {
   background: var(--color-secondary);
   border-color: var(--color-secondary);
   color: var(--color-on-secondary);

@@ -238,7 +238,7 @@ export function createPhase3Mock() {
       intelligibility_change: 3,
       goal: { kind: 'practice_minutes', skill_id: null, target: 60, progress: 42, met: false },
       next_goal: { kind: 'practice_minutes', skill_id: null, target: 60, progress: 0, met: false },
-      narrative: 'You practised 42 minutes on 4 days. Your TH sound rose to 55%. Next week, focus on L and R.',
+      narrative: 'You practiced 42 minutes on 4 days. Your TH sound rose to 55%. Next week, focus on L and R.',
       narrative_source: 'template',
       generated_at: iso(),
     };
@@ -482,8 +482,8 @@ export function createPhase3Mock() {
           words_spoken: words,
           average_intelligibility_0_100: mc.learnerTurns ? 72 : null,
           focus_words: ['really', 'role'],
-          skills_practised: c.scenario.target_skills,
-          text: 'Good answers. Practise "really" and "role": start the R with rounded lips.',
+          skills_practiced: c.scenario.target_skills,
+          text: 'Good answers. Practice "really" and "role": start the R with rounded lips.',
           source: 'template',
         });
       } else problem(res, 400, 'bad_request', 'Unsupported');

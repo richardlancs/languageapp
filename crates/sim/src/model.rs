@@ -45,7 +45,7 @@ pub fn item_difficulty(item: &Item) -> f32 {
 
 /// Longest memory stability, in days.
 const MAX_STABILITY: f32 = 365.0;
-/// Retention below this makes a practised skill "overdue" (matches the engine's desired retention).
+/// Retention below this makes a practiced skill "overdue" (matches the engine's desired retention).
 pub const OVERDUE_RETENTION: f32 = 0.85;
 
 #[derive(Debug, Clone)]
@@ -60,7 +60,7 @@ struct SkillMemory {
     last_day: f32,
     /// Day index (whole days) of the last practice.
     last_whole_day: u32,
-    practised: bool,
+    practiced: bool,
     attempts: u32,
     /// Ability right after the last practice (for decay measurement).
     peak: f32,
@@ -89,7 +89,7 @@ impl Runtime {
                         stability: 1.0,
                         last_day: 0.0,
                         last_whole_day: 0,
-                        practised: false,
+                        practiced: false,
                         attempts: 0,
                         peak: *a,
                     },
@@ -108,7 +108,7 @@ impl Runtime {
         self.initial.get(skill).copied().unwrap_or(0.8)
     }
 
-    /// Fraction of the practised gain still remembered at `day`.
+    /// Fraction of the practiced gain still remembered at `day`.
     pub fn retention(&self, skill: &SkillId, day: f32) -> f32 {
         match self.mem.get(skill) {
             Some(m) => {
@@ -126,36 +126,36 @@ impl Runtime {
         }
     }
 
-    /// Times the skill was practised.
+    /// Times the skill was practiced.
     pub fn attempts(&self, skill: &SkillId) -> u32 {
         self.mem.get(skill).map_or(0, |m| m.attempts)
     }
 
-    /// True if the skill was practised on an earlier calendar day than `whole_day`.
-    pub fn practised_before_today(&self, skill: &SkillId, whole_day: u32) -> bool {
+    /// True if the skill was practiced on an earlier calendar day than `whole_day`.
+    pub fn practiced_before_today(&self, skill: &SkillId, whole_day: u32) -> bool {
         self.mem
             .get(skill)
-            .is_some_and(|m| m.practised && m.last_whole_day < whole_day)
+            .is_some_and(|m| m.practiced && m.last_whole_day < whole_day)
     }
 
-    /// Practised skills that are overdue (retention below the desired level and something to lose).
+    /// Practiced skills that are overdue (retention below the desired level and something to lose).
     pub fn overdue_count(&self, day: f32) -> usize {
         self.mem
             .iter()
             .filter(|(s, m)| {
-                m.practised
+                m.practiced
                     && m.stored - m.floor > 0.03
                     && self.retention(s, day) < OVERDUE_RETENTION
             })
             .count()
     }
 
-    /// Mean ability lost since the last practice, over practised skills, at `day`.
+    /// Mean ability lost since the last practice, over practiced skills, at `day`.
     pub fn decay_loss(&self, day: f32) -> f32 {
         let lost: Vec<f32> = self
             .mem
             .iter()
-            .filter(|(_, m)| m.practised)
+            .filter(|(_, m)| m.practiced)
             .map(|(s, m)| (m.peak - self.ability(s, day)).max(0.0))
             .collect();
         if lost.is_empty() {
@@ -178,8 +178,8 @@ impl Runtime {
         }
     }
 
-    /// Practise an item: learning, forgetting bookkeeping. `outcomes` is the true per-skill result.
-    pub fn practise(&mut self, item: &Item, day: f32, whole_day: u32) {
+    /// Practice an item: learning, forgetting bookkeeping. `outcomes` is the true per-skill result.
+    pub fn practice(&mut self, item: &Item, day: f32, whole_day: u32) {
         let primary_id = primary(item).cloned();
         for skill in &item.skills {
             let p = self.p_success(skill, item, day);
@@ -202,7 +202,7 @@ impl Runtime {
                     (m.stability * (1.0 + 0.8 * (1.0 - r) + 0.02 * lr * 10.0)).min(MAX_STABILITY);
                 m.last_day = day;
                 m.last_whole_day = whole_day;
-                m.practised = true;
+                m.practiced = true;
                 m.attempts += 1;
             }
         }
@@ -395,7 +395,7 @@ mod tests {
         let skill = primary(item).unwrap().clone();
         let before = rt.ability(&skill, 0.0);
         for k in 0..10u8 {
-            rt.practise(item, f32::from(k) * 0.01, 0);
+            rt.practice(item, f32::from(k) * 0.01, 0);
         }
         let after = rt.ability(&skill, 0.1);
         assert!(after > before, "{before} -> {after}");
@@ -411,8 +411,8 @@ mod tests {
         let mut massed = Runtime::new(&l);
         let mut spaced = Runtime::new(&l);
         for k in 0..6u8 {
-            massed.practise(item, f32::from(k) * 0.01, 0);
-            spaced.practise(item, f32::from(k) * 2.0, u32::from(k));
+            massed.practice(item, f32::from(k) * 0.01, 0);
+            spaced.practice(item, f32::from(k) * 2.0, u32::from(k));
         }
         // After a 20 day gap, spaced retains more of its gain per unit gained.
         let r_massed = massed.retention(&skill, 25.0);

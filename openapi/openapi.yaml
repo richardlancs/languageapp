@@ -671,7 +671,7 @@ paths:
     get:
       tags: [sessions]
       operationId: getNextSessionItem
-      summary: The item to practise now
+      summary: The item to practice now
       description: |
         Returns the current step. If the last served item has no scored attempt yet and was
         not skipped, the same item is returned again (safe to retry and reload). Otherwise
@@ -739,7 +739,7 @@ paths:
                     items_completed: 18
                     duration_s: 604
                     average_overall_0_100: 74
-                    skills_practised: ['contrast:L-R', 'phone:TH']
+                    skills_practiced: ['contrast:L-R', 'phone:TH']
                     mastery_changes:
                       - { skill_id: 'contrast:L-R', p_before: 0.31, p_after: 0.42 }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -855,7 +855,7 @@ paths:
                     streak_days: 3
                     focus_skills: ['contrast:L-R', 'phone:TH']
                     is_stub: false
-                    streak: { current_days: 3, best_days: 9, practised_today: true, timezone: Asia/Tokyo }
+                    streak: { current_days: 3, best_days: 9, practiced_today: true, timezone: Asia/Tokyo }
                     minutes_last_7_days: 46
                     due_reviews: 4
                     placement_done: true
@@ -945,7 +945,7 @@ paths:
                     days:
                       - { date: '2026-11-25', attempts: 14, minutes: 9 }
                       - { date: '2026-11-26', attempts: 20, minutes: 12 }
-                    streak: { current_days: 3, best_days: 9, practised_today: true, timezone: Asia/Tokyo }
+                    streak: { current_days: 3, best_days: 9, practiced_today: true, timezone: Asia/Tokyo }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1190,8 +1190,8 @@ paths:
                     words_spoken: 172
                     average_intelligibility_0_100: 72
                     focus_words: [really, role]
-                    skills_practised: ['contrast:L-R', 'phone:TH']
-                    text: 'Good answers. Practise "really" and "role": start the R with rounded lips.'
+                    skills_practiced: ['contrast:L-R', 'phone:TH']
+                    text: 'Good answers. Practice "really" and "role": start the R with rounded lips.'
                     source: template
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1231,7 +1231,7 @@ paths:
                         intelligibility_change: null
                         goal: null
                         next_goal: null
-                        narrative: You practised 42 minutes on 4 days.
+                        narrative: You practiced 42 minutes on 4 days.
                         narrative_source: template
                         generated_at: '2026-11-30T06:00:00Z'
                     next_cursor: null
@@ -2892,12 +2892,16 @@ components:
 
     Streak:
       type: object
-      required: [current_days, best_days, practised_today, timezone]
+      required: [current_days, best_days, practiced_today, timezone]
       properties:
-        current_days: { type: integer, minimum: 0, description: 'Consecutive days with at least one scored attempt, ending today or yesterday.' }
-        best_days: { type: integer, minimum: 0 }
-        practised_today: { type: boolean }
+        current_days: { type: integer, minimum: 0, description: 'Practice days (at least one scored attempt) in the current streak. A missed day is covered by the automatic freeze of its ISO week (one a week) or repaired by scored attempts on 2 different items the next day; any other missed day ends the streak. Covered days keep the streak alive but are not counted. 0 when there is no alive streak.' }
+        best_days: { type: integer, minimum: 0, description: Longest streak, counted the same way. }
+        practiced_today: { type: boolean, description: At least one scored attempt today. }
         timezone: { type: string, description: Time zone used to cut days. }
+        freeze_used_this_week: { type: boolean, description: 'The automatic freeze of the current ISO week has been used. Added in P5-UX-8; absent from older servers.' }
+        freeze_covered_yesterday: { type: boolean, description: 'Yesterday was missed and the freeze covered it. Added in P5-UX-8.' }
+        repair_needed_today: { type: boolean, description: 'Yesterday was missed with no freeze left; scored attempts on 2 different items today repair it. Added in P5-UX-8.' }
+        at_risk: { type: boolean, description: 'The streak is alive and today is not done yet (no scored attempt today, or a repair still needs a second item). Added in P5-UX-8.' }
     ActivityDay:
       type: object
       required: [date, attempts, minutes]
@@ -3029,7 +3033,7 @@ components:
         p_after: { type: number, minimum: 0, maximum: 1 }
     SessionSummary:
       type: object
-      required: [session_id, kind, items_completed, duration_s, average_overall_0_100, skills_practised, mastery_changes]
+      required: [session_id, kind, items_completed, duration_s, average_overall_0_100, skills_practiced, mastery_changes]
       properties:
         session_id: { $ref: '#/components/schemas/Uuid' }
         kind: { $ref: '#/components/schemas/SessionKind' }
@@ -3037,7 +3041,7 @@ components:
         duration_s: { type: integer, minimum: 0 }
         average_overall_0_100:
           oneOf: [{ $ref: '#/components/schemas/Score0To100' }, { type: 'null' }]
-        skills_practised:
+        skills_practiced:
           type: array
           items: { $ref: '#/components/schemas/SkillId' }
         mastery_changes:
@@ -3356,7 +3360,7 @@ components:
           oneOf: [{ $ref: '#/components/schemas/UploadTarget' }, { type: 'null' }]
     ConversationSummary:
       type: object
-      required: [conversation_id, learner_turns, speaking_s, words_spoken, average_intelligibility_0_100, focus_words, skills_practised, text, source]
+      required: [conversation_id, learner_turns, speaking_s, words_spoken, average_intelligibility_0_100, focus_words, skills_practiced, text, source]
       properties:
         conversation_id: { $ref: '#/components/schemas/Uuid' }
         learner_turns: { type: integer, minimum: 0 }
@@ -3366,7 +3370,7 @@ components:
         focus_words:
           type: array
           items: { type: string }
-        skills_practised:
+        skills_practiced:
           type: array
           items: { $ref: '#/components/schemas/SkillId' }
         text: { type: string }
@@ -3847,7 +3851,7 @@ components:
         intelligibility_change: 3
         goal: { kind: practice_minutes, skill_id: null, target: 60, progress: 42, met: false }
         next_goal: { kind: practice_minutes, skill_id: null, target: 60, progress: 0, met: false }
-        narrative: You practised 42 minutes on 4 days. Your TH sound rose to 55%. Next week, focus on L and R.
+        narrative: You practiced 42 minutes on 4 days. Your TH sound rose to 55%. Next week, focus on L and R.
         narrative_source: template
         generated_at: '2026-11-30T06:00:00Z'
     DsarExportReady:

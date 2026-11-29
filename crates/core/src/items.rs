@@ -96,22 +96,29 @@ impl Core {
         } else {
             None
         };
-        let items = self.render_items(rows).await?;
+        let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+        let audio = repo::items::audio_for(&self.pool, &ids).await?;
+        let items = self.render_items(rows, audio).await?;
         Ok(ItemPage { items, next_cursor })
     }
 
     /// One item with presigned reference audio.
     pub async fn get_item(&self, id: Uuid) -> CoreResult<ItemView> {
-        let row = repo::items::get(&self.pool, id)
-            .await?
-            .ok_or_else(|| CoreError::new(ErrorCode::NotFound))?;
-        Ok(self.render_items(vec![row]).await?.remove(0))
+        // The item and its audio rows are keyed by the same ID: fetch them together.
+        let (row, audio) = tokio::try_join!(repo::items::get(&self.pool, id), async {
+            repo::items::audio_for(&self.pool, &[id]).await
+        })?;
+        let row = row.ok_or_else(|| CoreError::new(ErrorCode::NotFound))?;
+        Ok(self.render_items(vec![row], audio).await?.remove(0))
     }
 
-    async fn render_items(&self, rows: Vec<ItemRow>) -> CoreResult<Vec<ItemView>> {
-        let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
+    async fn render_items(
+        &self,
+        rows: Vec<ItemRow>,
+        audio_rows: Vec<ItemAudioRow>,
+    ) -> CoreResult<Vec<ItemView>> {
         let mut audio: HashMap<Uuid, Vec<ItemAudioRow>> = HashMap::new();
-        for a in repo::items::audio_for(&self.pool, &ids).await? {
+        for a in audio_rows {
             audio.entry(a.item_id).or_default().push(a);
         }
         let ttl = self.cfg.reference_url_ttl;

@@ -650,6 +650,28 @@ async fn opt_in(t: &TestApp, s: &Session, time: &str, tz: &str, token: &str) {
     assert_eq!(r.status, StatusCode::CREATED, "{:#}", r.body);
 }
 
+/// A scored take by `user_id` at the instant `when` (RFC 3339), on a fresh item.
+async fn practiced(pool: &PgPool, user_id: Uuid, when: &str) {
+    let item = seed_item(
+        pool,
+        &format!("w-r-{}", Uuid::new_v4().simple()),
+        "word",
+        "think",
+        &["phone:TH"],
+        &["ja"],
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO attempts (user_id, item_id, status, scored_at) VALUES ($1, $2, 'scored', $3)",
+    )
+    .bind(user_id)
+    .bind(item)
+    .bind(at(when))
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
 async fn reminders_go_out_once_a_day_at_the_learners_local_time_with_opt_in(pool: PgPool) {
     let (t, fake) = push_app(pool.clone());
@@ -658,6 +680,9 @@ async fn reminders_go_out_once_a_day_at_the_learners_local_time_with_opt_in(pool
     let quiet = t.register("r2@example.com").await;
     make_due(&pool, s.user_id, "phone:TH").await;
     make_due(&pool, quiet.user_id, "phone:TH").await;
+    // A 1-day streak (Nov 27 in Tokyo) that Nov 28 can keep.
+    practiced(&pool, s.user_id, "2026-11-27T03:00:00Z").await;
+    practiced(&pool, quiet.user_id, "2026-11-27T03:00:00Z").await;
     opt_in(&t, &s, "19:00", "Asia/Tokyo", "tok-tokyo-001").await;
     // `quiet` has a device and due skills but never opted in.
     t.json(
@@ -691,6 +716,8 @@ async fn reminders_go_out_once_a_day_at_the_learners_local_time_with_opt_in(pool
         }
     );
     assert!(sent[0].1.title.contains("練習"), "{:?}", sent[0].1);
+    assert!(sent[0].1.body.contains("1日連続"), "{:?}", sent[0].1);
+    assert_eq!(sent[0].1.url, "/today");
     assert_eq!(sent[0].1.due_count, 1);
 
     // Later the same local day (and again): nothing more.
@@ -711,7 +738,8 @@ async fn reminders_go_out_once_a_day_at_the_learners_local_time_with_opt_in(pool
         .await
         .unwrap();
     assert_eq!(r.reminded, 0);
-    // The next local day it is sent again.
+    // The next local day it is sent again: Nov 28 was missed, the week's freeze covers
+    // it, so the streak is still alive and at risk.
     let r = core
         .run_reminders(at("2026-11-29T10:10:00Z"))
         .await
@@ -741,6 +769,7 @@ async fn a_late_evening_reminder_still_goes_out_after_local_midnight(pool: PgPoo
     let core = &t.state.core;
     let s = t.register("late@example.com").await;
     make_due(&pool, s.user_id, "phone:TH").await;
+    practiced(&pool, s.user_id, "2026-11-27T03:00:00Z").await;
     opt_in(&t, &s, "22:30", "Asia/Tokyo", "tok-late-0001").await;
 
     // 15:15 UTC is 00:15 the next day in Tokyo, 1 h 45 min after 22:30: inside the window.
@@ -771,19 +800,19 @@ async fn a_late_evening_reminder_still_goes_out_after_local_midnight(pool: PgPoo
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
-async fn reminders_wait_for_due_reviews_and_drop_dead_devices(pool: PgPool) {
+async fn reminders_wait_for_an_alive_streak_and_drop_dead_devices(pool: PgPool) {
     let (t, fake) = push_app(pool.clone());
     let core = &t.state.core;
     let s = t.register("r3@example.com").await;
     opt_in(&t, &s, "19:00", "Asia/Tokyo", "tok-gone-0001").await;
 
-    // Nothing due: not claimed, so a later pass the same day can still remind.
+    // No streak: not claimed, so a later pass the same day can decide again.
     let r = core
         .run_reminders(at("2026-11-28T10:05:00Z"))
         .await
         .unwrap();
-    assert_eq!((r.considered, r.nothing_due, r.reminded), (1, 1, 0));
-    make_due(&pool, s.user_id, "phone:R").await;
+    assert_eq!((r.considered, r.not_at_risk, r.reminded), (1, 1, 0));
+    practiced(&pool, s.user_id, "2026-11-27T03:00:00Z").await;
     fake.fail_with(Some(PushError::Gone));
     let r = core
         .run_reminders(at("2026-11-28T10:20:00Z"))
@@ -794,7 +823,7 @@ async fn reminders_wait_for_due_reviews_and_drop_dead_devices(pool: PgPool) {
 
     // A transient failure keeps the device and still counts as the day's attempt.
     let s2 = t.register("r4@example.com").await;
-    make_due(&pool, s2.user_id, "phone:R").await;
+    practiced(&pool, s2.user_id, "2026-11-27T03:00:00Z").await;
     opt_in(&t, &s2, "19:00", "Asia/Tokyo", "tok-flaky-001").await;
     fake.fail_with(Some(PushError::Transport("down".into())));
     let r = core
@@ -809,6 +838,69 @@ async fn reminders_wait_for_due_reviews_and_drop_dead_devices(pool: PgPool) {
             .len(),
         1
     );
+}
+
+/// P5-UX-8 with a fake clock: a reminder only for an alive streak not yet kept today,
+/// and at most one a day.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn reminders_only_go_out_when_the_streak_is_at_risk(pool: PgPool) {
+    let (t, fake) = push_app(pool.clone());
+    let core = &t.state.core;
+    let done = t.register("ux8-done@example.com").await;
+    let none = t.register("ux8-none@example.com").await;
+    let lapsed = t.register("ux8-lapsed@example.com").await;
+    let risk = t.register("ux8-risk@example.com").await;
+    // Nov 27 12:00 and Nov 28 11:00 in Tokyo: practiced today.
+    practiced(&pool, done.user_id, "2026-11-27T03:00:00Z").await;
+    practiced(&pool, done.user_id, "2026-11-28T02:00:00Z").await;
+    // `none` never practiced. `lapsed` stopped on Nov 20 (25 and 26 uncovered).
+    practiced(&pool, lapsed.user_id, "2026-11-20T03:00:00Z").await;
+    // Practiced yesterday (Nov 27) only: alive and at risk today.
+    practiced(&pool, risk.user_id, "2026-11-26T03:00:00Z").await;
+    practiced(&pool, risk.user_id, "2026-11-27T03:00:00Z").await;
+    for (i, s) in [&done, &none, &lapsed, &risk].into_iter().enumerate() {
+        opt_in(&t, s, "19:00", "Asia/Tokyo", &format!("tok-ux8-{i:05}")).await;
+    }
+
+    // Before the chosen time: nothing.
+    let r = core
+        .run_reminders(at("2026-11-28T09:55:00Z"))
+        .await
+        .unwrap();
+    assert_eq!((r.considered, r.reminded), (0, 0));
+
+    // 19:05 in Tokyo: exactly one reminder, for the at-risk streak.
+    let r = core
+        .run_reminders(at("2026-11-28T10:05:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(
+        (r.considered, r.not_at_risk, r.reminded),
+        (4, 3, 1),
+        "{r:?}"
+    );
+    let sent = fake.sent();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        sent[0].0,
+        PushTarget::Ios {
+            token: "tok-ux8-00003".into()
+        }
+    );
+    assert!(sent[0].1.body.contains("2日連続"), "{:?}", sent[0].1);
+
+    // A second check the same day sends nothing more.
+    let r = core
+        .run_reminders(at("2026-11-28T10:35:00Z"))
+        .await
+        .unwrap();
+    assert_eq!((r.considered, r.reminded), (3, 0), "{r:?}");
+    assert_eq!(fake.sent().len(), 1);
+    let (log,): (i64,) = sqlx::query_as("SELECT count(*) FROM reminder_log")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(log, 1);
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]

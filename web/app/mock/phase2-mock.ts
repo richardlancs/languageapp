@@ -489,15 +489,15 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     s.status = 'completed';
     s.ended = now();
     const scored = s.steps.filter((x) => x.overall !== null);
-    const practised = [...new Set(scored.map((x) => x.item.primary_skill ?? x.item.skills[0]))];
+    const practiced = [...new Set(scored.map((x) => x.item.primary_skill ?? x.item.skills[0]))];
     s.summary = {
       session_id: s.id,
       kind: s.kind,
       items_completed: scored.length,
       duration_s: Math.min(s.budget_s, Math.floor((s.ended - s.started) / 1000)),
       average_overall_0_100: scored.length ? Math.round(scored.reduce((a, x) => a + (x.overall ?? 0), 0) / scored.length) : null,
-      skills_practised: practised,
-      mastery_changes: practised.map((id) => ({ skill_id: id, p_before: s.before[id] ?? skill(id).p, p_after: Math.round(skill(id).p * 100) / 100 })),
+      skills_practiced: practiced,
+      mastery_changes: practiced.map((id) => ({ skill_id: id, p_before: s.before[id] ?? skill(id).p, p_after: Math.round(skill(id).p * 100) / 100 })),
     };
     return s.summary;
   }
@@ -519,10 +519,10 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   function streak(): S['Streak'] {
     const days = new Set(activityDays().map((d) => d.date));
     const t = now();
-    const practisedToday = days.has(day(t));
+    const practicedToday = days.has(day(t));
     let current = 0;
-    for (let i = practisedToday ? 0 : 1; days.has(day(t - i * DAY_MS)); i++) current++;
-    return { current_days: current, best_days: Math.max(9, current), practised_today: practisedToday, timezone: 'UTC' };
+    for (let i = practicedToday ? 0 : 1; days.has(day(t - i * DAY_MS)); i++) current++;
+    return { current_days: current, best_days: Math.max(9, current), practiced_today: practicedToday, timezone: 'UTC' };
   }
 
   function summary(): S['ProgressSummary'] {

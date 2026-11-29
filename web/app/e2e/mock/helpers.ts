@@ -66,7 +66,7 @@ export async function signUpAndOnboard(page: Page, { goal = true }: { goal?: boo
   await expect(page.getByRole('heading', { name: "Let's check your microphone" })).toBeVisible();
   await page.getByRole('button', { name: 'Start mic check' }).click();
   await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
-  const start = page.getByRole('button', { name: 'Start practising' });
+  const start = page.getByRole('button', { name: 'Start practicing' });
   // The fake device's beep may or may not count as speech; skipping is allowed either way.
   await start.waitFor();
   if (await start.isEnabled({ timeout: 4000 }).catch(() => false)) await start.click();

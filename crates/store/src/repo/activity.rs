@@ -46,6 +46,30 @@ pub async fn practice_days(
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
+/// Today's date in `tz`, every practice day (see [`practice_days`]) and, for each of
+/// those days, how many distinct items got a scored take (same order), in one round trip.
+pub async fn streak_inputs(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    tz: &str,
+) -> StoreResult<(Date, Vec<Date>, Vec<i64>)> {
+    Ok(sqlx::query_as(
+        "WITH x AS (
+            SELECT (scored_at AT TIME ZONE $2)::date AS d, count(DISTINCT item_id)::int8 AS n
+              FROM attempts
+             WHERE user_id = $1 AND status = 'scored'
+             GROUP BY 1
+         )
+         SELECT (now() AT TIME ZONE $2)::date,
+                COALESCE((SELECT array_agg(d ORDER BY d) FROM x), '{}'),
+                COALESCE((SELECT array_agg(n ORDER BY d) FROM x), '{}')",
+    )
+    .bind(user_id)
+    .bind(tz)
+    .fetch_one(ex)
+    .await?)
+}
+
 /// `(date, scored attempts, practice seconds)` per local day over the last `days`
 /// days including today, oldest first. Practice time per attempt is the gap since
 /// the previous scored attempt, capped at 120 s (30 s for the first of a run).

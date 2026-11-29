@@ -58,7 +58,7 @@ fn learners(c: &Content, per_l1: usize, seed: u64) -> Vec<Learner> {
     out
 }
 
-/// Answer one item: respond, observe, practise. Returns the result's overall score.
+/// Answer one item: respond, observe, practice. Returns the result's overall score.
 #[allow(clippy::too_many_arguments)]
 fn answer(
     c: &Content,
@@ -74,7 +74,7 @@ fn answer(
     let ev = learner::extract_evidence(item, &result, EvidenceSource::Practice, now, &cfg.learner);
     learner::observe(state, &ev, &c.skills, cfg);
     for s in &item.skills {
-        who.practise(s, now);
+        who.practice(s, now);
     }
     result.overall_0_100
 }
@@ -223,7 +223,7 @@ fn scheduler_keeps_reviews_under_budget_and_mastery_from_decaying() {
         let mut state = LearnerState::new(who.id, Some(who.l1.clone()), None, day(0));
         let mut shadow = who.clone();
         let mut pick = engine_picker(&c, &cfg);
-        let mut practised: Vec<SkillId> = Vec::new();
+        let mut practiced: Vec<SkillId> = Vec::new();
         for d in 0..days {
             let start = day(d) + time::Duration::hours(19);
             let st = session(
@@ -242,14 +242,14 @@ fn scheduler_keeps_reviews_under_budget_and_mastery_from_decaying() {
                 over_budget_days += 1;
             }
             if d == 29 {
-                practised = who.memory.keys().cloned().collect();
-                ability_d30.push(who.mean_ability(&practised, day(30)));
+                practiced = who.memory.keys().cloned().collect();
+                ability_d30.push(who.mean_ability(&practiced, day(30)));
                 // Shadow learner: same memory at day 30, no practice afterwards.
                 shadow = who.clone();
             }
         }
-        ability_d60.push(who.mean_ability(&practised, day(60)));
-        no_review_d60.push(shadow.mean_ability(&practised, day(60)));
+        ability_d60.push(who.mean_ability(&practiced, day(60)));
+        no_review_d60.push(shadow.mean_ability(&practiced, day(60)));
     }
     let max_due = due_per_day.iter().copied().fold(0.0f32, f32::max);
     eprintln!(
@@ -259,7 +259,7 @@ fn scheduler_keeps_reviews_under_budget_and_mastery_from_decaying() {
         mean(&reviews_per_day)
     );
     eprintln!(
-        "scheduler: true ability of skills practised by day 30: day 30 {:.3}, day 60 {:.3} (no practice after day 30: {:.3})",
+        "scheduler: true ability of skills practiced by day 30: day 30 {:.3}, day 60 {:.3} (no practice after day 30: {:.3})",
         mean(&ability_d30),
         mean(&ability_d60),
         mean(&no_review_d60)
@@ -380,7 +380,7 @@ fn selector_success_rate_and_rules_hold_in_simulation() {
                 }
                 learner::observe(&mut state, &ev, &c.skills, &cfg);
                 for s in &item.skills {
-                    who.practise(s, now);
+                    who.practice(s, now);
                 }
                 selector::record_result(&mut plan, item.id, att, result.overall_0_100);
                 now += time::Duration::seconds(ITEM_SECONDS);
@@ -494,7 +494,7 @@ fn synthetic_auc(engine_order: bool) -> (f64, f64, usize) {
                 );
                 learner::observe(&mut state, &ev, &c.skills, &cfg);
                 for s in &item.skills {
-                    who.practise(s, now);
+                    who.practice(s, now);
                 }
             }
         }

@@ -110,7 +110,7 @@ test('web/app: signed-in routes', async ({ page }) => {
     await page.getByRole('button', { name: 'Start mic check' }).click();
     await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
     await scan(page, 'app:/onboarding/mic', 'checking');
-    const start = page.getByRole('button', { name: 'Start practising' });
+    const start = page.getByRole('button', { name: 'Start practicing' });
     if (await start.isEnabled({ timeout: 4000 }).catch(() => false)) await start.click();
     else await page.getByRole('button', { name: 'Skip for now' }).click();
     await expect(page).toHaveURL(/\/today$/);

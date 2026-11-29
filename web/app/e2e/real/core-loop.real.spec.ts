@@ -28,7 +28,7 @@ test('register -> onboarding -> drill -> record -> real result', async ({ page }
 
   await page.getByRole('button', { name: 'Start mic check' }).click();
   await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
-  await page.getByRole('button', { name: /Start practising|Skip for now/ }).first().click();
+  await page.getByRole('button', { name: /Start practicing|Skip for now/ }).first().click();
   // Phase 2: onboarding lands on Today; the item list is under Practice.
   await expect(page).toHaveURL(/\/today$/);
   await page.goto('/practice');
