@@ -49,6 +49,16 @@ pub struct ItemAudioRow {
     pub duration_ms: i32,
 }
 
+/// IDs of active items that have at least one reference recording (`item_audio`).
+pub async fn ids_with_audio(ex: impl PgExecutor<'_>) -> StoreResult<Vec<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT i.id FROM items i
+         WHERE i.retired_at IS NULL AND EXISTS (SELECT 1 FROM item_audio a WHERE a.item_id = i.id)",
+    )
+    .fetch_all(ex)
+    .await?)
+}
+
 /// Filters for [`list`]. All combine with AND. Values must be validated by the caller.
 #[derive(Debug, Clone, Default)]
 pub struct ItemFilter {

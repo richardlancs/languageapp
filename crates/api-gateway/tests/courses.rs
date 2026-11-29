@@ -15,19 +15,33 @@ const AUDIO: &[u8] = b"RIFF-fake-audio-bytes-for-the-passthrough-normaliser-0123
 const LESSONS: usize = 5;
 const PER_LESSON: usize = 6;
 
-fn catalog() -> CourseCatalog {
-    let mut y = String::from(
-        "courses:\n  - id: test-th\n    title_key: course.test.title\n    description_key: course.test.description\n    skills: [\"phone:TH\"]\n    lessons:\n",
+fn course_yaml(id: &str, skill: &str, item: &str) -> String {
+    let mut y = format!(
+        "  - id: {id}\n    title_key: course.test.title\n    description_key: course.test.description\n    skills: [\"{skill}\"]\n    lessons:\n"
     );
     for l in 1..=LESSONS {
         y.push_str(&format!(
-            "      - id: test-th-{l}\n        title_key: course.test.l{l}.title\n        estimated_minutes: 5\n        skills: [\"phone:TH\"]\n        items:\n"
+            "      - id: {id}-{l}\n        title_key: course.test.l{l}.title\n        estimated_minutes: 5\n        skills: [\"{skill}\"]\n        items:\n"
         ));
         for i in 1..=PER_LESSON {
-            y.push_str(&format!("          - w-t{l}-{i}\n"));
+            y.push_str(&format!("          - w-{item}{l}-{i}\n"));
         }
     }
+    y
+}
+
+/// `test-th` over the seeded items; with `second`, also `test-ih` (items not seeded).
+fn catalog_with(second: bool) -> CourseCatalog {
+    let mut y = String::from("courses:\n");
+    y.push_str(&course_yaml("test-th", "phone:TH", "t"));
+    if second {
+        y.push_str(&course_yaml("test-ih", "phone:IH", "i"));
+    }
     CourseCatalog::parse(&[&y]).expect("test catalog")
+}
+
+fn catalog() -> CourseCatalog {
+    catalog_with(false)
 }
 
 /// Lesson items plus four practice-word candidates (two TH, two IH).
@@ -58,10 +72,14 @@ async fn seed_bank(pool: &PgPool) -> Vec<Uuid> {
 }
 
 async fn setup(pool: &PgPool) -> (TestApp, Session, Vec<Uuid>) {
+    setup_with(pool, catalog()).await
+}
+
+async fn setup_with(pool: &PgPool, cat: CourseCatalog) -> (TestApp, Session, Vec<Uuid>) {
     let t = app(
         pool.clone(),
         Opts {
-            courses: Some(catalog()),
+            courses: Some(cat),
             ..Opts::default()
         },
     );
@@ -118,7 +136,16 @@ async fn record(t: &TestApp, s: &Session, item: &str, session: &str) {
 /// Play a lesson session to the end: record every item (or skip all but the first when
 /// `skip_rest`). Returns the served item IDs.
 async fn play(t: &TestApp, s: &Session, sid: &str, skip_rest: bool) -> Vec<String> {
-    let mut served = Vec::new();
+    play_choices(t, s, sid, skip_rest)
+        .await
+        .iter()
+        .map(|c| c["item_id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Like [`play`], returning the served `ItemChoice`s.
+async fn play_choices(t: &TestApp, s: &Session, sid: &str, skip_rest: bool) -> Vec<Value> {
+    let mut served: Vec<Value> = Vec::new();
     for _ in 0..30 {
         let n = t.get(&format!("/v1/sessions/{sid}/next"), s).await;
         assert_eq!(n.status, StatusCode::OK, "{:#}", n.body);
@@ -127,7 +154,7 @@ async fn play(t: &TestApp, s: &Session, sid: &str, skip_rest: bool) -> Vec<Strin
             return served;
         }
         let item = n.body["choice"]["item_id"].as_str().unwrap().to_owned();
-        served.push(item.clone());
+        served.push(n.body["choice"].clone());
         if skip_rest && served.len() > 1 {
             let r = t
                 .send(post(&format!("/v1/sessions/{sid}/skip"), s, None))
@@ -167,6 +194,9 @@ async fn courses_list_start_finish_unlocks_next_and_fills_summary(pool: PgPool) 
     assert_eq!(courses[1]["id"], "for-you");
     assert_eq!(courses[1]["kind"], "generated");
     assert_eq!(courses[1]["recommended"], false);
+    assert_eq!(courses[0]["status"], "not_started");
+    assert_eq!(courses[0]["last_activity_at"], Value::Null);
+    assert_eq!(courses[1]["status"], "not_started");
 
     let detail = t.get("/v1/courses/test-th", &s).await;
     assert_eq!(detail.status, StatusCode::OK, "{:#}", detail.body);
@@ -222,9 +252,20 @@ async fn courses_list_start_finish_unlocks_next_and_fills_summary(pool: PgPool) 
         lesson(&in_progress.body, "test-th-1")["status"],
         "in_progress"
     );
+    assert_eq!(in_progress.body["status"], "in_progress");
+    assert!(in_progress.body["last_activity_at"].is_string());
 
     // Play it: listed items in order with 2 practice words interleaved, no repeats.
-    let served = play(&t, &s, &sid, false).await;
+    let choices = play_choices(&t, &s, &sid, false).await;
+    for c in &choices {
+        // Every pick is on the lesson's sound and says so (FakeEngine names it "The TH sound").
+        assert_eq!(c["skill_id"], "phone:TH", "{c:#}");
+        assert!(c["why"].as_str().unwrap().contains("The TH sound"), "{c:#}");
+    }
+    let served: Vec<String> = choices
+        .iter()
+        .map(|c| c["item_id"].as_str().unwrap().to_owned())
+        .collect();
     assert_eq!(served.len(), PER_LESSON + 2);
     let mut uniq = served.clone();
     uniq.sort();
@@ -236,6 +277,12 @@ async fn courses_list_start_finish_unlocks_next_and_fills_summary(pool: PgPool) 
     }
     let reviews: Vec<&String> = served.iter().filter(|i| !listed.contains(i)).collect();
     assert_eq!(reviews.len(), 2, "two practice words");
+    // Practice words exercise the course's sound: never the IH extras.
+    let ih: Vec<String> = extra[2..].iter().map(Uuid::to_string).collect();
+    assert!(
+        reviews.iter().all(|r| !ih.contains(r)),
+        "off-topic practice word"
+    );
     let in_order: Vec<&String> = served.iter().filter(|i| listed.contains(i)).collect();
     assert_eq!(
         in_order,
@@ -243,7 +290,6 @@ async fn courses_list_start_finish_unlocks_next_and_fills_summary(pool: PgPool) 
         "listed items in order"
     );
     assert_eq!(served[0], listed[0], "a lesson starts on a lesson item");
-    let _ = extra;
 
     let end = t
         .send(post(&format!("/v1/sessions/{sid}/end"), &s, None))
@@ -257,6 +303,7 @@ async fn courses_list_start_finish_unlocks_next_and_fills_summary(pool: PgPool) 
     assert_eq!(l["course_progress_before_0_1"], 0.0);
     assert_eq!(l["course_progress_after_0_1"], 0.2);
     assert_eq!(l["next_lesson_id"], "test-th-2");
+    assert_eq!(l["next_course_id"], Value::Null);
     assert_eq!(
         end.body["streak"],
         json!({"before_days": 0, "after_days": 1, "increased": true})
@@ -501,4 +548,93 @@ async fn for_you_always_offers_a_next_lesson(pool: PgPool) {
     let fy = &list.body["courses"][1];
     assert_eq!(fy["lessons_completed"], 2);
     assert_eq!(fy["next_lesson_id"], "for-you-3");
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn items_without_reference_audio_are_never_served(pool: PgPool) {
+    let (t, s, _) = setup(&pool).await;
+    let silent = item_id(&pool, "w-t1-3").await;
+    sqlx::query("DELETE FROM item_audio WHERE item_id = $1")
+        .bind(silent)
+        .execute(&pool)
+        .await
+        .unwrap();
+    t.state.core.reload_item_bank().await;
+    let c = t.get("/v1/courses/test-th", &s).await;
+    assert_eq!(
+        lesson(&c.body, "test-th-1")["item_count"],
+        PER_LESSON - 1 + 2
+    );
+    let r = t.send(post("/v1/lessons/test-th-1/start", &s, None)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:#}", r.body);
+    assert_eq!(r.body["lesson"]["item_count"], PER_LESSON - 1 + 2);
+    let sid = r.body["session_id"].as_str().unwrap().to_owned();
+    let served = play(&t, &s, &sid, true).await;
+    assert!(!served.contains(&silent.to_string()));
+    let fy = t.send(post("/v1/lessons/for-you-1/start", &s, None)).await;
+    let fsid = fy.body["session_id"].as_str().unwrap().to_owned();
+    assert!(
+        !play(&t, &s, &fsid, true)
+            .await
+            .contains(&silent.to_string())
+    );
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn completing_a_course_suggests_the_next_one(pool: PgPool) {
+    let (t, s, _) = setup_with(&pool, catalog_with(true)).await;
+    for l in 1..LESSONS {
+        sqlx::query(
+            "INSERT INTO lesson_progress (user_id, course_id, lesson_id, status, best_score, attempts, completed_at, updated_at)
+             VALUES ($1, 'test-th', $2, 'completed', 70, 1, now() - interval '1 day', now() - interval '1 day')",
+        )
+        .bind(s.user_id)
+        .bind(format!("test-th-{l}"))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let before = t.get("/v1/courses", &s).await;
+    contract().assert_schema("CourseList", &before.body);
+    assert_eq!(before.body["courses"][0]["status"], "in_progress");
+    assert_eq!(before.body["courses"][1]["id"], "test-ih");
+    assert_eq!(before.body["courses"][1]["status"], "not_started");
+    let r = t
+        .send(post(
+            &format!("/v1/lessons/test-th-{LESSONS}/start"),
+            &s,
+            None,
+        ))
+        .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:#}", r.body);
+    let sid = r.body["session_id"].as_str().unwrap().to_owned();
+    play(&t, &s, &sid, false).await;
+    let end = t
+        .send(post(&format!("/v1/sessions/{sid}/end"), &s, None))
+        .await;
+    contract().assert_schema("SessionSummary", &end.body);
+    let l = &end.body["lesson"];
+    assert_eq!(l["completed"], true);
+    assert_eq!(l["course_progress_after_0_1"], 1.0);
+    assert_eq!(l["next_lesson_id"], Value::Null);
+    assert_eq!(l["next_course_id"], "test-ih");
+    let after = t.get("/v1/courses", &s).await;
+    let th = &after.body["courses"][0];
+    assert_eq!(th["status"], "completed");
+    assert_eq!(th["next_lesson_id"], Value::Null);
+    // The latest activity is the lesson just finished (newer than the seeded rows).
+    let last = th["last_activity_at"].as_str().unwrap();
+    assert!(
+        last > before.body["courses"][0]["last_activity_at"]
+            .as_str()
+            .unwrap()
+    );
+    // Replaying a lesson of a completed course does not suggest a course again.
+    let r = t.send(post("/v1/lessons/test-th-1/start", &s, None)).await;
+    let sid = r.body["session_id"].as_str().unwrap().to_owned();
+    play(&t, &s, &sid, true).await;
+    let end = t
+        .send(post(&format!("/v1/sessions/{sid}/end"), &s, None))
+        .await;
+    assert_eq!(end.body["lesson"]["next_course_id"], Value::Null);
 }
