@@ -893,5 +893,22 @@
   "lesson.why.target": "This lesson",
   "lesson.why.word": "Practice word",
   "lesson.why.wordText": "One of your words to practice, mixed into this lesson.",
-  "lesson.end": "End lesson"
+  "lesson.end": "End lesson",
+  "words.soundLabel": "Sound:",
+  "lesson.skill.contrast": "hearing and saying {a} and {b} apart",
+  "lesson.skill.onset": "{phone} at the start of words",
+  "lesson.skill.coda": "{phone} at the end of words",
+  "lesson.skill.cluster": "{phone} in consonant groups",
+  "lesson.skill.unstressed": "the weak {phone} sound",
+  "lesson.skill.phone": "the {phone} sound",
+  "lesson.skill.wordStress": "word stress",
+  "lesson.skill.sentenceStress": "sentence stress",
+  "lesson.skill.rhythm": "sentence rhythm",
+  "session.sayIt": "Say it",
+  "session.sayItKind": "Say it · {kind}",
+  "perception.label": "Listen",
+  "perception.question": "Which word do you hear?",
+  "perception.choicesLabel": "Answers",
+  "perception.right": "Yes, it was “{word}”.",
+  "perception.wrong": "Not quite: it was “{word}”. Listen once more."
 }

@@ -102,6 +102,8 @@ interface MockAttempt {
 }
 interface MockStep {
   item: Item;
+  /** Lesson sessions: the lesson's sound and sentence instead of the item's own skill. */
+  label?: MockLessonLabel;
   reason: ChoiceReason;
   served_at: number;
   attempt_id: string | null;
@@ -123,9 +125,16 @@ interface MockSession {
   lesson?: MockLessonBinding;
 }
 /** What `courses-mock.ts` hands over when it starts a lesson session. */
+export interface MockLessonLabel {
+  skill: string;
+  reason: ChoiceReason;
+  why: string;
+}
 export interface MockLessonBinding {
   ref: S['SessionLesson'];
   queue: Item[];
+  /** Same length as `queue`: what each pick is reported as. */
+  labels?: MockLessonLabel[];
   focus: string[];
   /** Called once on end with the scored overall scores and whether every planned item was answered. */
   onEnd: (scores: number[], allAnswered: boolean) => S['LessonOutcome'];
@@ -290,14 +299,28 @@ export function synthProsody(it: Item | undefined, r: ScoringResult, n: number):
   };
 }
 
+/**
+ * Mock coach copy. It follows the per-sound verdicts the results screen shows (good, almost,
+ * different, missing), so the coach never calls a word "clear" while one of its sounds is "almost".
+ */
 function coachText(it: Item | undefined, r: ScoringResult): string {
   const weak = r.words.flatMap((w) => w.phones.map((p) => ({ w, p }))).find(({ p }) => p.error);
-  const good = r.words.find((w) => w.phones.every((p) => !p.error)) ?? r.words[0];
-  const lead = good ? `Nice, clear "${good.text}". ` : 'Good effort. ';
-  if (!weak) return `${lead}Keep the same relaxed pace next time.`;
-  const said = weak.p.recognized && weak.p.recognized !== weak.p.expected ? ` You said ${weak.p.recognized}.` : '';
-  const tip = it?.meta.contrast ? 'Say both words slowly and feel where your tongue starts.' : 'Listen to the example once more, then copy its rhythm.';
-  return `${lead}In "${weak.w.text}", aim for ${weak.p.expected}.${said} ${tip}`;
+  if (!weak) return `Nice, clear "${r.words.map((w) => w.text).join(' ')}". Keep the same relaxed pace next time.`;
+  // Praise only a word that really was clear, and never the word being corrected.
+  const good = r.words.find((w) => w !== weak.w && w.phones.every((p) => !p.error));
+  const lead = good ? `Nice, clear "${good.text}". ` : '';
+  const { w, p } = weak;
+  switch (p.error) {
+    case 'distortion':
+      return `${lead}Close! Your ${p.expected} in "${w.text}" was nearly there. Listen to the example, then try once more.`;
+    case 'deletion':
+      return `${lead}In "${w.text}", the ${p.expected} sound was missing. Say it slowly once, then at normal speed.`;
+    default: {
+      const said = p.recognized && p.recognized !== p.expected ? ` You said ${p.recognized}.` : '';
+      const tip = it?.meta.contrast ? 'Say both words slowly and feel where your tongue starts.' : 'Listen to the example once more, then copy its rhythm.';
+      return `${lead}In "${w.text}", aim for ${p.expected}.${said} ${tip}`;
+    }
+  }
 }
 
 export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: WsExample) => void; examples: () => { status: WsExample[]; result: WsExample[] } }) {
@@ -309,6 +332,9 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   let placement: { id: string; answered: string[]; step: MockStep | null; result: S['PlacementResult'] | null } | null = null;
   let skills = new Map<string, MockSkill>();
   let counter = 0;
+  /** Items other mocks add (courses-mock.ts lesson items), served like BANK items. */
+  const extra: Item[] = [];
+  const findItem = (id: string) => BANK.find((b) => b.id === id) ?? extra.find((b) => b.id === id);
   /** Practice minutes per earlier day, so the streak and calendar have something to show. */
   let pastDays: { date: string; attempts: number; minutes: number }[] = [];
 
@@ -362,7 +388,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   }
 
   function createAttempt(itemId: string, sessionId: string | null): MockAttempt | null {
-    const it = BANK.find((b) => b.id === itemId);
+    const it = findItem(itemId);
     if (!it) return null;
     const n = counter++;
     const id = randomUUID();
@@ -431,6 +457,9 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   }
 
   function choice(step: MockStep): S['ItemChoice'] {
+    if (step.label) {
+      return { item_id: step.item.id, content_id: step.item.content_id, skill_id: step.label.skill, reason: step.label.reason, why: step.label.why, expected_success: 0.7, gain: 0.4 };
+    }
     const sk = step.item.primary_skill ?? step.item.skills[0];
     return {
       item_id: step.item.id,
@@ -492,7 +521,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     if (s.lesson) {
       const next = s.lesson.queue[k];
       if (!next) return { ...base, done: true, choice: null, item: null };
-      const step: MockStep = { item: next, reason: 'focus', served_at: now(), attempt_id: null, overall: null, skipped: false };
+      const label = s.lesson.labels?.[k];
+      const step: MockStep = { item: next, label, reason: label?.reason ?? 'focus', served_at: now(), attempt_id: null, overall: null, skipped: false };
       s.steps.push(step);
       return { ...base, done: false, choice: choice(step), item: step.item };
     }
@@ -621,7 +651,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       /^\/v1\/attempts\/[^/]+\/(prosody|coach)$/.test(path) ||
       (path === '/v1/attempts' && m === 'POST' && String(req.headers['content-type'] ?? '').startsWith('multipart/form-data')) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && attempts.has(path.split('/')[3])) ||
-      (/^\/v1\/items\/[^/]+$/.test(path) && m === 'GET' && BANK.some((b) => b.id === path.split('/')[3]));
+      (/^\/v1\/items\/[^/]+$/.test(path) && m === 'GET' && !!findItem(path.split('/')[3]));
     if (!phase2) return false;
     if (!authed) {
       problem(res, 401, 'unauthenticated', 'Sign in required');
@@ -629,7 +659,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     }
 
     if ((match = /^\/v1\/items\/([^/]+)$/.exec(path))) {
-      send(res, 200, BANK.find((b) => b.id === match![1]));
+      send(res, 200, findItem(match![1]));
       return true;
     }
 
@@ -666,7 +696,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
         problem(res, 404, 'not_found', 'Not available yet');
         return true;
       }
-      if (match[2] === 'prosody') send(res, 200, synthProsody(BANK.find((b) => b.id === a.itemId), a.result, a.n));
+      if (match[2] === 'prosody') send(res, 200, synthProsody(findItem(a.itemId), a.result, a.n));
       else if (a.coach && (now() >= a.coachAt || scenario === 'ws_silent')) send(res, 200, { attempt_id: a.id, text: a.coach, source: 'llm' });
       else problem(res, 404, 'not_found', 'The coach is still writing');
       return true;
@@ -786,5 +816,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     reset,
     setScenario: (s: Scenario) => (scenario = s),
     startLessonSession,
+    registerItems: (items: Item[]) => {
+      for (const it of items) if (!findItem(it.id)) extra.push(it);
+    },
   };
 }

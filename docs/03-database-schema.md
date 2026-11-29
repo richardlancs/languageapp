@@ -194,6 +194,26 @@ erDiagram
 - **Migration 0005 (P1-BE-1, P1-BE-3):** `auth_sessions` (opaque tokens stored only as SHA-256 hashes, in Postgres rather than Redis so revocation survives restarts; the CSRF token hash is bound to the session), `oauth_identities`, `oauth_login_states` (OIDC state, PKCE verifier and nonce, single use, 10 minutes), `idempotency_keys` (24 h replay window for `POST /v1/attempts`), `attempt_results.feedback` (jsonb array of tips), and `user_profiles.l1` becomes nullable for OAuth sign-ups before onboarding.
 - **Migration 0006:** `items.phones_uk` (RP transcription) and `items.meta` (jsonb: `target_phonemes`, `contrast` for minimal pairs, `uk_needs_review`, `words` with per-word US/UK phones). Written by `clearspeak-seed`; `words` is also sent to scoring as expected pronunciations.
 
+## API 1.4 additions (courses)
+
+**Migration 0015 `lesson_progress`:** a learner's course lessons. Courses and lessons are content (`content/courses/*.yaml`) or generated per learner (`for-you`), so their IDs are text, not foreign keys.
+
+| Column | Type | Notes |
+|---|---|---|
+| `user_id` | `uuid` FK `users`, `ON DELETE CASCADE` | Part of the primary key |
+| `course_id` | `text` | `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 chars |
+| `lesson_id` | `text` | `<course_id>-<n>`, at most 80 chars; primary key `(user_id, lesson_id)` |
+| `status` | `text` | `in_progress` or `completed`; `locked` and `available` are derived, never stored |
+| `best_score` | `smallint` | Best mean overall score of a run, 0-100, nullable |
+| `attempts` | `integer` | Times the lesson was started |
+| `completed_at` | `timestamptz` | First completion; set exactly when `status = 'completed'` (CHECK) |
+| `created_at`, `updated_at` | `timestamptz` | `updated_at` (trigger) is the course's `last_activity_at` |
+
+- Index `lesson_progress_user_course_idx (user_id, course_id)`.
+- A row is inserted (`in_progress`) when a lesson starts and updated when its session ends. The lesson is completed when every planned item was answered (scored or skipped) and at least one was scored. A completed lesson stays completed on replay, and `best_score` keeps the maximum.
+- Practice-word weakness has no table: it is computed at read time from `attempts`, `attempt_results` and `phone_results` (last 180 days, at most 2000 attempts, one statement).
+- `lesson_progress` is in the DSAR export and deletion lists (`crates/dsar`).
+
 ## Not in v1 (by design)
 
 - Mastery state, `training_exports`, billing tables: Phase 2 / Phase 3 migrations.

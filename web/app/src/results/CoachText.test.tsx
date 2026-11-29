@@ -68,4 +68,16 @@ describe('CoachText', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('drops the typing caret when the stream goes quiet without coach.done', () => {
+    vi.useFakeTimers();
+    const rt = new FakeRealtime();
+    const fetch = vi.fn().mockResolvedValue(null);
+    const { container } = render(<CoachText attemptId="a1" realtime={() => rt} fetch={fetch} pollDelayMs={60_000} />);
+    rt.emit(delta(0, 'Close! Your L was nearly there.'));
+    expect(container.querySelector('.coach-caret')).not.toBeNull();
+    act(() => vi.advanceTimersByTime(2600));
+    expect(container.querySelector('.coach-caret')).toBeNull();
+    expect(screen.getByRole('region', { name: /Coach/ })).toHaveAttribute('data-state', 'done');
+  });
 });

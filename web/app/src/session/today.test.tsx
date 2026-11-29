@@ -62,7 +62,7 @@ describe('Today', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Clearspeak');
     expect(screen.getByRole('heading', { name: 'Find your focus sounds' })).toBeInTheDocument();
     expect(primaries()).toEqual(['Start the 3-minute check']);
-    expect(screen.getByRole('button', { name: 'Or start R and L, lesson 1' })).not.toHaveClass('btn');
+    expect(screen.getByRole('button', { name: /^Or start R\sand\sL, lesson 1$/ })).not.toHaveClass('btn');
     expect(screen.queryByRole('button', { name: 'Skip, start a session' })).toBeNull();
     expect(screen.getByText('Finds the sounds that matter most for you')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How a lesson works' })).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('Today', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Today');
     expect(screen.getByText('Continue your course')).toBeInTheDocument();
     expect(primaries()).toEqual(['Continue with lesson 3']);
-    expect(screen.getByRole('heading', { name: 'R and L' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^R\sand\sL$/ })).toBeInTheDocument();
     expect(screen.getByTestId('recommended-next')).toHaveTextContent('Recommended next');
     expect(screen.getByTestId('recommended-next')).toHaveTextContent('For you');
     expect(screen.getByText(/2-day streak/)).toBeInTheDocument();

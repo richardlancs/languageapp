@@ -70,6 +70,23 @@ pub struct CourseSummaryView {
     pub recommended: bool,
     /// Sum of the lessons' estimates.
     pub estimated_minutes: u32,
+    /// Not started, in progress or completed.
+    pub status: CourseStatus,
+    /// Latest lesson start or finish in this course.
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub last_activity_at: Option<OffsetDateTime>,
+}
+
+/// `CourseStatus`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CourseStatus {
+    /// No lesson started.
+    NotStarted,
+    /// Some lesson started, not all completed.
+    InProgress,
+    /// Every lesson completed (never For you).
+    Completed,
 }
 
 /// `Lesson`.
@@ -288,14 +305,60 @@ pub(crate) fn tally(states: &[LessonState]) -> (u16, Option<String>, f32) {
     (u16_of(done), next, progress)
 }
 
+/// The first authored course after `course_id` in catalog order (wrapping around)
+/// that the learner has not completed.
+pub(crate) fn next_course(
+    catalog: &clearspeak_engine::courses::CourseCatalog,
+    course_id: &str,
+    rows: &[LessonProgressRow],
+) -> Option<String> {
+    let map: HashMap<&str, &LessonProgressRow> =
+        rows.iter().map(|r| (r.lesson_id.as_str(), r)).collect();
+    let all = catalog.courses();
+    let i = all.iter().position(|c| c.id == course_id)?;
+    all[i + 1..]
+        .iter()
+        .chain(&all[..i])
+        .find(|c| {
+            let (done, _, _) = tally(&authored_states(c, &map));
+            usize::from(done) < c.lessons.len()
+        })
+        .map(|c| c.id.clone())
+}
+
 /// Everything the course endpoints need, loaded once.
 struct Ctx {
     rows: Vec<LessonProgressRow>,
     state: LearnerState,
     bank: std::sync::Arc<ItemBank>,
+    audio: std::sync::Arc<std::collections::HashSet<Uuid>>,
 }
 
 impl Ctx {
+    /// Lessons only serve items with reference audio. A database with no reference
+    /// audio at all (seeded without the TTS manifest) serves every item instead.
+    fn playable(&self, item: &Item) -> bool {
+        self.audio.is_empty() || self.audio.contains(&item.id)
+    }
+
+    /// `(status, latest activity)` of a course from the learner's rows.
+    fn activity(&self, course_id: &str, all_done: bool) -> (CourseStatus, Option<OffsetDateTime>) {
+        let mine: Vec<&LessonProgressRow> = self
+            .rows
+            .iter()
+            .filter(|r| r.course_id == course_id)
+            .collect();
+        let last = mine.iter().map(|r| r.updated_at).max();
+        let status = if mine.is_empty() {
+            CourseStatus::NotStarted
+        } else if all_done && course_id != FOR_YOU {
+            CourseStatus::Completed
+        } else {
+            CourseStatus::InProgress
+        };
+        (status, last)
+    }
+
     fn by_lesson(&self) -> HashMap<&str, &LessonProgressRow> {
         self.rows
             .iter()
@@ -310,12 +373,18 @@ fn has_history(state: &LearnerState) -> bool {
 
 impl Core {
     async fn course_ctx(&self, user_id: Uuid) -> CoreResult<Ctx> {
-        let (rows, state, bank) = tokio::try_join!(
+        let (rows, state, bank, audio) = tokio::try_join!(
             async { Ok::<_, CoreError>(repo::lessons::list(&self.pool, user_id).await?) },
             self.learner_state(user_id),
             self.item_bank(),
+            self.items_with_audio(),
         )?;
-        Ok(Ctx { rows, state, bank })
+        Ok(Ctx {
+            rows,
+            state,
+            bank,
+            audio,
+        })
     }
 
     /// Items of an authored lesson that the bank has, in order.
@@ -337,13 +406,30 @@ impl Core {
             .zip(&states)
             .enumerate()
             .map(|(i, (l, s))| {
-                let listed = Self::listed(&cx.bank, course, i).len();
+                let listed: Vec<&Item> = Self::listed(&cx.bank, course, i)
+                    .into_iter()
+                    .filter(|it| cx.playable(it))
+                    .collect();
+                // Practice-word candidates: playable word items on the course's skills.
+                let candidates = cx
+                    .bank
+                    .items()
+                    .iter()
+                    .filter(|it| {
+                        weakness::is_word_kind(it.kind)
+                            && cx.playable(it)
+                            && it.skills.iter().any(|sk| course.skills.contains(sk))
+                            && listed.iter().all(|x| x.id != it.id)
+                    })
+                    .take(3)
+                    .count();
+                let listed = listed.len() + review_slots(listed.len()).min(candidates);
                 LessonView {
                     id: l.id.clone(),
                     course_id: course.id.clone(),
                     title_key: l.title_key.clone(),
                     order: s.order,
-                    item_count: u16_of(listed + review_slots(listed)),
+                    item_count: u16_of(listed),
                     estimated_minutes: l.estimated_minutes,
                     skills: l.skills.clone(),
                     status: s.status,
@@ -352,8 +438,11 @@ impl Core {
                 }
             })
             .collect();
+        let (status, last_activity_at) = cx.activity(&course.id, usize::from(done) == states.len());
         CourseDetailView {
             summary: CourseSummaryView {
+                status,
+                last_activity_at,
                 id: course.id.clone(),
                 title_key: course.title_key.clone(),
                 description_key: course.description_key.clone(),
@@ -394,8 +483,11 @@ impl Core {
                 completed_at: s.completed_at,
             })
             .collect();
+        let (status, last_activity_at) = cx.activity(FOR_YOU, false);
         CourseDetailView {
             summary: CourseSummaryView {
+                status,
+                last_activity_at,
                 id: FOR_YOU.to_owned(),
                 title_key: "course.for_you.title".to_owned(),
                 description_key: "course.for_you.description".to_owned(),
@@ -576,6 +668,11 @@ impl Core {
                     "This lesson is locked: finish the previous lesson first.",
                 )
             };
+            if cx.audio.is_empty() {
+                tracing::warn!(
+                    "no item has reference audio (seeded without the TTS manifest?): lessons serve every item"
+                );
+            }
             let ranked = self.ranked_words(user_id, &cx.state, &cx.bank).await?;
             let skills = self.engine.skills();
             let (course_id, index, lesson_count, focus, queue) = match (authored, generated) {
@@ -585,10 +682,15 @@ impl Core {
                         return Err(locked());
                     }
                     let listed = Self::listed(&cx.bank, course, i);
+                    let playable = |it: &Item| cx.playable(it);
                     let queue = weakness::plan_authored_lesson(
                         &listed,
                         &ranked,
-                        &course.skills,
+                        &weakness::LessonScope {
+                            lesson_skills: &course.lessons[i].skills,
+                            course_skills: &course.skills,
+                            playable: &playable,
+                        },
                         &cx.bank,
                         &cx.state,
                         skills,
@@ -607,12 +709,14 @@ impl Core {
                     if n != done + 1 && !replay {
                         return Err(locked());
                     }
+                    let playable = |it: &Item| cx.playable(it);
                     let (focus, queue) = weakness::plan_generated_lesson(
                         &cx.state,
                         &cx.bank,
                         &ranked,
                         skills,
                         FOR_YOU_ITEMS,
+                        &playable,
                     );
                     let k = (n - 1) % FOR_YOU_ROUND + 1;
                     (
@@ -757,7 +861,14 @@ impl Core {
         {
             after = 1.0;
         }
+        // The lesson just completed its (authored) course: suggest the next course.
+        let next_course_id = if course_id != FOR_YOU && before < 1.0 && after >= 1.0 {
+            next_course(&self.cfg.courses, course_id, &after_rows)
+        } else {
+            None
+        };
         Ok(LessonOutcome {
+            next_course_id,
             lesson_id: lp.lesson.lesson_id.clone(),
             course_id: course_id.to_owned(),
             completed,
@@ -805,6 +916,7 @@ mod tests {
             best_score: Some(70),
             attempts: 1,
             completed_at: (status == "completed").then(OffsetDateTime::now_utc),
+            updated_at: OffsetDateTime::now_utc(),
         }
     }
 

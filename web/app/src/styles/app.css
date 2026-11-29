@@ -1217,3 +1217,38 @@ h2 {
     max-width: 7.5rem;
   }
 }
+
+/* Item kind line above the prompt: what to do, with an icon. */
+.kind-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+/* Listening check (practice/PerceptionCheck.tsx) */
+.perception-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.perception-choice {
+  min-height: 64px;
+  font-size: var(--font-size-lg);
+}
+.perception-choice[data-state='answer'] {
+  border-color: var(--color-verdict-good);
+  box-shadow: inset 0 0 0 1px var(--color-verdict-good);
+  opacity: 1;
+}
+.perception-choice[data-state='wrong'] {
+  border-style: dashed;
+  opacity: 1;
+}
+.perception-verdict {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-2) var(--space-3);
+  width: fit-content;
+}

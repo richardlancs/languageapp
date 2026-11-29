@@ -208,10 +208,11 @@ pub fn item_from_row(r: &ItemRow) -> Option<Item> {
 /// How long the in-memory item bank is reused before reloading from Postgres.
 pub(crate) const BANK_TTL: Duration = Duration::from_secs(60);
 
-/// Cached item bank.
+/// Cached item bank, plus the IDs of its items that have reference audio.
 #[derive(Default)]
 pub(crate) struct BankCache {
     inner: tokio::sync::RwLock<Option<(Instant, Arc<ItemBank>)>>,
+    audio: tokio::sync::RwLock<Option<(Instant, Arc<std::collections::HashSet<Uuid>>)>>,
 }
 
 impl Core {
@@ -246,6 +247,31 @@ impl Core {
     /// Drop the cached item bank (after seeding in tests).
     pub async fn reload_item_bank(&self) {
         *self.bank.inner.write().await = None;
+        *self.bank.audio.write().await = None;
+    }
+
+    /// IDs of active items with at least one reference recording, cached for [`BANK_TTL`].
+    /// Course lessons only serve these (see `courses.rs`).
+    pub async fn items_with_audio(&self) -> CoreResult<Arc<std::collections::HashSet<Uuid>>> {
+        if let Some((at, ids)) = self.bank.audio.read().await.as_ref()
+            && at.elapsed() < BANK_TTL
+        {
+            return Ok(ids.clone());
+        }
+        let mut w = self.bank.audio.write().await;
+        if let Some((at, ids)) = w.as_ref()
+            && at.elapsed() < BANK_TTL
+        {
+            return Ok(ids.clone());
+        }
+        let ids = Arc::new(
+            repo::items::ids_with_audio(&self.pool)
+                .await?
+                .into_iter()
+                .collect::<std::collections::HashSet<Uuid>>(),
+        );
+        *w = Some((Instant::now(), ids.clone()));
+        Ok(ids)
     }
 
     /// The engine.

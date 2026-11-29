@@ -98,6 +98,9 @@ pub struct LessonOutcome {
     pub course_progress_after_0_1: f32,
     /// The lesson to offer next.
     pub next_lesson_id: Option<String>,
+    /// When this lesson completed its course: the next authored course to suggest.
+    #[serde(default)]
+    pub next_course_id: Option<String>,
 }
 
 /// The streak without and with a session's attempts (API `StreakChange`).

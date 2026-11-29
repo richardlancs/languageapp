@@ -32,6 +32,9 @@ type CoachState =
   | { kind: 'done'; text: string }
   | { kind: 'none' };
 
+/** With no new chunk for this long, the streamed text is treated as final (no caret left behind). */
+export const STREAM_IDLE_MS = 2500;
+
 /** Join `coach.delta` chunks in `seq` order. */
 export function joinDeltas(parts: Map<number, string>): string {
   return [...parts.entries()]
@@ -55,9 +58,11 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
     const timers: ReturnType<typeof setTimeout>[] = [];
     const rt = realtime?.() ?? null;
 
+    let idle: ReturnType<typeof setTimeout> | undefined;
     const finish = (text: string) => {
       if (finished) return;
       finished = true;
+      clearTimeout(idle);
       timers.forEach(clearTimeout);
       setState({ kind: 'done', text });
     };
@@ -65,7 +70,14 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
       if (finished) return;
       if (m.type === 'coach.delta' && m.payload.attempt_id === attemptId) {
         parts.set(m.payload.seq, m.payload.text_delta);
+        if (m.payload.done) {
+          finish(joinDeltas(parts));
+          return;
+        }
         setState({ kind: 'streaming', text: joinDeltas(parts) });
+        // The stream went quiet: show what arrived as final, without the typing caret.
+        clearTimeout(idle);
+        idle = setTimeout(() => !finished && finish(joinDeltas(parts)), STREAM_IDLE_MS);
       } else if (m.type === 'coach.done' && m.payload.attempt_id === attemptId) {
         finish(m.payload.text);
       }
@@ -91,13 +103,14 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
       else if (parts.size === 0) {
         finished = true;
         setState({ kind: 'none' });
-      }
+      } else finish(joinDeltas(parts));
     };
     timers.push(setTimeout(poll, rt?.isOpen ? pollDelayMs : 0));
 
     return () => {
       finished = true;
       timers.forEach(clearTimeout);
+      clearTimeout(idle);
       unsubscribe();
     };
   }, [attemptId, realtime, fetch, pollDelayMs, pollIntervalMs, maxPolls]);

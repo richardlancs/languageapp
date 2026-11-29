@@ -1,5 +1,5 @@
 import type { ChoiceReason, Item, ItemChoice } from '../api/types';
-import { skillLabel } from '../practice/kinds';
+import { friendlySkills } from '../courses/courseText';
 import { t } from '../i18n/i18n';
 import { Icon, type IconName } from '../components/Icon';
 
@@ -47,7 +47,7 @@ export function onLessonTarget(item: Pick<Item, 'primary_skill' | 'skills'>, les
  */
 export function LessonWhy({ item, skills }: { item: Pick<Item, 'primary_skill' | 'skills'>; skills: string[] | null }) {
   if (!skills) return null;
-  const names = [...new Set(skills.map((s) => skillLabel(s)).filter(Boolean))].join(' · ');
+  const names = friendlySkills(skills);
   const target = onLessonTarget(item, skills);
   return (
     <p className="why-chip" data-reason={target ? 'lesson' : 'practice-word'}>

@@ -894,5 +894,22 @@
   "lesson.why.target": "このレッスン",
   "lesson.why.word": "練習したい単語",
   "lesson.why.wordText": "「練習したい単語」のひとつを、このレッスンに入れています。",
-  "lesson.end": "レッスンを終える"
+  "lesson.end": "レッスンを終える",
+  "words.soundLabel": "音：",
+  "lesson.skill.contrast": "{a}と{b}を聞き分け、言い分ける",
+  "lesson.skill.onset": "語頭の{phone}",
+  "lesson.skill.coda": "語末の{phone}",
+  "lesson.skill.cluster": "子音が続くところの{phone}",
+  "lesson.skill.unstressed": "弱く短い{phone}の音",
+  "lesson.skill.phone": "{phone}の音",
+  "lesson.skill.wordStress": "単語のアクセント",
+  "lesson.skill.sentenceStress": "文の強勢",
+  "lesson.skill.rhythm": "文のリズム",
+  "session.sayIt": "言ってみましょう",
+  "session.sayItKind": "言ってみましょう・{kind}",
+  "perception.label": "聞く",
+  "perception.question": "どちらの単語が聞こえますか？",
+  "perception.choicesLabel": "答え",
+  "perception.right": "正解です。「{word}」でした。",
+  "perception.wrong": "おしい。「{word}」でした。もう一度聞いてみましょう。"
 }

@@ -138,6 +138,7 @@ export function LessonComplete({
         aria-labelledby="lc-h"
         aria-describedby="lc-line"
         data-testid="lesson-complete"
+        data-course-done={finished || undefined}
       >
         <p className={styles.eyebrow}>
           {lessonIndex ? t('lesson.complete.eyebrow', { course: courseName, n: lessonIndex }) : courseName}
@@ -182,6 +183,11 @@ export function LessonComplete({
             <svg viewBox="0 0 24 24" className={`${styles.sparkle} ${styles.sparkleSmall}`}>
               <path d="M12 2.5l1.9 7.6 7.6 1.9-7.6 1.9L12 21.5l-1.9-7.6L2.5 12l7.6-1.9z" />
             </svg>
+            {finished ? (
+              <svg viewBox="0 0 24 24" className={`${styles.sparkle} ${styles.sparkleThird}`}>
+                <path d="M12 2.5l1.9 7.6 7.6 1.9-7.6 1.9L12 21.5l-1.9-7.6L2.5 12l7.6-1.9z" />
+              </svg>
+            ) : null}
           </span>
         </div>
 

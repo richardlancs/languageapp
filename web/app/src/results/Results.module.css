@@ -160,3 +160,15 @@
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
+
+.codesToggle {
+  margin: var(--space-2) 0 0;
+}
+.codesToggle :global(.link-btn) {
+  font-size: var(--font-size-sm);
+}
+.sym:not([data-codes]) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-lg);
+  line-height: 1.1;
+}

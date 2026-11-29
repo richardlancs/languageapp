@@ -894,5 +894,22 @@
   "lesson.why.target": "本課",
   "lesson.why.word": "待練單字",
   "lesson.why.wordText": "你的待練單字之一，加入了本課。",
-  "lesson.end": "結束本課"
+  "lesson.end": "結束本課",
+  "words.soundLabel": "音：",
+  "lesson.skill.contrast": "聽辨並說清 {a} 和 {b}",
+  "lesson.skill.onset": "字首的 {phone}",
+  "lesson.skill.coda": "字尾的 {phone}",
+  "lesson.skill.cluster": "子音連綴中的 {phone}",
+  "lesson.skill.unstressed": "弱讀的 {phone} 音",
+  "lesson.skill.phone": "{phone} 音",
+  "lesson.skill.wordStress": "單字重音",
+  "lesson.skill.sentenceStress": "句子重音",
+  "lesson.skill.rhythm": "句子節奏",
+  "session.sayIt": "說一說",
+  "session.sayItKind": "說一說 · {kind}",
+  "perception.label": "聽",
+  "perception.question": "你聽到的是哪個字？",
+  "perception.choicesLabel": "答案",
+  "perception.right": "對，是「{word}」。",
+  "perception.wrong": "差一點：是「{word}」。再聽一遍吧。"
 }

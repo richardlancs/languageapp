@@ -5,7 +5,7 @@ import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { prefetchItem } from '../practice/prefetch';
 import { coursesApi, type PracticeWord } from './api';
-import { wordReason } from './wordReason';
+import { wordReasonParts } from './wordReason';
 import styles from './Courses.module.css';
 
 /**
@@ -39,7 +39,9 @@ export function WordsToPractice({ limit = 4, words: given, headingLevel = 2 }: {
         <p className="muted">{t('words.sub')}</p>
       </div>
       <ul className={styles.wordList}>
-        {words.slice(0, limit).map((w) => (
+        {words.slice(0, limit).map((w) => {
+          const r = wordReasonParts(w, now);
+          return (
           <li key={w.item_id}>
             <Link
               to={`/practice/${w.item_id}`}
@@ -47,17 +49,26 @@ export function WordsToPractice({ limit = 4, words: given, headingLevel = 2 }: {
               onPointerEnter={() => void prefetchItem(w.item_id)}
               onPointerDown={() => void prefetchItem(w.item_id)}
             >
-              <span className={styles.wordText} lang="en">
-                {w.word}
+              <span className={styles.wordLine}>
+                <span className={styles.wordText} lang="en">
+                  {w.word}
+                </span>
+                {r.sound ? (
+                  <span className={styles.soundChip}>
+                    <span className="visually-hidden">{t('words.soundLabel')} </span>
+                    {r.sound}
+                  </span>
+                ) : null}
               </span>
-              <span className={styles.wordReason}>{wordReason(w, now)}</span>
+              <span className={styles.wordReason}>{r.why}</span>
               <span className={styles.wordGo}>
                 <span className="visually-hidden">{t('words.practiceThis')}</span>
                 <Icon name="play" />
               </span>
             </Link>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

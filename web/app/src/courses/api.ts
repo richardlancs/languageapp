@@ -43,6 +43,38 @@ export function continueCourse<T extends Pick<CourseSummary, 'recommended' | 'ne
   return [...open].sort((a, b) => activityMs(b) - activityMs(a) || b.progress_0_1 - a.progress_0_1)[0];
 }
 
+export interface CoursePlan<T> {
+  /** The course to continue (worked on last), or for a new learner the recommended one. */
+  primary: T | null;
+  /** True when `primary` is a course the learner has started. */
+  resuming: boolean;
+  /** The recommended course, when it is not `primary`. */
+  recommended: T | null;
+  /** Other courses with at least one lesson completed, worked on last first. */
+  inProgress: T[];
+  /** Everything else, in server order. */
+  more: T[];
+}
+
+/**
+ * One selection for Today and Courses, so the two pages always agree on what to continue,
+ * what is recommended next and what counts as in progress (at least one lesson completed).
+ */
+export function planCourses<
+  T extends Pick<CourseSummary, 'id' | 'recommended' | 'kind' | 'next_lesson_id' | 'progress_0_1' | 'last_activity_at' | 'lessons_completed'>,
+>(courses: T[]): CoursePlan<T> {
+  const ordered = orderCourses(courses);
+  const resume = continueCourse(ordered.filter((c) => c.lessons_completed > 0));
+  const primary = resume ?? ordered.find((c) => c.recommended) ?? ordered[0] ?? null;
+  const recommended = ordered.find((c) => c.recommended && c.id !== primary?.id && c.next_lesson_id) ?? null;
+  const taken = new Set([primary?.id, recommended?.id]);
+  const inProgress = ordered
+    .filter((c) => !taken.has(c.id) && c.lessons_completed > 0)
+    .sort((a, b) => activityMs(b) - activityMs(a) || b.progress_0_1 - a.progress_0_1);
+  const more = ordered.filter((c) => !taken.has(c.id) && c.lessons_completed === 0);
+  return { primary, resuming: !!resume, recommended, inProgress, more };
+}
+
 /** A learner with no completed lesson anywhere gets the welcome layout on Today. */
 export function isNewLearner(courses: Pick<CourseSummary, 'lessons_completed'>[]): boolean {
   return courses.every((c) => c.lessons_completed === 0);
