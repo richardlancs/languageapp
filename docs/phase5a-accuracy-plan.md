@@ -27,7 +27,7 @@ The gate is measured on the frozen **accent ladder** scorecard (PA-EVAL-1), not 
 | Metric | Today (estimate) | Gate |
 |---|---|---|
 | Live stack equals the evaluated stack (same model, classifier, features) | No (C1) | Startup self-test passes, else the service refuses to start |
-| Recall of **non-native** phones (accented or wrong; so762 accuracy < 2, plus synthetic and L2-ARCTIC labels) | near 0 live | ≥ 0.75 at precision ≥ 0.70 |
+| Recall of **non-native** phones (accented or wrong; so762 mean expert accuracy < 1.5, plus synthetic and L2-ARCTIC labels) | near 0 live | ≥ 0.75 at precision ≥ 0.70 |
 | Recall of **wrong** phones (so762 accuracy < 0.5, L2-ARCTIC substitutions and deletions) | ≤ 0.49 shown | ≥ 0.80 at precision ≥ 0.65, counted **after** the UI's confidence filter |
 | False flags on native speech (LibriSpeech test-clean, native TTS voices) | unmeasured | ≤ 3% of phones flagged as wrong, ≤ 8% as accented |
 | Off-target audio (different sentence, gibberish, silence, noise, half the sentence) scored as if it were the target | not detected | ≥ 97% caught as `off_target`, `partial` or `no_speech` |
