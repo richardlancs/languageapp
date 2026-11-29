@@ -352,8 +352,20 @@ fn pick(
     skills: &SkillTable,
 ) -> Option<ItemChoice> {
     let skill = target(item)?.clone();
-    let p = p_of(state, skills, &skill);
-    Some(ItemChoice {
+    Some(pick_as(item, skill, reason, why, state, skills))
+}
+
+/// A pick reported under `skill` (the lesson's sound) rather than the item's own target.
+fn pick_as(
+    item: &Item,
+    skill: SkillId,
+    reason: ChoiceReason,
+    why: String,
+    state: &LearnerState,
+    skills: &SkillTable,
+) -> ItemChoice {
+    let p = p_of(state, skills, target(item).unwrap_or(&skill));
+    ItemChoice {
         item_id: item.id,
         content_id: item.content_id.clone(),
         why: clamp_why(why),
@@ -361,7 +373,24 @@ fn pick(
         reason,
         expected_success: predict_from_p(p, item),
         gain: 0.0,
-    })
+    }
+}
+
+/// The first of the item's skills found in `scopes` (searched in order), if any.
+fn skill_in<'a>(item: &'a Item, scopes: &[&[SkillId]]) -> Option<&'a SkillId> {
+    scopes
+        .iter()
+        .find_map(|scope| item.skills.iter().find(|s| scope.contains(s)))
+}
+
+/// Inputs of [`plan_authored_lesson`] that describe the lesson.
+pub struct LessonScope<'a> {
+    /// Skills the lesson trains (named in every pick's `why`).
+    pub lesson_skills: &'a [SkillId],
+    /// Skills the course trains (practice words must exercise one).
+    pub course_skills: &'a [SkillId],
+    /// Items that may be served (for example: they have reference audio).
+    pub playable: &'a dyn Fn(&Item) -> bool,
 }
 
 /// `ItemChoice.why` is at most 160 characters.
@@ -388,40 +417,55 @@ fn word_why(w: &WordWeakness) -> String {
     }
 }
 
-/// Queue of an authored lesson: its listed items in order (missing ones skipped) with
-/// [`crate::courses::review_slots`] practice words interleaved at even spacing, the
-/// lesson never starting on one. Practice words are the weakest of `ranked` that are not
-/// in the lesson, preferring ones on the course's skills; none repeats. At most
-/// `listed + 3` items.
+/// Queue of an authored lesson: its listed items that are `playable`, in order, with up
+/// to [`crate::courses::review_slots`] practice words interleaved at even spacing, the
+/// lesson never starting on one. Practice words are the weakest of `ranked` that are
+/// playable, not in the lesson and exercise one of the course's skills; when fewer
+/// qualify, fewer are used (never an off-topic word). None repeats; at most
+/// `listed + 3` items. Every pick is reported under the lesson's (else the course's)
+/// skill, and its `why` names that sound.
 pub fn plan_authored_lesson(
     listed: &[&Item],
     ranked: &[WordWeakness],
-    course_skills: &[SkillId],
+    scope: &LessonScope<'_>,
     bank: &ItemBank,
     state: &LearnerState,
     skills: &SkillTable,
 ) -> Vec<ItemChoice> {
+    let listed: Vec<&Item> = listed
+        .iter()
+        .copied()
+        .filter(|i| (scope.playable)(i))
+        .collect();
     let lesson_ids: BTreeSet<Uuid> = listed.iter().map(|i| i.id).collect();
     let k = crate::courses::review_slots(listed.len());
-    let on_course = |w: &WordWeakness| {
-        bank.get(w.item_id)
-            .is_some_and(|i| i.skills.iter().any(|s| course_skills.contains(s)))
-    };
-    let mut chosen: Vec<&WordWeakness> = Vec::with_capacity(k);
-    for pass in [true, false] {
-        for w in ranked {
-            if chosen.len() >= k {
-                break;
-            }
-            if lesson_ids.contains(&w.item_id)
-                || chosen.iter().any(|c| c.item_id == w.item_id)
-                || on_course(w) != pass
-            {
-                continue;
-            }
-            chosen.push(w);
+    let mut chosen: Vec<(&WordWeakness, &Item)> = Vec::with_capacity(k);
+    for w in ranked {
+        if chosen.len() >= k {
+            break;
         }
+        let Some(item) = bank.get(w.item_id) else {
+            continue;
+        };
+        if lesson_ids.contains(&item.id)
+            || chosen.iter().any(|(c, _)| c.item_id == item.id)
+            || skill_in(item, &[scope.course_skills]).is_none()
+            || !(scope.playable)(item)
+        {
+            continue;
+        }
+        chosen.push((w, item));
     }
+    let fallback = scope
+        .lesson_skills
+        .first()
+        .or_else(|| scope.course_skills.first());
+    let label = |item: &Item| -> Option<SkillId> {
+        skill_in(item, &[scope.lesson_skills, scope.course_skills])
+            .or(fallback)
+            .or_else(|| target(item))
+            .cloned()
+    };
     let n = listed.len();
     let k = chosen.len();
     // Review j goes after lesson item floor((j+1)·n/(k+1)) (1-based), never first.
@@ -429,16 +473,33 @@ pub fn plan_authored_lesson(
     let mut out = Vec::with_capacity(n + k);
     let mut next_review = 0;
     for (i, item) in listed.iter().enumerate() {
-        let why = "Lesson: next step in this lesson.".to_owned();
-        if let Some(c) = pick(item, ChoiceReason::Progression, why, state, skills) {
-            out.push(c);
+        if let Some(skill) = label(item) {
+            let why = format!("Lesson focus: {}.", skills.display_name(&skill));
+            out.push(pick_as(
+                item,
+                skill,
+                ChoiceReason::Focus,
+                why,
+                state,
+                skills,
+            ));
         }
         while next_review < k && slots[next_review] == i + 1 {
-            let w = chosen[next_review];
-            if let Some(item) = bank.get(w.item_id)
-                && let Some(c) = pick(item, ChoiceReason::Review, word_why(w), state, skills)
-            {
-                out.push(c);
+            let (w, item) = chosen[next_review];
+            if let Some(skill) = label(item) {
+                let why = format!(
+                    "Practice word: \"{}\" uses {}.",
+                    w.text,
+                    skills.display_name(&skill)
+                );
+                out.push(pick_as(
+                    item,
+                    skill,
+                    ChoiceReason::Review,
+                    why,
+                    state,
+                    skills,
+                ));
             }
             next_review += 1;
         }
@@ -490,6 +551,7 @@ pub fn plan_generated_lesson(
     ranked: &[WordWeakness],
     skills: &SkillTable,
     n: usize,
+    playable: &dyn Fn(&Item) -> bool,
 ) -> (Vec<SkillId>, Vec<ItemChoice>) {
     let all_skills = weakest_skills(state, bank, skills, usize::MAX);
     let mut chosen: Vec<SkillId> = Vec::new();
@@ -502,7 +564,7 @@ pub fn plan_generated_lesson(
         pool.extend(
             bank.items()
                 .iter()
-                .filter(|i| i.kind != ItemKind::Prompt && target(i) == Some(s)),
+                .filter(|i| i.kind != ItemKind::Prompt && target(i) == Some(s) && playable(i)),
         );
     }
     if pool.is_empty() || n == 0 {
@@ -534,7 +596,10 @@ pub fn plan_generated_lesson(
         let Some(item) = bank.get(w.item_id) else {
             continue;
         };
-        if used.contains(&item.id) || !target(item).is_some_and(|s| chosen.contains(s)) {
+        if used.contains(&item.id)
+            || !playable(item)
+            || !target(item).is_some_and(|s| chosen.contains(s))
+        {
             continue;
         }
         if let Some(c) = pick(item, ChoiceReason::Focus, word_why(w), state, skills) {
@@ -600,10 +665,13 @@ pub fn plan_generated_lesson(
         }
     }
     // 4. Close on the easy win.
+    let closing_name = target(closing)
+        .map(|s| skills.display_name(s))
+        .unwrap_or_default();
     if let Some(c) = pick(
         closing,
         ChoiceReason::Progression,
-        "For you: one you can nail to finish strong.".to_owned(),
+        format!("For you: {closing_name}, one you can nail to finish strong."),
         state,
         skills,
     ) {
@@ -793,11 +861,17 @@ mod tests {
         }
     }
 
+    fn all(_: &Item) -> bool {
+        true
+    }
+
     #[test]
-    fn authored_plan_interleaves_reviews_without_duplicates() {
+    fn authored_plan_interleaves_on_topic_reviews_without_duplicates() {
         let b = bank();
         let st = state();
-        let listed: Vec<&Item> = b.items()[..6].iter().collect();
+        let it = b.items();
+        // TH perception, pair, phrase, sentences + one IH item; TH words stay free as reviews.
+        let listed: Vec<&Item> = [0, 5, 6, 7, 8, 18].iter().map(|&i| &it[i]).collect();
         let ranked = rank_words(
             &b,
             &Map::new(),
@@ -806,10 +880,15 @@ mod tests {
             &EngineConfig::default(),
             at(0),
         );
-        let course: Vec<SkillId> = vec!["phone:TH".parse().unwrap()];
-        let q = plan_authored_lesson(&listed, &ranked, &course, &b, &st, &SkillTable::default());
+        let th: SkillId = "phone:TH".parse().unwrap();
+        let course = vec![th.clone()];
+        let scope = LessonScope {
+            lesson_skills: &course,
+            course_skills: &course,
+            playable: &all,
+        };
+        let q = plan_authored_lesson(&listed, &ranked, &scope, &b, &st, &SkillTable::default());
         assert_eq!(q.len(), 8, "6 listed + 2 reviews");
-        assert!(q.len() <= listed.len() + 3);
         let ids: BTreeSet<Uuid> = q.iter().map(|c| c.item_id).collect();
         assert_eq!(ids.len(), q.len(), "no duplicates");
         assert_ne!(q[0].reason, ChoiceReason::Review);
@@ -820,8 +899,19 @@ mod tests {
             .map(|c| c.item_id)
             .collect();
         assert_eq!(order, listed.iter().map(|i| i.id).collect::<Vec<_>>());
-        let eight: Vec<&Item> = b.items()[..8].iter().collect();
-        let q8 = plan_authored_lesson(&eight, &ranked, &course, &b, &st, &SkillTable::default());
+        // Reviews are on the course's sound; every pick names the lesson's sound.
+        for c in &q {
+            assert_eq!(c.skill_id, th, "{c:?}");
+            assert!(c.why.contains("phone:TH"), "{}", c.why);
+            if c.reason == ChoiceReason::Review {
+                assert!(b.get(c.item_id).unwrap().skills.contains(&th));
+            }
+        }
+        let eight: Vec<&Item> = [0, 5, 6, 7, 8, 18, 19, 20]
+            .iter()
+            .map(|&i| &it[i])
+            .collect();
+        let q8 = plan_authored_lesson(&eight, &ranked, &scope, &b, &st, &SkillTable::default());
         assert_eq!(q8.len(), 11);
         assert_eq!(
             q8.iter()
@@ -830,8 +920,48 @@ mod tests {
             3
         );
         // No candidates: just the lesson.
-        let q0 = plan_authored_lesson(&listed, &[], &course, &b, &st, &SkillTable::default());
+        let q0 = plan_authored_lesson(&listed, &[], &scope, &b, &st, &SkillTable::default());
         assert_eq!(q0.len(), 6);
+    }
+
+    #[test]
+    fn authored_plan_never_goes_off_topic_or_serves_silent_items() {
+        let b = bank();
+        let st = state();
+        let it = b.items();
+        let ranked = rank_words(
+            &b,
+            &Map::new(),
+            &st,
+            &SkillTable::default(),
+            &EngineConfig::default(),
+            at(0),
+        );
+        // The six TH word-ish items are the lesson: no TH word is left for reviews, and
+        // the L-R / IH words must not be used instead.
+        let listed: Vec<&Item> = it[..6].iter().collect();
+        let th: Vec<SkillId> = vec!["phone:TH".parse().unwrap()];
+        let scope = LessonScope {
+            lesson_skills: &th,
+            course_skills: &th,
+            playable: &all,
+        };
+        let q = plan_authored_lesson(&listed, &ranked, &scope, &b, &st, &SkillTable::default());
+        assert_eq!(q.len(), 6, "fewer reviews rather than off-topic ones");
+        // Items without reference audio are left out, lesson items and reviews alike.
+        let silent = [it[0].id, it[1].id];
+        let playable = |i: &Item| !silent.contains(&i.id);
+        let listed: Vec<&Item> = [0, 5, 6, 7, 8, 18].iter().map(|&i| &it[i]).collect();
+        let scope = LessonScope {
+            lesson_skills: &th,
+            course_skills: &th,
+            playable: &playable,
+        };
+        let q = plan_authored_lesson(&listed, &ranked, &scope, &b, &st, &SkillTable::default());
+        assert!(q.iter().all(|c| !silent.contains(&c.item_id)));
+        assert_eq!(q.len(), 5 + 2);
+        let (_, g) = plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8, &playable);
+        assert!(g.iter().all(|c| !silent.contains(&c.item_id)));
     }
 
     #[test]
@@ -857,7 +987,7 @@ mod tests {
             &EngineConfig::default(),
             at(0),
         );
-        let (skills, q) = plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8);
+        let (skills, q) = plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8, &all);
         assert_eq!(skills.len(), 2);
         assert!(skills.contains(&"phone:TH".parse().unwrap()));
         assert!(skills.contains(&"contrast:L-R".parse().unwrap()));
@@ -875,7 +1005,7 @@ mod tests {
         assert!(q.iter().all(|c| skills.contains(&c.skill_id)));
         // Deterministic.
         assert_eq!(
-            plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8).1,
+            plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8, &all).1,
             q
         );
     }
@@ -894,7 +1024,7 @@ mod tests {
             at(0),
         );
         assert!(ranked.iter().all(|w| !w.seen()));
-        let (_, q) = plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8);
+        let (_, q) = plan_generated_lesson(&st, &b, &ranked, &SkillTable::default(), 8, &all);
         assert_eq!(q.len(), 8);
         // Everything mastered: low weakness, still a lesson.
         let mut st2 = state();
@@ -911,20 +1041,27 @@ mod tests {
         );
         assert!(r2.iter().all(|w| w.weakness < 0.1));
         assert_eq!(
-            plan_generated_lesson(&st2, &b, &r2, &SkillTable::default(), 8)
+            plan_generated_lesson(&st2, &b, &r2, &SkillTable::default(), 8, &all)
                 .1
                 .len(),
             8
         );
         // A bank smaller than the lesson: every item once.
         let small = ItemBank::new(b.items()[..3].to_vec());
-        let (_, q3) = plan_generated_lesson(&st, &small, &[], &SkillTable::default(), 8);
+        let (_, q3) = plan_generated_lesson(&st, &small, &[], &SkillTable::default(), 8, &all);
         assert_eq!(q3.len(), 3);
         // Empty bank: empty plan, no panic.
         assert!(
-            plan_generated_lesson(&st, &ItemBank::default(), &[], &SkillTable::default(), 8)
-                .1
-                .is_empty()
+            plan_generated_lesson(
+                &st,
+                &ItemBank::default(),
+                &[],
+                &SkillTable::default(),
+                8,
+                &all
+            )
+            .1
+            .is_empty()
         );
     }
 }

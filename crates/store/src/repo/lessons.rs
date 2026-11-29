@@ -22,12 +22,14 @@ pub struct LessonProgressRow {
     pub attempts: i32,
     /// First completion.
     pub completed_at: Option<OffsetDateTime>,
+    /// Latest start or finish.
+    pub updated_at: OffsetDateTime,
 }
 
 /// All of a learner's lesson rows.
 pub async fn list(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<Vec<LessonProgressRow>> {
     Ok(sqlx::query_as(
-        "SELECT course_id, lesson_id, status, best_score, attempts, completed_at
+        "SELECT course_id, lesson_id, status, best_score, attempts, completed_at, updated_at
          FROM lesson_progress WHERE user_id = $1 ORDER BY course_id, lesson_id",
     )
     .bind(user_id)
@@ -46,7 +48,8 @@ pub async fn start(
     sqlx::query(
         "INSERT INTO lesson_progress (user_id, course_id, lesson_id, status, attempts)
          VALUES ($1, $2, $3, 'in_progress', 1)
-         ON CONFLICT (user_id, lesson_id) DO UPDATE SET attempts = lesson_progress.attempts + 1",
+         ON CONFLICT (user_id, lesson_id) DO UPDATE SET attempts = lesson_progress.attempts + 1,
+             updated_at = now()",
     )
     .bind(user_id)
     .bind(course_id)
