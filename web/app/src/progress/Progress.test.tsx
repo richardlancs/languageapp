@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Activity, SkillProgress } from '../api/types';
 import { SkillRow, StreakCalendar } from './Progress';
+import { streakNotes } from './streakNotes';
 
 const SKILL: SkillProgress = {
   skill_id: 'contrast:L-R',
@@ -72,5 +73,38 @@ describe('StreakCalendar', () => {
     expect(days[27]).toHaveTextContent('Fri 27 Nov (today): 3 takes, 2 min');
     expect(days[27].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'check');
     expect(days[25]).toHaveTextContent('no practice');
+  });
+
+  it('says when a freeze covered yesterday and when today is still open', () => {
+    const activity: Activity = {
+      days: [{ date: '2026-11-25', attempts: 2, minutes: 1 }],
+      streak: {
+        current_days: 3,
+        best_days: 9,
+        practiced_today: false,
+        timezone: 'UTC',
+        freeze_used_this_week: true,
+        freeze_covered_yesterday: true,
+        repair_needed_today: false,
+        at_risk: true,
+      },
+    };
+    render(<StreakCalendar activity={activity} now={new Date('2026-11-27T12:00:00Z')} tz="UTC" />);
+    expect(screen.getByText('A freeze covered yesterday.')).toBeInTheDocument();
+    expect(screen.getByText('One sentence is enough for today.')).toBeInTheDocument();
+  });
+});
+
+describe('streakNotes', () => {
+  const base = { current_days: 4, best_days: 4, practiced_today: false, timezone: 'UTC' };
+  it('is empty for older servers, no streak, or a day already done', () => {
+    expect(streakNotes(base)).toEqual([]);
+    expect(streakNotes({ ...base, current_days: 0, at_risk: false })).toEqual([]);
+    expect(streakNotes({ ...base, practiced_today: true, at_risk: false, freeze_covered_yesterday: false })).toEqual([]);
+  });
+  it('asks for two different sentences when a repair is open', () => {
+    expect(streakNotes({ ...base, at_risk: true, repair_needed_today: true })).toEqual([
+      'Yesterday was missed. Practice two different sentences today to repair it.',
+    ]);
   });
 });

@@ -131,7 +131,15 @@ export interface paths {
          */
         get: operations["oauthCallback"];
         put?: never;
-        post?: never;
+        /**
+         * Finish an OAuth / OIDC sign-in (form post)
+         * @description Phase 4. Providers that use `response_mode=form_post` (Sign in with Apple) send the
+         *     browser back with a cross-site `POST` of `application/x-www-form-urlencoded`
+         *     `code`, `state` (and an optional `error`; other fields are ignored). For those providers
+         *     `start` sets `cs_oauth_state` as `SameSite=None; Secure` so the cookie reaches this
+         *     request. Otherwise it behaves like the `GET` callback, but redirects with `303`.
+         */
+        post: operations["oauthCallbackPost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -974,6 +982,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/apple/native": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the native Sign in with Apple sheet
+         * @description Phase 4. The iOS app sends the identity token from the system sheet and the raw
+         *     nonce it hashed into the request. The server verifies the token's signature against
+         *     Apple's keys, `iss`, `exp`, `aud` (the Services ID or a bundle ID from
+         *     `OAUTH_APPLE_NATIVE_AUDIENCES`) and the nonce (the raw value or its SHA-256 hex),
+         *     then signs in, links or creates the account like the web flow. Answers `404 not_found`
+         *     when Apple sign-in is not configured (see `GET /v1/config`).
+         */
+        post: operations["appleNativeSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/drill-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offline drill pack
+         * @description Phase 4. A manifest the client caches for offline drills: items for the learner's due
+         *     and focus skills (round-robin, about three quarters of the pack) plus a fixed fallback
+         *     set (easiest levels first, items tagged for the L1 first), and one reference-audio file
+         *     per item for the requested accent with its `sha256` and `bytes` so the client can verify
+         *     and de-duplicate downloads.
+         *
+         *     A pack is immutable per `(pack_id, version)`. `pack_id` is stable per
+         *     `(learner, l1, accent, size)`; `version` changes when the chosen items or audio
+         *     change. Clients keep the items and audio while `version` is unchanged and refresh them
+         *     when it differs. Only `audio[].url` expires (`expires_at`); request the pack again for
+         *     fresh URLs. Items carry no `reference_audio`; use `audio`.
+         */
+        get: operations["getDrillPack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attempts/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload offline attempts
+         * @description Phase 4. Uploads up to 20 attempts that were recorded offline. `multipart/form-data`
+         *     with one JSON part `attempts` (an array of `OfflineAttempt`) and one audio part
+         *     `audio_<client_attempt_id>` per attempt. Each audio part follows the rules of
+         *     `POST /v1/attempts` (2 MiB, WebM/Opus, Ogg/Opus, WAV or MP4/AAC-LC).
+         *
+         *     The server **always re-scores** every attempt through the normal pipeline.
+         *     `local_result` (the on-device first pass) is stored for comparison only and is never
+         *     returned as the result. The call is idempotent on `client_attempt_id`: a retry returns
+         *     the same `attempt_id` without scoring again, so clients can resend a whole batch after a
+         *     network failure. A malformed batch is rejected as a whole (`400`/`422`); otherwise each
+         *     entry gets its own result in request order, with `status: rejected` and an `error`
+         *     (for example `rate_limited`, `not_found` for a retired item, `audio_rejected`) when that
+         *     entry was not accepted. Results arrive on `/v1/ws` and `GET /v1/attempts/{attempt_id}`.
+         */
+        post: operations["createAttemptBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My registered devices
+         * @description Phase 4. Devices that can receive review reminders.
+         */
+        get: operations["listDevices"];
+        put?: never;
+        /**
+         * Register a device for push
+         * @description Phase 4. Registers a Web Push subscription (`platform: web`, `web_push_subscription`)
+         *     or an APNs / FCM token (`platform: ios | android`, `token`). Registering a known
+         *     token again refreshes it (`200`) and moves it to the caller. At most 10 devices per
+         *     learner; the oldest are dropped. Web Push endpoints must belong to a known push service.
+         *     Reminders are sent only when the learner has opted in with `PUT /v1/me/reminders`.
+         */
+        post: operations["registerDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unregister a device
+         * @description Phase 4. Only the owner's devices; any other ID is `404`.
+         */
+        delete: operations["deleteDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review reminder settings
+         * @description Phase 4. Off at 19:00 until the learner sets it.
+         */
+        get: operations["getReminders"];
+        /**
+         * Opt in or out of review reminders
+         * @description Phase 4. With `enabled: true` the server sends at most one push a day, at `local_time`
+         *     in the learner's time zone (up to 3 hours late if the server was down), and only when
+         *     skills are due for review.
+         */
+        put: operations["putReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ws": {
         parameters: {
             query?: never;
@@ -1286,6 +1455,102 @@ export interface components {
                 google: boolean;
                 apple: boolean;
             };
+            /** @description Phase 4. Push delivery that is configured on this server. */
+            push?: {
+                /** @description True when Web Push (VAPID) is configured. */
+                web: boolean;
+                /** @description VAPID public key (base64url, 65-byte uncompressed P-256 point) for `pushManager.subscribe({ applicationServerKey })`. */
+                web_push_public_key: string | null;
+            };
+        };
+        AppleNativeRequest: {
+            /** @description The JWT from `ASAuthorizationAppleIDCredential.identityToken`. */
+            identity_token: string;
+            /** @description The raw nonce; the app passes its SHA-256 to the sheet. */
+            nonce: string;
+        };
+        DrillPackAudio: {
+            item_id: components["schemas"]["Uuid"];
+            accent: components["schemas"]["Accent"];
+            /**
+             * Format: uri
+             * @description Presigned GET URL; valid until the pack's `expires_at`.
+             */
+            url: string;
+            /** @description Lower-case hex SHA-256 of the file. */
+            sha256: string;
+            bytes: number;
+        };
+        DrillPack: {
+            pack_id: components["schemas"]["Uuid"];
+            /** @description Digest of the contents. */
+            version: string;
+            created_at: components["schemas"]["Timestamp"];
+            items: components["schemas"]["Item"][];
+            audio: components["schemas"]["DrillPackAudio"][];
+            expires_at: components["schemas"]["Timestamp"];
+        };
+        OfflineAttempt: {
+            client_attempt_id: components["schemas"]["Uuid"];
+            item_id: components["schemas"]["Uuid"];
+            recorded_at: components["schemas"]["Timestamp"];
+            /** @description On-device verdicts (at most 64 KiB). Stored for comparison; never shown as the final result. */
+            local_result?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        OfflineBatchMultipart: {
+            attempts: components["schemas"]["OfflineAttempt"][];
+        } & {
+            [key: string]: string;
+        };
+        OfflineAttemptError: {
+            code: components["schemas"]["ErrorCode"];
+            detail: string;
+            /** @description True when the same entry may succeed if sent again later. */
+            retryable: boolean;
+        };
+        OfflineAttemptResult: {
+            client_attempt_id: components["schemas"]["Uuid"];
+            attempt_id: components["schemas"]["Uuid"] | null;
+            /** @description The server attempt's status, or `rejected` when the entry was not accepted. */
+            status: components["schemas"]["AttemptStatus"] | "rejected";
+            error: components["schemas"]["OfflineAttemptError"] | null;
+        };
+        RegisterDeviceRequest: {
+            /** @enum {string} */
+            platform: "web" | "ios" | "android";
+            /** @description APNs or FCM token (ios, android). */
+            token?: string | null;
+            /** @description A `PushSubscription.toJSON()` (platform web); null or absent for ios and android. */
+            web_push_subscription?: {
+                /** Format: uri */
+                endpoint: string;
+                keys: {
+                    /** @description base64url, 65 bytes decoded. */
+                    p256dh: string;
+                    /** @description base64url, 16 bytes decoded. */
+                    auth: string;
+                };
+            } | null;
+            /** @description UI locale for reminder text; null or absent means en. */
+            locale?: components["schemas"]["UiLocale"] | null;
+            /** @description IANA zone, for example `Asia/Tokyo`. */
+            time_zone?: string | null;
+        };
+        Device: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            platform: "web" | "ios" | "android";
+            locale: components["schemas"]["UiLocale"];
+            time_zone: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        ReminderSettings: {
+            /** @description Opt-in; reminders are sent only when true. */
+            enabled: boolean;
+            /** @description Local time of day, `HH:MM` (24 h). */
+            local_time: string;
         };
         ItemPage: {
             items: components["schemas"]["Item"][];
@@ -1459,12 +1724,22 @@ export interface components {
             is_stub: boolean;
         };
         Streak: {
-            /** @description Consecutive days with at least one scored attempt, ending today or yesterday. */
+            /** @description Practice days (at least one scored attempt) in the current streak. A missed day is covered by the automatic freeze of its ISO week (one a week) or repaired by scored attempts on 2 different items the next day; any other missed day ends the streak. Covered days keep the streak alive but are not counted. 0 when there is no alive streak. */
             current_days: number;
+            /** @description Longest streak */
             best_days: number;
+            /** @description At least one scored attempt today. */
             practiced_today: boolean;
             /** @description Time zone used to cut days. */
             timezone: string;
+            /** @description The automatic freeze of the current ISO week has been used. Added in P5-UX-8; absent from older servers. */
+            freeze_used_this_week?: boolean;
+            /** @description Yesterday was missed and the freeze covered it. Added in P5-UX-8. */
+            freeze_covered_yesterday?: boolean;
+            /** @description Yesterday was missed with no freeze left; scored attempts on 2 different items today repair it. Added in P5-UX-8. */
+            repair_needed_today?: boolean;
+            /** @description The streak is alive and today is not done yet (no scored attempt today, or a repair still needs a second item). Added in P5-UX-8. */
+            at_risk?: boolean;
         };
         ActivityDay: {
             /** Format: date */
@@ -2249,6 +2524,43 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    oauthCallbackPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description OIDC provider. `google` in Phase 1; `apple` later. */
+                provider: components["parameters"]["OAuthProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    code?: string;
+                    state?: string;
+                    error?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in; redirect into the web app. */
+            303: {
+                headers: {
+                    /** @description Web app URL. */
+                    Location?: string;
+                    "Set-Cookie": components["headers"]["SetSessionCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2983,6 +3295,7 @@ export interface operations {
             402: components["responses"]["PaymentRequired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
@@ -3493,6 +3806,243 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    appleNativeSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleNativeRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetSessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getDrillPack: {
+        parameters: {
+            query?: {
+                /** @description Default is the learner's L1. */
+                l1?: components["schemas"]["L1Code"];
+                /** @description Default is the learner's target accent. */
+                accent?: components["schemas"]["Accent"];
+                /** @description Items in the pack. Default 20. */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pack. */
+            200: {
+                headers: {
+                    /** @description `private, no-store`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillPack"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAttemptBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["OfflineBatchMultipart"];
+            };
+        };
+        responses: {
+            /** @description One result per attempt, in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineAttemptResult"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        devices: components["schemas"]["Device"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    registerDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Known device refreshed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+            /** @description Device registered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    putReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

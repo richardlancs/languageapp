@@ -5,6 +5,7 @@ import type { ProgressSummary, Streak } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
+import { streakNotes } from '../progress/streakNotes';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
@@ -95,6 +96,11 @@ export function Today() {
           <p className="streak-line">
             <Icon name="streak" /> {streakText(summary.streak)}
           </p>
+          {streakNotes(summary.streak).map((n) => (
+            <p key={n} className="muted streak-note">
+              {n}
+            </p>
+          ))}
           {summary.due_reviews > 0 ? (
             <p className="muted">
               {t('today.due', { count: summary.due_reviews })}

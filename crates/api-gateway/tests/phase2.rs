@@ -399,6 +399,11 @@ async fn pipeline_updates_mastery_once_despite_redelivery_and_replays_identicall
     assert_eq!(summary.body["streak"]["current_days"], 1);
     assert_eq!(summary.body["streak"]["practiced_today"], true);
     assert_eq!(summary.body["streak"]["timezone"], "Asia/Tokyo");
+    // P5-UX-8 fields: a first day, done, nothing frozen.
+    assert_eq!(summary.body["streak"]["at_risk"], false);
+    assert_eq!(summary.body["streak"]["freeze_used_this_week"], false);
+    assert_eq!(summary.body["streak"]["freeze_covered_yesterday"], false);
+    assert_eq!(summary.body["streak"]["repair_needed_today"], false);
     // Lowest mastery first: contrast:TH-S has one 0.62 observation.
     assert_eq!(summary.body["focus_skills"][0], "contrast:TH-S");
     let act = t.get("/v1/progress/activity?days=30", &s).await;
