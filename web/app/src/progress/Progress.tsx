@@ -9,6 +9,7 @@ import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATU
 import styles from './Progress.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 /** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
 export function MasteryBar({ skill }: { skill: SkillProgress }) {
@@ -152,7 +153,7 @@ export function SkillRow({
         {trend ? (
           <>
             {' · '}
-            <span aria-hidden="true">{trend.icon}</span> {trend.label}
+            <Icon name={trend.icon} /> {trend.label}
           </>
         ) : null}
         {skill.attempts ? <span className="muted"> · {t('progress.takes', { count: skill.attempts })}</span> : null}
@@ -187,7 +188,7 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
   return (
     <div>
       <p className={styles.streakBig}>
-        <span aria-hidden="true">🔥 </span>
+        <Icon name="streak" />{' '}
         <strong>{s.current_days}</strong> {t('progress.streak.inARow', { count: s.current_days })}
         <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
       </p>
@@ -199,7 +200,7 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
           const a = byDay.get(d);
           return (
             <li key={d} className={styles.day} data-practised={a ? 'true' : 'false'} data-today={d === today || undefined}>
-              <span aria-hidden="true">{a ? '✓' : ''}</span>
+              {a ? <Icon name="check" /> : null}
               <span className="visually-hidden">
                 {d === today ? t('progress.calendar.dayToday', { day: dayLabel(d) }) : dayLabel(d)}
                 {': '}
@@ -211,7 +212,7 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
       </ol>
       <p className={styles.calLegend} aria-hidden="true">
         <span className={styles.day} data-practised="true">
-          ✓
+          <Icon name="check" />
         </span>{' '}
         {t('progress.legend.practised')} <span className={styles.day} data-practised="false" /> {t('progress.calendar.none')}{' '}
         <span className={styles.day} data-practised="false" data-today="true" /> {t('progress.legend.today')}

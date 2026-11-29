@@ -83,7 +83,8 @@ describe('SummaryView', () => {
     expect(formatDuration(604)).toBe('10 min 4 s');
     expect(screen.getByText('10 min 4 s')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Mastery changes' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('L vs R31% → 42% ↗ up 11');
+    expect(rows[0]).toHaveTextContent('L vs R31% → 42% up 11');
+    expect(rows[0].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'trend-up');
     expect(rows[1]).toHaveTextContent('no change');
   });
 });

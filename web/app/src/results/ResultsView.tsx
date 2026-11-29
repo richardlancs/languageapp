@@ -5,6 +5,7 @@ import { firstWordToOpen, phoneDetail, phoneVerdict, sortTips, summarize, VERDIC
 import styles from './Results.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
 function around(id: string, values: Record<string, string | number> = {}): [string, string] {
@@ -30,7 +31,7 @@ export interface ResultsViewProps {
 }
 
 function VerdictIcon({ v }: { v: Verdict }) {
-  return <span aria-hidden="true">{VERDICT_META[v].icon}</span>;
+  return <Icon name={VERDICT_META[v].icon} />;
 }
 
 function phoneAria(p: PhoneScore, v: Verdict): string {
@@ -209,16 +210,16 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             </p>
             <div className="row">
               <button type="button" className="btn small" onClick={() => playRef(1)}>
-                <span aria-hidden="true">▶</span> {t('results.play.example')}
+                <Icon name="play" /> {t('results.play.example')}
               </button>
               <button type="button" className="btn small" onClick={() => playYours(range)} disabled={!recording}>
-                <span aria-hidden="true">▶</span> {phone ? t('results.play.yoursPhone', { phone: phone.expected }) : t('results.play.yours')}
+                <Icon name="play" /> {phone ? t('results.play.yoursPhone', { phone: phone.expected }) : t('results.play.yours')}
               </button>
               <button type="button" className="btn small" onClick={() => playRef(0.75)}>
-                <span aria-hidden="true">🐢</span> {t('results.play.exampleSlow')}
+                <Icon name="slow" /> {t('results.play.exampleSlow')}
               </button>
               <button type="button" className="btn small" onClick={() => playYours(range, 0.75)} disabled={!recording}>
-                <span aria-hidden="true">🐢</span> {t('results.play.yoursSlow')}
+                <Icon name="slow" /> {t('results.play.yoursSlow')}
               </button>
             </div>
             {!recording ? (

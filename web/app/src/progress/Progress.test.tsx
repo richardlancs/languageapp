@@ -70,7 +70,7 @@ describe('StreakCalendar', () => {
     const days = within(screen.getByRole('list', { name: 'Practice in the last 28 days' })).getAllByRole('listitem');
     expect(days).toHaveLength(28);
     expect(days[27]).toHaveTextContent('Fri 27 Nov (today): 3 takes, 2 min');
-    expect(days[27]).toHaveTextContent('✓');
+    expect(days[27].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'check');
     expect(days[25]).toHaveTextContent('no practice');
   });
 });

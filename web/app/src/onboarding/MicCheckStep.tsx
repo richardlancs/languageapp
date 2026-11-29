@@ -6,14 +6,15 @@ import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { meterLevel, micQuality, peak, rms, type MicQuality } from '../recorder/level';
 import { micErrorCode, type RecorderErrorCode } from '../recorder/recorder';
+import { Icon, type IconName } from '../components/Icon';
 
-const HINTS: Record<MicQuality, { icon: string; readonly text: string; tone: string }> = {
-  waiting: { icon: '…', get text() { return t('onboarding.mic.waiting'); }, tone: 'v-unsure' },
-  silent: { icon: '✗', get text() { return t('onboarding.mic.silent'); }, tone: 'v-miss' },
-  quiet: { icon: '≈', get text() { return t('onboarding.mic.quiet'); }, tone: 'v-close' },
-  noisy: { icon: '≈', get text() { return t('onboarding.mic.noisy'); }, tone: 'v-close' },
-  clipping: { icon: '≈', get text() { return t('onboarding.mic.clipping'); }, tone: 'v-close' },
-  good: { icon: '✓', get text() { return t('onboarding.mic.good'); }, tone: 'v-good' },
+const HINTS: Record<MicQuality, { icon: IconName; readonly text: string; tone: string }> = {
+  waiting: { icon: 'ellipsis', get text() { return t('onboarding.mic.waiting'); }, tone: 'v-unsure' },
+  silent: { icon: 'cross', get text() { return t('onboarding.mic.silent'); }, tone: 'v-miss' },
+  quiet: { icon: 'approx', get text() { return t('onboarding.mic.quiet'); }, tone: 'v-close' },
+  noisy: { icon: 'approx', get text() { return t('onboarding.mic.noisy'); }, tone: 'v-close' },
+  clipping: { icon: 'approx', get text() { return t('onboarding.mic.clipping'); }, tone: 'v-close' },
+  good: { icon: 'check', get text() { return t('onboarding.mic.good'); }, tone: 'v-good' },
 };
 
 export const MIC_CHECKED_KEY = 'cs.micChecked';
@@ -117,7 +118,7 @@ export function MicCheckStep() {
           <div className="row spread">
             <strong id="mic-level-l">{t('onboarding.mic.level')}</strong>
             <span className={`badge ${hint.tone}`} aria-live="polite" data-quality={quality}>
-              <span aria-hidden="true">{hint.icon}</span> {hint.text}
+              <Icon name={hint.icon} /> {hint.text}
             </span>
           </div>
           <div

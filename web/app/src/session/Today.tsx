@@ -7,6 +7,7 @@ import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
@@ -92,7 +93,7 @@ export function Today() {
       {summary ? (
         <>
           <p className="streak-line">
-            <span aria-hidden="true">🔥</span> {streakText(summary.streak)}
+            <Icon name="streak" /> {streakText(summary.streak)}
           </p>
           {summary.due_reviews > 0 ? (
             <p className="muted">

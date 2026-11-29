@@ -19,9 +19,10 @@ describe('ResultsView', () => {
     const group = screen.getByRole('group', { name: 'Sounds in think' });
     const chips = within(group).getAllByRole('button');
     expect(chips.map((c) => c.dataset.verdict)).toEqual(['miss', 'good', 'good', 'missing']);
-    expect(chips[0]).toHaveTextContent('TH✗ said S');
-    expect(chips[1]).toHaveTextContent('IH✓ clear');
-    expect(chips[3]).toHaveTextContent('K– not heard');
+    expect(chips[0]).toHaveTextContent('TH said S');
+    expect(chips[1]).toHaveTextContent('IH clear');
+    expect(chips[3]).toHaveTextContent('K not heard');
+    expect(chips.map((c) => c.querySelector('svg[data-icon]')?.getAttribute('data-icon'))).toEqual(['cross', 'check', 'check', 'dash']);
     expect(chips[0]).toHaveAccessibleName('TH said S. TH: different sound, you said S. Play your TH');
     for (const c of chips) expect(c.className).toMatch(/v-(good|miss|missing|close|unsure)/);
   });
@@ -31,7 +32,7 @@ describe('ResultsView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'sink: almost' }));
     const chips = within(screen.getByRole('group', { name: 'Sounds in sink' })).getAllByRole('button');
     expect(chips.map((c) => c.dataset.verdict)).toEqual(['good', 'close', 'unsure', 'good']);
-    expect(chips[2]).toHaveTextContent('?');
+    expect(chips[2].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'question');
     expect(chips[2]).toHaveAccessibleName(/not sure, no verdict/);
   });
 

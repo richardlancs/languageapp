@@ -7,6 +7,7 @@ import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi } from './api';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 export function formatDuration(s: number): string {
   const m = Math.floor(s / 60);
@@ -51,7 +52,7 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
           <div className="card">
             <dt>{t('summary.streak')}</dt>
             <dd>
-              <span aria-hidden="true">🔥 </span>
+              <Icon name="streak" />{' '}
               {t('summary.days', { count: streak.current_days })}
             </dd>
           </div>
@@ -70,7 +71,7 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
                   <span>
                     {pct(c.p_before)}% → {pct(c.p_after)}%{' '}
                     <span className={`badge ${d > 0 ? 'v-good' : 'v-unsure'}`}>
-                      <span aria-hidden="true">{d > 0 ? '↗' : d < 0 ? '↘' : '→'}</span> {word}
+                      <Icon name={d > 0 ? 'trend-up' : d < 0 ? 'trend-down' : 'trend-flat'} /> {word}
                       {d !== 0 ? ` ${Math.abs(d)}` : ''}
                     </span>
                   </span>
