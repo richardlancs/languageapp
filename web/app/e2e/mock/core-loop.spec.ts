@@ -67,7 +67,7 @@ test('sign up without a goal, log out and log back in', async ({ page }) => {
   await expect(page).toHaveURL(/\/welcome$/);
   await page.goto('/practice');
   await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByRole('link', { name: 'I have an account' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Log in' }).click();
   await page.getByLabel('Email').fill('ann@example.com');
   await page.getByLabel('Password').fill('correct-horse-battery-staple');
   await page.getByRole('button', { name: 'Log in' }).click();

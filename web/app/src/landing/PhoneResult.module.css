@@ -1,0 +1,225 @@
+/* Phone device for the landing hero. Light comes from the top left: the frame's sheen sits on
+   the top-left edges and its darker edge on the bottom right. Sizes come from the parent:
+   --phone-w (outer width). The screen UI is laid out at 300 px wide and scaled to fit. */
+/* Phone device for the landing hero, lit by one window to the left of the camera: the metal
+   rim catches light on its left side and turns dark on the right, and the glass carries a soft
+   reflection of that window. Sizes come from the parent: --phone-w (outer width). The screen UI
+   is laid out at 300 px wide and scaled to fit. */
+.phone {
+  --rim: calc(var(--phone-w) * 0.016);
+  --bezel: calc(var(--phone-w) * 0.03);
+  --frame-r: calc(var(--phone-w) * 0.155);
+  position: relative;
+  width: var(--phone-w);
+  aspect-ratio: 9 / 18.8;
+  padding: var(--rim);
+  border-radius: var(--frame-r);
+  /* A rounded metal side: bright where it faces the window, a dark core, a faint rim light. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-neutral-300) 80%, var(--color-text)) 0%,
+    color-mix(in srgb, var(--color-neutral-500) 70%, var(--color-text)) 1.4%,
+    var(--color-neutral-700) 4%,
+    var(--color-neutral-800) 50%,
+    var(--color-text) 96%,
+    color-mix(in srgb, var(--color-neutral-600) 60%, var(--color-text)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-neutral-300) 60%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--color-neutral-200) 70%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+/* Side buttons on the lit (left) edge. */
+.buttonTop,
+.buttonMid {
+  position: absolute;
+  left: calc(var(--phone-w) * -0.008);
+  width: calc(var(--phone-w) * 0.012);
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, var(--color-neutral-400), var(--color-neutral-700));
+}
+.buttonTop {
+  top: 18%;
+  height: 6%;
+}
+.buttonMid {
+  top: 27%;
+  height: 10%;
+}
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  /* Black glass around the display, then the display itself. */
+  border: var(--bezel) solid var(--color-text);
+  border-radius: calc(var(--frame-r) - var(--rim));
+  background: var(--color-bg);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color-neutral-500) 50%, transparent);
+}
+/* The window reflected in the glass: a broad soft sheen from the left, one faint narrow band. */
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  /* The window's reflection: a soft 6% white sheen across the top-left third of the glass, above
+     the result cards; the screen dims very slightly toward the foot. */
+  background:
+    linear-gradient(
+      128deg,
+      color-mix(in srgb, var(--color-surface) 6%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 5%, transparent) 20%,
+      transparent 33%
+    ),
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--color-text) 4%, transparent));
+}
+.island {
+  position: absolute;
+  top: calc(var(--phone-w) * 0.035);
+  left: 50%;
+  width: 30%;
+  height: calc(var(--phone-w) * 0.075);
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  z-index: 3;
+}
+/* The result UI at real app sizes, scaled to the screen. */
+.content {
+  /* Scale = screen width / design width. tan(atan2()) turns the length ratio into a number. */
+  zoom: 0.68;
+  zoom: calc(tan(atan2(var(--phone-w), 300px)) * 0.92);
+  /* Small text on the screen renders at 12 px or more on wide screens (capped so it still fits). */
+  --min-text: min(18px, calc(12px / (tan(atan2(var(--phone-w), 300px)) * 0.92)));
+  width: 300px;
+  height: 100%; /* percentages resolve after zoom in Chrome */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 54px var(--space-4) var(--space-6);
+  color: var(--color-text);
+  text-align: start;
+}
+.card .chip small {
+  font-size: max(var(--font-size-xs), var(--min-text) * 0.9);
+}
+.pair {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: max(var(--font-size-sm), var(--min-text));
+  font-family: var(--font-sans);
+}
+.wordRow {
+  display: flex;
+  justify-content: center;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+.wordRow > span {
+  cursor: default;
+  padding-inline: var(--space-5);
+}
+.card {
+  display: grid;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+}
+.take {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.takeLabel {
+  font-size: max(var(--font-size-sm), var(--min-text));
+  color: var(--color-text-muted);
+}
+.chip {
+  cursor: default;
+  min-width: 96px;
+}
+.past {
+  opacity: 0.8;
+}
+.improved {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-secondary) 12%, var(--color-surface));
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-bold);
+  font-size: max(var(--font-size-sm), var(--min-text));
+}
+.tip {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  font-size: max(var(--font-size-sm), var(--min-text));
+}
+.tip p {
+  margin: 0;
+}
+.tip .tipTitle {
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-weight-bold);
+}
+.tipIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.play {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+.btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 38px; /* drawn on a screen, not a tap target on this page */
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-weight: var(--font-weight-medium);
+  font-size: max(var(--font-size-sm), var(--min-text));
+}
+
+/* The newest take arrives a moment after the page settles, as it would after you speak. */
+.latest {
+  animation: phone-take var(--motion-celebrate) var(--motion-ease) both;
+  animation-delay: calc(var(--motion-celebrate) * 1.6);
+}
+.improved.latest {
+  animation-delay: calc(var(--motion-celebrate) * 2);
+}
+@keyframes phone-take {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .latest {
+    animation: none;
+  }
+}

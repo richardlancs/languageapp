@@ -4,7 +4,7 @@ import { useT } from '../i18n/useT';
 
 /** Route pattern -> message key for the page name (document title + live announcement). */
 export const ROUTE_TITLES: [string, string][] = [
-  ['/welcome', 'auth.welcome.title'],
+  ['/welcome', 'landing.hero.title'],
   ['/signup', 'auth.signup.title'],
   ['/login', 'auth.login.title'],
   ['/onboarding/language', 'onboarding.language.title'],

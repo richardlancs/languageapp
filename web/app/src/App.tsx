@@ -4,8 +4,8 @@ import { Account } from './auth/Account';
 import { isOnboarded, useAuth } from './auth/AuthContext';
 import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
-import { Welcome } from './auth/Welcome';
 import { Legal } from './components/Legal';
+import { Landing } from './landing/Landing';
 import { RouteA11y } from './components/RouteA11y';
 import { PageSkeleton } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
@@ -144,8 +144,8 @@ export function App() {
     <RouteA11y />
     <Routes>
       <Route index element={<Home />} />
+      <Route path="welcome" element={<GuestOnly><Landing /></GuestOnly>} />
       <Route element={<Shell nav={false} />}>
-        <Route path="welcome" element={<GuestOnly><Welcome /></GuestOnly>} />
         <Route path="signup" element={<GuestOnly><SignUp /></GuestOnly>} />
         <Route path="login" element={<GuestOnly><LogIn /></GuestOnly>} />
         <Route path="onboarding/language" element={<OnboardingGate><LanguageStep /></OnboardingGate>} />

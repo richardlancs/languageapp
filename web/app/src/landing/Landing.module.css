@@ -1,0 +1,294 @@
+/* Landing page: everything except the hero. Tokens only. */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+.header {
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.headerInner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.headerEnd :global(.locale-switch.compact select) {
+  min-height: var(--size-tap-min);
+  /* Wide enough that "English" (and most language names) shows whole at 360 px. */
+  max-width: 7.5rem;
+}
+@media (min-width: 480px) {
+  .headerEnd :global(.locale-switch.compact select) {
+    max-width: 11rem;
+  }
+}
+.brand {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  color: var(--color-primary);
+  text-decoration: none;
+  min-height: var(--size-tap-min);
+  display: inline-flex;
+  align-items: center;
+}
+/* Ink, not Ultramarine: small thin blue text blurs (colour memo). Underlined on hover/focus. */
+.loginLink {
+  min-height: var(--size-tap-min);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  line-height: var(--line-height-tight);
+  text-decoration: none;
+}
+.loginLink:hover,
+.loginLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.main {
+  flex: 1;
+  outline: none;
+}
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+.section {
+  padding: var(--space-7) 0;
+}
+.alt {
+  background: var(--color-surface);
+}
+.section h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-medium);
+  text-wrap: balance;
+}
+.section p {
+  max-width: 40rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* Feature */
+.feature {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+.sample {
+  margin: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  max-width: 28rem;
+  width: 100%;
+}
+.sampleWord {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+}
+.sounds {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.sound {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+.symbol {
+  font-family: var(--font-phonetic);
+  font-size: var(--font-size-lg);
+}
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.tip {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-inset-lg);
+  padding: var(--space-4);
+}
+.sample .tip p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.sample .tip .tipTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+}
+
+/* Steps */
+.steps {
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+  counter-reset: step;
+}
+.step {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-4);
+  align-items: start;
+  align-content: start;
+}
+.step::before {
+  content: counter(step);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-lg);
+}
+.step h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  align-self: center;
+}
+.step p {
+  margin: 0;
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+/* Final CTA */
+.final {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.final h2 {
+  margin-bottom: var(--space-2);
+}
+.final p {
+  margin-bottom: var(--space-4);
+}
+
+/* Footer */
+.footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: var(--space-6) 0 var(--space-7);
+}
+.tagline {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.footLinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+.footLinks a {
+  min-height: var(--size-tap-min);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 800px) {
+  .section {
+    padding: var(--space-8) 0;
+  }
+  .section h2 {
+    font-size: calc(var(--font-size-2xl) * 1.3);
+  }
+  .feature {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-7);
+  }
+  .sample {
+    justify-self: end;
+  }
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-6);
+  }
+  .step {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-2);
+  }
+  .step::before {
+    grid-row: auto;
+    margin-bottom: var(--space-2);
+  }
+  .step p {
+    grid-column: 1;
+  }
+}
+
+/* Sections ease in as they scroll into view. Only where the browser supports it; off for reduced motion. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal var(--motion-enter) var(--motion-ease) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(var(--space-5));
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}

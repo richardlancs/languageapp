@@ -3,6 +3,21 @@ import { recordTake, setScenario, signUpAndOnboard } from './helpers';
 
 /** P5-UX-9: one primary action per screen, and the next step is in reach without scrolling. */
 
+/**
+ * The landing page is a long scrolling page: the hero button and the closing button are the same
+ * action in two places, never visible together. So on /welcome the rule is "one primary in view".
+ */
+async function primariesInView(page: import('@playwright/test').Page): Promise<string[]> {
+  return page.locator('.btn.primary:visible').evaluateAll((els) =>
+    els
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.bottom > 0 && r.top < window.innerHeight;
+      })
+      .map((e) => (e.textContent ?? '').trim()),
+  );
+}
+
 async function primaries(page: import('@playwright/test').Page): Promise<string[]> {
   return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()));
 }
@@ -12,8 +27,14 @@ test('every main screen has at most one primary action', async ({ page }) => {
   for (const path of ['/welcome', '/signup', '/login', '/pricing']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const p = await primaries(page);
+    const p = path === '/welcome' ? await primariesInView(page) : await primaries(page);
     expect(p.length, `${path}: ${p.join(', ')}`).toBeLessThanOrEqual(1);
+    if (path === '/welcome') {
+      // Scrolled to the end, the closing button is the one primary in view.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const end = await primariesInView(page);
+      expect(end.length, `${path} (end): ${end.join(', ')}`).toBe(1);
+    }
   }
   await setScenario(page, 'scored');
   await signUpAndOnboard(page);
