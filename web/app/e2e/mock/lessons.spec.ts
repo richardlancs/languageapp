@@ -112,10 +112,18 @@ test('returning learner: continue the course worked on last; For you is recommen
   await expect(page.getByTestId('recommended-next')).toContainText('For you');
   await noHScroll(page);
 
+  // Courses agrees with Today: R and L first, For you as Recommended next, TH sounds (nothing
+  // finished yet) under More courses, not In progress.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
-  const inProgress = page.getByRole('heading', { name: 'In progress' });
-  await expect(inProgress).toBeVisible();
-  await expect(page.locator('ul', { has: page.getByText('2 of 6 lessons') })).toContainText('R and L');
+  const featured = page.locator('article').first();
+  await expect(featured.getByRole('heading', { level: 2 })).toHaveText('R and L');
+  await expect(featured.getByRole('button', { name: 'Continue with lesson 3' })).toHaveClass(/primary/);
+  await expect(page.getByTestId('courses-recommended-next')).toContainText('For you');
+  await expect(page.getByTestId('courses-recommended-next').locator('.btn.primary')).toHaveCount(0);
+  const more = page.locator('ul', { has: page.getByText('TH sounds') });
+  await expect(page.getByRole('heading', { name: 'More courses' })).toBeVisible();
+  await expect(more).toContainText('0 of 6 lessons');
+  await noHScroll(page);
 });
 
 test('new learner Today: one primary (the check) and a text link to lesson 1', async ({ page }) => {

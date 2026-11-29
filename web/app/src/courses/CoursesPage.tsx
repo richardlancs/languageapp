@@ -144,7 +144,7 @@ export function CoursesPage() {
       {rec ? (
         <article className={`card ${styles.recNext}`} aria-labelledby={`c-${rec.id}`} data-testid="courses-recommended-next">
           <p className={styles.eyebrow}>{t('home.back.recommendedNext')}</p>
-          <CourseBadge course={rec} />
+          <CourseBadge course={{ ...rec, recommended: false }} />
           <h2 id={`c-${rec.id}`} className={styles.cardTitle}>
             <Link to={`/courses/${rec.id}`}>{courseTitle(rec)}</Link>
           </h2>
