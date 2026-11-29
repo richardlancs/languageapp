@@ -50,6 +50,8 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
   const { t } = useT();
   const online = useOnline();
+  // Today is a dashboard: it gets the full width beside the nav.
+  const wide = useLocation().pathname === '/today';
   return (
     <div className={`shell${nav ? '' : ' no-nav'}`}>
       <a className="skip-link" href="#main">
@@ -89,7 +91,7 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
           ))}
         </nav>
       ) : null}
-      <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}`} tabIndex={-1}>
+      <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}${wide ? ' wide' : ''}`} tabIndex={-1}>
         <Outlet />
       </main>
     </div>

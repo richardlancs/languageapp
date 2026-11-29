@@ -57,14 +57,20 @@ describe('Today', () => {
     expect(todayLayout([course({ lessons_completed: 1 }), forYou()])).toBe('returning');
   });
 
-  it('new learner, no placement: welcome, placement as the one primary, first course, how a lesson works, streak at 0', () => {
+  it('new learner, no placement: welcome, stats, placement as the one primary, lessons one tap away, how a lesson works, streak at 0', () => {
     view({ summary: summary(), courses: [course({}), forYou()], words: [], activity: null });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Clearspeak');
     expect(screen.getByRole('heading', { name: 'Find your focus sounds' })).toBeInTheDocument();
     expect(primaries()).toEqual(['Start the 3-minute check']);
     expect(screen.getByRole('button', { name: /^Or start R\sand\sL, lesson 1$/ })).not.toHaveClass('btn');
     expect(screen.queryByRole('button', { name: 'Skip, start a session' })).toBeNull();
-    expect(screen.getByText('Finds the sounds that matter most for you')).toBeInTheDocument();
+    const stats = screen.getByLabelText('Your stats');
+    expect(stats).toHaveTextContent('Day streak');
+    expect(stats).toHaveTextContent('Lessons done0');
+    expect(screen.getByRole('heading', { name: 'Lessons for you' })).toBeInTheDocument();
+    // The first course is the hero's text link; every other open course gets its own start button.
+    expect(screen.getAllByTestId('home-lesson')).toHaveLength(1);
+    expect(screen.getByTestId('home-lesson')).toHaveTextContent('Start lesson 1');
     expect(screen.getByRole('heading', { name: 'How a lesson works' })).toBeInTheDocument();
     expect(screen.getByText('Your streak starts today.')).toBeInTheDocument();
   });
@@ -92,6 +98,11 @@ describe('Today', () => {
     expect(screen.getByRole('heading', { name: /^R\sand\sL$/ })).toBeInTheDocument();
     expect(screen.getByTestId('recommended-next')).toHaveTextContent('Recommended next');
     expect(screen.getByTestId('recommended-next')).toHaveTextContent('For you');
+    expect(screen.getByTestId('recommended-next')).toHaveTextContent('Continue with lesson 2');
+    const stats = screen.getByLabelText('Your stats');
+    expect(stats).toHaveTextContent('Lessons done3');
+    expect(stats).toHaveTextContent('Best: 9 days');
+    expect(stats).toHaveTextContent('Minutes this week21');
     expect(screen.getByText(/2-day streak/)).toBeInTheDocument();
     expect(screen.getByText(/You practiced on 1 of the last 7 days · 21 min/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Words to practice' })).toBeInTheDocument();
