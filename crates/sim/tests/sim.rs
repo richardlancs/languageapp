@@ -14,7 +14,7 @@ use clearspeak_sim::{
     generate_learners, report, run,
 };
 
-/// A learner who never practises: only forgetting happens.
+/// A learner who never practices: only forgetting happens.
 struct NullPolicy;
 
 impl Policy for NullPolicy {
@@ -158,7 +158,7 @@ fn metrics_are_sane_and_attempts_respect_the_time_budget() {
         assert!(lo <= arm.mean_true_ability_gain && arm.mean_true_ability_gain <= hi);
         assert!(arm.placement_items_to_converge.is_none());
     }
-    // Practice helps: both baselines gain; a learner who never practises does not.
+    // Practice helps: both baselines gain; a learner who never practices does not.
     assert!(rep.arms[0].mean_true_ability_gain > 0.02);
     assert!(rep.arms[1].mean_true_ability_gain > 0.0);
     let idle = run(&cfg, &[&NullPolicy], &w.bank, &w.skills);

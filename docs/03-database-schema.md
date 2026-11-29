@@ -15,7 +15,7 @@ erDiagram
     users ||--o{ oauth_identities : "links"
     users ||--o{ idempotency_keys : "retries"
     items ||--o{ item_audio : "reference audio"
-    items ||--o{ attempts : "practised in"
+    items ||--o{ attempts : "practiced in"
     sessions |o--o{ attempts : "groups"
     attempts ||--o| attempt_results : "scored as"
     attempts ||--o{ phone_results : "broken into"

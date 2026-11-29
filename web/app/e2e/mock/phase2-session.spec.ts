@@ -139,5 +139,5 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // Keyboard: the nav reaches Today, which now offers the session (placement done).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: "Start today's session (10 min)" })).toBeVisible();
-  await expect(page.getByText(/3-day streak\. You've practised today\./)).toBeVisible();
+  await expect(page.getByText(/3-day streak\. You've practiced today\./)).toBeVisible();
 });

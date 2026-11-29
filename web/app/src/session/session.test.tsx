@@ -31,8 +31,8 @@ describe('session parts', () => {
   });
 
   it('words the streak', () => {
-    expect(streakText({ current_days: 0, best_days: 3, practised_today: false, timezone: 'UTC' })).toMatch(/start one/);
-    expect(streakText({ current_days: 6, best_days: 9, practised_today: false, timezone: 'UTC' })).toBe('6-day streak. Practise today to keep it going.');
+    expect(streakText({ current_days: 0, best_days: 3, practiced_today: false, timezone: 'UTC' })).toMatch(/start one/);
+    expect(streakText({ current_days: 6, best_days: 9, practiced_today: false, timezone: 'UTC' })).toBe('6-day streak. Practice today to keep it going.');
   });
 });
 
@@ -68,13 +68,13 @@ describe('SummaryView', () => {
             items_completed: 18,
             duration_s: 604,
             average_overall_0_100: 74,
-            skills_practised: ['contrast:L-R', 'phone:TH'],
+            skills_practiced: ['contrast:L-R', 'phone:TH'],
             mastery_changes: [
               { skill_id: 'contrast:L-R', p_before: 0.31, p_after: 0.42 },
               { skill_id: 'phone:TH', p_before: 0.5, p_after: 0.5 },
             ],
           }}
-          streak={{ current_days: 4, best_days: 9, practised_today: true, timezone: 'UTC' }}
+          streak={{ current_days: 4, best_days: 9, practiced_today: true, timezone: 'UTC' }}
         />
       </MemoryRouter>,
     );
@@ -83,7 +83,8 @@ describe('SummaryView', () => {
     expect(formatDuration(604)).toBe('10 min 4 s');
     expect(screen.getByText('10 min 4 s')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Mastery changes' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('L vs R31% → 42% ↗ up 11');
+    expect(rows[0]).toHaveTextContent('L vs R31% → 42% up 11');
+    expect(rows[0].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'trend-up');
     expect(rows[1]).toHaveTextContent('no change');
   });
 });

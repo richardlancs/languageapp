@@ -5,6 +5,7 @@ import { contourPath, contourSummary, pitchRange, stressSentence, stressWords, w
 import styles from './Prosody.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon, type IconName } from '../components/Icon';
 
 /** GET /v1/attempts/{id}/prosody; `null` when there is none (404). */
 export async function fetchProsody(attemptId: string): Promise<ProsodyDetail | null> {
@@ -16,10 +17,10 @@ export async function fetchProsody(attemptId: string): Promise<ProsodyDetail | n
   }
 }
 
-const STRESS_META: Record<StressVerdict, { icon: string; readonly label: string; cls: string }> = {
-  good: { icon: '✓', get label() { return t('prosody.verdict.good'); }, cls: 'v-good' },
-  miss: { icon: '↔', get label() { return t('prosody.verdict.miss'); }, cls: 'v-close' },
-  unsure: { icon: '?', get label() { return t('prosody.verdict.unsure'); }, cls: 'v-unsure' },
+const STRESS_META: Record<StressVerdict, { icon: IconName; readonly label: string; cls: string }> = {
+  good: { icon: 'check', get label() { return t('prosody.verdict.good'); }, cls: 'v-good' },
+  miss: { icon: 'swap', get label() { return t('prosody.verdict.miss'); }, cls: 'v-close' },
+  unsure: { icon: 'question', get label() { return t('prosody.verdict.unsure'); }, cls: 'v-unsure' },
 };
 
 function Dot({ kind }: { kind: 'primary' | 'secondary' | 'none' | 'unknown' }) {
@@ -53,7 +54,7 @@ export function StressDots({ word }: { word: StressWord }) {
         ))}
       </div>
       <span className={`badge ${meta.cls}`}>
-        <span aria-hidden="true">{meta.icon}</span> {meta.label}
+        <Icon name={meta.icon} /> {meta.label}
       </span>
     </li>
   );
@@ -77,16 +78,24 @@ export function SentenceStress({ words, expected, detected }: { words: WordScore
           <span key={i} className={styles.sWord} data-expected={i === expected || undefined} data-detected={i === detected || undefined}>
             <span>{w.text}</span>
             <small>
-              {i === expected ? `▲ ${t('prosody.sentence.main')}` : ''}
+              {i === expected ? (
+                <>
+                  <Icon name="stress-main" /> {t('prosody.sentence.main')}
+                </>
+              ) : ''}
               {i === expected && i === detected ? ' · ' : ''}
-              {i === detected ? `● ${t('prosody.sentence.you')}` : ''}
+              {i === detected ? (
+                <>
+                  <Icon name="dot" /> {t('prosody.sentence.you')}
+                </>
+              ) : ''}
             </small>
           </span>
         ))}
       </p>
       <p>
         <span className={`badge ${correct ? 'v-good' : 'v-close'}`}>
-          <span aria-hidden="true">{correct ? '✓' : '↔'}</span> {correct ? t('prosody.sentence.right') : t('prosody.sentence.different')}
+          <Icon name={correct ? 'check' : 'swap'} /> {correct ? t('prosody.sentence.right') : t('prosody.sentence.different')}
         </span>{' '}
         {text}
       </p>

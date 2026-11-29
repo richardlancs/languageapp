@@ -161,13 +161,13 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-brand);
-  animation: pulse 1s infinite var(--motion-ease);
+  animation: pulse var(--motion-loop) infinite var(--motion-ease);
 }
 .speaking span:nth-child(2) {
-  animation-delay: 0.2s;
+  animation-delay: calc(var(--motion-loop) * 0.2);
 }
 .speaking span:nth-child(3) {
-  animation-delay: 0.4s;
+  animation-delay: calc(var(--motion-loop) * 0.4);
 }
 @keyframes pulse {
   50% {

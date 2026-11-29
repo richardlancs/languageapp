@@ -1,13 +1,14 @@
 import type { ChoiceReason, ItemChoice } from '../api/types';
 import { t } from '../i18n/i18n';
+import { Icon, type IconName } from '../components/Icon';
 
-const REASON: Record<ChoiceReason, { icon: string; readonly label: string }> = {
-  focus: { icon: '🎯', get label() { return t('session.reason.focus'); } },
-  review: { icon: '🔁', get label() { return t('session.reason.review'); } },
-  progression: { icon: '⬆', get label() { return t('session.reason.progression'); } },
-  retry: { icon: '↺', get label() { return t('session.reason.retry'); } },
-  placement: { icon: '🧭', get label() { return t('session.reason.placement'); } },
-  explore: { icon: '✨', get label() { return t('session.reason.explore'); } },
+const REASON: Record<ChoiceReason, { icon: IconName; readonly label: string }> = {
+  focus: { icon: 'target', get label() { return t('session.reason.focus'); } },
+  review: { icon: 'repeat', get label() { return t('session.reason.review'); } },
+  progression: { icon: 'up', get label() { return t('session.reason.progression'); } },
+  retry: { icon: 'retry', get label() { return t('session.reason.retry'); } },
+  placement: { icon: 'compass', get label() { return t('session.reason.placement'); } },
+  explore: { icon: 'explore', get label() { return t('session.reason.explore'); } },
 };
 
 /** "Why this exercise": the engine's reason (icon + label) and its one-sentence `why`. */
@@ -16,7 +17,7 @@ export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'why'>
   return (
     <p className="why-chip" data-reason={choice.reason}>
       <span className="why-reason">
-        <span aria-hidden="true">{r.icon}</span> {r.label}
+        <Icon name={r.icon} /> {r.label}
         <span className="visually-hidden">:</span>
       </span>{' '}
       <span>{choice.why}</span>

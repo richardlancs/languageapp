@@ -25,7 +25,7 @@ pub struct Streak {
     /// Longest streak, counted the same way.
     pub best_days: u32,
     /// At least one scored take today.
-    pub practised_today: bool,
+    pub practiced_today: bool,
     /// Zone used.
     pub timezone: String,
     /// The automatic freeze of the current ISO week has been used.
@@ -258,7 +258,7 @@ pub fn streak(days: &[(Date, u32)], today: Date, tz: &str) -> Streak {
         best = best.max(run);
         prev = Some(d);
     }
-    let practised_today = prev == Some(today);
+    let practiced_today = prev == Some(today);
     let mut current = 0;
     let mut repair_needed_today = repair_pending;
     if let Some(last) = prev {
@@ -288,13 +288,13 @@ pub fn streak(days: &[(Date, u32)], today: Date, tz: &str) -> Streak {
     Streak {
         current_days: current,
         best_days: best,
-        practised_today,
+        practiced_today,
         timezone: tz.to_owned(),
         freeze_used_this_week: alive && used.contains_key(&iso_week(today)),
         freeze_covered_yesterday: alive
             && yesterday.is_some_and(|y| used.get(&iso_week(y)) == Some(&y)),
         repair_needed_today: alive && repair_needed_today,
-        at_risk: alive && (!practised_today || repair_needed_today),
+        at_risk: alive && (!practiced_today || repair_needed_today),
     }
 }
 
@@ -521,7 +521,7 @@ mod tests {
         let t = date(2026, 11, 27);
         let s = streak(&[], t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (s.current_days, s.best_days, s.practiced_today, s.at_risk),
             (0, 0, false, false)
         );
         let days = [
@@ -533,14 +533,14 @@ mod tests {
         ];
         let s = streak(&ones(&days), t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (s.current_days, s.best_days, s.practiced_today, s.at_risk),
             (2, 3, false, true)
         );
         let mut d2 = days.to_vec();
         d2.push(t);
         let s = streak(&ones(&d2), t, "Asia/Tokyo");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today, s.at_risk),
+            (s.current_days, s.best_days, s.practiced_today, s.at_risk),
             (3, 3, true, false)
         );
         let s = streak(&ones(&days[..3]), t, "UTC");
@@ -594,10 +594,10 @@ mod tests {
         // On 27 itself the repair is open until the day ends.
         let s = streak(&with(&[]), date(2026, 11, 27), "UTC");
         assert_eq!(s.current_days, 2);
-        assert!(s.repair_needed_today && s.at_risk && !s.practised_today);
+        assert!(s.repair_needed_today && s.at_risk && !s.practiced_today);
         let s = streak(&with(&[(date(2026, 11, 27), 1)]), date(2026, 11, 27), "UTC");
         assert_eq!(s.current_days, 3);
-        assert!(s.repair_needed_today && s.at_risk && s.practised_today);
+        assert!(s.repair_needed_today && s.at_risk && s.practiced_today);
         let s = streak(&with(&[(date(2026, 11, 27), 2)]), date(2026, 11, 27), "UTC");
         assert_eq!(s.current_days, 3);
         assert!(!s.repair_needed_today && !s.at_risk);

@@ -1,6 +1,7 @@
 import { config } from '../config';
 import type { FeedbackTip, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { t } from '../i18n/i18n';
+import type { IconName } from '../components/Icon';
 
 /**
  * good: clear · close: almost (distortion) · miss: different or extra sound · missing: not heard
@@ -9,17 +10,17 @@ import { t } from '../i18n/i18n';
 export type Verdict = 'good' | 'close' | 'miss' | 'missing' | 'unsure';
 
 export interface VerdictMeta {
-  icon: string;
+  icon: IconName;
   /** Legend and screen-reader label (follows the UI language). */
   readonly label: string;
 }
 
 export const VERDICT_META: Record<Verdict, VerdictMeta> = {
-  good: { icon: '✓', get label() { return t('verdict.good'); } },
-  close: { icon: '≈', get label() { return t('verdict.close'); } },
-  miss: { icon: '✗', get label() { return t('verdict.miss'); } },
-  missing: { icon: '–', get label() { return t('verdict.missing'); } },
-  unsure: { icon: '?', get label() { return t('verdict.unsure'); } },
+  good: { icon: 'check', get label() { return t('verdict.good'); } },
+  close: { icon: 'approx', get label() { return t('verdict.close'); } },
+  miss: { icon: 'cross', get label() { return t('verdict.miss'); } },
+  missing: { icon: 'dash', get label() { return t('verdict.missing'); } },
+  unsure: { icon: 'question', get label() { return t('verdict.unsure'); } },
 };
 
 export function phoneVerdict(p: PhoneScore, threshold: number = config.confidenceThreshold): Verdict {

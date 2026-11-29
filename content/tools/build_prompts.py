@@ -26,7 +26,7 @@ INTERVIEW = [
     ("A2", "Tell me about a place you like to visit.", 40),
     ("A2", "What are you going to do tomorrow?", 30),
     ("B1", "Tell me about a project you worked on and what you learned from it.", 60),
-    ("B1", "Why are you learning English, and how do you practise?", 60),
+    ("B1", "Why are you learning English, and how do you practice?", 60),
     ("B1", "Describe a time when you helped someone.", 60),
     ("B1", "What is the best trip you have ever taken?", 60),
     ("B1", "How do you usually deal with stress?", 60),

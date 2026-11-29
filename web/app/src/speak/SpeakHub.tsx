@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, Scenario } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { useT } from '../i18n/useT';
 import { promptInfo } from './freeSpeech';
 
@@ -48,7 +48,7 @@ export function SpeakHub() {
 
       <h2>{t('speak.hub.freeTitle')}</h2>
       {prompts === null ? (
-        <Spinner label={t('shell.loading')} />
+        <PageSkeleton label={t('shell.loading')} />
       ) : prompts.length === 0 ? (
         <p className="muted">{t('speak.hub.noPrompts')}</p>
       ) : (
@@ -69,10 +69,10 @@ export function SpeakHub() {
       <h2>{t('speak.hub.convTitle')}</h2>
       <p className="muted">{t('speak.hub.convLead')}</p>
       {scenarios === null ? (
-        <Spinner label={t('shell.loading')} />
+        <PageSkeleton label={t('shell.loading')} />
       ) : (
         <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('speak.hub.scenarios')}>
-          {scenarios.map((s) => (
+          {scenarios.map((s, i) => (
             <li key={s.id} className="card">
               <h3 style={{ margin: 0 }} lang="en">
                 {s.title}
@@ -83,7 +83,11 @@ export function SpeakHub() {
               <p className="muted" style={{ margin: '4px 0' }}>
                 {t('speak.hub.roles', { you: s.learner_role, partner: s.partner_role, level: s.level, turns: s.max_learner_turns })}
               </p>
-              <button type="button" className="btn primary" disabled={starting !== null} onClick={() => void startConversation(s)} aria-label={t('speak.hub.startAria', { title: s.title })}>
+              <button
+                type="button"
+                // One primary action per screen (P5-UX-9): the first scenario is the suggested one.
+                className={i === 0 ? 'btn primary' : 'btn'}
+                disabled={starting !== null} onClick={() => void startConversation(s)} aria-label={t('speak.hub.startAria', { title: s.title })}>
                 {starting === s.id ? t('speak.hub.starting') : t('speak.hub.start')}
               </button>
             </li>

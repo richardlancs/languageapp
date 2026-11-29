@@ -3,6 +3,7 @@ import { config } from '../config';
 import { useT } from '../i18n/useT';
 import type { RecorderState } from './recorder';
 import styles from './RecordButton.module.css';
+import { Icon } from '../components/Icon';
 
 export function formatClock(ms: number): string {
   const s = Math.floor(ms / 1000);
@@ -18,7 +19,7 @@ export function RecordButton({
   maxMs = config.maxRecordingMs,
 }: {
   state: RecorderState;
-  /** Uploading or scoring: the button is disabled and shows a spinner. */
+  /** Uploading or scoring: the button is disabled and morphs into a rounded square. */
   busy: boolean;
   onStart: () => void;
   onStop: () => void;
@@ -43,7 +44,7 @@ export function RecordButton({
         onClick={recording ? onStop : onStart}
         style={{ '--level': level } as CSSProperties}
       >
-        {busy || stopping ? <span className="spinner" aria-hidden="true" /> : <span aria-hidden="true">{recording ? '■' : '●'}</span>}
+        {busy || stopping ? <Icon name="ellipsis" /> : <Icon name={recording ? 'stop' : 'record'} />}
         <span>{label}</span>
       </button>
       <p className={styles.timer} aria-hidden={!recording}>

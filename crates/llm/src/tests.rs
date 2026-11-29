@@ -156,7 +156,7 @@ fn non_latin_ui_rejects_stray_english() {
     r.ui_lang = "zh".into();
     validate_output(&r, &out("在 think 里注意 TH 音。", &[], &[])).unwrap();
     assert!(validate_output(&r, &out("注意 tongue 的位置。", &[], &[])).is_err());
-    assert!(validate_output(&r, &out("Practise more.", &[], &[])).is_err());
+    assert!(validate_output(&r, &out("Practice more.", &[], &[])).is_err());
 }
 
 #[test]

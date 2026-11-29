@@ -379,7 +379,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The item to practise now
+         * The item to practice now
          * @description Returns the current step. If the last served item has no scored attempt yet and was
          *     not skipped, the same item is returned again (safe to retry and reload). Otherwise
          *     the engine picks a new item and records it. When the session is finished (time
@@ -1729,7 +1729,7 @@ export interface components {
             /** @description Longest streak */
             best_days: number;
             /** @description At least one scored attempt today. */
-            practised_today: boolean;
+            practiced_today: boolean;
             /** @description Time zone used to cut days. */
             timezone: string;
             /** @description The automatic freeze of the current ISO week has been used. Added in P5-UX-8; absent from older servers. */
@@ -1834,7 +1834,7 @@ export interface components {
             items_completed: number;
             duration_s: number;
             average_overall_0_100: components["schemas"]["Score0To100"] | null;
-            skills_practised: components["schemas"]["SkillId"][];
+            skills_practiced: components["schemas"]["SkillId"][];
             mastery_changes: components["schemas"]["MasteryChange"][];
         };
         PlacementAnswerRequest: {
@@ -2057,7 +2057,7 @@ export interface components {
             words_spoken: number;
             average_intelligibility_0_100: number | null;
             focus_words: string[];
-            skills_practised: components["schemas"]["SkillId"][];
+            skills_practiced: components["schemas"]["SkillId"][];
             text: string;
             source: components["schemas"]["CoachSource"];
         };

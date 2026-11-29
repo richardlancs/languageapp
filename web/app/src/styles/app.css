@@ -23,22 +23,31 @@ body {
   line-height: var(--line-height-cjk);
 }
 /* Per-locale font stacks: the locale's own CJK face first, so shared Han characters use the right
-   regional glyphs. Latin text still uses Inter (first in each stack). */
+   regional glyphs. Latin text uses the self-hosted Be Vietnam Pro (first in each stack). */
 :lang(zh-Hans) {
-  font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans", system-ui, sans-serif;
+  font-family: "Be Vietnam Pro", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans", system-ui, sans-serif;
 }
 :lang(zh-Hant) {
-  font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans HK", "Noto Sans", system-ui, sans-serif;
+  font-family: "Be Vietnam Pro", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans HK", "Noto Sans", system-ui, sans-serif;
 }
 :lang(ja) {
-  font-family: Inter, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans", system-ui, sans-serif;
+  font-family: "Be Vietnam Pro", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans", system-ui, sans-serif;
 }
 :lang(ko) {
-  font-family: Inter, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans", system-ui, sans-serif;
+  font-family: "Be Vietnam Pro", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans", system-ui, sans-serif;
 }
 :lang(hi) {
-  font-family: Inter, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Sans", system-ui, sans-serif;
-  line-height: 1.75;
+  font-family: "Be Vietnam Pro", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Sans", system-ui, sans-serif;
+  line-height: var(--line-height-tall);
+}
+/* Thai has no UI locale yet, but Thai L1 examples appear inside tips. */
+:lang(th) {
+  font-family: "Be Vietnam Pro", "Noto Sans Thai", "Thonburi", "Leelawadee UI", "Noto Sans", system-ui, sans-serif;
+  line-height: var(--line-height-tall);
+}
+/* Stacked Vietnamese diacritics need more room than Latin. */
+:lang(vi) {
+  line-height: var(--line-height-vi);
 }
 /* Line breaking: strict kinsoku for Chinese and Japanese, whole-word breaks for Korean. English
    targets inside (lang="en") keep normal word breaking. */
@@ -47,6 +56,12 @@ body {
   line-break: strict;
   word-break: normal;
   overflow-wrap: anywhere;
+}
+/* Japanese: break between phrases (bunsetsu) where the browser supports it. */
+@supports (word-break: auto-phrase) {
+  :lang(ja) {
+    word-break: auto-phrase;
+  }
 }
 :lang(ko) {
   word-break: keep-all;
@@ -202,6 +217,16 @@ a {
 }
 
 /* Type */
+h1,
+h2,
+h3,
+.prompt {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
 h1 {
   font-size: var(--font-size-xl);
   line-height: var(--line-height-tight);
@@ -224,7 +249,6 @@ h2 {
 /* Primitives */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   padding: var(--space-4);
@@ -267,7 +291,14 @@ h2 {
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   text-decoration: none;
-  transition: background var(--motion-fast) var(--motion-ease);
+  touch-action: manipulation;
+  transition:
+    background var(--motion-fast) var(--motion-ease),
+    transform var(--motion-press) var(--motion-ease);
+}
+/* Press state shows on pointer-down, before the finger lifts. */
+.btn:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(var(--motion-press-scale));
 }
 .btn:hover {
   background: var(--color-surface-2);
@@ -281,7 +312,7 @@ h2 {
   background: var(--color-brand-strong);
 }
 .btn.small {
-  min-height: 36px;
+  min-height: var(--size-tap-min);
   padding: 0 var(--space-3);
   font-size: var(--font-size-sm);
 }
@@ -466,7 +497,7 @@ h2 {
   display: block;
   height: 100%;
   background: var(--color-verdict-good);
-  transition: width 60ms linear;
+  transition: width var(--motion-meter) linear;
 }
 
 /* Verdict chips (icon + label + colour, never colour alone) */
@@ -529,29 +560,68 @@ h2 {
   padding-left: var(--space-5);
 }
 
-.spinner {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 3px solid var(--color-border);
-  border-top-color: var(--color-brand);
-  animation: spin 0.8s linear infinite;
-  flex: none;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
-  }
-}
 .skeleton {
   background: var(--color-surface-2);
   border-radius: var(--radius-sm);
   color: transparent;
+}
+/* Page skeleton (components/ui.tsx PageSkeleton): hidden for 300 ms so fast loads show nothing. */
+.page-skeleton {
+  display: grid;
+  gap: var(--space-3);
+  opacity: 0;
+  animation: sk-appear 0s linear var(--motion-loader-delay) forwards;
+}
+@keyframes sk-appear {
+  to {
+    opacity: 1;
+  }
+}
+.sk-title {
+  height: 2.25rem;
+  width: 60%;
+  border-radius: var(--radius-sm);
+}
+.sk-line {
+  height: 1.1rem;
+  width: 85%;
+  margin-bottom: var(--space-3);
+}
+.sk-card {
+  height: 76px;
+  border-radius: var(--radius-md);
+}
+.status-line {
+  margin: 0;
+}
+/* Scoring stages (practice/StageProgress.tsx): fast start, eases toward the end. */
+.stage-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+.stage-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+.stage-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  border-radius: inherit;
+  transition: width var(--motion-stage) var(--motion-ease);
+}
+[data-stage='sending'] .stage-bar > i {
+  transition-duration: var(--motion-enter);
+}
+/* Lesson cards press like buttons, before the finger lifts. */
+.lesson-card {
+  transition: transform var(--motion-press) var(--motion-ease);
+  touch-action: manipulation;
+}
+.lesson-card:active {
+  transform: scale(var(--motion-press-scale));
 }
 .center {
   text-align: center;
@@ -657,7 +727,7 @@ h2 {
   margin-left: 2px;
   vertical-align: text-bottom;
   background: var(--color-text-muted);
-  animation: blink 1s steps(2) infinite;
+  animation: blink var(--motion-loop) steps(2) infinite;
 }
 @keyframes blink {
   50% {
@@ -675,4 +745,45 @@ h2 {
   padding: 8px 16px;
   background: var(--color-surface-sunken, #eee);
   text-align: center;
+}
+
+/* Icons (components/Icon.tsx): inherit colour and sit on the text baseline. */
+.icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  flex: none;
+  vertical-align: -0.25em;
+}
+
+/* Session end (P5-UX-6, peak-end rule): the one celebrated moment in a session. */
+.peak {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-verdict-good);
+  background: var(--color-verdict-good-bg);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  animation: peak-in var(--motion-celebrate) var(--motion-ease-overshoot) both;
+}
+@keyframes peak-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+/* Inline validation (P5-UX-7): a quiet check inside the field once the value is valid. */
+.field {
+  position: relative;
+}
+.field-ok {
+  position: absolute;
+  right: var(--space-3);
+  top: calc(1.55em + var(--space-1) + (var(--size-tap-min) - 1.25em) / 2);
+  color: var(--color-verdict-good);
+  pointer-events: none;
+}
+.length-ring {
+  flex: none;
 }

@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { ProgressSummary, Streak } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
 import { streakNotes } from '../progress/streakNotes';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
-  return s.practised_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
+  return s.practiced_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
 }
 
 /** Home after onboarding: placement on first run, then today's session, streak and focus sounds. */
@@ -56,7 +57,7 @@ export function Today() {
   return (
     <section aria-labelledby="today-h">
       <h1 id="today-h">{t('nav.today')}</h1>
-      {!summary && !loadError ? <Spinner label={t('shell.loading')} /> : null}
+      {!summary && !loadError ? <PageSkeleton label={t('shell.loading')} /> : null}
       {loadError ? <p className="muted">{t('today.loadError')}</p> : null}
 
       {summary && !summary.placement_done ? (
@@ -93,7 +94,7 @@ export function Today() {
       {summary ? (
         <>
           <p className="streak-line">
-            <span aria-hidden="true">🔥</span> {streakText(summary.streak)}
+            <Icon name="streak" /> {streakText(summary.streak)}
           </p>
           {streakNotes(summary.streak).map((n) => (
             <p key={n} className="muted streak-note">

@@ -64,14 +64,14 @@ describe('StreakCalendar', () => {
         { date: '2026-11-26', attempts: 20, minutes: 12 },
         { date: '2026-11-27', attempts: 3, minutes: 2 },
       ],
-      streak: { current_days: 2, best_days: 9, practised_today: true, timezone: 'UTC' },
+      streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' },
     };
     render(<StreakCalendar activity={activity} now={new Date('2026-11-27T12:00:00Z')} tz="UTC" />);
     expect(screen.getByText('days in a row', { exact: false })).toHaveTextContent('2 days in a row · best 9');
     const days = within(screen.getByRole('list', { name: 'Practice in the last 28 days' })).getAllByRole('listitem');
     expect(days).toHaveLength(28);
     expect(days[27]).toHaveTextContent('Fri 27 Nov (today): 3 takes, 2 min');
-    expect(days[27]).toHaveTextContent('✓');
+    expect(days[27].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'check');
     expect(days[25]).toHaveTextContent('no practice');
   });
 
@@ -81,7 +81,7 @@ describe('StreakCalendar', () => {
       streak: {
         current_days: 3,
         best_days: 9,
-        practised_today: false,
+        practiced_today: false,
         timezone: 'UTC',
         freeze_used_this_week: true,
         freeze_covered_yesterday: true,
@@ -96,11 +96,11 @@ describe('StreakCalendar', () => {
 });
 
 describe('streakNotes', () => {
-  const base = { current_days: 4, best_days: 4, practised_today: false, timezone: 'UTC' };
+  const base = { current_days: 4, best_days: 4, practiced_today: false, timezone: 'UTC' };
   it('is empty for older servers, no streak, or a day already done', () => {
     expect(streakNotes(base)).toEqual([]);
     expect(streakNotes({ ...base, current_days: 0, at_risk: false })).toEqual([]);
-    expect(streakNotes({ ...base, practised_today: true, at_risk: false, freeze_covered_yesterday: false })).toEqual([]);
+    expect(streakNotes({ ...base, practiced_today: true, at_risk: false, freeze_covered_yesterday: false })).toEqual([]);
   });
   it('asks for two different sentences when a repair is open', () => {
     expect(streakNotes({ ...base, at_risk: true, repair_needed_today: true })).toEqual([

@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api, call, toApiError } from '../api/client';
 import type { DsarJob } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatDate, formatNumber } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 
@@ -134,7 +134,7 @@ export function PrivacyPage() {
 
       <h2>{t('privacy.jobs')}</h2>
       {jobs === null ? (
-        <Spinner label={t('shell.loading')} />
+        <PageSkeleton label={t('shell.loading')} />
       ) : jobs.length === 0 ? (
         <p className="muted">{t('privacy.noJobs')}</p>
       ) : (

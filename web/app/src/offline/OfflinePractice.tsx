@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { Accent, Item } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Spinner } from '../components/ui';
+import { PageSkeleton } from '../components/ui';
 import { useT } from '../i18n/useT';
 import { Prompt } from '../practice/Drill';
 import { KIND_LABEL } from '../practice/kinds';
@@ -78,7 +78,7 @@ export function OfflineHome() {
       <p role="status" data-testid="net-status" className="muted">
         {online ? t('offline.status.online') : t('offline.status.offline')}
       </p>
-      {pack === undefined ? <Spinner label={t('shell.loading')} /> : null}
+      {pack === undefined ? <PageSkeleton label={t('shell.loading')} /> : null}
       {pack === null ? <p className="muted">{t('offline.pack.none')}</p> : null}
       {pack ? (
         <>
@@ -164,7 +164,7 @@ export function OfflineDrill() {
   );
 
   if (pack !== undefined && !packItem) return <p className="muted">{t('offline.pack.none')}</p>;
-  if (!local) return <Spinner label={t('shell.loading')} />;
+  if (!local) return <PageSkeleton label={t('shell.loading')} />;
   const saved = items.find((a) => a.client_attempt_id === savedId);
   const recording = state.kind === 'recording';
   return (

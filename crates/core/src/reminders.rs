@@ -38,7 +38,7 @@ pub struct ReminderRun {
 
 /// Whether a reminder may go out: the streak is alive and the day has no scored take yet.
 pub fn streak_at_risk(s: &Streak) -> bool {
-    s.current_days > 0 && !s.practised_today
+    s.current_days > 0 && !s.practiced_today
 }
 
 /// Title and body for a locale; `days` is the streak that one sentence today keeps.
@@ -145,16 +145,16 @@ impl Core {
 mod tests {
     use super::*;
 
-    fn s(current_days: u32, practised_today: bool) -> Streak {
+    fn s(current_days: u32, practiced_today: bool) -> Streak {
         Streak {
             current_days,
             best_days: current_days,
-            practised_today,
+            practiced_today,
             timezone: "UTC".into(),
             freeze_used_this_week: false,
             freeze_covered_yesterday: false,
             repair_needed_today: false,
-            at_risk: current_days > 0 && !practised_today,
+            at_risk: current_days > 0 && !practiced_today,
         }
     }
 

@@ -5,7 +5,8 @@ import type { AttemptStatus, Item } from '../api/types';
 import type { RealtimeLike } from '../attempts/realtime';
 import { getAttempt, uploadAttempt } from '../attempts/submit';
 import { AttemptFailedError, waitForResult, type AttemptOutcome } from '../attempts/watch';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice } from '../components/ui';
+import { StageProgress } from './StageProgress';
 import { uploadTypeFor } from '../recorder/mime';
 import { RecordButton } from '../recorder/RecordButton';
 import { useRecorder } from '../recorder/useRecorder';
@@ -125,7 +126,7 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
       <div aria-live="polite">
         {busy ? (
           <div className="card" aria-busy="true">
-            <Spinner label={submit.kind === 'uploading' ? t('practice.take.sending') : t('practice.take.listening')} />
+            <StageProgress stage={submit.kind === 'uploading' ? 'sending' : 'listening'} />
             <div className="row" style={{ marginTop: 12, justifyContent: 'center' }} aria-hidden="true">
               {item.text.split(/\s+/).map((w, i) => (
                 <span key={i} className="skeleton" style={{ padding: '4px 12px', fontSize: 'var(--font-size-lg)' }}>

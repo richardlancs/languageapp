@@ -82,7 +82,7 @@ test('reminders: opt in, register a Web Push device, change the time, opt out', 
   });
   await signUpAndOnboard(page);
   await page.getByRole('link', { name: 'Account' }).click();
-  const toggle = page.getByRole('switch', { name: 'Remind me to practise' });
+  const toggle = page.getByRole('switch', { name: 'Remind me to practice' });
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   const devices = async () => (await (await page.request.get('/__mock/devices')).json()) as Record<string, unknown>[];
 

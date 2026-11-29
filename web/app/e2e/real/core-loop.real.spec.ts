@@ -11,7 +11,7 @@ test('register -> onboarding -> drill -> record -> real result', async ({ page }
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Get started' }).click();
+  await page.getByRole('link', { name: 'Continue' }).click();
   await expect(page.getByRole('link', { name: 'Continue with Google' })).toHaveCount(0); // /v1/config: google=false
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('correct-horse-battery-staple');
@@ -28,7 +28,7 @@ test('register -> onboarding -> drill -> record -> real result', async ({ page }
 
   await page.getByRole('button', { name: 'Start mic check' }).click();
   await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
-  await page.getByRole('button', { name: /Start practising|Skip for now/ }).first().click();
+  await page.getByRole('button', { name: /Start practicing|Skip for now/ }).first().click();
   // Phase 2: onboarding lands on Today; the item list is under Practice.
   await expect(page).toHaveURL(/\/today$/);
   await page.goto('/practice');

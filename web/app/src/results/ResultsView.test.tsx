@@ -14,14 +14,37 @@ function setup(recording: Blob | null = new Blob(['x'], { type: 'audio/webm' }))
 }
 
 describe('ResultsView', () => {
+  it('flashes sounds that changed since the previous take and says so to screen readers', () => {
+    const player = { playBlob: vi.fn().mockResolvedValue(undefined), playUrl: vi.fn().mockResolvedValue(undefined), stop: vi.fn(), close: vi.fn() };
+    render(
+      <ResultsView
+        result={RESULT}
+        feedback={TIPS}
+        recording={null}
+        item={null}
+        accent="us"
+        onTryAgain={vi.fn()}
+        onNext={vi.fn()}
+        player={player}
+        previous={{ score: 40, verdicts: [['good', 'miss', 'good', 'miss']] }}
+      />,
+    );
+    const chips = within(screen.getByRole('group', { name: 'Sounds in think' })).getAllByRole('button');
+    expect(chips.map((c) => c.dataset.changed ?? null)).toEqual(['worse', 'better', null, null]);
+    expect(chips[1]).toHaveAccessibleName(/Better than last time$/);
+    expect(screen.getByRole('button', { name: /^think/ })).toHaveAttribute('data-changed', 'better');
+    expect(screen.getByRole('img', { name: /Overall score/ })).toHaveAccessibleName(`Overall score ${RESULT.overall_0_100} out of 100`);
+  });
+
   it('colours each phone with an icon and a text label, not colour alone', () => {
     setup();
     const group = screen.getByRole('group', { name: 'Sounds in think' });
     const chips = within(group).getAllByRole('button');
     expect(chips.map((c) => c.dataset.verdict)).toEqual(['miss', 'good', 'good', 'missing']);
-    expect(chips[0]).toHaveTextContent('TH✗ said S');
-    expect(chips[1]).toHaveTextContent('IH✓ clear');
-    expect(chips[3]).toHaveTextContent('K– not heard');
+    expect(chips[0]).toHaveTextContent('TH said S');
+    expect(chips[1]).toHaveTextContent('IH clear');
+    expect(chips[3]).toHaveTextContent('K not heard');
+    expect(chips.map((c) => c.querySelector('svg[data-icon]')?.getAttribute('data-icon'))).toEqual(['cross', 'check', 'check', 'dash']);
     expect(chips[0]).toHaveAccessibleName('TH said S. TH: different sound, you said S. Play your TH');
     for (const c of chips) expect(c.className).toMatch(/v-(good|miss|missing|close|unsure)/);
   });
@@ -31,7 +54,7 @@ describe('ResultsView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'sink: almost' }));
     const chips = within(screen.getByRole('group', { name: 'Sounds in sink' })).getAllByRole('button');
     expect(chips.map((c) => c.dataset.verdict)).toEqual(['good', 'close', 'unsure', 'good']);
-    expect(chips[2]).toHaveTextContent('?');
+    expect(chips[2].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'question');
     expect(chips[2]).toHaveAccessibleName(/not sure, no verdict/);
   });
 

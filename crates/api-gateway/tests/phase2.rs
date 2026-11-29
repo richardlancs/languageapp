@@ -397,7 +397,7 @@ async fn pipeline_updates_mastery_once_despite_redelivery_and_replays_identicall
     assert_eq!(summary.body["attempts_total"], 3);
     assert_eq!(summary.body["average_overall_0_100"], 62);
     assert_eq!(summary.body["streak"]["current_days"], 1);
-    assert_eq!(summary.body["streak"]["practised_today"], true);
+    assert_eq!(summary.body["streak"]["practiced_today"], true);
     assert_eq!(summary.body["streak"]["timezone"], "Asia/Tokyo");
     // P5-UX-8 fields: a first day, done, nothing frozen.
     assert_eq!(summary.body["streak"]["at_risk"], false);

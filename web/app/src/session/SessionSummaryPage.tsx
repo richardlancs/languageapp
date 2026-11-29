@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { SessionSummary, Streak } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi } from './api';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 export function formatDuration(s: number): string {
   const m = Math.floor(s / 60);
@@ -22,6 +23,9 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const gains = summary.mastery_changes.filter((c) => c.p_after > c.p_before);
+  // Peak-end rule (P5-UX-6): end on the single biggest step, named in one sentence.
+  const peak = gains.reduce<(typeof gains)[number] | null>((best, c) => (!best || c.p_after - c.p_before > best.p_after - best.p_before ? c : best), null);
+  const peakPoints = peak ? pct(peak.p_after) - pct(peak.p_before) : 0;
   return (
     <section aria-labelledby="sum-h">
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
@@ -34,6 +38,11 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
             : t('summary.lead.noGains')
           : t('summary.lead.none')}
       </p>
+      {peak && peakPoints > 0 ? (
+        <p className="peak card">
+          <Icon name="trend-up" /> <span>{t('summary.peak', { skill: skillLabel(peak.skill_id), points: peakPoints })}</span>
+        </p>
+      ) : null}
       <dl className="stat-tiles">
         <div className="card">
           <dt>{t('summary.takes')}</dt>
@@ -51,7 +60,7 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
           <div className="card">
             <dt>{t('summary.streak')}</dt>
             <dd>
-              <span aria-hidden="true">🔥 </span>
+              <Icon name="streak" />{' '}
               {t('summary.days', { count: streak.current_days })}
             </dd>
           </div>
@@ -70,7 +79,7 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
                   <span>
                     {pct(c.p_before)}% → {pct(c.p_after)}%{' '}
                     <span className={`badge ${d > 0 ? 'v-good' : 'v-unsure'}`}>
-                      <span aria-hidden="true">{d > 0 ? '↗' : d < 0 ? '↘' : '→'}</span> {word}
+                      <Icon name={d > 0 ? 'trend-up' : d < 0 ? 'trend-down' : 'trend-flat'} /> {word}
                       {d !== 0 ? ` ${Math.abs(d)}` : ''}
                     </span>
                   </span>
@@ -125,6 +134,6 @@ export function SessionSummaryPage() {
         }}
       />
     );
-  if (!summary) return <Spinner label={t('summary.loading')} />;
+  if (!summary) return <PageSkeleton label={t('summary.loading')} />;
   return <SummaryView summary={summary} streak={streak} />;
 }

@@ -22,10 +22,24 @@
   box-shadow:
     0 0 0 calc(6px + var(--level, 0) * 14px) rgb(194 65 12 / 0.18),
     0 0 0 calc(14px + var(--level, 0) * 22px) rgb(194 65 12 / 0.07);
-  transition: box-shadow 60ms linear;
+  transition:
+    box-shadow var(--motion-meter) linear,
+    border-radius var(--motion-base) var(--motion-ease-in-out),
+    transform var(--motion-press) var(--motion-ease),
+    background var(--motion-base) var(--motion-ease);
+  touch-action: manipulation;
+}
+.record:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale));
 }
 .record[data-state='recording'] {
   background: var(--color-text);
+}
+/* Busy: the same button morphs into a rounded square while the take is sent and scored. */
+.record[data-state='busy'],
+.record[data-state='stopping'] {
+  border-radius: 28%;
+  background: var(--color-brand);
 }
 .record:disabled {
   cursor: progress;
@@ -51,8 +65,4 @@
   border-radius: 50%;
   background: var(--color-record);
 }
-@media (prefers-reduced-motion: reduce) {
-  .record {
-    transition: none;
-  }
-}
+

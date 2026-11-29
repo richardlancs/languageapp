@@ -5,7 +5,7 @@ import type { Accent, SessionNext } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
 import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, StatusLine } from '../components/ui';
 import { Prompt } from '../practice/Drill';
 import { KIND_LABEL } from '../practice/kinds';
 import { TakeRecorder } from '../practice/TakeRecorder';
@@ -129,7 +129,7 @@ export function SessionPage() {
     return (
       <section aria-label={t('session.label')}>
         {header(null)}
-        <Spinner label={phase.k === 'ending' ? t('session.ending') : t('session.choosing')} />
+        <StatusLine label={phase.k === 'ending' ? t('session.ending') : t('session.choosing')} />
       </section>
     );
 

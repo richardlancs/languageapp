@@ -48,7 +48,7 @@ pub fn generate_learners(config: &SimConfig, skills: &SkillTable) -> Vec<Synthet
         .collect()
 }
 
-/// The skills that count for gain metrics: the learner's weakest skills that the bank can practise.
+/// The skills that count for gain metrics: the learner's weakest skills that the bank can practice.
 fn focus_skills(l: &SyntheticLearner, bank: &ItemBank, k: usize) -> Vec<SkillId> {
     let mut cand: Vec<(&SkillId, f32)> = l
         .true_ability
@@ -161,7 +161,7 @@ fn simulate_learner(
     let per_day = (cfg.minutes_per_day * 60 / cfg.seconds_per_attempt.max(1)) as usize;
     let day0 = start_time();
     let (mut attempts, mut successes, mut in_band) = (0u32, 0u32, 0u32);
-    let (mut practised_days, mut review_total) = (0u32, 0u32);
+    let (mut practiced_days, mut review_total) = (0u32, 0u32);
     let mut overdue_sum = 0.0f32;
     for day in 0..cfg.days {
         now = day0 + Duration::days(i64::from(day));
@@ -199,7 +199,7 @@ fn simulate_learner(
                 );
                 let a = produce(&rt, item, day_f, &mut rng);
                 if let Some(p) = primary(item)
-                    && rt.practised_before_today(p, day)
+                    && rt.practiced_before_today(p, day)
                 {
                     reviews += 1;
                 }
@@ -211,7 +211,7 @@ fn simulate_learner(
 
                 let attempt_id = rng.uuid();
                 let result = model::synthetic_result(item, &a.ok, ctx.noise, attempt_id, &mut rng);
-                rt.practise(item, day_f, day);
+                rt.practice(item, day_f, day);
                 let evidence = learner::extract_evidence(
                     item,
                     &result,
@@ -233,7 +233,7 @@ fn simulate_learner(
                 now += Duration::seconds(i64::from(cfg.seconds_per_attempt));
             }
             if did > 0 {
-                practised_days += 1;
+                practiced_days += 1;
             }
             review_total += reviews;
             out.max_daily_reviews = out.max_daily_reviews.max(reviews);
@@ -265,8 +265,8 @@ fn simulate_learner(
         out.success_rate = successes as f32 / attempts as f32;
         out.band_adherence = in_band as f32 / attempts as f32;
     }
-    if practised_days > 0 {
-        out.reviews_per_day = review_total as f32 / practised_days as f32;
+    if practiced_days > 0 {
+        out.reviews_per_day = review_total as f32 / practiced_days as f32;
     }
     out.overdue_skills = overdue_sum / cfg.days.max(1) as f32;
     out.decay_loss = rt.decay_loss(end);

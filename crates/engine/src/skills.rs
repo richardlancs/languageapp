@@ -157,7 +157,7 @@ pub struct SkillInfo {
     pub display_name: String,
     /// Functional load, 1 (low) to 5 (high).
     pub functional_load: u8,
-    /// Skills to practise first.
+    /// Skills to practice first.
     pub prerequisites: Vec<SkillId>,
     /// Prior `p_mastery` by L1 code (absent = [`DEFAULT_PRIOR`]).
     pub l1_priors: BTreeMap<String, f32>,

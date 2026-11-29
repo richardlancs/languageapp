@@ -25,7 +25,7 @@ export function unsureWords(r: Pick<FreeSpeechResult, 'words' | 'low_confidence_
   return out;
 }
 
-/** The words to practise: scored, clearly off, worst first (at most 3). */
+/** The words to practice: scored, clearly off, worst first (at most 3). */
 export function focusWords(r: FreeSpeechResult): FreeSpeechWord[] {
   const unsure = unsureWords(r);
   return r.words

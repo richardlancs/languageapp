@@ -30,7 +30,7 @@ const MAX_FUTURE: time::Duration = time::Duration::minutes(10);
 pub struct OfflineAttemptIn {
     /// Client-generated UUID, the idempotency key.
     pub client_attempt_id: Uuid,
-    /// Item practised.
+    /// Item practiced.
     pub item_id: Uuid,
     /// When it was recorded on the device.
     #[serde(with = "time::serde::rfc3339")]

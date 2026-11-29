@@ -20,7 +20,7 @@
   --color-verdict-miss-bg: #FDE7E4;
   --color-verdict-unsure: #4D5566;
   --color-verdict-unsure-bg: #EEF0F3;
-  --font-sans: Inter, "Noto Sans", "Noto Sans SC", "Noto Sans TC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", "Noto Sans", "Noto Sans SC", "Noto Sans TC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", system-ui, sans-serif;
   --font-phonetic: "Charis SIL", "Doulos SIL", "Noto Sans", serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-size-xs: 0.8125rem;
@@ -33,9 +33,11 @@
   --line-height-tight: 1.2;
   --line-height-body: 1.55;
   --line-height-cjk: 1.75;
+  --line-height-vi: 1.65;
+  --line-height-tall: 1.8;
   --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-bold: 650;
+  --font-weight-medium: 600;
+  --font-weight-bold: 600;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -48,12 +50,26 @@
   --radius-md: 12px;
   --radius-lg: 20px;
   --radius-pill: 999px;
+  --radius-inset-lg: 8px;
+  --radius-inset-md: 4px;
   --shadow-card: 0 1px 2px rgb(28 34 48 / 0.06), 0 4px 16px rgb(28 34 48 / 0.06);
+  --motion-press: 100ms;
   --motion-fast: 120ms;
   --motion-base: 200ms;
+  --motion-enter: 250ms;
+  --motion-celebrate: 500ms;
+  --motion-stagger: 25ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --motion-press-scale: 0.97;
+  --motion-meter: 60ms;
+  --motion-loop: 1000ms;
+  --motion-stage: 2000ms;
+  --motion-loader-delay: 300ms;
   --size-tap-min: 44px;
   --size-record-button: 88px;
   --size-content-max: 640px;
+  --size-icon: 1.25em;
 }
-@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; --motion-base: 0ms; } }
+@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; } }
