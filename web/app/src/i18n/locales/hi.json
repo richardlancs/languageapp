@@ -41,7 +41,6 @@
   "auth.signup.passwordHint": "कम से कम 12 अक्षर।",
   "auth.signup.passwordShort": "कम से कम 12 अक्षर रखें। एक छोटा वाक्यांश याद रखना आसान होता है।",
   "auth.signup.title": "अपना अकाउंट बनाएँ",
-  "auth.welcome.title": "अंग्रेज़ी साफ़ बोलें, ऐसे कोच के साथ जो सुनता है",
   "billing.account.endsOn": "{date} को समाप्त होगा",
   "billing.account.plan": "आपका प्लान: {plan}",
   "billing.account.renewsOn": "{date} को रिन्यू होगा",

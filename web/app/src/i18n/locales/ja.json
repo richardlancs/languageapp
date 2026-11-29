@@ -41,7 +41,6 @@
   "auth.signup.passwordHint": "12文字以上で入力してください。",
   "auth.signup.passwordShort": "12文字以上で入力してください。短いフレーズなら覚えやすいですよ。",
   "auth.signup.title": "アカウントを作成",
-  "auth.welcome.title": "聞いてくれるコーチと、英語をはっきり話そう",
   "billing.account.endsOn": "{date}に終了",
   "billing.account.plan": "現在のプラン：{plan}",
   "billing.account.renewsOn": "{date}に更新",

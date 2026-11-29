@@ -41,7 +41,6 @@
   "auth.signup.passwordHint": "Ít nhất 12 ký tự.",
   "auth.signup.passwordShort": "Dùng ít nhất 12 ký tự. Một cụm từ ngắn sẽ dễ nhớ.",
   "auth.signup.title": "Tạo tài khoản của bạn",
-  "auth.welcome.title": "Nói tiếng Anh rõ ràng, với huấn luyện viên biết lắng nghe",
   "billing.account.endsOn": "Kết thúc vào {date}",
   "billing.account.plan": "Gói của bạn: {plan}",
   "billing.account.renewsOn": "Gia hạn vào {date}",

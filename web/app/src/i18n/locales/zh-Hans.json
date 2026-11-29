@@ -41,7 +41,6 @@
   "auth.signup.passwordHint": "至少 12 个字符。",
   "auth.signup.passwordShort": "请至少使用 12 个字符。一句简短的话就很容易记住。",
   "auth.signup.title": "创建你的账户",
-  "auth.welcome.title": "把英语说清楚，有一位会倾听的教练",
   "billing.account.endsOn": "到期日：{date}",
   "billing.account.plan": "你的套餐：{plan}",
   "billing.account.renewsOn": "续订日：{date}",

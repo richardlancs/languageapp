@@ -41,7 +41,6 @@
   "auth.signup.passwordHint": "12자 이상이어야 해요.",
   "auth.signup.passwordShort": "12자 이상으로 입력해 주세요. 짧은 문장이면 기억하기 쉬워요.",
   "auth.signup.title": "계정 만들기",
-  "auth.welcome.title": "잘 들어 주는 코치와 영어를 또렷하게",
   "billing.account.endsOn": "{date}에 종료돼요",
   "billing.account.plan": "내 요금제: {plan}",
   "billing.account.renewsOn": "{date}에 갱신돼요",
