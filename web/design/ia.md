@@ -50,3 +50,22 @@ Results gains: stress dots, pitch contour (yours vs. reference), streamed coach 
 | Practice list | `GET /v1/items?skill=&type=&level=` |
 | Drill | `GET /v1/items/{id}`, `POST /v1/attempts`, upload to the presigned URL |
 | Results | WebSocket `/v1/ws` `attempt.status` and `attempt.result`; fallback `GET /v1/attempts/{id}` |
+
+## One primary action per screen (P5-UX-9)
+
+Checked by `web/app/e2e/mock/navigation.spec.ts`: no route shows more than one `.btn.primary`. Results must show exactly "Next". On Today, the primary action sits above the fold at 375 × 667.
+
+| Route | The one primary action | Notes |
+|---|---|---|
+| Welcome | Continue | "I have an account" and offline practice are secondary |
+| Sign up, Log in | Continue / Log in | Google sign-in is secondary |
+| Onboarding steps | Continue (consent: Agree and continue) | |
+| Today | Start session (first run: Take the placement) | |
+| Practice | none: the lesson cards are the choice | Cards press like buttons and start loading on touch |
+| Drill | Record | The record button is the biggest target on the screen |
+| Results | Next | Try again is secondary |
+| Session summary | Done for today | |
+| Speak | Start (the first scenario) | Other scenarios use secondary buttons, so the suggested one stands out |
+| Progress, Reports | none, or Save goal inside the goal form | |
+| Pricing, Billing | The highlighted plan | Other plans stay visible but quieter |
+| Account, Privacy | none: grouped settings | Destructive actions use dialogs with a dimmed page behind them |
