@@ -898,5 +898,22 @@
   "lesson.why.target": "यह पाठ",
   "lesson.why.word": "अभ्यास शब्द",
   "lesson.why.wordText": "आपके अभ्यास वाले शब्दों में से एक, इस पाठ में जोड़ा गया।",
-  "lesson.end": "पाठ समाप्त करें"
+  "lesson.end": "पाठ समाप्त करें",
+  "words.soundLabel": "ध्वनि:",
+  "lesson.skill.contrast": "{a} और {b} को अलग सुनना और बोलना",
+  "lesson.skill.onset": "शब्दों की शुरुआत में {phone}",
+  "lesson.skill.coda": "शब्दों के अंत में {phone}",
+  "lesson.skill.cluster": "व्यंजन समूहों में {phone}",
+  "lesson.skill.unstressed": "कमज़ोर {phone} ध्वनि",
+  "lesson.skill.phone": "{phone} ध्वनि",
+  "lesson.skill.wordStress": "शब्द पर ज़ोर",
+  "lesson.skill.sentenceStress": "वाक्य पर ज़ोर",
+  "lesson.skill.rhythm": "वाक्य की लय",
+  "session.sayIt": "बोलें",
+  "session.sayItKind": "बोलें · {kind}",
+  "perception.label": "सुनें",
+  "perception.question": "आपको कौन सा शब्द सुनाई देता है?",
+  "perception.choicesLabel": "उत्तर",
+  "perception.right": "हाँ, यह “{word}” था।",
+  "perception.wrong": "लगभग: यह “{word}” था। एक बार और सुनें।"
 }

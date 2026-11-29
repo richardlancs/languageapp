@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
-import { coursesApi, lessonNumber, orderCourses, type CourseSummary, type PracticeWord } from './api';
+import { coursesApi, lessonNumber, planCourses, type CourseSummary, type PracticeWord } from './api';
 import { CourseBadge, CourseMeter } from './CourseParts';
 import { courseDescription, courseTitle } from './courseText';
 import { useStartLesson } from './useStartLesson';
@@ -75,7 +75,7 @@ export function CoursesPage() {
     let cancelled = false;
     coursesApi
       .list()
-      .then((c) => !cancelled && setCourses(orderCourses(c)))
+      .then((c) => !cancelled && setCourses(c))
       .catch((e) => !cancelled && setError(toApiError(e).code));
     coursesApi
       .practiceWords(3)
@@ -97,10 +97,12 @@ export function CoursesPage() {
       />
     );
 
-  const [featured, ...others] = courses ?? [];
-  const byActivity = (a: CourseSummary, b: CourseSummary) => (Date.parse(b.last_activity_at ?? '') || 0) - (Date.parse(a.last_activity_at ?? '') || 0);
-  const started = others.filter((c) => c.status === 'in_progress').sort(byActivity);
-  const rest = others.filter((c) => c.status !== 'in_progress');
+  // Same selection as Today (planCourses), so the two pages never disagree.
+  const plan = courses ? planCourses(courses) : null;
+  const featured = plan?.primary ?? null;
+  const rec = plan?.recommended ?? null;
+  const started = plan?.inProgress ?? [];
+  const rest = plan?.more ?? [];
   return (
     <section aria-labelledby="courses-h">
       <h1 id="courses-h">{t('courses.title')}</h1>
@@ -109,12 +111,13 @@ export function CoursesPage() {
 
       {featured ? (
         <article className={`card ${styles.featured}`} aria-labelledby={`c-${featured.id}`}>
+          {plan?.resuming ? <p className={styles.eyebrow}>{t('home.back.continue')}</p> : null}
           <CourseBadge course={featured} />
           <h2 id={`c-${featured.id}`} className={styles.cardTitle}>
             <Link to={`/courses/${featured.id}`}>{courseTitle(featured)}</Link>
           </h2>
           <p className={styles.desc}>{courseDescription(featured)}</p>
-          {featured.kind === 'generated' ? <ForYouWhy words={words} /> : null}
+          {featured.kind === 'generated' && !rec ? <ForYouWhy words={words} /> : null}
           <CourseMeter course={featured} label={t('courses.progressLabel', { course: courseTitle(featured) })} />
           <p className={styles.meta}>
             <Icon name="path" /> {t('courses.meta', { lessons: featured.lesson_count, minutes: featured.estimated_minutes })}
@@ -135,6 +138,24 @@ export function CoursesPage() {
             ) : null}
           </div>
           {lesson.error ? <ErrorNotice code={lesson.error} onRetry={() => featured.next_lesson_id && void lesson.start(featured.next_lesson_id)} /> : null}
+        </article>
+      ) : null}
+
+      {rec ? (
+        <article className={`card ${styles.recNext}`} aria-labelledby={`c-${rec.id}`} data-testid="courses-recommended-next">
+          <p className={styles.eyebrow}>{t('home.back.recommendedNext')}</p>
+          <CourseBadge course={rec} />
+          <h2 id={`c-${rec.id}`} className={styles.cardTitle}>
+            <Link to={`/courses/${rec.id}`}>{courseTitle(rec)}</Link>
+          </h2>
+          <p className={styles.desc}>{courseDescription(rec)}</p>
+          {rec.kind === 'generated' ? <ForYouWhy words={words} /> : null}
+          <CourseMeter course={rec} label={t('courses.progressLabel', { course: courseTitle(rec) })} />
+          <div className={styles.featuredActions}>
+            <button type="button" className="btn" disabled={lesson.busy !== null} onClick={() => void lesson.start(rec.next_lesson_id!, { courseTitle: courseTitle(rec) })}>
+              {lesson.busy === rec.next_lesson_id ? t('lesson.starting') : nextLabel(rec)}
+            </button>
+          </div>
         </article>
       ) : null}
 

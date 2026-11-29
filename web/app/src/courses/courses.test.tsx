@@ -195,7 +195,7 @@ describe('lesson why line', () => {
     expect(onLessonTarget({ primary_skill: 'contrast:L-R', skills: [] }, ['phone:L@onset'])).toBe(true);
     expect(onLessonTarget({ primary_skill: 'stress:lexical', skills: ['stress:lexical'] }, ['phone:L@onset'])).toBe(false);
     const { container, rerender } = render(<LessonWhy item={{ primary_skill: 'contrast:L-R', skills: [] }} skills={['phone:L@onset']} />);
-    expect(container).toHaveTextContent('This lesson: L (onset)');
+    expect(container).toHaveTextContent('This lesson: L at the start of words');
     rerender(<LessonWhy item={{ primary_skill: 'stress:lexical', skills: [] }} skills={['phone:L@onset']} />);
     expect(container).toHaveTextContent('Practice word: One of your words to practice');
     expect(container).not.toHaveTextContent('focus');
@@ -222,5 +222,56 @@ describe('LessonComplete at the end of a course', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Course complete');
     expect(screen.getByRole('button', { name: /Start TH sounds/ })).toHaveClass('primary');
     expect(screen.getByRole('button', { name: 'Back to Today' })).not.toHaveClass('primary');
+  });
+});
+
+describe('plain words', () => {
+  it('names skills for learners and keeps short course names together', async () => {
+    const { friendlySkill, keepTogether } = await import('./courseText');
+    expect(friendlySkill('phone:L@onset')).toBe('L at the start of words');
+    expect(friendlySkill('phone:R@coda')).toBe('R at the end of words');
+    expect(friendlySkill('contrast:L-R')).toBe('hearing and saying L and R apart');
+    expect(friendlySkill('contrast:IY-IH')).toBe('hearing and saying /ee/ and /i/ apart');
+    expect(friendlySkill('stress:lexical')).toBe('word stress');
+    expect(keepTogether('R and L')).toBe('R and L');
+    expect(keepTogether('Final consonants')).toBe('Final consonants');
+  });
+
+  it('spells sounds with the letters of the word', async () => {
+    const { alignGraphemes } = await import('../results/graphemes');
+    expect(alignGraphemes('lemon', ['L', 'EH1', 'M', 'AH0', 'N'])).toEqual(['l', 'e', 'm', 'o', 'n']);
+    expect(alignGraphemes('think', ['TH', 'IH1', 'NG', 'K'])).toEqual(['th', 'i', 'n', 'k']);
+    expect(alignGraphemes('photograph', ['F', 'OW1', 'T', 'AH0', 'G', 'R', 'AE2', 'F'])).toEqual(['ph', 'o', 't', 'o', 'g', 'r', 'a', 'ph']);
+    expect(alignGraphemes('rice', ['R', 'AY1', 'S'])).toEqual(['r', 'i', 'ce']);
+    expect(alignGraphemes('xyz', ['B'])).toBeNull();
+  });
+
+  it('splits a word reason into the sound chip and why now', async () => {
+    const { wordReasonParts } = await import('./wordReason');
+    expect(wordReasonParts(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-26T09:00:00Z', weak_phones: ['L'] }), NOW)).toEqual({
+      sound: '/l/',
+      why: 'Last practiced 3 days ago',
+    });
+  });
+});
+
+describe('course plan (shared by Today and Courses)', () => {
+  it('continues the course worked on last; in progress needs a finished lesson', async () => {
+    const { planCourses } = await import('./api');
+    const plan = planCourses([
+      course({ id: 'for-you', kind: 'generated', recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2', last_activity_at: '2026-11-28T10:00:00Z' }),
+      course({ id: 'r-and-l', lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3', last_activity_at: '2026-11-29T10:00:00Z' }),
+      course({ id: 'th-sounds', lessons_completed: 0, status: 'in_progress', next_lesson_id: 'th-sounds-1', last_activity_at: '2026-11-27T10:00:00Z' }),
+      course({ id: 'final-consonants', lessons_completed: 1, progress_0_1: 0.17, next_lesson_id: 'final-consonants-2', last_activity_at: '2026-11-20T10:00:00Z' }),
+    ]);
+    expect(plan.primary?.id).toBe('r-and-l');
+    expect(plan.resuming).toBe(true);
+    expect(plan.recommended?.id).toBe('for-you');
+    expect(plan.inProgress.map((c) => c.id)).toEqual(['final-consonants']);
+    expect(plan.more.map((c) => c.id)).toEqual(['th-sounds']);
+    const fresh = planCourses([course({ id: 'r-and-l', recommended: true }), course({ id: 'for-you', kind: 'generated' })]);
+    expect(fresh.primary?.id).toBe('r-and-l');
+    expect(fresh.resuming).toBe(false);
+    expect(fresh.recommended).toBeNull();
   });
 });

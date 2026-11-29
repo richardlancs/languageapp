@@ -898,5 +898,22 @@
   "lesson.why.target": "Bài này",
   "lesson.why.word": "Từ cần luyện",
   "lesson.why.wordText": "Một trong các từ cần luyện của bạn, được thêm vào bài này.",
-  "lesson.end": "Kết thúc bài"
+  "lesson.end": "Kết thúc bài",
+  "words.soundLabel": "Âm:",
+  "lesson.skill.contrast": "nghe và nói phân biệt {a} với {b}",
+  "lesson.skill.onset": "{phone} ở đầu từ",
+  "lesson.skill.coda": "{phone} ở cuối từ",
+  "lesson.skill.cluster": "{phone} trong cụm phụ âm",
+  "lesson.skill.unstressed": "âm {phone} nhẹ",
+  "lesson.skill.phone": "âm {phone}",
+  "lesson.skill.wordStress": "trọng âm của từ",
+  "lesson.skill.sentenceStress": "trọng âm câu",
+  "lesson.skill.rhythm": "nhịp câu",
+  "session.sayIt": "Hãy nói",
+  "session.sayItKind": "Hãy nói · {kind}",
+  "perception.label": "Nghe",
+  "perception.question": "Bạn nghe thấy từ nào?",
+  "perception.choicesLabel": "Câu trả lời",
+  "perception.right": "Đúng rồi, đó là “{word}”.",
+  "perception.wrong": "Chưa đúng: đó là “{word}”. Hãy nghe lại một lần nữa."
 }

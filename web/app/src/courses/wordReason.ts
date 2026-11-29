@@ -68,6 +68,17 @@ function whyText(r: Why, w: Pick<PracticeWord, 'last_practiced_at'>, now: number
  * "The /r/ sound", "Last practiced 3 days ago · the /r/ sound", "New for you · the /th/ sound".
  * No invented numbers: counts and days come from the API.
  */
+/** The two halves the card shows: the sound as a chip, and why now on one line. */
+export function wordReasonParts(
+  w: Pick<PracticeWord, 'reason' | 'weak_phones' | 'last_practiced_at' | 'attempts'> & { reasons?: PracticeReason[] },
+  now = Date.now(),
+): { sound: string | null; why: string } {
+  const sound = w.weak_phones[0] ? soundName(w.weak_phones[0]) : null;
+  const order = [w.reason, ...(w.reasons ?? [])];
+  const why = order.find((r): r is Why => r !== 'weak_phones');
+  return { sound, why: why ? whyText(why, w, now) : t('words.reason.soundGeneric') };
+}
+
 export function wordReason(
   w: Pick<PracticeWord, 'reason' | 'weak_phones' | 'last_practiced_at' | 'attempts'> & { reasons?: PracticeReason[] },
   now = Date.now(),

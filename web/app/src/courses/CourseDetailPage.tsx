@@ -5,10 +5,9 @@ import { Icon } from '../components/Icon';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
-import { skillLabel } from '../practice/kinds';
 import { coursesApi, type CourseDetail, type Lesson } from './api';
 import { CourseBadge, CourseMeter } from './CourseParts';
-import { courseDescription, courseTitle, lessonTitle } from './courseText';
+import { courseDescription, courseTitle, friendlySkills, lessonTitle } from './courseText';
 import { useStartLesson } from './useStartLesson';
 import { WordsToPractice } from './WordsToPractice';
 import styles from './Courses.module.css';
@@ -120,7 +119,7 @@ export function CourseDetailPage() {
       <ol className={styles.path} aria-label={t('courses.path.label', { course: title })}>
         {course.lessons.map((l, i) => {
           const state = states[i];
-          const skills = [...new Set(l.skills.map((s) => skillLabel(s)).filter(Boolean))].join(' · ');
+          const skills = friendlySkills(l.skills);
           return (
             <li key={l.id} className={styles.step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
               <LessonNode state={state} order={l.order} />
@@ -132,7 +131,7 @@ export function CourseDetailPage() {
                 <h3 className={styles.stepTitle}>{lessonTitle(l)}</h3>
                 <p className={styles.stepMeta}>
                   {skills ? (
-                    <span lang="en" className={styles.stepSkills}>
+                    <span className={styles.stepSkills}>
                       {skills}
                     </span>
                   ) : null}

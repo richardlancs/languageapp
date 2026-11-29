@@ -18,6 +18,8 @@ import { courseTitle } from '../courses/courseText';
 import { LessonProgress } from '../courses/LessonProgress';
 import type { LessonNavState } from '../courses/useStartLesson';
 import { LessonWhy, secondsLeft, SessionProgress, WhyChip } from './parts';
+import { hasPerceptionChoices, PerceptionCheck } from '../practice/PerceptionCheck';
+import { Icon } from '../components/Icon';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 
@@ -211,8 +213,17 @@ export function SessionPage() {
     <section aria-labelledby="session-prompt">
       {header(next)}
       {lesson ? <LessonWhy item={next.item} skills={lessonSkills} /> : <WhyChip choice={next.choice} />}
-      <p className="muted center" style={{ margin: '16px 0 0' }}>
-        {KIND_LABEL[next.item.type]}
+      {hasPerceptionChoices(next.item) ? (
+        <>
+          <p className="muted center kind-label" style={{ margin: '16px 0 0' }}>
+            <Icon name="ear" /> {t('perception.label')}
+          </p>
+          <PerceptionCheck key={next.item.id} item={next.item} accent={accent} onAccent={setAccent} headingId="session-prompt" onNext={() => void load('skip')} />
+        </>
+      ) : (
+        <>
+      <p className="muted center kind-label" style={{ margin: '16px 0 0' }}>
+        <Icon name="mic" /> {next.item.type === 'perception' ? t('session.sayIt') : t('session.sayItKind', { kind: KIND_LABEL[next.item.type] })}
       </p>
       <Prompt item={next.item} accent={accent} onAccent={setAccent} headingId="session-prompt" focusOnMount />
       {/* An extra try of a scored item is practice only: it is not sent with the session ID. */}
@@ -232,6 +243,8 @@ export function SessionPage() {
             {t('session.skip')}
           </button>
         </div>
+      )}
+        </>
       )}
     </section>
   );

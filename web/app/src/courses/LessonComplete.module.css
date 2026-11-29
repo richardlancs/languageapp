@@ -195,6 +195,33 @@
   border-radius: var(--radius-sm);
 }
 
+/* Course complete: the same moment, one step warmer (lime badge, larger sparkles, a third one). */
+.card[data-course-done] .badge {
+  background: var(--color-accent-200);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-accent-strong);
+  width: 64px;
+  height: 64px;
+}
+.card[data-course-done] .sparkle {
+  width: 30px;
+  height: 30px;
+  left: -24px;
+  top: -38px;
+}
+.card[data-course-done] .sparkleSmall {
+  width: 16px;
+  height: 16px;
+  left: 4px;
+  top: -46px;
+}
+.card[data-course-done] .sparkleThird {
+  width: 18px;
+  height: 18px;
+  left: -44px;
+  top: -20px;
+  animation-delay: calc(var(--motion-celebrate) * 2.4);
+}
 @media (prefers-reduced-motion: reduce) {
   .scrim,
   .card,

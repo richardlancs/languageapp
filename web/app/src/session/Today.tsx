@@ -10,7 +10,7 @@ import { lastDays } from '../progress/mastery';
 import { getLocale, t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon, type IconName } from '../components/Icon';
-import { continueCourse, coursesApi, isNewLearner, lessonNumber, orderCourses, type CourseSummary, type PracticeWord } from '../courses/api';
+import { coursesApi, planCourses, isNewLearner, lessonNumber, orderCourses, type CourseSummary, type PracticeWord } from '../courses/api';
 import { CourseBadge, CourseMeter } from '../courses/CourseParts';
 import { courseDescription, courseTitle } from '../courses/courseText';
 import { useStartLesson } from '../courses/useStartLesson';
@@ -272,8 +272,10 @@ export function TodayView({
     );
   }
 
-  const cont = continueCourse(ordered);
-  const rec = ordered.find((c) => c.recommended && c.id !== cont?.id && c.next_lesson_id) ?? null;
+  // Same selection as the Courses page (planCourses).
+  const plan = planCourses(ordered);
+  const cont = plan.primary;
+  const rec = plan.recommended;
   return (
     <section aria-labelledby="today-h" data-layout="returning">
       <h1 id="today-h">{t('nav.today')}</h1>
@@ -311,6 +313,8 @@ export function TodayView({
           </div>
         </div>
       )}
+      {resume}
+      <StreakCard streak={summary.streak}>{activity ? <WeekStrip activity={activity} minutes={summary.minutes_last_7_days} /> : null}</StreakCard>
       {rec ? (
         <Link to={`/courses/${rec.id}`} className="card today-next lesson-card" data-testid="recommended-next">
           <span className="eyebrow">{t('home.back.recommendedNext')}</span>
@@ -326,7 +330,8 @@ export function TodayView({
           <Icon name="chevron" className="today-next-go" />
         </Link>
       ) : null}
-      {resume}
+      {due}
+      {words ? <WordsToPractice words={words} limit={4} /> : null}
       {!summary.placement_done ? (
         <p className="notice info today-placement">
           <Icon name="compass" />
@@ -336,9 +341,6 @@ export function TodayView({
         </p>
       ) : null}
 
-      <StreakCard streak={summary.streak}>{activity ? <WeekStrip activity={activity} minutes={summary.minutes_last_7_days} /> : null}</StreakCard>
-      {due}
-      {words ? <WordsToPractice words={words} limit={4} /> : null}
       {focus}
       <h2>{t('home.more.title')}</h2>
       <div className="row today-more">

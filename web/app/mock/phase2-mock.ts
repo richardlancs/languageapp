@@ -299,14 +299,28 @@ export function synthProsody(it: Item | undefined, r: ScoringResult, n: number):
   };
 }
 
+/**
+ * Mock coach copy. It follows the per-sound verdicts the results screen shows (good, almost,
+ * different, missing), so the coach never calls a word "clear" while one of its sounds is "almost".
+ */
 function coachText(it: Item | undefined, r: ScoringResult): string {
   const weak = r.words.flatMap((w) => w.phones.map((p) => ({ w, p }))).find(({ p }) => p.error);
-  const good = r.words.find((w) => w.phones.every((p) => !p.error)) ?? r.words[0];
-  const lead = good ? `Nice, clear "${good.text}". ` : 'Good effort. ';
-  if (!weak) return `${lead}Keep the same relaxed pace next time.`;
-  const said = weak.p.recognized && weak.p.recognized !== weak.p.expected ? ` You said ${weak.p.recognized}.` : '';
-  const tip = it?.meta.contrast ? 'Say both words slowly and feel where your tongue starts.' : 'Listen to the example once more, then copy its rhythm.';
-  return `${lead}In "${weak.w.text}", aim for ${weak.p.expected}.${said} ${tip}`;
+  if (!weak) return `Nice, clear "${r.words.map((w) => w.text).join(' ')}". Keep the same relaxed pace next time.`;
+  // Praise only a word that really was clear, and never the word being corrected.
+  const good = r.words.find((w) => w !== weak.w && w.phones.every((p) => !p.error));
+  const lead = good ? `Nice, clear "${good.text}". ` : '';
+  const { w, p } = weak;
+  switch (p.error) {
+    case 'distortion':
+      return `${lead}Close! Your ${p.expected} in "${w.text}" was nearly there. Listen to the example, then try once more.`;
+    case 'deletion':
+      return `${lead}In "${w.text}", the ${p.expected} sound was missing. Say it slowly once, then at normal speed.`;
+    default: {
+      const said = p.recognized && p.recognized !== p.expected ? ` You said ${p.recognized}.` : '';
+      const tip = it?.meta.contrast ? 'Say both words slowly and feel where your tongue starts.' : 'Listen to the example once more, then copy its rhythm.';
+      return `${lead}In "${w.text}", aim for ${p.expected}.${said} ${tip}`;
+    }
+  }
 }
 
 export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: WsExample) => void; examples: () => { status: WsExample[]; result: WsExample[] } }) {

@@ -898,5 +898,22 @@
   "lesson.why.target": "이번 레슨",
   "lesson.why.word": "연습할 단어",
   "lesson.why.wordText": "‘연습할 단어’ 중 하나를 이번 레슨에 넣었어요.",
-  "lesson.end": "레슨 끝내기"
+  "lesson.end": "레슨 끝내기",
+  "words.soundLabel": "소리:",
+  "lesson.skill.contrast": "{a}와 {b}를 구별해 듣고 말하기",
+  "lesson.skill.onset": "단어 첫소리 {phone}",
+  "lesson.skill.coda": "단어 끝소리 {phone}",
+  "lesson.skill.cluster": "자음이 이어질 때의 {phone}",
+  "lesson.skill.unstressed": "약하게 소리 나는 {phone}",
+  "lesson.skill.phone": "{phone} 소리",
+  "lesson.skill.wordStress": "단어 강세",
+  "lesson.skill.sentenceStress": "문장 강세",
+  "lesson.skill.rhythm": "문장 리듬",
+  "session.sayIt": "말해 보세요",
+  "session.sayItKind": "말해 보세요 · {kind}",
+  "perception.label": "듣기",
+  "perception.question": "어느 단어가 들리나요?",
+  "perception.choicesLabel": "답",
+  "perception.right": "맞아요. “{word}”였어요.",
+  "perception.wrong": "아쉬워요. “{word}”였어요. 한 번 더 들어 보세요."
 }
