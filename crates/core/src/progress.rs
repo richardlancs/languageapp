@@ -206,8 +206,7 @@ impl Core {
     }
 
     async fn streak_for(&self, user_id: Uuid, tz: &str) -> CoreResult<Streak> {
-        let days = repo::activity::practice_days(&self.pool, user_id, tz).await?;
-        let today = repo::activity::today(&self.pool, tz).await?;
+        let (today, days) = repo::activity::streak_inputs(&self.pool, user_id, tz).await?;
         Ok(streak(&days, today, tz))
     }
 
@@ -218,14 +217,28 @@ impl Core {
         tz: Option<&str>,
     ) -> CoreResult<ProgressSummary> {
         let tz = self.time_zone(tz).await?;
-        let (total, week, avg) = repo::activity::week_numbers(&self.pool, user_id, &tz).await?;
-        let streak = self.streak_for(user_id, &tz).await?;
-        let seconds: i64 = repo::activity::days(&self.pool, user_id, &tz, 7)
-            .await?
-            .iter()
-            .map(|d| d.2)
-            .sum();
-        let state = self.learner_state(user_id).await?;
+        // Independent reads run concurrently: latency is the slowest, not the sum.
+        let (numbers, streak, days7, state, active_session_id) = tokio::try_join!(
+            async {
+                repo::activity::week_numbers(&self.pool, user_id, &tz)
+                    .await
+                    .map_err(CoreError::from)
+            },
+            self.streak_for(user_id, &tz),
+            async {
+                repo::activity::days(&self.pool, user_id, &tz, 7)
+                    .await
+                    .map_err(CoreError::from)
+            },
+            self.learner_state(user_id),
+            async {
+                repo::sessions::active_id(&self.pool, user_id)
+                    .await
+                    .map_err(CoreError::from)
+            },
+        )?;
+        let (total, week, avg) = numbers;
+        let seconds: i64 = days7.iter().map(|d| d.2).sum();
         let now = OffsetDateTime::now_utc();
         let mut focus = self.engine.focus_skills(&state, 3);
         focus.truncate(3);
@@ -241,17 +254,21 @@ impl Core {
             minutes_last_7_days: (seconds + 30) / 60,
             due_reviews: u32::try_from(due).unwrap_or(u32::MAX),
             placement_done: state.placement_done,
-            active_session_id: repo::sessions::active_id(&self.pool, user_id).await?,
+            active_session_id,
         })
     }
 
     /// `GET /v1/progress/skills`: skills with evidence, then focus skills without.
     pub async fn progress_skills(&self, user_id: Uuid) -> CoreResult<SkillProgressList> {
-        let state = self.learner_state(user_id).await?;
         let now = OffsetDateTime::now_utc();
         let since = (now - time::Duration::days(14)).date();
+        let (state, daily_rows) = tokio::try_join!(self.learner_state(user_id), async {
+            repo::learner::daily_since(&self.pool, user_id, since)
+                .await
+                .map_err(CoreError::from)
+        })?;
         let mut daily: BTreeMap<String, Vec<(OffsetDateTime, f32)>> = BTreeMap::new();
-        for (skill, day, p) in repo::learner::daily_since(&self.pool, user_id, since).await? {
+        for (skill, day, p) in daily_rows {
             daily
                 .entry(skill)
                 .or_default()
@@ -350,8 +367,14 @@ impl Core {
     ) -> CoreResult<Activity> {
         let days = parse_days(days, 90)?;
         let tz = self.time_zone(tz).await?;
-        let rows = repo::activity::days(&self.pool, user_id, &tz, days).await?;
-        let streak = self.streak_for(user_id, &tz).await?;
+        let (rows, streak) = tokio::try_join!(
+            async {
+                repo::activity::days(&self.pool, user_id, &tz, days)
+                    .await
+                    .map_err(CoreError::from)
+            },
+            self.streak_for(user_id, &tz),
+        )?;
         Ok(Activity {
             days: rows
                 .into_iter()
