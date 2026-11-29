@@ -12,6 +12,10 @@
 
 #![forbid(unsafe_code)]
 
+mod digest;
+
+pub use digest::{Sha256, sha256_file, sha256_hex};
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

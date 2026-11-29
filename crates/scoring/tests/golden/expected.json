@@ -1,0 +1,151 @@
+{
+  "A.int8.onnx+mdd-gbdt-p1-v2": {
+    "000030145": {
+      "flags": [],
+      "kind": "native",
+      "overall": 100,
+      "text": "BILLY LIVED IN NEW YORK"
+    },
+    "000240248": {
+      "flags": [],
+      "kind": "native",
+      "overall": 100,
+      "text": "LOVE IS A STRONG MAN IN THE MIDDLE"
+    },
+    "014040052": {
+      "flags": [
+        "0.0:JH:deletion",
+        "0.1:EY:deletion",
+        "0.2:M:deletion",
+        "0.3:IY:substitution",
+        "1.0:L:substitution",
+        "1.1:AY:deletion",
+        "1.2:K:deletion",
+        "1.3:S:deletion",
+        "2.0:M:deletion",
+        "2.1:AW:deletion",
+        "2.2:N:deletion",
+        "2.3:T:distortion",
+        "2.4:AH:deletion",
+        "2.5:N:deletion",
+        "3.0:B:substitution",
+        "3.1:AY:deletion",
+        "3.2:K:deletion",
+        "3.3:IH:deletion",
+        "3.4:NG:deletion"
+      ],
+      "kind": "errors",
+      "overall": 18,
+      "text": "JAYME LIKES MOUNTAIN BIKING"
+    },
+    "014040088": {
+      "flags": [
+        "0.0:HH:substitution",
+        "0.1:IY:deletion",
+        "1.0:IH:deletion",
+        "1.1:Z:deletion",
+        "2.0:P:deletion",
+        "2.1:IY:deletion",
+        "2.2:T:deletion",
+        "2.4:Z:deletion",
+        "3.0:S:substitution",
+        "3.1:AA:deletion",
+        "3.2:K:deletion",
+        "3.3:S:deletion"
+      ],
+      "kind": "errors",
+      "overall": 33,
+      "text": "HERE IS PETER'S SOCKS"
+    },
+    "069020075": {
+      "flags": [
+        "0.0:SH:deletion",
+        "0.1:IY:deletion",
+        "1.1:AH:deletion",
+        "3.0:M:deletion",
+        "3.1:EY:substitution",
+        "3.2:D:deletion"
+      ],
+      "kind": "errors",
+      "overall": 72,
+      "text": "SHE MUST BE MADE TO STAY"
+    }
+  },
+  "A.onnx+mdd-gbdt-p1-v2": {
+    "000030145": {
+      "flags": [],
+      "kind": "native",
+      "overall": 100,
+      "text": "BILLY LIVED IN NEW YORK"
+    },
+    "000240248": {
+      "flags": [],
+      "kind": "native",
+      "overall": 100,
+      "text": "LOVE IS A STRONG MAN IN THE MIDDLE"
+    },
+    "014040052": {
+      "flags": [
+        "0.0:JH:deletion",
+        "0.1:EY:deletion",
+        "0.2:M:deletion",
+        "0.3:IY:substitution",
+        "1.0:L:deletion",
+        "1.1:AY:deletion",
+        "1.2:K:deletion",
+        "1.3:S:deletion",
+        "2.0:M:deletion",
+        "2.1:AW:deletion",
+        "2.2:N:deletion",
+        "2.3:T:deletion",
+        "2.4:AH:deletion",
+        "2.5:N:deletion",
+        "3.0:B:deletion",
+        "3.1:AY:deletion",
+        "3.2:K:substitution",
+        "3.3:IH:deletion",
+        "3.4:NG:deletion"
+      ],
+      "kind": "errors",
+      "overall": 24,
+      "text": "JAYME LIKES MOUNTAIN BIKING"
+    },
+    "014040088": {
+      "flags": [
+        "0.0:HH:substitution",
+        "0.1:IY:deletion",
+        "1.0:IH:deletion",
+        "1.1:Z:deletion",
+        "2.0:P:deletion",
+        "2.1:IY:deletion",
+        "2.2:T:substitution",
+        "2.3:AH:deletion",
+        "2.4:Z:deletion",
+        "3.0:S:substitution",
+        "3.1:AA:deletion",
+        "3.2:K:substitution",
+        "3.3:S:deletion"
+      ],
+      "kind": "errors",
+      "overall": 23,
+      "text": "HERE IS PETER'S SOCKS"
+    },
+    "069020075": {
+      "flags": [
+        "0.0:SH:deletion",
+        "0.1:IY:deletion",
+        "1.0:M:deletion",
+        "1.1:AH:deletion",
+        "1.2:S:deletion",
+        "2.0:B:deletion",
+        "2.1:IY:deletion",
+        "3.0:M:deletion",
+        "3.1:EY:substitution",
+        "3.2:D:deletion"
+      ],
+      "kind": "errors",
+      "overall": 65,
+      "text": "SHE MUST BE MADE TO STAY"
+    }
+  }
+}
