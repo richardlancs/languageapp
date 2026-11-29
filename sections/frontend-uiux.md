@@ -5,6 +5,8 @@
 
 Richard's direction is backend first; this brief exists so the frontend can run in parallel against the API mock without waiting.
 
+**UI/UX overhaul:** [`docs/04-ui-ux-overhaul.md`](../docs/04-ui-ux-overhaul.md) holds the plan (components P5-UX-1 to P5-UX-11) that runs alongside Phase 5 and must land before the P5-QA-2 usability sessions. Its motion table, button rules, multilingual type rules and design QA loop apply to every screen in this brief; where they differ from the design principles below, the overhaul doc wins.
+
 ## Mission
 
 Make speaking practice feel safe, quick and rewarding. A learner who is embarrassed about their accent should feel coached, never graded.

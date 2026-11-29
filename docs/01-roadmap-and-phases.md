@@ -6,6 +6,8 @@ A phase boundary exists only where work **cannot start** until infrastructure fr
 
 Component IDs (for example `P1-BE-2`) are used across all section docs. The section doc named in the "Owner doc" column holds the full brief for that component.
 
+The UI/UX overhaul (P5-UX-1 to P5-UX-11) runs alongside Phase 5 and lands before the P5-QA-2 usability sessions; its plan is [`docs/04-ui-ux-overhaul.md`](04-ui-ux-overhaul.md).
+
 ```
 Phase 0  Foundations & contracts      ──►  everyone can build against stable interfaces
 Phase 1  The core loop                ──►  speak → score → see feedback, end to end
