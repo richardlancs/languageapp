@@ -1,0 +1,167 @@
+/* Phone device for the landing hero. Light comes from the top left: the frame's sheen sits on
+   the top-left edges and its darker edge on the bottom right. Sizes come from the parent:
+   --phone-w (outer width) and --phone-zoom (screen UI scale, designed at 320 px wide). */
+.phone {
+  --bezel: calc(var(--phone-w) * 0.04);
+  --frame-r: calc(var(--phone-w) * 0.16);
+  position: relative;
+  width: var(--phone-w);
+  aspect-ratio: 9 / 18.6;
+  padding: var(--bezel);
+  border-radius: var(--frame-r);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-text-muted) 70%, var(--color-text)) 0%,
+      var(--color-text) 38%,
+      var(--color-text) 100%
+    );
+  box-shadow:
+    inset 1.5px 1.5px 0 color-mix(in srgb, var(--color-surface) 38%, transparent),
+    inset -1.5px -1.5px 0 color-mix(in srgb, var(--color-text) 70%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--color-text) 92%, var(--color-text-muted));
+}
+/* Side buttons on the lit (left) edge. */
+.buttonTop,
+.buttonMid {
+  position: absolute;
+  left: -2px;
+  width: 3px;
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-text-muted) 80%, var(--color-text)), var(--color-text));
+}
+.buttonTop {
+  top: 18%;
+  height: 6%;
+}
+.buttonMid {
+  top: 27%;
+  height: 10%;
+}
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--frame-r) - var(--bezel));
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+.island {
+  position: absolute;
+  top: calc(var(--phone-w) * 0.035);
+  left: 50%;
+  width: 30%;
+  height: calc(var(--phone-w) * 0.075);
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  z-index: 1;
+}
+/* The result UI at real app sizes, scaled to the screen. */
+.content {
+  zoom: var(--phone-zoom, 0.7);
+  width: 320px;
+  height: 100%; /* percentages resolve after zoom in Chrome */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 64px var(--space-4) var(--space-5);
+  color: var(--color-text);
+  text-align: start;
+}
+.pair {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-sans);
+}
+.wordRow {
+  display: flex;
+  justify-content: center;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+.wordRow > span {
+  cursor: default;
+  padding-inline: var(--space-5);
+}
+.card {
+  display: grid;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+}
+.take {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.takeLabel {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.chip {
+  cursor: default;
+  min-width: 96px;
+}
+.past {
+  opacity: 0.8;
+}
+.improved {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-secondary) 12%, var(--color-surface));
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+}
+.tip {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.tip p {
+  margin: 0;
+}
+.tipIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.play {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+.btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-tap-min);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+}

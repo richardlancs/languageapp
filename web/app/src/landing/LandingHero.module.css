@@ -1,0 +1,371 @@
+/* Landing hero. One light source, top left: highlights on top/left edges, shading darker to the
+   bottom right, every shadow offset down-right. Colours are tokens only. */
+.hero {
+  /* SWAP SLOT 1 – far background. To use a photo, put it in src/landing/hero/ (for example
+     hero/far.jpg, about 1600 px wide, under 150 KB) and change this one line to
+     url('./hero/far.jpg'). The layer keeps its depth blur and cool colour grade, and the scrim
+     behind the headline keeps the text readable on any image. */
+  --hero-far-image: url('./hero/far.svg');
+  --hero-far-blur: 6px;
+  /* SWAP SLOT 2 – stand surface. To use a photo of real stone or light wood, put it in
+     src/landing/hero/ (for example hero/stone.jpg, a seamless crop, under 60 KB) and change this
+     line to url('./hero/stone.jpg'). It sits under the stand's shading and edge highlight, so the
+     top-left light and the contact shadow still apply. */
+  --hero-plinth-texture: url('./hero/stone.svg');
+
+  --phone-w: 224px;
+  --phone-zoom: 0.644; /* (phone width x 0.92) / 320 px design width */
+  --stand-w: calc(var(--phone-w) * 1.7);
+  --stand-top: calc(var(--phone-w) * 0.095);
+  --stand-front: calc(var(--phone-w) * 0.2);
+  --shade: var(--color-text);
+  --lit: var(--color-surface);
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: var(--space-7) var(--space-4) var(--space-8);
+  text-align: center;
+}
+@media (min-width: 520px) {
+  .hero {
+    --phone-w: 256px;
+    --phone-zoom: 0.736;
+  }
+}
+@media (min-width: 1024px) {
+  .hero {
+    --phone-w: 236px;
+    --phone-zoom: 0.679;
+    padding-top: var(--space-6);
+  }
+}
+
+/* ---------- Far layer: one swappable image, depth-of-field blur, cool grade ---------- */
+.far {
+  position: absolute;
+  inset: calc(var(--space-7) * -1);
+  z-index: -2;
+  background: var(--hero-far-image) center / cover no-repeat, var(--color-bg);
+  filter: blur(var(--hero-far-blur)) saturate(0.8);
+}
+/* Colour grade toward the cool neutrals, so a warm photo still sits in the palette. */
+.far::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
+}
+
+/* ---------- Copy ---------- */
+.copy {
+  position: relative;
+  max-width: 62rem;
+  margin: 0 auto;
+}
+/* Scrim: a soft pool of page colour behind the text, so it passes AA on any far image. */
+.copy::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-bg) 82%, transparent), color-mix(in srgb, var(--color-bg) 55%, transparent) 70%, transparent);
+  pointer-events: none;
+}
+.title {
+  margin: 0 auto;
+  max-width: 14em;
+  font-size: clamp(2.125rem, 1.1rem + 4.4vw, 4.25rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.title:lang(vi),
+.title:lang(hi) {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.title:lang(zh),
+.title:lang(ja),
+.title:lang(ko) {
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.lead {
+  margin: var(--space-4) auto 0;
+  max-width: 36rem;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-5);
+}
+.actions :global(.btn.primary) {
+  min-height: 52px;
+  padding-inline: var(--space-6);
+  font-size: var(--font-size-md);
+}
+.login {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.login:hover {
+  color: var(--color-primary-strong);
+}
+
+/* ---------- Stage: mid and close layers ---------- */
+.stage {
+  position: relative;
+  margin-top: var(--space-5);
+  display: grid;
+  justify-items: center;
+}
+
+/* Soft waveform behind the phone (mid-far), breathing slowly. */
+.wave {
+  position: absolute;
+  top: calc(var(--phone-w) * 0.55);
+  left: 50%;
+  width: min(1100px, 150vw);
+  height: calc(var(--phone-w) * 0.45);
+  translate: -50% 0;
+  z-index: -1;
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: blur(1.5px);
+}
+.wave path {
+  vector-effect: non-scaling-stroke;
+}
+
+.figure {
+  margin: 0;
+}
+.object {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.object > :first-child {
+  position: relative;
+  z-index: 2;
+  /* The phone's own shading against the air: small, soft, down-right. */
+  filter: drop-shadow(6px 10px 14px color-mix(in srgb, var(--shade) 16%, transparent));
+}
+
+/* The stand: a pale stone slab seen slightly from above. */
+.stand {
+  position: relative;
+  z-index: 1;
+  width: min(var(--stand-w), calc(100vw - var(--space-5)));
+  margin-top: calc(var(--stand-top) * -0.55);
+}
+.standTop {
+  position: relative;
+  display: block;
+  height: var(--stand-top);
+  overflow: hidden;
+  /* Slight perspective: the back edge is narrower than the front. */
+  clip-path: polygon(2.5% 0, 97.5% 0, 100% 100%, 0 100%);
+  background:
+    /* top-left light falling across the face */
+    linear-gradient(100deg, color-mix(in srgb, var(--lit) 45%, transparent), transparent 55%, color-mix(in srgb, var(--shade) 8%, transparent)),
+    var(--hero-plinth-texture) center / cover no-repeat,
+    color-mix(in srgb, var(--color-surface) 45%, var(--color-surface-2));
+}
+/* Front edge catching the light, brightest on the left. */
+.standTop::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lit) 95%, transparent), color-mix(in srgb, var(--lit) 45%, transparent));
+}
+.standFront {
+  display: block;
+  height: var(--stand-front);
+  border-radius: 0 0 calc(var(--radius-sm) * 0.75) calc(var(--radius-sm) * 0.75);
+  background:
+    /* lit from the left, turning away to the right */
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 22%, transparent), transparent 40%, color-mix(in srgb, var(--shade) 12%, transparent)),
+    /* a soft bevel catching light under the front edge, then darker toward the floor */
+    linear-gradient(180deg, color-mix(in srgb, var(--lit) 30%, transparent), transparent 12%, transparent 45%, color-mix(in srgb, var(--shade) 9%, transparent)),
+    var(--hero-plinth-texture) center / cover no-repeat,
+    color-mix(in srgb, var(--color-surface-2) 82%, var(--color-text-muted));
+  /* Tight contact where the stand meets the floor (the wide penumbra is .groundShadow). */
+  box-shadow:
+    1px 1px 1px color-mix(in srgb, var(--shade) 28%, transparent),
+    3px 4px 5px -2px color-mix(in srgb, var(--shade) 22%, transparent);
+}
+/* Contact shadow where the phone meets the stand, clipped to the top face. */
+.contactCore,
+.contactSoft {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.contactCore {
+  top: calc(var(--stand-top) * 0.55 - 2px);
+  left: calc(50% - var(--phone-w) * 0.47 + 3px);
+  width: calc(var(--phone-w) * 0.94);
+  height: 7px;
+  background: color-mix(in srgb, var(--shade) 75%, transparent);
+  filter: blur(2.5px);
+}
+.contactSoft {
+  top: calc(var(--stand-top) * 0.1);
+  left: calc(50% - var(--phone-w) * 0.4);
+  width: calc(var(--phone-w) * 1.12);
+  height: var(--stand-top);
+  background: color-mix(in srgb, var(--shade) 30%, transparent);
+  filter: blur(7px);
+}
+/* The stand on the floor: a tight dark line where it touches, a wide soft penumbra to the right. */
+.groundShadow {
+  position: absolute;
+  z-index: 0;
+  bottom: -10px;
+  left: 50%;
+  width: min(calc(var(--stand-w) * 1.06), 100vw);
+  height: 26px;
+  translate: calc(-50% + var(--phone-w) * 0.08) 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shade) 20%, transparent);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+
+/* Close layer: one chip in front of the phone's left edge, slightly out of focus. */
+.chip {
+  position: absolute;
+  z-index: 3;
+  /* Overlaps only the phone's left edge, level with the tip card on the screen. */
+  top: calc(var(--phone-w) * 1.2);
+  right: calc(50% + var(--phone-w) * 0.5 - 28px);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 13rem;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  text-align: start;
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--lit) 90%, transparent),
+    2px 4px 6px color-mix(in srgb, var(--shade) 10%, transparent),
+    16px 24px 32px -8px color-mix(in srgb, var(--shade) 22%, transparent);
+  filter: blur(0.6px);
+}
+.chipIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+/* Narrow screens: no room beside the phone, so the chip sits over the empty lower screen. */
+@media (max-width: 719px) {
+  .chip {
+    top: calc(var(--phone-w) * 1.5);
+    right: auto;
+    left: max(var(--space-2), calc(50% - var(--phone-w) * 0.5 - 24px));
+    max-width: 11rem;
+    font-size: var(--font-size-xs);
+  }
+}
+
+/* ---------- Motion ---------- */
+/* Staggered reveal on load: headline, subline, actions, then the object. */
+.reveal {
+  animation: hero-rise var(--motion-celebrate) var(--motion-ease) both;
+}
+.copy > .reveal:nth-child(2) {
+  animation-delay: calc(var(--motion-base) * 0.5);
+}
+.copy > .reveal:nth-child(3) {
+  animation-delay: var(--motion-base);
+}
+.stage.reveal {
+  animation-duration: calc(var(--motion-celebrate) * 1.6);
+  animation-delay: calc(var(--motion-base) * 1.4);
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.wave {
+  animation: hero-breathe calc(var(--motion-stage) * 2.5) var(--motion-ease-in-out) infinite alternate;
+}
+@keyframes hero-breathe {
+  from {
+    transform: scaleY(0.7);
+    opacity: 0.6;
+  }
+  to {
+    transform: scaleY(1.05);
+    opacity: 1;
+  }
+}
+/* Parallax on scroll: the far layer lags behind, the chip runs ahead, the phone is the anchor. */
+@supports (animation-timeline: scroll()) {
+  .far {
+    animation: hero-far linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+  .chip {
+    animation: hero-near linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+@keyframes hero-far {
+  to {
+    transform: translateY(18vh);
+  }
+}
+@keyframes hero-near {
+  to {
+    transform: translateY(-10vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .wave,
+  .far,
+  .chip {
+    animation: none;
+  }
+}

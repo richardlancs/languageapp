@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <!-- Default far layer for the landing hero. Ink is black at low opacity so it takes the page's
+       cool tone underneath. Replace via the hero-far-image custom property in LandingHero.module.css. -->
+  <defs>
+    <radialGradient id="sun" cx="0.12" cy="0.05" r="0.9">
+      <stop offset="0" stop-color="white" stop-opacity="0.75"/>
+      <stop offset="0.55" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0.45" stop-color="black" stop-opacity="0"/>
+      <stop offset="1" stop-color="black" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#fall)"/>
+  <rect width="1440" height="900" fill="url(#sun)"/>
+  <g font-family="Helvetica Neue, Arial, Noto Sans, sans-serif" font-weight="300" fill="black">
+    <text x="120" y="560" font-size="300" fill-opacity="0.04">/r/</text>
+    <text x="1010" y="640" font-size="340" fill-opacity="0.035">/l/</text>
+    <text x="1160" y="250" font-size="150" fill-opacity="0.03">/ɹ/</text>
+    <text x="300" y="830" font-size="130" fill-opacity="0.03">/ɾ/</text>
+  </g>
+  <path d="M0 470 C 90 470 120 420 170 420 S 240 520 300 520 S 360 380 420 380 S 500 560 560 560 S 640 430 700 430 S 780 500 840 500 S 920 400 980 400 S 1060 540 1120 540 S 1200 450 1260 450 S 1350 470 1440 470"
+        fill="none" stroke="black" stroke-opacity="0.045" stroke-width="5" stroke-linecap="round"/>
+  <path d="M0 500 C 120 500 160 470 220 470 S 320 540 400 540 S 520 460 600 460 S 720 520 800 520 S 920 470 1000 470 S 1120 530 1200 530 S 1340 500 1440 500"
+        fill="none" stroke="black" stroke-opacity="0.03" stroke-width="3" stroke-linecap="round"/>
+</svg>
