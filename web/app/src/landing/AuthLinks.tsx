@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { prefersReducedMotion, SHARED_CTA, SharedElement, usePageNavigate } from '../components/transitions';
 import s from './AuthLinks.module.css';
@@ -25,9 +25,7 @@ function tokenMs(name: string): number {
 export function StartLink({ to, children, size = 'large' }: { to: string; children: ReactNode; size?: 'large' | 'regular' }) {
   const go = usePageNavigate();
   const ref = useRef<HTMLAnchorElement>(null);
-  const timer = useRef<number | undefined>(undefined);
   const [pending, setPending] = useState(false);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function onClick(e: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainClick(e)) return;
@@ -48,7 +46,12 @@ export function StartLink({ to, children, size = 'large' }: { to: string; childr
     el.style.width = `${h}px`;
     el.style.marginInlineEnd = `${w - h}px`;
     setPending(true);
-    timer.current = window.setTimeout(() => go(to), tokenMs('--motion-base') * 1.2);
+    // Navigate once the morph has played, unless the link has left the page meanwhile. (No
+    // effect cleanup here: a click can land before the first effects run, and Strict Mode's
+    // rehearsal unmount would cancel it.)
+    window.setTimeout(() => {
+      if (el.isConnected) go(to);
+    }, tokenMs('--motion-base') * 1.2);
   }
 
   return (
