@@ -5,7 +5,74 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{CefrLevel, PhoneError, Phoneme, SkillId, TipSeverity, Trend};
+use crate::{CefrLevel, PhoneError, PhoneScore, Phoneme, SkillId, TipSeverity, Trend};
+
+/// The verdict a sound chip shows (web `phoneVerdict`): `good` (clear), `close`
+/// (almost: a distortion), `miss` (another sound, an extra sound, or left out),
+/// `unsure` (confidence below the threshold: no verdict).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SoundVerdict {
+    /// No confident verdict.
+    Unsure,
+    /// Clear.
+    Good,
+    /// Almost (distortion).
+    Close,
+    /// A different, extra or missing sound.
+    Miss,
+}
+
+impl SoundVerdict {
+    /// The chip verdict of one phone score; `threshold` is the UI confidence threshold (0.5).
+    pub fn of(p: &PhoneScore, threshold: f32) -> Self {
+        if p.confidence.is_nan() || p.confidence < threshold {
+            return SoundVerdict::Unsure;
+        }
+        match p.error {
+            None => SoundVerdict::Good,
+            Some(PhoneError::Distortion) => SoundVerdict::Close,
+            Some(_) => SoundVerdict::Miss,
+        }
+    }
+
+    /// True for `close` and `miss`: the chip says the sound needs work.
+    pub fn needs_work(self) -> bool {
+        matches!(self, SoundVerdict::Close | SoundVerdict::Miss)
+    }
+}
+
+/// One sound of the utterance with its chip verdict (what the learner sees).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoachSound {
+    /// Index into `ScoringResult.words`.
+    pub word_index: u32,
+    /// The word as written.
+    pub word: String,
+    /// Index into that word's phones.
+    pub phone_index: u32,
+    /// Expected phone.
+    pub phone: Phoneme,
+    /// Chip verdict.
+    pub verdict: SoundVerdict,
+}
+
+/// Every sound of a result with its chip verdict, in order.
+pub fn coach_sounds(result: &crate::ScoringResult, threshold: f32) -> Vec<CoachSound> {
+    let mut out = Vec::new();
+    for (wi, w) in result.words.iter().enumerate() {
+        for (pi, p) in w.phones.iter().enumerate() {
+            out.push(CoachSound {
+                word_index: u32::try_from(wi).unwrap_or(u32::MAX),
+                word: w.text.clone(),
+                phone_index: u32::try_from(pi).unwrap_or(u32::MAX),
+                phone: p.expected,
+                verdict: SoundVerdict::of(p, threshold),
+            });
+        }
+    }
+    out
+}
 
 /// One error the coach may talk about (already selected by the rule composer).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +131,9 @@ pub struct CoachRequest {
     pub findings: Vec<CoachFinding>,
     /// History of the skills in `findings`.
     pub history: Vec<CoachSkillHistory>,
+    /// Every sound with the verdict its chip shows; the coach must not contradict them.
+    #[serde(default)]
+    pub sounds: Vec<CoachSound>,
 }
 
 /// Where a coach message came from.
