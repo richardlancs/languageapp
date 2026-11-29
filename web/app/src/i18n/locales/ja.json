@@ -572,7 +572,6 @@
   "results.play.notKept": "録音はこのページを離れるまでしか保持されないため、今は再生できません。",
   "results.play.refUnavailable": "今はお手本の録音を使えません。",
   "results.play.yours": "あなた",
-  "results.play.yoursPhone": "あなた（{phone}）",
   "results.play.yoursSlow": "あなた（ゆっくり）",
   "results.scoreAria": "総合スコア 100点中{score}点",
   "results.severity.info": "メモ",
@@ -804,7 +803,7 @@
   "nav.courses": "コース",
   "courses.title": "コース",
   "courses.detailTitle": "コース",
-  "courses.lead": "少しずつ積み上がる短いレッスンです。あなたに合わせて選んだコースから始めましょう。",
+  "courses.lead": "少しずつ積み上がる短いレッスンです。前回の続きからはじめましょう。",
   "courses.badge.recommended": "おすすめ",
   "courses.badge.forYou": "あなた専用",
   "courses.progress": "{total, plural, other {#レッスン}}中{done}完了",
@@ -915,5 +914,9 @@
   "perception.question": "どちらの単語が聞こえますか？",
   "perception.choicesLabel": "答え",
   "perception.right": "正解です。「{word}」でした。",
-  "perception.wrong": "おしい。「{word}」でした。もう一度聞いてみましょう。"
+  "perception.wrong": "おしい。「{word}」でした。もう一度聞いてみましょう。",
+  "results.play.yourTake": "あなたの録音",
+  "prosody.zeroNote": "0は、今回この部分がお手本と合わなかったという意味です。もう一度聞いて、リズムをまねしてみましょう。",
+  "words.pairSound": "{a}と{b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, other {#レッスン}}、約{minutes}分の練習でした。"
 }

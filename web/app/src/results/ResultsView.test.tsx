@@ -76,7 +76,7 @@ describe('ResultsView', () => {
 
   it('explains when the recording is no longer available', async () => {
     setup(null);
-    expect(screen.getByRole('button', { name: /^Yours \(TH\)/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Your take/ })).toBeDisabled();
     expect(screen.getByText(/kept only while this page is open/)).toBeInTheDocument();
   });
 

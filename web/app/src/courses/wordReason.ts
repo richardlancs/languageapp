@@ -70,13 +70,32 @@ function whyText(r: Why, w: Pick<PracticeWord, 'last_practiced_at'>, now: number
  */
 /** The two halves the card shows: the sound as a chip, and why now on one line. */
 export function wordReasonParts(
-  w: Pick<PracticeWord, 'reason' | 'weak_phones' | 'last_practiced_at' | 'attempts'> & { reasons?: PracticeReason[] },
+  w: Pick<PracticeWord, 'reason' | 'weak_phones' | 'last_practiced_at' | 'attempts'> & { reasons?: PracticeReason[]; kind?: PracticeWord['kind']; word?: string },
   now = Date.now(),
 ): { sound: string | null; why: string } {
-  const sound = w.weak_phones[0] ? soundName(w.weak_phones[0]) : null;
+  return { sound: soundTag(w), why: whyOf(w, now) };
+}
+
+/**
+ * The sound chip: one sound for a word, both sounds for a pair ("right / light" -> "/r/ vs /l/",
+ * in the order they appear in the pair).
+ */
+export function soundTag(w: Pick<PracticeWord, 'weak_phones'> & { kind?: PracticeWord['kind']; word?: string }): string | null {
+  const [a, b] = w.weak_phones;
+  if (!a) return null;
+  if (w.kind === 'minimal_pair' && b && a !== b) {
+    const first = (w.word ?? '').toLowerCase().split('/')[0].trim();
+    const letter = (p: string) => soundName(p).replace(/\//g, '');
+    const [x, y] = first && !first.startsWith(letter(a)) && first.startsWith(letter(b)) ? [b, a] : [a, b];
+    return t('words.pairSound', { a: soundName(x), b: soundName(y) });
+  }
+  return soundName(a);
+}
+
+function whyOf(w: Pick<PracticeWord, 'reason' | 'last_practiced_at'> & { reasons?: PracticeReason[] }, now: number): string {
   const order = [w.reason, ...(w.reasons ?? [])];
   const why = order.find((r): r is Why => r !== 'weak_phones');
-  return { sound, why: why ? whyText(why, w, now) : t('words.reason.soundGeneric') };
+  return why ? whyText(why, w, now) : t('words.reason.soundGeneric');
 }
 
 export function wordReason(

@@ -47,6 +47,7 @@ export function LessonComplete({
   streak,
   courseName,
   lessonIndex,
+  totals,
   onNext,
   nextLabel,
   nextBusy,
@@ -57,6 +58,8 @@ export function LessonComplete({
   streak: StreakChange | null | undefined;
   courseName: string;
   lessonIndex: number | null;
+  /** The whole course, for the course-complete line ("6 lessons, about 30 minutes of practice"). */
+  totals?: { lessons: number; minutes: number } | null;
   onNext: (() => void) | null;
   /** "Next lesson", or "Start TH sounds" when the course is finished. */
   nextLabel?: string;
@@ -73,7 +76,10 @@ export function LessonComplete({
   const after = Math.max(before, outcome.course_progress_after_0_1);
   const barAnim = useRef<Animation | null>(null);
   const shown = useCountTo(before, after, !reduce, barAnim);
-  const flame = streakIncreased(streak) && streak ? streak : null;
+  const increased = streakIncreased(streak);
+  const finishedCourse = outcome.next_lesson_id === null;
+  // Course complete always shows the streak; a lesson shows it only when it went up.
+  const flame = streak && (increased || (finishedCourse && streak.after_days > 0)) ? streak : null;
   const finished = outcome.next_lesson_id === null;
 
   useEffect(() => h.current?.focus(), []);
@@ -158,6 +164,7 @@ export function LessonComplete({
             </>
           ) : null}
         </p>
+        {finished && totals ? <p className={styles.totals}>{t('lesson.complete.practiceTotal', { lessons: totals.lessons, minutes: totals.minutes })}</p> : null}
 
         <div className={styles.meter}>
           <p className={styles.pct} aria-hidden="true">
@@ -189,11 +196,21 @@ export function LessonComplete({
               </svg>
             ) : null}
           </span>
+          {finished ? (
+            // One sparkle burst along the full bar, left to right.
+            <span className={styles.burst} aria-hidden="true">
+              {[0.08, 0.3, 0.52, 0.74, 0.94].map((x, i) => (
+                <svg key={x} viewBox="0 0 24 24" className={styles.burstStar} style={{ left: `${x * 100}%`, ['--b' as string]: i }}>
+                  <path d="M12 2.5l1.9 7.6 7.6 1.9-7.6 1.9L12 21.5l-1.9-7.6L2.5 12l7.6-1.9z" />
+                </svg>
+              ))}
+            </span>
+          ) : null}
         </div>
 
         {flame ? (
           <p className={styles.streak}>
-            <StreakFlame days={flame.after_days} from={flame.before_days} celebrate size="md" delayMs={LC_FLAME_DELAY_MS} />
+            <StreakFlame days={flame.after_days} from={flame.before_days} celebrate={increased} size="md" delayMs={LC_FLAME_DELAY_MS} />
             <span>{t('lesson.complete.streak', { days: flame.after_days })}</span>
           </p>
         ) : null}

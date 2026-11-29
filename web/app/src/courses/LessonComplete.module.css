@@ -222,6 +222,41 @@
   top: -20px;
   animation-delay: calc(var(--motion-celebrate) * 2.4);
 }
+.totals {
+  margin: calc(var(--space-3) * -1) auto var(--space-5);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-secondary-strong);
+}
+.burst {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  height: 0;
+  pointer-events: none;
+}
+.burstStar {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  top: -30px;
+  fill: var(--color-accent-strong);
+  stroke: var(--color-secondary-strong);
+  stroke-width: 1;
+  opacity: 0;
+  /* sweeps along the bar after it fills, one star after another, once */
+  animation: sparkle calc(var(--motion-celebrate) * 1.4) var(--motion-ease) calc(var(--motion-celebrate) * 2.7 + var(--b) * var(--motion-celebrate) * 0.16) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .burstStar {
+    animation: none;
+  }
+}
+.scrim[data-reduced] .burstStar {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .scrim,
   .card,

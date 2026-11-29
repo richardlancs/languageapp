@@ -572,7 +572,6 @@
   "results.play.notKept": "녹음은 이 페이지를 나가기 전까지만 보관돼서 지금은 재생할 수 없어요.",
   "results.play.refUnavailable": "지금은 예시 녹음을 쓸 수 없어요.",
   "results.play.yours": "내 소리",
-  "results.play.yoursPhone": "내 소리 ({phone})",
   "results.play.yoursSlow": "내 소리, 느리게",
   "results.scoreAria": "전체 점수 100점 만점에 {score}점",
   "results.severity.info": "참고",
@@ -804,7 +803,7 @@
   "nav.courses": "코스",
   "courses.title": "코스",
   "courses.detailTitle": "코스",
-  "courses.lead": "차근차근 이어지는 짧은 레슨입니다. 나에게 맞춰 고른 코스부터 시작하세요.",
+  "courses.lead": "차근차근 이어지는 짧은 레슨입니다. 하던 곳부터 이어서 해요.",
   "courses.badge.recommended": "추천",
   "courses.badge.forYou": "나만을 위한 코스",
   "courses.progress": "{total, plural, other {#개 레슨}} 중 {done}개 완료",
@@ -915,5 +914,9 @@
   "perception.question": "어느 단어가 들리나요?",
   "perception.choicesLabel": "답",
   "perception.right": "맞아요. “{word}”였어요.",
-  "perception.wrong": "아쉬워요. “{word}”였어요. 한 번 더 들어 보세요."
+  "perception.wrong": "아쉬워요. “{word}”였어요. 한 번 더 들어 보세요.",
+  "results.play.yourTake": "내 녹음",
+  "prosody.zeroNote": "0은 이번에 이 부분이 예시와 맞지 않았다는 뜻이에요. 한 번 더 듣고 리듬을 따라 해 보세요.",
+  "words.pairSound": "{a} 대 {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, other {레슨 #개}}, 약 {minutes}분 연습했어요."
 }

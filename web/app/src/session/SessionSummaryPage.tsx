@@ -183,7 +183,7 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
   const nav = useNavigate();
   const outcome = summary.lesson?.completed ? summary.lesson : null;
   const [open, setOpen] = useState(!!outcome);
-  const [course, setCourse] = useState<{ title: string; index: number | null } | null>(null);
+  const [course, setCourse] = useState<{ title: string; index: number | null; lessons?: number; minutes?: number } | null>(null);
   const next = useStartLesson();
   const courseId = outcome?.course_id ?? null;
   const lessonId = outcome?.lesson_id ?? null;
@@ -210,7 +210,7 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
       .then((c) => {
         if (cancelled) return;
         const l = c.lessons.find((x) => x.id === lessonId);
-        setCourse({ title: courseTitle(c), index: l?.order ?? null });
+        setCourse({ title: courseTitle(c), index: l?.order ?? null, lessons: c.lesson_count, minutes: c.estimated_minutes });
       })
       .catch(() => !cancelled && setCourse({ title: humaniseId(courseId), index: null }));
     return () => {
@@ -243,6 +243,7 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
           streak={summary.streak}
           courseName={course.title}
           lessonIndex={course.index}
+          totals={course.lessons ? { lessons: course.lessons, minutes: course.minutes ?? 0 } : null}
           onNext={onNext}
           nextLabel={nextLabel}
           nextBusy={next.busy !== null}

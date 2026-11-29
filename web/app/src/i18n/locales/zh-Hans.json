@@ -572,7 +572,6 @@
   "results.play.notKept": "你的录音只保留到你离开此页面为止，所以现在无法播放。",
   "results.play.refUnavailable": "示范录音暂时无法播放。",
   "results.play.yours": "你的",
-  "results.play.yoursPhone": "你的（{phone}）",
   "results.play.yoursSlow": "你的（慢速）",
   "results.scoreAria": "总分 {score}（满分 100）",
   "results.severity.info": "说明",
@@ -804,7 +803,7 @@
   "nav.courses": "课程",
   "courses.title": "课程",
   "courses.detailTitle": "课程",
-  "courses.lead": "循序渐进的短课程。从为你挑选的课程开始吧。",
+  "courses.lead": "循序渐进的短课程。从上次停下的地方继续吧。",
   "courses.badge.recommended": "推荐",
   "courses.badge.forYou": "为你定制",
   "courses.progress": "{total, plural, other {# 课}}中已完成 {done} 课",
@@ -915,5 +914,9 @@
   "perception.question": "你听到的是哪个词？",
   "perception.choicesLabel": "答案",
   "perception.right": "对，是“{word}”。",
-  "perception.wrong": "差一点：是“{word}”。再听一遍吧。"
+  "perception.wrong": "差一点：是“{word}”。再听一遍吧。",
+  "results.play.yourTake": "你的录音",
+  "prosody.zeroNote": "0 表示这一项这次没有对上示范。再听一遍，跟着节奏说。",
+  "words.pairSound": "{a} 与 {b}",
+  "lesson.complete.practiceTotal": "{lessons, plural, other {# 课}}，约 {minutes} 分钟的练习。"
 }

@@ -275,3 +275,34 @@ describe('course plan (shared by Today and Courses)', () => {
     expect(fresh.recommended).toBeNull();
   });
 });
+
+describe('round 4', () => {
+  it('tags a word pair with both sounds, in the order of the pair', async () => {
+    const { soundTag } = await import('./wordReason');
+    expect(soundTag({ kind: 'minimal_pair', word: 'right / light', weak_phones: ['L', 'R'] })).toBe('/r/ vs /l/');
+    expect(soundTag({ kind: 'minimal_pair', word: 'light / right', weak_phones: ['L', 'R'] })).toBe('/l/ vs /r/');
+    expect(soundTag({ kind: 'word', word: 'lemon', weak_phones: ['L'] })).toBe('/l/');
+  });
+
+  it('course complete adds the practice total and the streak row', () => {
+    render(
+      <MemoryRouter>
+        <LessonComplete
+          outcome={{ lesson_id: 'r-and-l-6', course_id: 'r-and-l', completed: true, score_0_100: 88, course_progress_before_0_1: 0.833, course_progress_after_0_1: 1, next_lesson_id: null, next_course_id: 'th-sounds' }}
+          streak={{ before_days: 3, after_days: 3, increased: false }}
+          courseName="R and L"
+          lessonIndex={6}
+          totals={{ lessons: 6, minutes: 30 }}
+          onNext={() => undefined}
+          nextLabel="Start TH sounds"
+          nextBusy={false}
+          onToday={() => undefined}
+          onDetails={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('6 lessons, about 30 minutes of practice.');
+    expect(dialog).toHaveTextContent('days in a row');
+  });
+});
