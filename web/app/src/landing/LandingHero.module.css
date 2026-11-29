@@ -26,8 +26,8 @@
   --img-w: max(100cqw, 2400px);
   --img-h: calc(var(--img-w) * 0.6878);
   --img-x: 0px;
-  --far-blur: 8px;
-  --near-blur: 5px;
+  --far-blur: 3.5px;
+  --near-blur: 3.5px;
   --shade: var(--color-text);
   --lit: var(--color-surface);
   /* The page's content edge (72rem column), for the copy and the notebook. */
@@ -66,20 +66,24 @@
    the right edge. Phone and stand fit in the first screen (down to 1280 x 800). */
 @media (min-width: 1024px) {
   .hero {
-    --phone-w: clamp(240px, (100svh - 230px) / 2.18, 340px);
+    /* As tall as the first screen allows (header above, stand below; the phone is 2.09 widths
+       tall and the stand adds about 0.09), up to a third of the width: about two thirds of the
+       right half. */
+    --phone-w: clamp(240px, min((100svh - var(--header-h, 68px) - var(--space-3) - var(--pad-b)) / 2.18, 34cqw), 460px);
     --block-top: calc(var(--phone-w) * 0.075);
     --block-front: calc(var(--phone-w) * 0.13);
-    --pad-b: var(--space-6);
+    --pad-b: var(--space-4);
     --desk-depth: calc(var(--phone-w) * 0.95);
     --img-w: max(114cqw, 1000px);
     --img-x: 5cqw;
-    --far-blur: 10px;
-    --near-blur: 6px;
+    --far-blur: 4px;
+    --near-blur: 4px;
   }
   .stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 9cqw);
-    column-gap: var(--space-7);
+    /* Two halves: copy on the left, the phone centred in the right. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--space-6);
     align-items: end;
     min-height: 100svh;
     padding: var(--header-h, 68px) var(--edge) var(--pad-b);
@@ -212,13 +216,6 @@
   line-height: 1.2;
   letter-spacing: 0;
 }
-.lead {
-  margin: var(--space-4) auto 0;
-  max-width: 40rem;
-  font-size: var(--font-size-lg);
-  color: var(--color-text-muted);
-  text-wrap: pretty;
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -232,20 +229,12 @@
     margin: 0;
     font-size: clamp(3rem, min(1.4rem + 2.9vw, 7.2svh), 4.25rem);
   }
-  .lead {
-    margin-left: 0;
-    max-width: 30rem;
-  }
   .actions {
     justify-content: flex-start;
     margin-top: var(--space-6);
   }
 }
 @media (max-width: 1023px) {
-  .lead {
-    margin-top: var(--space-3);
-    font-size: var(--font-size-md);
-  }
   .actions {
     margin-top: var(--space-4);
   }
@@ -269,6 +258,7 @@
 @media (min-width: 1024px) {
   .figure {
     grid-column: 2;
+    justify-self: center;
     margin: 0;
   }
 }
@@ -284,8 +274,8 @@
      air it casts nothing; a faint, tight ambient darkening keeps its edge off the blurred wall. */
   position: relative;
   z-index: 2;
-  filter: drop-shadow(calc(var(--phone-w) * 0.008) calc(var(--phone-w) * 0.012) calc(var(--phone-w) * 0.02) color-mix(in srgb, var(--shade) 16%, transparent))
-    drop-shadow(calc(var(--phone-w) * 0.03) calc(var(--phone-w) * 0.04) calc(var(--phone-w) * 0.08) color-mix(in srgb, var(--shade) 10%, transparent));
+  filter: drop-shadow(calc(var(--phone-w) * 0.008) calc(var(--phone-w) * 0.012) calc(var(--phone-w) * 0.02) color-mix(in srgb, var(--shade) 18%, transparent))
+    drop-shadow(calc(var(--phone-w) * 0.04) calc(var(--phone-w) * 0.05) calc(var(--phone-w) * 0.1) color-mix(in srgb, var(--shade) 16%, transparent));
 }
 
 .block {
@@ -419,15 +409,12 @@
 }
 
 /* ---------- Motion ---------- */
-/* Staggered reveal on load: headline, subline, actions, then the object. */
+/* Staggered reveal on load: headline, actions, then the object. */
 .reveal {
   animation: hero-rise var(--motion-celebrate) var(--motion-ease) both;
 }
 .copy > .reveal:nth-child(2) {
-  animation-delay: calc(var(--motion-base) * 0.5);
-}
-.copy > .reveal:nth-child(3) {
-  animation-delay: var(--motion-base);
+  animation-delay: calc(var(--motion-base) * 0.6);
 }
 .figure.reveal {
   animation-name: hero-settle;

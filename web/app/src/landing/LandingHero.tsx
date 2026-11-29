@@ -42,7 +42,6 @@ export function LandingHero() {
           <h1 id="landing-hero-h" className={`${s.title} ${s.reveal}`}>
             {t('landing.hero.title')}
           </h1>
-          <p className={`${s.lead} ${s.reveal}`}>{t('landing.hero.lead')}</p>
           <div className={`${s.actions} ${s.reveal}`}>
             <StartLink to="/signup">{t('landing.hero.cta')}</StartLink>
             <span className={s.login}>
