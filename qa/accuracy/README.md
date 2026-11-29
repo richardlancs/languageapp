@@ -48,6 +48,7 @@ guards, per-L1 recall, latency and a confusion table.
 * Detection pool = `so762` plus synthetic L1 substitutions. Native sources (LibriSpeech, native TTS) only feed the false-flag and guard rows.
 * "Caught" off-target = `utterance_check` is set and not `matched`. A scorer error (for example too little audio) is reported separately and does not count.
 * Insertions: the scorer cannot report them on `main`; the `insertion` block counts any flag on the host phone.
+* The guards (native false flags, mild-accent wrong calls, strong-accent rejection, per-L1 gap) pass vacuously on `main` because it flags almost nothing and never rejects; read them together with the strictness gates, as the plan says.
 * `--strictness` is recorded but ignored until `ScoreInput` has the field (it is not in this crate's owner list for this stream).
 
 ## Run
