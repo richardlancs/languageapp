@@ -1,8 +1,8 @@
-/* Contour series colours: validated pair (dataviz validator, light surface); the reference line is
+/* Contour series colours: Ultramarine (you) and Jade (reference), both over 5:1 on the surface; the reference line is
    also dashed, so the two never rely on colour alone. */
 .panel {
-  --viz-you: #2a78d6;
-  --viz-ref: #c45a14;
+  --viz-you: var(--color-primary);
+  --viz-ref: var(--color-secondary);
   margin-top: var(--space-4);
 }
 .h3 {

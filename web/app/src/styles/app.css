@@ -95,7 +95,7 @@ input[type='password'] {
   max-width: 11rem;
 }
 a {
-  color: var(--color-brand-strong);
+  color: var(--color-primary-strong);
 }
 :focus-visible {
   outline: 3px solid var(--color-focus);
@@ -152,7 +152,7 @@ a {
 }
 .brand {
   font-weight: var(--font-weight-bold);
-  color: var(--color-brand-strong);
+  color: var(--color-primary-strong);
   text-decoration: none;
   font-size: var(--font-size-lg);
   min-height: var(--size-tap-min);
@@ -180,8 +180,8 @@ a {
   font-weight: var(--font-weight-medium);
 }
 .nav a[aria-current='page'] {
-  color: var(--color-brand-strong);
-  box-shadow: inset 0 3px 0 var(--color-brand);
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 3px 0 var(--color-primary);
 }
 @media (min-width: 900px) {
   .shell {
@@ -205,7 +205,7 @@ a {
     padding: 0 var(--space-5);
   }
   .nav a[aria-current='page'] {
-    box-shadow: inset 3px 0 0 var(--color-brand);
+    box-shadow: inset 3px 0 0 var(--color-primary);
   }
   .shell-main {
     padding-top: var(--space-7);
@@ -304,12 +304,12 @@ h2 {
   background: var(--color-surface-2);
 }
 .btn.primary {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .btn.primary:hover {
-  background: var(--color-brand-strong);
+  background: var(--color-primary-strong);
 }
 .btn.small {
   min-height: var(--size-tap-min);
@@ -318,8 +318,8 @@ h2 {
 }
 .btn[aria-pressed='true'] {
   background: var(--color-surface-2);
-  border-color: var(--color-brand);
-  color: var(--color-brand-strong);
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
 }
 .btn:disabled,
 .btn[aria-disabled='true'] {
@@ -369,7 +369,7 @@ h2 {
   height: 22px;
   margin-top: 2px;
   flex: none;
-  accent-color: var(--color-brand);
+  accent-color: var(--color-primary);
 }
 .divider {
   display: flex;
@@ -400,7 +400,7 @@ h2 {
   background: var(--color-border);
 }
 .steps span.on {
-  background: var(--color-brand);
+  background: var(--color-secondary);
 }
 .options {
   list-style: none;
@@ -421,7 +421,7 @@ h2 {
   cursor: pointer;
 }
 .opt:has(input:checked) {
-  border: 2px solid var(--color-brand);
+  border: 2px solid var(--color-primary);
   padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px);
 }
 .opt:has(input:focus-visible) {
@@ -431,7 +431,7 @@ h2 {
 .opt:has(input:checked)::after {
   content: '✓';
   margin-left: auto;
-  color: var(--color-brand-strong);
+  color: var(--color-primary-strong);
   font-weight: var(--font-weight-bold);
 }
 .opt .native {
@@ -463,7 +463,7 @@ h2 {
   transition: left var(--motion-fast) var(--motion-ease);
 }
 .switch[aria-checked='true'] {
-  background: var(--color-brand);
+  background: var(--color-primary);
 }
 .switch[aria-checked='true']::after {
   left: 24px;
@@ -516,7 +516,7 @@ h2 {
 .v-missing {
   background: var(--color-verdict-miss-bg);
   color: var(--color-verdict-miss);
-  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(164 38 28 / 0.12) 6px 8px);
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-verdict-miss) 12%, transparent) 6px 8px);
 }
 .v-unsure {
   background: var(--color-verdict-unsure-bg);
@@ -545,7 +545,7 @@ h2 {
   border-left-color: var(--color-verdict-miss);
 }
 .notice.info {
-  border-left-color: var(--color-brand);
+  border-left-color: var(--color-primary);
 }
 .notice h2,
 .notice h3 {
@@ -608,7 +608,7 @@ h2 {
 .stage-bar > i {
   display: block;
   height: 100%;
-  background: var(--color-brand);
+  background: var(--color-primary);
   border-radius: inherit;
   transition: width var(--motion-stage) var(--motion-ease);
 }
@@ -657,7 +657,7 @@ h2 {
 .pbar > i {
   display: block;
   height: 100%;
-  background: var(--color-brand);
+  background: var(--color-secondary);
   transition: width var(--motion-base) var(--motion-ease);
 }
 .why-chip {
@@ -715,8 +715,8 @@ h2 {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: var(--font-weight-bold);
   flex: none;
 }
@@ -743,7 +743,7 @@ h2 {
 .offline-banner {
   margin: 0;
   padding: 8px 16px;
-  background: var(--color-surface-sunken, #eee);
+  background: var(--color-surface-2);
   text-align: center;
 }
 

@@ -45,7 +45,7 @@ export function Waveform({ analyser, active }: { analyser: AnalyserNode | null; 
     <canvas
       ref={ref}
       aria-hidden="true"
-      style={{ width: '100%', height: 56, display: 'block', color: 'var(--color-brand)', visibility: active ? 'visible' : 'hidden' }}
+      style={{ width: '100%', height: 56, display: 'block', color: 'var(--color-primary)', visibility: active ? 'visible' : 'hidden' }}
     />
   );
 }

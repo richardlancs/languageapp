@@ -14,7 +14,8 @@ const config: CapacitorConfig = {
   server: hosted ? { url: hosted, cleartext: false } : { androidScheme: 'https' },
   ios: { contentInset: 'always' },
   plugins: {
-    LocalNotifications: { smallIcon: 'ic_stat_clearspeak', iconColor: '#0B6B6B' },
+    // iconColor = --color-primary (Ultramarine) in web/design/tokens.json
+    LocalNotifications: { smallIcon: 'ic_stat_clearspeak', iconColor: '#2F3BD6' },
   },
 };
 

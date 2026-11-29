@@ -53,7 +53,7 @@ function prompt(id: string, content_id: string, text: string, extra: Record<stri
   };
 }
 
-const PICTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#E3F3EA"/><rect x="20" y="120" width="280" height="12" fill="#8A4B00"/><circle cx="90" cy="80" r="26" fill="#0B6B6B"/><rect x="70" y="106" width="40" height="40" fill="#0B6B6B"/><circle cx="230" cy="80" r="26" fill="#C2410C"/><rect x="210" y="106" width="40" height="40" fill="#C2410C"/><rect x="140" y="96" width="40" height="24" fill="#FFFFFF" stroke="#1C2230"/></svg>`;
+const PICTURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="#D0F4E0"/><rect x="20" y="120" width="280" height="12" fill="#775801"/><circle cx="90" cy="80" r="26" fill="#2F3BD6"/><rect x="70" y="106" width="40" height="40" fill="#2F3BD6"/><circle cx="230" cy="80" r="26" fill="#047C54"/><rect x="210" y="106" width="40" height="40" fill="#047C54"/><rect x="140" y="96" width="40" height="24" fill="#FFFFFF" stroke="#12142B"/></svg>`;
 
 export const PROMPTS: S['Item'][] = [
   prompt('c3000000-0000-4000-8000-000000000001', 'pd-cafe-0001', 'Describe what is happening in this picture.', {

@@ -54,7 +54,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   line-height: 1;
-  color: var(--color-brand-strong);
+  color: var(--color-primary-strong);
 }
 .bar {
   position: relative;
@@ -77,7 +77,7 @@
   height: 16px;
   margin-left: -8px;
   border-radius: 50%;
-  background: var(--color-brand);
+  background: var(--color-primary);
   border: 2px solid var(--color-surface);
 }
 .picture {
@@ -160,7 +160,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-brand);
+  background: var(--color-primary);
   animation: pulse var(--motion-loop) infinite var(--motion-ease);
 }
 .speaking span:nth-child(2) {

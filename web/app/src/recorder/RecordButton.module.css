@@ -7,9 +7,10 @@
   width: var(--size-record-button);
   height: var(--size-record-button);
   border-radius: 50%;
-  border: 0;
-  background: var(--color-record);
-  color: var(--color-on-record);
+  /* Lime is ~1.2:1 on the page, so the ink ring is the button's visible boundary (3:1+). */
+  border: 2px solid var(--color-text);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font: inherit;
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-sm);
@@ -20,26 +21,35 @@
   cursor: pointer;
   /* level ring: grows with the live input level */
   box-shadow:
-    0 0 0 calc(6px + var(--level, 0) * 14px) rgb(194 65 12 / 0.18),
-    0 0 0 calc(14px + var(--level, 0) * 22px) rgb(194 65 12 / 0.07);
+    0 0 0 calc(6px + var(--level, 0) * 14px) color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 0 0 calc(14px + var(--level, 0) * 22px) color-mix(in srgb, var(--color-primary) 6%, transparent);
   transition:
     box-shadow var(--motion-meter) linear,
     border-radius var(--motion-base) var(--motion-ease-in-out),
     transform var(--motion-press) var(--motion-ease),
-    background var(--motion-base) var(--motion-ease);
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
   touch-action: manipulation;
 }
 .record:active:not(:disabled) {
   transform: scale(var(--motion-press-scale));
 }
-.record[data-state='recording'] {
+.record:hover:not(:disabled) {
+  background: var(--color-accent-strong);
+}
+/* Recording: ink fill, white stop icon and "Stop" label (shape, icon and word change, not only colour). */
+.record[data-state='recording'],
+.record[data-state='recording']:hover {
   background: var(--color-text);
+  color: var(--color-surface);
 }
 /* Busy: the same button morphs into a rounded square while the take is sent and scored. */
 .record[data-state='busy'],
 .record[data-state='stopping'] {
   border-radius: 28%;
-  background: var(--color-brand);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .record:disabled {
   cursor: progress;
@@ -63,6 +73,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--color-record);
+  background: var(--color-accent);
+  /* ink edge: lime alone would vanish on the light page */
+  box-shadow: 0 0 0 2px var(--color-text);
 }
 
