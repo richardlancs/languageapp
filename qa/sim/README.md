@@ -28,7 +28,7 @@ Engine PRs: run `ab` with the base branch's config as A and the PR's as B, attac
 - Learning: after an attempt each skill gains `rate * weight * zone * (1 - ability)`, where `zone` peaks at a
   true success chance of about 0.7 (challenging but doable) and `weight` is 1 for the primary skill, 0.5 otherwise.
 - Forgetting: gains decay toward the starting ability by `exp(-forgetting_rate * days / stability)`. Stability grows
-  with practice, more when the skill was practised after some forgetting (spaced practice), little for massed practice.
+  with practice, more when the skill was practiced after some forgetting (spaced practice), little for massed practice.
 - Scorer: a `ScoringResult` per attempt (phone scores, optional prosody) with verdicts flipped with probability
   `scorer_flip` and low-confidence verdicts with probability `scorer_low_confidence`. It goes through the engine's
   `extract_evidence` -> `observe` (Beta update + FSRS review), like the attempt.scored consumer.
@@ -43,9 +43,9 @@ Engine PRs: run `ab` with the base branch's config as A and the PR's as B, attac
 | true gain | change in true ability over the learner's weakest `focus_skills` (8) skills, measured at the end after forgetting (primary) |
 | est. mastery gain | the engine's own `p_mastery` change over the same skills versus its prior (needs the real learner model) |
 | success / in band | share of attempts that succeeded; share whose true success chance was inside `success_low..success_high` |
-| reviews/day | attempts whose primary skill was last practised on an earlier day; days above `review_budget` count as over budget |
-| overdue skills | practised skills whose true retention is below 0.85 at day end |
-| decay loss | true ability lost since last practice, averaged over practised skills, at the end |
+| reviews/day | attempts whose primary skill was last practiced on an earlier day; days above `review_budget` count as over budget |
+| overdue skills | practiced skills whose true retention is below 0.85 at day end |
+| decay loss | true ability lost since last practice, averaged over practiced skills, at the end |
 | placement | items answered, share that converged early, share of its focus skills that are among the learner's truly weakest |
 
 A/B: per-learner paired differences (B minus A), percentile bootstrap 95% CI, "significant" if it excludes zero.

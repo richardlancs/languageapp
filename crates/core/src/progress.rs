@@ -22,8 +22,8 @@ pub struct Streak {
     pub current_days: u32,
     /// Longest run.
     pub best_days: u32,
-    /// Practised today.
-    pub practised_today: bool,
+    /// Practiced today.
+    pub practiced_today: bool,
     /// Zone used.
     pub timezone: String,
 }
@@ -177,7 +177,7 @@ pub fn streak(days: &[Date], today: Date, tz: &str) -> Streak {
         best = best.max(run);
         prev = Some(d);
     }
-    let practised_today = days.last() == Some(&today);
+    let practiced_today = days.last() == Some(&today);
     let yesterday = today.previous_day();
     let current = match days.last() {
         Some(&last) if last == today || Some(last) == yesterday => run,
@@ -186,7 +186,7 @@ pub fn streak(days: &[Date], today: Date, tz: &str) -> Streak {
     Streak {
         current_days: current,
         best_days: best,
-        practised_today,
+        practiced_today,
         timezone: tz.to_owned(),
     }
 }
@@ -379,7 +379,7 @@ mod tests {
         let t = date(2026, 11, 27);
         let s = streak(&[], t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
+            (s.current_days, s.best_days, s.practiced_today),
             (0, 0, false)
         );
         let days = [
@@ -391,14 +391,14 @@ mod tests {
         ];
         let s = streak(&days, t, "UTC");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
+            (s.current_days, s.best_days, s.practiced_today),
             (2, 3, false)
         );
         let mut d2 = days.to_vec();
         d2.push(t);
         let s = streak(&d2, t, "Asia/Tokyo");
         assert_eq!(
-            (s.current_days, s.best_days, s.practised_today),
+            (s.current_days, s.best_days, s.practiced_today),
             (3, 3, true)
         );
         let s = streak(&days[..3], t, "UTC");

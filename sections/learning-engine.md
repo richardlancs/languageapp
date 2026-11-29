@@ -5,7 +5,7 @@
 
 ## Mission
 
-Turn scores into learning. Know what each learner can and cannot say, decide what they practise next, schedule reviews before skills fade, explain errors in a way that helps, and prove progress.
+Turn scores into learning. Know what each learner can and cannot say, decide what they practice next, schedule reviews before skills fade, explain errors in a way that helps, and prove progress.
 
 The engine is a Rust library crate (`crates/engine`) with pure, deterministic functions wherever possible, plus a NATS consumer that applies updates. Pure functions make offline replay and simulation (P2-QA-1) trivial.
 
@@ -14,7 +14,7 @@ The engine is a Rust library crate (`crates/engine`) with pure, deterministic fu
 - **Skill:** what we track (see skill IDs in the architecture doc). Example: `phone:TH`, `phone:T@coda`, `contrast:L-R`, `stress:lexical`.
 - **Item:** something the learner says (minimal pair, word, phrase, sentence, prompt). Each item exercises one or more skills, with a primary target.
 - **Evidence:** each `PhoneScore` in a result is evidence about one or more skills.
-- **Mastery state per (user, skill):** probability of correct production, uncertainty, FSRS memory state (stability, difficulty), last practised.
+- **Mastery state per (user, skill):** probability of correct production, uncertainty, FSRS memory state (stability, difficulty), last practiced.
 - **Priority of a skill:** how much fixing it helps intelligibility. Use **functional load** (how many English words the contrast distinguishes) times L1 likelihood. High functional load: /l/–/r/, /n/–/l/, final consonants, /iː/–/ɪ/. Lower: /θ/–/s/ (still noticeable, lower confusion cost). The priority table lives in `content/skills.yaml`.
 
 ---

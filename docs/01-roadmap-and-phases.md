@@ -11,7 +11,7 @@ The UI/UX overhaul (P5-UX-1 to P5-UX-11) runs alongside Phase 5 and lands before
 ```
 Phase 0  Foundations & contracts      ──►  everyone can build against stable interfaces
 Phase 1  The core loop                ──►  speak → score → see feedback, end to end
-Phase 2  The adaptive learner         ──►  the app decides what you practise, and you see progress
+Phase 2  The adaptive learner         ──►  the app decides what you practice, and you see progress
 Phase 3  Open speech & public beta    ──►  free speaking, conversation, and launch readiness
 Phase 4  Mobile (future, not planned in detail)
 ```

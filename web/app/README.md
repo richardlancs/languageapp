@@ -65,7 +65,7 @@ mock clock forward (the e2e test uses it to run out a 10-minute session); scenar
   binary frames `u32 BE seq + <= 64 KiB`, `stream.end`; pauses with > 5 s unacknowledged), shows the
   `stream.partial` transcript live, then `free_speech.result`: intelligibility with its range (no number
   when `reliable` is false), transcript with low-confidence words greyed as "not sure" (never an error),
-  words to practise, fluency. Falls back to `GET /v1/attempts/{id}/free-speech` after 15 s.
+  words to practice, fluency. Falls back to `GET /v1/attempts/{id}/free-speech` after 15 s.
 - `/speak/conversation/:id`: chat turns, partner audio played when `conversation.turn` brings `audio_url`
   (replay button per turn), recast words highlighted and labelled, turn budget, end summary.
 - `/reports` (weekly reports + this week's goal), `/pricing` (plans, month/year, hosted test-mode

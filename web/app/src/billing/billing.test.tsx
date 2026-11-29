@@ -51,8 +51,8 @@ describe('reports and goals', () => {
   it('labels skills and goals', () => {
     expect(skillLabel('phone:TH')).toBe('The TH sound');
     expect(skillLabel('contrast:L-R')).toBe('L vs R');
-    expect(goalText({ kind: 'active_days', target: 1, skill_id: null })).toBe('Practise on 1 day this week');
-    expect(goalText({ kind: 'practice_minutes', target: 60, skill_id: null })).toBe('Practise 60 minutes this week');
+    expect(goalText({ kind: 'active_days', target: 1, skill_id: null })).toBe('Practice on 1 day this week');
+    expect(goalText({ kind: 'practice_minutes', target: 60, skill_id: null })).toBe('Practice 60 minutes this week');
   });
 
   it('renders a weekly report with its numbers and goal progress', () => {
@@ -71,7 +71,7 @@ describe('reports and goals', () => {
       intelligibility_change: 3,
       goal: { kind: 'practice_minutes', skill_id: null, target: 60, progress: 42, met: false },
       next_goal: null,
-      narrative: 'You practised 42 minutes on 4 days.',
+      narrative: 'You practiced 42 minutes on 4 days.',
       narrative_source: 'template',
       generated_at: '2026-11-30T06:00:00Z',
     };

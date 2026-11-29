@@ -49,7 +49,7 @@ Known review points:
 | `auth.google.orEmail` | or use email |
 | `auth.login.busy` | Logging in… |
 | `auth.login.createAccount` | Create an account |
-| `auth.login.lead` | Log in to keep practising. |
+| `auth.login.lead` | Log in to keep practicing. |
 | `auth.login.newHere` | New here? |
 | `auth.login.submit` | Log in |
 | `auth.login.title` | Welcome back |
@@ -146,7 +146,7 @@ Known review points:
 | `conv.playing` | Playing… |
 | `conv.recastHint` | Listen for: {words} |
 | `conv.recastLabel` | your partner repeated this word: listen to how it is said |
-| `conv.summary.focus` | Words to practise: |
+| `conv.summary.focus` | Words to practice: |
 | `conv.summary.intel` | Easy to understand |
 | `conv.summary.intelNone` | Not enough to score |
 | `conv.summary.speaking` | Speaking time |
@@ -223,13 +223,13 @@ Known review points:
 | `error.validation_failed.title` | Some details need a fix |
 | `goal.change` | Change goal |
 | `goal.kind.active_days.label` | Active days |
-| `goal.kind.active_days.text` | Practise on {target, plural, one {# day} other {# days}} this week |
+| `goal.kind.active_days.text` | Practice on {target, plural, one {# day} other {# days}} this week |
 | `goal.kind.active_days.unit` | Days this week |
 | `goal.kind.intelligibility.label` | Intelligibility score |
 | `goal.kind.intelligibility.text` | Reach an intelligibility score of {target} |
 | `goal.kind.intelligibility.unit` | Score (out of 100) |
 | `goal.kind.practice_minutes.label` | Practice minutes |
-| `goal.kind.practice_minutes.text` | Practise {target} minutes this week |
+| `goal.kind.practice_minutes.text` | Practice {target} minutes this week |
 | `goal.kind.practice_minutes.unit` | Minutes this week |
 | `goal.kind.skill_mastery.label` | Master a sound |
 | `goal.kind.skill_mastery.text` | Master {skill} |
@@ -326,7 +326,7 @@ Known review points:
 | `onboarding.goal.job_interviews` | Job interviews |
 | `onboarding.goal.legend` | Goal |
 | `onboarding.goal.skipNote` | You can skip the goal and change any of this later in Account. |
-| `onboarding.goal.title` | What are you practising for? |
+| `onboarding.goal.title` | What are you practicing for? |
 | `onboarding.goal.travel` | Travel and everyday life |
 | `onboarding.goal.work_meetings` | Speaking at work |
 | `onboarding.language.appLanguage` | App language |
@@ -342,7 +342,7 @@ Known review points:
 | `onboarding.language.otherSub` | Choose from the list |
 | `onboarding.language.title` | What's your first language? |
 | `onboarding.mic.clipping` | Too loud. Move the mic a little further away. |
-| `onboarding.mic.continueHint` | “Start practising” turns on once we can hear you clearly. |
+| `onboarding.mic.continueHint` | “Start practicing” turns on once we can hear you clearly. |
 | `onboarding.mic.good` | Sounds good |
 | `onboarding.mic.intro` | Your browser will ask to use the microphone. Choose Allow. Nothing is recorded or sent during this check. |
 | `onboarding.mic.lead` | Find a quiet spot and say {phrase} |
@@ -352,7 +352,7 @@ Known review points:
 | `onboarding.mic.silent` | We can't hear anything. Check the mic isn't muted and the right one is selected. |
 | `onboarding.mic.skip` | Skip for now |
 | `onboarding.mic.start` | Start mic check |
-| `onboarding.mic.startPractising` | Start practising |
+| `onboarding.mic.startPracticing` | Start practicing |
 | `onboarding.mic.title` | Let's check your microphone |
 | `onboarding.mic.waiting` | Listening. Say the phrase above. |
 | `onboarding.mic.waitingPermission` | Waiting for permission… |
@@ -440,27 +440,27 @@ Known review points:
 | `privacy.status.running` | In progress |
 | `privacy.status.scheduled` | Scheduled |
 | `privacy.title` | Your data |
-| `progress.bandNote` | The bar shows our best estimate; the lighter band around it is how sure we are. It narrows as you practise. |
+| `progress.bandNote` | The bar shows our best estimate; the lighter band around it is how sure we are. It narrows as you practice. |
 | `progress.calendar.dayToday` | {day} (today) |
 | `progress.calendar.label` | Practice in the last {days} days |
 | `progress.calendar.none` | no practice |
-| `progress.calendar.practised` | {takes} takes, {minutes} min |
+| `progress.calendar.practiced` | {takes} takes, {minutes} min |
 | `progress.col.day` | Day |
 | `progress.col.mastery` | Mastery |
 | `progress.due` | Due for review |
 | `progress.focus.check` | Take the 3-minute check to find your focus sounds. |
 | `progress.focus.none` | No focus sounds right now. |
 | `progress.focus.start` | Start the check |
-| `progress.legend.practised` | practised |
+| `progress.legend.practiced` | practiced |
 | `progress.legend.today` | today |
 | `progress.loading` | Loading your progress… |
 | `progress.others.label` | Other sounds |
-| `progress.others.title` | All sounds you've practised |
+| `progress.others.title` | All sounds you've practiced |
 | `progress.streak.best` | best {best} |
 | `progress.streak.inARow` | {count, plural, one {day in a row} other {days in a row}} |
-| `progress.streak.keep` | Practise today to keep your streak. |
-| `progress.streak.start` | Practise today to start a streak. |
-| `progress.streak.today` | You've practised today. |
+| `progress.streak.keep` | Practice today to keep your streak. |
+| `progress.streak.start` | Practice today to start a streak. |
+| `progress.streak.today` | You've practiced today. |
 | `progress.takes` | {count, plural, one {# take} other {# takes}} |
 | `progress.title` | Your progress |
 | `progress.trend.aria` | Mastery over time. {summary} |
@@ -528,7 +528,7 @@ Known review points:
 | `report.improvedRow` | {skill}: {from}% to {to}% |
 | `report.intelChange` | {change, select, 0 {Your intelligibility held steady.} other {Your intelligibility changed by {change} points.}} |
 | `report.lead` | A look back at each week, and a goal for this one. |
-| `report.minutes` | Minutes practised |
+| `report.minutes` | Minutes practiced |
 | `report.none` | Your first report arrives on Monday after a week of practice. |
 | `report.streak` | Streak (days) |
 | `report.title` | Weekly reports |
@@ -624,7 +624,7 @@ Known review points:
 | `speak.left` | {time} left |
 | `speak.legend.label` | What the marks mean |
 | `speak.legend.notSure` | not sure, so no score |
-| `speak.legend.practise` | worth practising |
+| `speak.legend.practice` | worth practicing |
 | `speak.live.title` | What we hear so far |
 | `speak.live.waiting` | Start speaking. Your words will appear here. |
 | `speak.otherPrompt` | Choose another prompt |
@@ -634,7 +634,7 @@ Known review points:
 | `speak.result.longPauses` | Long pauses |
 | `speak.result.noFocus` | Nothing stood out. Nice work. |
 | `speak.result.pauses` | Pauses |
-| `speak.result.practise` | Words to practise |
+| `speak.result.practice` | Words to practice |
 | `speak.result.seconds` | {s, plural, one {# second} other {# seconds}} |
 | `speak.result.title` | Your answer |
 | `speak.result.transcript` | What we heard |
@@ -670,7 +670,7 @@ Known review points:
 | `today.due` | {count, plural, one {# sound is due for a quick review.} other {# sounds are due for a quick review.}} |
 | `today.focus.label` | Focus sounds |
 | `today.focus.title` | Your focus sounds |
-| `today.link.practice` | Practise anything |
+| `today.link.practice` | Practice anything |
 | `today.link.progress` | See your progress |
 | `today.loadError` | We couldn't load your progress just now. You can still start a session. |
 | `today.placement.body` | A 3-minute check of how you say English sounds, so every session works on what helps you most. |
@@ -684,9 +684,9 @@ Known review points:
 | `today.session.title` | Your {minutes}-minute session |
 | `today.start` | Start today's session ({minutes} min) |
 | `today.starting` | Starting… |
-| `today.streak.done` | {days}-day streak. You've practised today. |
-| `today.streak.keep` | {days}-day streak. Practise today to keep it going. |
-| `today.streak.none` | No streak yet. Practise today to start one. |
+| `today.streak.done` | {days}-day streak. You've practiced today. |
+| `today.streak.keep` | {days}-day streak. Practice today to keep it going. |
+| `today.streak.none` | No streak yet. Practice today to start one. |
 | `ui.error.backToPractice` | Back to practice |
 | `ui.error.logIn` | Log in |
 | `ui.error.openAccount` | Open Account |
@@ -724,18 +724,18 @@ Known review points:
 | `meta.home.title` | Clearspeak: speak English and be understood |
 | `meta.home.description` | A pronunciation coach for adults whose first language is Chinese, Cantonese, Japanese, Korean, Vietnamese or Hindi. Short drills, free speech, conversation practice and weekly reports. |
 | `home.hero.title` | Speak English and be understood |
-| `home.hero.lead` | Clearspeak is a pronunciation coach for adults whose first language is Chinese, Cantonese, Japanese, Korean, Vietnamese or Hindi. Practise for a few minutes a day and get feedback on the sounds that matter most for being understood. |
+| `home.hero.lead` | Clearspeak is a pronunciation coach for adults whose first language is Chinese, Cantonese, Japanese, Korean, Vietnamese or Hindi. Practice for a few minutes a day and get feedback on the sounds that matter most for being understood. |
 | `home.hero.note` | Our goal is clear, confident speech. We are not here to remove your accent. |
 | `home.hero.cta` | Start free |
 | `home.hero.secondary` | See plans |
 | `home.hero.img_alt` | The sound wave of a spoken sentence. Two sounds are marked clear and one is marked close, with a tip for the next try. |
-| `home.features.title` | What you can practise |
+| `home.features.title` | What you can practice |
 | `home.features.drills.title` | Short drills with feedback on each sound |
 | `home.features.drills.body` | Say a word or a sentence. See which sounds came through clearly, which were close, and one tip for your next try. Play the model and your own recording side by side. |
 | `home.features.speech.title` | Free speech |
 | `home.features.speech.body` | Describe a picture or answer interview questions in your own words. You get an intelligibility score that shows how easy you were to understand, and the words that caused trouble. |
 | `home.features.conversation.title` | A conversation partner |
-| `home.features.conversation.body` | Talk with an AI partner that answers out loud. Practise small talk, ordering food or a job interview at your own pace. |
+| `home.features.conversation.body` | Talk with an AI partner that answers out loud. Practice small talk, ordering food or a job interview at your own pace. |
 | `home.features.reports.title` | Weekly reports |
 | `home.features.reports.body` | Every Monday, see what improved, which sounds to focus on next and how your intelligibility is changing. |
 | `home.how.title` | How it works |

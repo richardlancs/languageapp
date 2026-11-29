@@ -60,7 +60,7 @@ pub fn run_markdown(title: &str, r: &SimReport) -> String {
     s.push_str(
         "\nTrue gain is the change in true ability over each learner's weakest skills, measured after forgetting at the end. \
          Estimated mastery gain is the engine's own `p_mastery` change (zero while the engine learner model is a stub). \
-         Reviews are attempts on skills last practised on an earlier day. Overdue skills are practised skills whose \
+         Reviews are attempts on skills last practiced on an earlier day. Overdue skills are practiced skills whose \
          true retention fell below 0.85. See `qa/sim/README.md` for the model.\n",
     );
     s

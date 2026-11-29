@@ -142,7 +142,7 @@ describe('conversation', () => {
   it('renders the end summary', () => {
     render(
       <SummaryView
-        summary={{ conversation_id: 'c', learner_turns: 3, speaking_s: 18, words_spoken: 30, average_intelligibility_0_100: null, focus_words: ['role'], skills_practised: [], text: 'Good answers.', source: 'template' }}
+        summary={{ conversation_id: 'c', learner_turns: 3, speaking_s: 18, words_spoken: 30, average_intelligibility_0_100: null, focus_words: ['role'], skills_practiced: [], text: 'Good answers.', source: 'template' }}
       />,
     );
     expect(screen.getByTestId('conversation-summary')).toHaveTextContent('18 seconds');

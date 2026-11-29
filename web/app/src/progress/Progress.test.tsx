@@ -63,7 +63,7 @@ describe('StreakCalendar', () => {
         { date: '2026-11-26', attempts: 20, minutes: 12 },
         { date: '2026-11-27', attempts: 3, minutes: 2 },
       ],
-      streak: { current_days: 2, best_days: 9, practised_today: true, timezone: 'UTC' },
+      streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' },
     };
     render(<StreakCalendar activity={activity} now={new Date('2026-11-27T12:00:00Z')} tz="UTC" />);
     expect(screen.getByText('days in a row', { exact: false })).toHaveTextContent('2 days in a row · best 9');

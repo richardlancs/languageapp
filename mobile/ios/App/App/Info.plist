@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>ClearSpeak records your voice while you practise so it can score your pronunciation.</string>
+	<string>ClearSpeak records your voice while you practice so it can score your pronunciation.</string>
 	<key>CFBundleDisplayName</key>
         <string>ClearSpeak</string>
 	<key>CFBundleExecutable</key>

@@ -66,7 +66,7 @@ pub enum ChoiceReason {
 /// The selector's pick for the next exercise.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ItemChoice {
-    /// Item to practise.
+    /// Item to practice.
     pub item_id: Uuid,
     /// Its content-bank ID.
     pub content_id: String,
@@ -157,8 +157,9 @@ pub struct SessionSummary {
     pub duration_s: u32,
     /// Mean overall score of the scored attempts.
     pub average_overall_0_100: Option<u8>,
-    /// Distinct skills practised.
-    pub skills_practised: Vec<SkillId>,
+    /// Distinct skills practiced.
+    #[serde(alias = "skills_practised")]
+    pub skills_practiced: Vec<SkillId>,
     /// Mastery changes, largest first.
     pub mastery_changes: Vec<MasteryChange>,
 }
