@@ -19,6 +19,7 @@ mod billing;
 mod coach;
 mod consent;
 mod conversation;
+mod course;
 mod dsar;
 mod feedback;
 mod freespeech;
@@ -48,6 +49,10 @@ pub use consent::ConsentType;
 pub use conversation::{
     Conversation, ConversationStatus, ConversationSummary, ConversationTurn,
     MAX_CONVERSATION_TURNS, Recast, Scenario, ScenarioKind, TurnRole,
+};
+pub use course::{
+    CourseKind, LessonOutcome, LessonPlan, LessonStatus, PracticeReason, SessionLesson,
+    StreakChange,
 };
 pub use dsar::{DELETE_GRACE_DAYS, DsarJob, DsarKind, DsarStatus, EXPORT_LINK_TTL_HOURS};
 pub use feedback::{FeedbackTip, TipSeverity};

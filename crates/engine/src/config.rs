@@ -6,6 +6,7 @@ use crate::learner::LearnerModelConfig;
 use crate::placement::PlacementConfig;
 use crate::scheduler::SchedulerConfig;
 use crate::selector::SelectorConfig;
+use crate::weakness::WeaknessConfig;
 
 /// All tunables of the Phase 2 engine. `Default` is the production configuration.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -19,4 +20,6 @@ pub struct EngineConfig {
     pub selector: SelectorConfig,
     /// Placement diagnostic (P2-ENG-4).
     pub placement: PlacementConfig,
+    /// Word weakness (API 1.4 practice words).
+    pub weakness: WeaknessConfig,
 }
