@@ -300,6 +300,8 @@ impl Scorer {
             words: Vec::new(),
             prosody: None,
             overall_0_100: 0,
+            utterance_check: None,
+            strictness: None,
         };
         let done = |result, timings, phones| Detailed {
             result,
@@ -387,6 +389,9 @@ impl Scorer {
                 score_0_100: phone_score(p_error),
                 error: v.error,
                 confidence,
+                level: None,
+                p_accented: None,
+                p_wrong: None,
             });
         }
         let mut all = Vec::new();
@@ -429,6 +434,8 @@ impl Scorer {
             words: out_words,
             prosody: prosody.as_ref().and_then(|p| p.score),
             overall_0_100: mean_score(&all),
+            utterance_check: None,
+            strictness: None,
         };
         debug_assert!(result.validate().is_ok());
         Ok(Detailed {

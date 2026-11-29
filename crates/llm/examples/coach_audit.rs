@@ -192,6 +192,9 @@ fn ok_phone(p: Phoneme, rng: &mut Rng) -> PhoneScore {
         score_0_100: 82 + u8::try_from(rng.below(16)).unwrap_or(0),
         error: None,
         confidence: 0.9,
+        level: None,
+        p_accented: None,
+        p_wrong: None,
     }
 }
 
@@ -296,6 +299,8 @@ fn synth(item: &BankItem, rules: &[Rule], rng: &mut Rng) -> (ScoringResult, usiz
         words,
         prosody: None,
         overall_0_100: u8::try_from(total / count.max(1)).unwrap_or(100),
+        utterance_check: None,
+        strictness: None,
     };
     (result, injected)
 }

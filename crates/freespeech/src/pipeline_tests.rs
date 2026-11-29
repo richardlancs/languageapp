@@ -83,6 +83,9 @@ impl SegmentScorer for FakeScorer {
                         score_0_100: score,
                         error: None,
                         confidence: 0.95,
+                        level: None,
+                        p_accented: None,
+                        p_wrong: None,
                     }],
                 }
             })
@@ -106,6 +109,8 @@ impl SegmentScorer for FakeScorer {
                 reference_npvi: None,
             }),
             overall_0_100: 70,
+            utterance_check: None,
+            strictness: None,
         })
     }
 }

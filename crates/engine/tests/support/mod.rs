@@ -266,6 +266,9 @@ impl Learner {
                     score_0_100: score,
                     error: (!ok).then_some(PhoneError::Substitution),
                     confidence: 0.9,
+                    level: None,
+                    p_accented: None,
+                    p_wrong: None,
                 });
             }
             let stress_skill = item.skills.iter().find(|s| matches!(s, SkillId::Stress(_)));
@@ -325,6 +328,8 @@ impl Learner {
                     }
                 }),
             overall_0_100: (total / n.max(1)) as u8,
+            utterance_check: None,
+            strictness: None,
         }
     }
 

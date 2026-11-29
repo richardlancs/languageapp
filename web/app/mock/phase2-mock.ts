@@ -195,7 +195,7 @@ export function synthResult(it: Item, attemptId: string, n: number): ScoringResu
       const expected = strip(raw);
       const s = t;
       t += per;
-      let p: S['PhoneScore'] = { expected, recognized: expected, start_ms: s, end_ms: t, gop: -0.5, score_0_100: 88, error: null, confidence: 0.8 };
+      let p: S['PhoneScore'] = { expected, recognized: expected, start_ms: s, end_ms: t, gop: -0.5, score_0_100: 88, error: null, confidence: 0.8, level: null, p_accented: null, p_wrong: null };
       if (!slipped && expected === target && wi === 0) {
         slipped = true;
         // Stress pairs use digit patterns in `b`; only phoneme contrasts make a substitution.
@@ -203,8 +203,8 @@ export function synthResult(it: Item, attemptId: string, n: number): ScoringResu
         const sub = b as S['PhoneScore']['recognized'];
         p =
           n % 2 === 0 && sub
-            ? { ...p, recognized: sub, score_0_100: 22, gop: -3.1, error: 'substitution', confidence: 0.86 }
-            : { ...p, recognized: expected, score_0_100: 61, gop: -1.6, error: 'distortion', confidence: 0.7 };
+            ? { ...p, recognized: sub, score_0_100: 22, gop: -3.1, error: 'substitution', confidence: 0.86, level: null, p_accented: null, p_wrong: null }
+            : { ...p, recognized: expected, score_0_100: 61, gop: -1.6, error: 'distortion', confidence: 0.7, level: null, p_accented: null, p_wrong: null };
       }
       return p;
     });
@@ -238,6 +238,8 @@ export function synthResult(it: Item, attemptId: string, n: number): ScoringResu
       reference_npvi: 57.2,
     },
     overall_0_100: Math.max(0, Math.min(100, overall)),
+    utterance_check: null,
+    strictness: null,
   };
 }
 
@@ -488,6 +490,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
         served_at: iso(st.served_at),
         attempt_id: st.attempt_id,
         overall_0_100: st.overall,
+        utterance_check: null,
+        strictness: null,
         skipped: st.skipped,
       })),
       started_at: iso(s.started),

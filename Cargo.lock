@@ -895,6 +895,7 @@ dependencies = [
 name = "clearspeak-proto"
 version = "0.0.0"
 dependencies = [
+ "clearspeak-domain",
  "prost",
  "protox",
  "tonic",

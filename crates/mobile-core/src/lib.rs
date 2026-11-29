@@ -470,6 +470,9 @@ fn from_local(l: &LocalResult) -> Result<ScoringResult, CoreError> {
             score_0_100: p.score_0_100,
             error: p.verdict.to_error(),
             confidence: p.confidence,
+            level: None,
+            p_accented: None,
+            p_wrong: None,
         });
     }
     Ok(ScoringResult {
@@ -483,6 +486,8 @@ fn from_local(l: &LocalResult) -> Result<ScoringResult, CoreError> {
         words,
         prosody: None,
         overall_0_100: l.overall_0_100,
+        utterance_check: None,
+        strictness: None,
     })
 }
 

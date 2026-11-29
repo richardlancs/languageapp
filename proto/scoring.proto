@@ -27,6 +27,16 @@ message ScoreRequest {
   string reference_audio_key = 8;
   // Phase 2: word indices carrying nuclear (sentence) stress, from items.meta.sentence_stress.
   repeated uint32 sentence_stress = 9;
+  // Phase 5A: verdict thresholds. Unset = the service default (clear).
+  optional Strictness strictness = 10;
+}
+
+// Phase 5A.
+enum Strictness {
+  STRICTNESS_UNSPECIFIED = 0;
+  STRICTNESS_INTELLIGIBLE = 1;
+  STRICTNESS_CLEAR = 2;
+  STRICTNESS_NEAR_NATIVE = 3;
 }
 
 enum Accent {
@@ -49,6 +59,25 @@ message ScoringResult {
   uint32 overall_0_100 = 6;
   // Phase 2 (P2-ML-1): pitch contour and syllables for GET /v1/attempts/{id}/prosody.
   optional ProsodyDetail prosody_detail = 7;
+  // Phase 5A: did the learner say the target text? Unset from a pre-5A scorer.
+  optional UtteranceCheck utterance_check = 8;
+  optional Strictness strictness = 9;
+}
+
+// Phase 5A.
+enum UtteranceStatus {
+  UTTERANCE_STATUS_UNSPECIFIED = 0;
+  UTTERANCE_STATUS_MATCHED = 1;
+  UTTERANCE_STATUS_PARTIAL = 2;
+  UTTERANCE_STATUS_OFF_TARGET = 3;
+  UTTERANCE_STATUS_NO_SPEECH = 4;
+}
+
+message UtteranceCheck {
+  UtteranceStatus status = 1;
+  float target_coverage_0_1 = 2;
+  repeated string recognised_phones = 3;  // empty = not computed
+  optional string recognised_text = 4;    // set only when the ASR second opinion ran
 }
 
 message AudioQuality {
@@ -91,6 +120,19 @@ message PhoneScore {
   uint32 score_0_100 = 6;
   PhoneError error = 7;
   float confidence = 8;               // below threshold the UI shows no verdict
+  // Phase 5A: three-level verdict; unset from a pre-5A scorer.
+  optional PhoneLevel level = 9;
+  optional float p_accented = 10;
+  optional float p_wrong = 11;
+}
+
+// Phase 5A.
+enum PhoneLevel {
+  PHONE_LEVEL_UNSPECIFIED = 0;
+  PHONE_LEVEL_NATIVE = 1;
+  PHONE_LEVEL_ACCENTED = 2;
+  PHONE_LEVEL_WRONG = 3;
+  PHONE_LEVEL_UNJUDGED = 4;
 }
 
 // Fields 1-3 predate presence tracking: 0 means "not scored".

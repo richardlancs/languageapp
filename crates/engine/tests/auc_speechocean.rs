@@ -115,6 +115,9 @@ fn to_attempt(utt: &[Vec<(Phoneme, f32)>], n: u128) -> (Item, ScoringResult) {
                         score_0_100: (a * 50.0).round().clamp(0.0, 100.0) as u8,
                         error: (a < 1.5).then_some(PhoneError::Distortion),
                         confidence: 1.0,
+                        level: None,
+                        p_accented: None,
+                        p_wrong: None,
                     }
                 })
                 .collect(),
@@ -142,6 +145,8 @@ fn to_attempt(utt: &[Vec<(Phoneme, f32)>], n: u128) -> (Item, ScoringResult) {
         words,
         prosody: None,
         overall_0_100: 0,
+        utterance_check: None,
+        strictness: None,
     };
     (item, result)
 }

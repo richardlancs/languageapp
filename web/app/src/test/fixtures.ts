@@ -13,10 +13,10 @@ export const RESULT: ScoringResult = {
       score_0_100: 62,
       stress: null,
       phones: [
-        { expected: 'TH', recognized: 'S', start_ms: 120, end_ms: 230, gop: -3.25, score_0_100: 18, error: 'substitution', confidence: 0.88 },
-        { expected: 'IH', recognized: 'IH', start_ms: 230, end_ms: 340, gop: -0.5, score_0_100: 91, error: null, confidence: 0.75 },
-        { expected: 'NG', recognized: 'NG', start_ms: 340, end_ms: 450, gop: -0.75, score_0_100: 84, error: null, confidence: 0.75 },
-        { expected: 'K', recognized: null, start_ms: 450, end_ms: 540, gop: -5.0, score_0_100: 5, error: 'deletion', confidence: 0.62 },
+        { expected: 'TH', recognized: 'S', start_ms: 120, end_ms: 230, gop: -3.25, score_0_100: 18, error: 'substitution', confidence: 0.88, level: null, p_accented: null, p_wrong: null },
+        { expected: 'IH', recognized: 'IH', start_ms: 230, end_ms: 340, gop: -0.5, score_0_100: 91, error: null, confidence: 0.75, level: null, p_accented: null, p_wrong: null },
+        { expected: 'NG', recognized: 'NG', start_ms: 340, end_ms: 450, gop: -0.75, score_0_100: 84, error: null, confidence: 0.75, level: null, p_accented: null, p_wrong: null },
+        { expected: 'K', recognized: null, start_ms: 450, end_ms: 540, gop: -5.0, score_0_100: 5, error: 'deletion', confidence: 0.62, level: null, p_accented: null, p_wrong: null },
       ],
     },
     {
@@ -26,15 +26,17 @@ export const RESULT: ScoringResult = {
       score_0_100: 80,
       stress: null,
       phones: [
-        { expected: 'S', recognized: 'S', start_ms: 700, end_ms: 800, gop: -0.4, score_0_100: 90, error: null, confidence: 0.9 },
-        { expected: 'IH', recognized: 'IY', start_ms: 800, end_ms: 900, gop: -1.8, score_0_100: 55, error: 'distortion', confidence: 0.7 },
-        { expected: 'NG', recognized: 'NG', start_ms: 900, end_ms: 1000, gop: -0.6, score_0_100: 85, error: null, confidence: 0.3 },
-        { expected: 'K', recognized: 'K', start_ms: 1000, end_ms: 1100, gop: -0.5, score_0_100: 88, error: null, confidence: 0.8 },
+        { expected: 'S', recognized: 'S', start_ms: 700, end_ms: 800, gop: -0.4, score_0_100: 90, error: null, confidence: 0.9, level: null, p_accented: null, p_wrong: null },
+        { expected: 'IH', recognized: 'IY', start_ms: 800, end_ms: 900, gop: -1.8, score_0_100: 55, error: 'distortion', confidence: 0.7, level: null, p_accented: null, p_wrong: null },
+        { expected: 'NG', recognized: 'NG', start_ms: 900, end_ms: 1000, gop: -0.6, score_0_100: 85, error: null, confidence: 0.3, level: null, p_accented: null, p_wrong: null },
+        { expected: 'K', recognized: 'K', start_ms: 1000, end_ms: 1100, gop: -0.5, score_0_100: 88, error: null, confidence: 0.8, level: null, p_accented: null, p_wrong: null },
       ],
     },
   ],
   prosody: null,
   overall_0_100: 62,
+  utterance_check: null,
+  strictness: null,
 };
 
 export const TIPS: FeedbackTip[] = [

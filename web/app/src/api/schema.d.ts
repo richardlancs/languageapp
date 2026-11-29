@@ -1742,8 +1742,33 @@ export interface components {
             words: components["schemas"]["WordScore"][];
             /** @description Phase 2; `null` until then. */
             prosody: components["schemas"]["ProsodyScore"] | null;
+            /** @description 0 when `utterance_check.status` is not `matched`. */
             overall_0_100: components["schemas"]["Score0To100"];
+            /** @description Phase 5A (1.5). Whether the audio holds the target text. `null` from a pre-5A scorer; treat as matched. */
+            utterance_check: components["schemas"]["UtteranceCheck"] | null;
+            /** @description Phase 5A (1.5). Strictness the verdicts were decided at. `null` from a pre-5A scorer. */
+            strictness: components["schemas"]["Strictness"] | null;
         };
+        /**
+         * @description Phase 5A. Moves verdict thresholds only, never the model.
+         * @enum {string}
+         */
+        Strictness: "intelligible" | "clear" | "near_native";
+        /** @description Phase 5A. When `status` is not `matched`, the client shows a retry message instead of a score. */
+        UtteranceCheck: {
+            /** @enum {string} */
+            status: "matched" | "partial" | "off_target" | "no_speech";
+            target_coverage_0_1: number;
+            /** @description Phones heard by the free decode (ARPAbet), when computed. */
+            recognised_phones: string[] | null;
+            /** @description Text heard by the ASR second opinion, when it ran. */
+            recognised_text: string | null;
+        };
+        /**
+         * @description Phase 5A three-level verdict. `accented` is shown as "close".
+         * @enum {string}
+         */
+        PhoneLevel: "native" | "accented" | "wrong" | "unjudged";
         Score0To100: number;
         AudioQuality: {
             snr_db: number;
@@ -1782,6 +1807,12 @@ export interface components {
             error: components["schemas"]["PhoneError"] | null;
             /** @description Below the UI threshold the client shows no verdict. */
             confidence: number;
+            /** @description Phase 5A (1.5). `null` from a pre-5A scorer (derive from `error`). When set, `error` is non-null only for `wrong`. */
+            level: components["schemas"]["PhoneLevel"] | null;
+            /** @description Phase 5A (1.5). Probability the phone is not native-like. */
+            p_accented: number | null;
+            /** @description Phase 5A (1.5). Probability the phone is not the intended phoneme. */
+            p_wrong: number | null;
         };
         /** @enum {string} */
         PhoneError: "substitution" | "deletion" | "insertion" | "distortion";

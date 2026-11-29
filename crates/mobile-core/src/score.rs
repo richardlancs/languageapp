@@ -150,6 +150,8 @@ impl OfflineScorer {
             },
             words: Vec::new(),
             prosody: None,
+            utterance_check: None,
+            strictness: None,
             overall_0_100: 0,
         };
         if quality.too_short || samples.len() < MIN_SAMPLES {
@@ -223,6 +225,9 @@ impl OfflineScorer {
                 score_0_100: phone_score(p_error),
                 error: v.error,
                 confidence,
+                level: None,
+                p_accented: None,
+                p_wrong: None,
             });
         }
         let mut all = Vec::new();
@@ -240,6 +245,8 @@ impl OfflineScorer {
             words: out_words,
             prosody: None,
             overall_0_100: mean_score(&all),
+            utterance_check: None,
+            strictness: None,
         };
         result.validate().map_err(|e| CoreError::Model {
             reason: e.to_string(),

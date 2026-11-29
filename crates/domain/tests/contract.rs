@@ -121,18 +121,42 @@ fn sample_result() -> Value {
             "stress": null,
             "phones": [
                 { "expected": "TH", "recognized": "S", "start_ms": 120, "end_ms": 230,
-                  "gop": -3.25, "score_0_100": 18, "error": "substitution", "confidence": 0.875 },
+                  "gop": -3.25, "score_0_100": 18, "error": "substitution", "confidence": 0.875,
+                  "level": "wrong", "p_accented": 0.875, "p_wrong": 0.75 },
                 { "expected": "IH", "recognized": "IH", "start_ms": 230, "end_ms": 340,
-                  "gop": -0.5, "score_0_100": 91, "error": null, "confidence": 0.75 },
+                  "gop": -0.5, "score_0_100": 91, "error": null, "confidence": 0.75,
+                  "level": null, "p_accented": null, "p_wrong": null },
                 { "expected": "NG", "recognized": "NG", "start_ms": 340, "end_ms": 450,
-                  "gop": -0.75, "score_0_100": 84, "error": null, "confidence": 0.75 },
+                  "gop": -0.75, "score_0_100": 84, "error": null, "confidence": 0.75,
+                  "level": null, "p_accented": null, "p_wrong": null },
                 { "expected": "K", "recognized": null, "start_ms": 450, "end_ms": 540,
-                  "gop": -5.0, "score_0_100": 5, "error": "deletion", "confidence": 0.625 }
+                  "gop": -5.0, "score_0_100": 5, "error": "deletion", "confidence": 0.625,
+                  "level": null, "p_accented": null, "p_wrong": null }
             ]
         }],
         "prosody": null,
-        "overall_0_100": 62
+        "overall_0_100": 62,
+        "utterance_check": { "status": "matched", "target_coverage_0_1": 1.0,
+                             "recognised_phones": null, "recognised_text": null },
+        "strictness": "clear"
     })
+}
+
+/// A result stored before Phase 5A (no level, probabilities, check or strictness).
+#[test]
+fn pre_5a_result_still_parses() {
+    let mut v = sample_result();
+    v.as_object_mut().unwrap().remove("utterance_check");
+    v.as_object_mut().unwrap().remove("strictness");
+    for p in v["words"][0]["phones"].as_array_mut().unwrap() {
+        for k in ["level", "p_accented", "p_wrong"] {
+            p.as_object_mut().unwrap().remove(k);
+        }
+    }
+    let r: ScoringResult = serde_json::from_value(v).unwrap();
+    r.validate().unwrap();
+    assert_eq!(r.utterance_check, None);
+    assert_eq!(r.words[0].phones[0].level, None);
 }
 
 #[test]

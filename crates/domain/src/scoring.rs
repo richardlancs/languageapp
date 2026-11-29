@@ -23,8 +23,73 @@ pub struct ScoringResult {
     pub words: Vec<WordScore>,
     /// Prosody scores (Phase 2; `null` until then).
     pub prosody: Option<ProsodyScore>,
-    /// Overall score, 0 to 100.
+    /// Overall score, 0 to 100. 0 when `utterance_check` is not `Matched`.
     pub overall_0_100: u8,
+    /// Phase 5A: did the learner say the target text? `None` from a pre-5A
+    /// scorer (treat as matched).
+    #[serde(default)]
+    pub utterance_check: Option<UtteranceCheck>,
+    /// Phase 5A: the strictness the verdicts were decided at. `None` from a
+    /// pre-5A scorer.
+    #[serde(default)]
+    pub strictness: Option<Strictness>,
+}
+
+/// Phase 5A: how strict the verdict thresholds are. Moves thresholds only,
+/// never the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Strictness {
+    /// Flags only sounds that change the word.
+    Intelligible,
+    /// Flags accented sounds as close and wrong sounds as miss (default).
+    #[default]
+    Clear,
+    /// Also flags mild accent.
+    NearNative,
+}
+
+/// Phase 5A: whether the audio holds the target text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UtteranceStatus {
+    /// The target text was said (any accent).
+    Matched,
+    /// Only part of the target text was said.
+    Partial,
+    /// Something else was said.
+    OffTarget,
+    /// No speech was found.
+    NoSpeech,
+}
+
+/// Phase 5A: result of utterance verification.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UtteranceCheck {
+    /// The verdict.
+    pub status: UtteranceStatus,
+    /// Share of target words found in the audio, 0.0 to 1.0.
+    pub target_coverage_0_1: f32,
+    /// Phones heard by the free (unconstrained) decode, ARPAbet, when computed.
+    #[serde(default)]
+    pub recognised_phones: Option<Vec<String>>,
+    /// Text heard by the ASR second opinion, when it ran.
+    #[serde(default)]
+    pub recognised_text: Option<String>,
+}
+
+/// Phase 5A: three-level phone verdict.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PhoneLevel {
+    /// Native-like.
+    Native,
+    /// The intended phoneme, but audibly accented (shown as "close").
+    Accented,
+    /// Not the intended phoneme (substituted, deleted or inserted).
+    Wrong,
+    /// The model does not know.
+    Unjudged,
 }
 
 /// Audio quality measurements.
@@ -94,6 +159,16 @@ pub struct PhoneScore {
     /// Confidence in the verdict, 0.0 to 1.0. Below the UI threshold the client
     /// shows no verdict.
     pub confidence: f32,
+    /// Phase 5A: three-level verdict. `None` from a pre-5A scorer (derive it
+    /// from `error`). When set, `error` is `Some` only for `Wrong`.
+    #[serde(default)]
+    pub level: Option<PhoneLevel>,
+    /// Phase 5A: probability the phone is not native-like, 0.0 to 1.0.
+    #[serde(default)]
+    pub p_accented: Option<f32>,
+    /// Phase 5A: probability the phone is not the intended phoneme, 0.0 to 1.0.
+    #[serde(default)]
+    pub p_wrong: Option<f32>,
 }
 
 /// Kind of pronunciation error on a phone.
@@ -192,11 +267,25 @@ impl ScoringResult {
                         p.confidence
                     )));
                 }
+                for (field, v) in [("phone.p_accented", p.p_accented), ("phone.p_wrong", p.p_wrong)] {
+                    if v.is_some_and(|v| !(0.0..=1.0).contains(&v)) {
+                        return Err(DomainError::InvalidScoringResult(format!(
+                            "{field} is outside 0..=1"
+                        )));
+                    }
+                }
                 if !p.gop.is_finite() {
                     return Err(DomainError::InvalidScoringResult(
                         "phone.gop is not finite".to_owned(),
                     ));
                 }
+            }
+        }
+        if let Some(u) = &self.utterance_check {
+            if !(0.0..=1.0).contains(&u.target_coverage_0_1) {
+                return Err(DomainError::InvalidScoringResult(
+                    "utterance_check.target_coverage_0_1 is outside 0..=1".to_owned(),
+                ));
             }
         }
         Ok(())

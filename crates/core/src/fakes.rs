@@ -274,6 +274,9 @@ pub fn sample_result(attempt_id: Uuid, text: &str) -> ScoringResult {
                         score_0_100: 18,
                         error: Some(PhoneError::Substitution),
                         confidence: 0.88,
+                        level: None,
+                        p_accented: None,
+                        p_wrong: None,
                     },
                     PhoneScore {
                         expected: Phoneme::Ih,
@@ -284,6 +287,9 @@ pub fn sample_result(attempt_id: Uuid, text: &str) -> ScoringResult {
                         score_0_100: 91,
                         error: None,
                         confidence: 0.75,
+                        level: None,
+                        p_accented: None,
+                        p_wrong: None,
                     },
                 ],
             }
@@ -300,6 +306,8 @@ pub fn sample_result(attempt_id: Uuid, text: &str) -> ScoringResult {
         words,
         prosody: None,
         overall_0_100: 62,
+        utterance_check: None,
+        strictness: None,
     }
 }
 
@@ -927,6 +935,9 @@ pub fn sample_free_speech(
                     score_0_100: if i % 2 == 0 { 30 } else { 85 },
                     error: (i % 2 == 0).then_some(PhoneError::Substitution),
                     confidence: 0.9,
+                    level: None,
+                    p_accented: None,
+                    p_wrong: None,
                 },
                 PhoneScore {
                     expected: Phoneme::Ih,
@@ -937,6 +948,9 @@ pub fn sample_free_speech(
                     score_0_100: 90,
                     error: None,
                     confidence: 0.8,
+                    level: None,
+                    p_accented: None,
+                    p_wrong: None,
                 },
             ],
         });

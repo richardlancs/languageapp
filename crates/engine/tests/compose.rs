@@ -43,6 +43,9 @@ fn ph(
         score_0_100: score,
         error,
         confidence,
+        level: None,
+        p_accented: None,
+        p_wrong: None,
     }
 }
 
@@ -85,6 +88,8 @@ fn result(words: Vec<WordScore>, overall: u8) -> ScoringResult {
         words,
         prosody: None,
         overall_0_100: overall,
+        utterance_check: None,
+        strictness: None,
     }
 }
 

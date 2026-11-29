@@ -89,6 +89,9 @@ fn word_score(w: &d::WordScore) -> spb::WordScore {
                 score_0_100: u32::from(p.score_0_100),
                 error: phone_error(p.error) as i32,
                 confidence: p.confidence,
+                level: clearspeak_proto::phase5a::level_to_proto(p.level),
+                p_accented: p.p_accented,
+                p_wrong: p.p_wrong,
             })
             .collect(),
     }
@@ -224,6 +227,9 @@ fn word_from_proto(w: &spb::WordScore) -> Result<d::WordScore, WireError> {
                         spb::PhoneError::Distortion => Some(d::PhoneError::Distortion),
                     },
                     confidence: p.confidence,
+                    level: clearspeak_proto::phase5a::level_from_proto(p.level),
+                    p_accented: p.p_accented,
+                    p_wrong: p.p_wrong,
                 })
             })
             .collect::<Result<_, WireError>>()?,

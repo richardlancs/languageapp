@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.4.0-draft.2
+  version: 1.5.0-draft.1
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -2858,7 +2858,7 @@ components:
       description: |
         Contract 1 in `docs/02-system-architecture.md`; mirrors
         `clearspeak_domain::ScoringResult`. Nullable fields are always present.
-      required: [attempt_id, model_version, audio_quality, words, prosody, overall_0_100]
+      required: [attempt_id, model_version, audio_quality, words, prosody, overall_0_100, utterance_check, strictness]
       properties:
         attempt_id: { $ref: '#/components/schemas/Uuid' }
         model_version: { type: string }
@@ -2869,7 +2869,38 @@ components:
         prosody:
           description: Phase 2; `null` until then.
           oneOf: [{ $ref: '#/components/schemas/ProsodyScore' }, { type: 'null' }]
-        overall_0_100: { $ref: '#/components/schemas/Score0To100' }
+        overall_0_100:
+          description: 0 when `utterance_check.status` is not `matched`.
+          allOf: [{ $ref: '#/components/schemas/Score0To100' }]
+        utterance_check:
+          description: Phase 5A (1.5). Whether the audio holds the target text. `null` from a pre-5A scorer; treat as matched.
+          oneOf: [{ $ref: '#/components/schemas/UtteranceCheck' }, { type: 'null' }]
+        strictness:
+          description: Phase 5A (1.5). Strictness the verdicts were decided at. `null` from a pre-5A scorer.
+          oneOf: [{ $ref: '#/components/schemas/Strictness' }, { type: 'null' }]
+    Strictness:
+      type: string
+      description: Phase 5A. Moves verdict thresholds only, never the model.
+      enum: [intelligible, clear, near_native]
+    UtteranceCheck:
+      type: object
+      description: Phase 5A. When `status` is not `matched`, the client shows a retry message instead of a score.
+      required: [status, target_coverage_0_1, recognised_phones, recognised_text]
+      properties:
+        status:
+          type: string
+          enum: [matched, partial, off_target, no_speech]
+        target_coverage_0_1: { type: number, minimum: 0, maximum: 1 }
+        recognised_phones:
+          description: Phones heard by the free decode (ARPAbet), when computed.
+          oneOf: [{ type: array, items: { type: string } }, { type: 'null' }]
+        recognised_text:
+          description: Text heard by the ASR second opinion, when it ran.
+          type: [string, 'null']
+    PhoneLevel:
+      type: string
+      description: Phase 5A three-level verdict. `accented` is shown as "close".
+      enum: [native, accented, wrong, unjudged]
     Score0To100:
       type: integer
       minimum: 0
@@ -2915,7 +2946,7 @@ components:
           description: Confidence in `detected_syllable`. Below 0.5 the client shows no verdict.
     PhoneScore:
       type: object
-      required: [expected, recognized, start_ms, end_ms, gop, score_0_100, error, confidence]
+      required: [expected, recognized, start_ms, end_ms, gop, score_0_100, error, confidence, level, p_accented, p_wrong]
       properties:
         expected: { $ref: '#/components/schemas/Phoneme' }
         recognized:
@@ -2935,6 +2966,19 @@ components:
           minimum: 0
           maximum: 1
           description: Below the UI threshold the client shows no verdict.
+        level:
+          description: Phase 5A (1.5). `null` from a pre-5A scorer (derive from `error`). When set, `error` is non-null only for `wrong`.
+          oneOf: [{ $ref: '#/components/schemas/PhoneLevel' }, { type: 'null' }]
+        p_accented:
+          description: Phase 5A (1.5). Probability the phone is not native-like.
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+        p_wrong:
+          description: Phase 5A (1.5). Probability the phone is not the intended phoneme.
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
     PhoneError:
       type: string
       enum: [substitution, deletion, insertion, distortion]

@@ -3,13 +3,15 @@ import type { ProsodyDetail, ScoringResult } from '../api/types';
 import { contourPath, contourSummary, endDirection, pitchRange, stressSentence, stressWords, wordPitch } from './prosody';
 
 const phone = (expected: string, start: number) =>
-  ({ expected, recognized: expected, start_ms: start, end_ms: start + 100, gop: 0, score_0_100: 90, error: null, confidence: 0.9 }) as ScoringResult['words'][number]['phones'][number];
+  ({ expected, recognized: expected, start_ms: start, end_ms: start + 100, gop: 0, score_0_100: 90, error: null, confidence: 0.9, level: null, p_accented: null, p_wrong: null }) as ScoringResult['words'][number]['phones'][number];
 
 const RESULT: ScoringResult = {
   attempt_id: 'a',
   model_version: 'm',
   audio_quality: { snr_db: 20, clipped: false, too_short: false },
   overall_0_100: 80,
+  utterance_check: null,
+  strictness: null,
   prosody: null,
   words: [
     { text: 'the', start_ms: 0, end_ms: 200, score_0_100: 90, stress: null, phones: [phone('DH', 0), phone('AH', 100)] },

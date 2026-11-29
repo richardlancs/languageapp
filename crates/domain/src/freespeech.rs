@@ -169,6 +169,8 @@ impl FreeSpeechResult {
             words: self.words.iter().filter_map(|w| w.score.clone()).collect(),
             prosody: self.prosody,
             overall_0_100: self.overall_0_100.unwrap_or(0),
+            utterance_check: None,
+            strictness: None,
         }
     }
 }

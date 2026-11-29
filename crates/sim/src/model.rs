@@ -312,6 +312,9 @@ pub fn synthetic_result(
                 score_0_100: score,
                 error: observed_bad.then_some(PhoneError::Deletion),
                 confidence,
+                level: None,
+                p_accented: None,
+                p_wrong: None,
             });
             t += 80;
         }
@@ -369,6 +372,8 @@ pub fn synthetic_result(
         words,
         prosody,
         overall_0_100: overall,
+        utterance_check: None,
+        strictness: None,
     }
 }
 

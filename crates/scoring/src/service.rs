@@ -419,6 +419,9 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
                         score_0_100: p.score_0_100 as u32,
                         error: phone_error(p.error) as i32,
                         confidence: p.confidence,
+                        level: clearspeak_proto::phase5a::level_to_proto(p.level),
+                        p_accented: p.p_accented,
+                        p_wrong: p.p_wrong,
                     })
                     .collect(),
             })
@@ -434,6 +437,8 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
         }),
         overall_0_100: r.overall_0_100 as u32,
         prosody_detail: None,
+        utterance_check: clearspeak_proto::phase5a::check_to_proto(&r.utterance_check),
+        strictness: clearspeak_proto::phase5a::strictness_to_proto(r.strictness),
     }
 }
 
@@ -539,6 +544,7 @@ mod tests {
             target_accent: pb::Accent::Us as i32,
             reference_audio_key: String::new(),
             sentence_stress: vec![],
+            strictness: None,
         }
     }
 
