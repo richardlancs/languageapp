@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton, StatusLine } from '../components/ui';
 import { useT } from '../i18n/useT';
 import { formatClock, RecordButton } from '../recorder/RecordButton';
 import { Waveform } from '../recorder/Waveform';
@@ -47,7 +47,7 @@ export function FreeSpeechPage() {
   }, [itemId]);
 
   if (loadError) return <ErrorNotice code={loadError} />;
-  if (!item) return <Spinner label={t('shell.loading')} />;
+  if (!item) return <PageSkeleton label={t('shell.loading')} />;
   const info = promptInfo(item);
   const recording = state.kind === 'recording';
   const busy = phase.kind === 'connecting' || phase.kind === 'finishing';
@@ -85,7 +85,7 @@ export function FreeSpeechPage() {
             {recording ? <p className="muted">{t('speak.left', { time: formatClock(Math.max(0, FREE_SPEECH_MAX_MS - state.elapsedMs)) })}</p> : null}
           </div>
           {recording || phase.kind === 'finishing' ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
-          {phase.kind === 'finishing' ? <Spinner label={t('speak.finishing')} /> : null}
+          {phase.kind === 'finishing' ? <StatusLine label={t('speak.finishing')} /> : null}
           {phase.kind === 'error' ? <ErrorNotice code={phase.code} detail={phase.detail} onRetry={begin} /> : null}
         </>
       )}

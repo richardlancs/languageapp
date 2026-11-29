@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { api, call, toApiError } from '../api/client';
+import { toApiError } from '../api/client';
 import type { Item } from '../api/types';
 import { attemptStore, type StoredAttempt } from '../attempts/store';
 import { getAttempt } from '../attempts/submit';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { CoachText } from './CoachText';
 import { ProsodyPanel } from './ProsodyPanel';
 import { ResultsView } from './ResultsView';
 import { t } from '../i18n/i18n';
+import { loadItem, nextItemId, prefetchItem } from '../practice/prefetch';
 
 export function Results() {
   const { itemId = '', attemptId = '' } = useParams();
@@ -31,24 +32,35 @@ export function Results() {
   }, [attemptId, data]);
 
   useEffect(() => {
-    call(api.GET('/v1/items/{item_id}', { params: { path: { item_id: itemId } } }))
+    loadItem(itemId)
       .then(setItem)
       .catch(() => setItem(null));
   }, [itemId]);
 
+  // Preload the next drill (item and reference audio) while the learner reads the result.
+  useEffect(() => {
+    let cancelled = false;
+    nextItemId(itemId)
+      .then((id) => {
+        if (id && !cancelled) void prefetchItem(id);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId]);
+
   async function next() {
     try {
-      const page = await call(api.GET('/v1/items', { params: { query: { limit: 100 } } }));
-      const i = page.items.findIndex((it) => it.id === itemId);
-      const nextItem = i >= 0 ? page.items[i + 1] : undefined;
-      nav(nextItem ? `/practice/${nextItem.id}` : '/practice');
+      const id = await nextItemId(itemId);
+      nav(id ? `/practice/${id}` : '/practice');
     } catch {
       nav('/practice');
     }
   }
 
   if (error) return <ErrorNotice code={error.code} detail={error.detail} onRetry={() => nav(`/practice/${itemId}`)} />;
-  if (!data) return <Spinner label={t('results.loading')} />;
+  if (!data) return <PageSkeleton label={t('results.loading')} />;
   return (
     <ResultsView
       result={data.outcome.result}

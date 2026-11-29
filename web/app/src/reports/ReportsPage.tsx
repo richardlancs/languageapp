@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api, call, toApiError } from '../api/client';
 import type { GoalKind, WeeklyGoal, WeeklyReport } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatDate, formatNumber, t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { ProgressBar } from '../session/parts';
@@ -171,7 +171,7 @@ export function ReportsPage() {
       <p className="lead">{tt('report.lead')}</p>
       <h2>{tt('goal.title')}</h2>
       {goal === undefined ? (
-        <Spinner label={tt('shell.loading')} />
+        <PageSkeleton label={tt('shell.loading')} />
       ) : (
         <>
           {goal && !editing ? <GoalCard goal={goal} /> : null}
@@ -191,7 +191,7 @@ export function ReportsPage() {
         </>
       )}
       {error ? <ErrorNotice code={error} /> : null}
-      {reports === null ? <Spinner label={tt('shell.loading')} /> : reports.length === 0 ? <p className="muted">{tt('report.none')}</p> : reports.map((r) => <ReportView key={r.week} report={r} />)}
+      {reports === null ? <PageSkeleton label={tt('shell.loading')} /> : reports.length === 0 ? <p className="muted">{tt('report.none')}</p> : reports.map((r) => <ReportView key={r.week} report={r} />)}
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Conversation, ConversationStatus, ConversationSummary, ConversationTurn, Recast } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatNumber } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { RecordButton } from '../recorder/RecordButton';
@@ -187,7 +187,7 @@ export function ConversationPage() {
   }, [conversationId, take]);
 
   if (error && !conv) return <ErrorNotice code={error} />;
-  if (!conv) return <Spinner label={t('shell.loading')} />;
+  if (!conv) return <PageSkeleton label={t('shell.loading')} />;
   const sc = conv.scenario;
   const learnerTurns = conv.turns.filter((x) => x.role === 'learner').length;
   const left = Math.max(0, sc.max_learner_turns - learnerTurns);

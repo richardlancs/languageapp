@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, ItemKind } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { KIND_LABEL, PRACTICE_KINDS, skillLabel } from './kinds';
 import { useT } from '../i18n/useT';
+import { prefetchItem } from './prefetch';
 
 export function PracticeList() {
   const { t } = useT();
@@ -67,13 +68,21 @@ export function PracticeList() {
         ))}
       </div>
       {error ? <ErrorNotice code={error.code} onRetry={() => setReload((n) => n + 1)} /> : null}
-      {!items && !error ? <Spinner label={t('practice.list.loading')} /> : null}
+      {!items && !error ? <PageSkeleton label={t('practice.list.loading')} /> : null}
       {items && items.length === 0 ? <p className="muted">{t('practice.list.empty')}</p> : null}
       {items && items.length > 0 ? (
         <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('practice.list.items')}>
           {items.map((it) => (
             <li key={it.id}>
-              <Link to={`/practice/${it.id}`} className="card row spread" style={{ textDecoration: 'none', color: 'inherit', margin: 0 }}>
+              <Link
+                to={`/practice/${it.id}`}
+                className="card row spread lesson-card"
+                style={{ textDecoration: 'none', color: 'inherit', margin: 0 }}
+                // Start loading on touch, not on release (P5-UX-4).
+                onPointerDown={() => void prefetchItem(it.id)}
+                onMouseEnter={() => void prefetchItem(it.id)}
+                onFocus={() => void prefetchItem(it.id)}
+              >
                 <span>
                   <strong lang="en" style={{ fontSize: 'var(--font-size-lg)' }}>
                     {it.text}
