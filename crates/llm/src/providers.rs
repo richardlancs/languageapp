@@ -173,7 +173,7 @@ impl FakeProvider {
 impl Default for FakeProvider {
     fn default() -> Self {
         Self::with_reply(
-            r#"{"message":"Good effort. Keep practising this sound.","words":[],"phonemes":[]}"#,
+            r#"{"message":"Good effort. Keep practicing this sound.","words":[],"phonemes":[]}"#,
         )
     }
 }

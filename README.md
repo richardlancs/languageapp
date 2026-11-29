@@ -1,6 +1,6 @@
 # Clearspeak (working name)
 
-An AI pronunciation coach for English learners whose first language is Asian (Mandarin, Cantonese, Japanese, Korean, Vietnamese, Thai, Tagalog, Hindi and others). The learner speaks, the system hears exactly which sounds, stresses and rhythms differ from target English, and the learning engine decides what to practise next.
+An AI pronunciation coach for English learners whose first language is Asian (Mandarin, Cantonese, Japanese, Korean, Vietnamese, Thai, Tagalog, Hindi and others). The learner speaks, the system hears exactly which sounds, stresses and rhythms differ from target English, and the learning engine decides what to practice next.
 
 Web app first. Mobile later. Backend and engine in Rust.
 

@@ -185,8 +185,8 @@ impl Learner {
         (floor + (1.0 - floor) * m.ability * r).clamp(0.0, 1.0)
     }
 
-    /// Practise a skill once (learning plus hidden-stability growth on spaced reviews).
-    pub fn practise(&mut self, s: &SkillId, now: OffsetDateTime) {
+    /// Practice a skill once (learning plus hidden-stability growth on spaced reviews).
+    pub fn practice(&mut self, s: &SkillId, now: OffsetDateTime) {
         let current = self.ability(s, now);
         let floor = self.floor.get(s).copied().unwrap_or(0.9);
         let lr = self.learning_rate;

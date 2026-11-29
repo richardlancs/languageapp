@@ -437,15 +437,15 @@ fn llm_narrative_is_used_only_when_grounded() {
     futures_lite(async {
         assert_eq!(r.practice_minutes, 20);
         let ok = LlmReportWriter::new(Arc::new(FakeProvider::with_reply(
-            r#"{"message":"You practised 20 minutes. Keep going."}"#,
+            r#"{"message":"You practiced 20 minutes. Keep going."}"#,
         )));
         let (t, s) = ok.write(&r, UiLocale::En).await;
         assert_eq!(s, CoachSource::Llm);
         assert!(t.contains("20 minutes"));
 
         for bad in [
-            r#"{"message":"You practised 25 minutes."}"#,
-            r#"{"message":"You practised ２０ minutes."}"#,
+            r#"{"message":"You practiced 25 minutes."}"#,
+            r#"{"message":"You practiced ２０ minutes."}"#,
             r#"{"message":"See http://x.example"}"#,
             r#"{"message":""}"#,
             "not json",

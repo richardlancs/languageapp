@@ -1,7 +1,7 @@
 //! Engine-planned learning sessions (P2-BE-1): `POST /v1/sessions`,
 //! `GET /v1/sessions/{id}`, `GET .../next`, `POST .../skip`, `POST .../end`.
 //!
-//! The `SessionPlan` lives in `sessions.plan`; the pick being practised lives in
+//! The `SessionPlan` lives in `sessions.plan`; the pick being practiced lives in
 //! `sessions.current_choice`, so `next` re-serves it until it gets a scored
 //! attempt (recorded in the scoring transaction, see `attempts.rs`) or is
 //! skipped. Changes take the session row lock. `end` is idempotent: the summary

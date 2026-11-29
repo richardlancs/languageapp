@@ -50,7 +50,7 @@ pub struct Attempt {
     pub id: Uuid,
     /// Owner.
     pub user_id: Uuid,
-    /// Item practised.
+    /// Item practiced.
     pub item_id: Uuid,
     /// Learning session, if the attempt was part of one.
     pub session_id: Option<Uuid>,

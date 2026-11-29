@@ -141,7 +141,7 @@ export function MicCheckStep() {
           </button>
         ) : null}
         <button type="button" className="btn primary" onClick={finish} disabled={!passed} aria-describedby={!passed ? 'mic-continue-hint' : undefined}>
-          {t('onboarding.mic.startPractising')}
+          {t('onboarding.mic.startPracticing')}
         </button>
       </div>
       {!passed ? (

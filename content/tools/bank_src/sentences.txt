@@ -37,7 +37,7 @@ contrast:DH-D | They did their homework with their mother.
 contrast:DH-D | Then the day was clear and the weather was warm.
 contrast:DH-Z+phone:DH | My brother wants those clothes.
 phone:DH | Whether it rains or not, we go there.
-phone:DH | Another day, another chance to practise.
+phone:DH | Another day, another chance to practice.
 phone:DH | Please bring this to the other room.
 phone:DH | I had breakfast with my brother and mother.
 contrast:V-W | We went to visit a very lovely village.

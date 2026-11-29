@@ -5,7 +5,7 @@
 
 ## Mission
 
-Define what "correct" means and what learners practise. The models and the engine are only as good as the inventory, the L1 error profiles and the exercise bank behind them.
+Define what "correct" means and what learners practice. The models and the engine are only as good as the inventory, the L1 error profiles and the exercise bank behind them.
 
 ## Launch L1s
 

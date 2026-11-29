@@ -1,5 +1,5 @@
 {
-  "n_intro": "This week you practised {minutes} minutes on {days} days.",
+  "n_intro": "This week you practiced {minutes} minutes on {days} days.",
   "n_intro_none": "No practice was recorded this week. A short session today starts your next week well.",
   "n_improved": "{skill} improved from {from}% to {to}%.",
   "n_improved_new": "{skill} reached {to}%.",
@@ -10,8 +10,8 @@
   "n_goal_met": "You met this week's goal: {goal}.",
   "n_goal_open": "This week's goal was to {goal}; you reached {progress}.",
   "n_next_goal": "Goal for next week: {goal}.",
-  "g_practice_minutes": "practise {n} minutes",
-  "g_active_days": "practise on {n} days",
+  "g_practice_minutes": "practice {n} minutes",
+  "g_active_days": "practice on {n} days",
   "g_skill_mastery": "bring {skill} to {n}%",
   "g_intelligibility": "reach an intelligibility score of {n}",
   "e_subject": "Your Clearspeak week {week}",
@@ -28,6 +28,6 @@
   "e_active_days": "Active days",
   "e_streak": "Streak (days)",
   "e_trend_points": "Change versus last week (points)",
-  "e_open_app": "Open Clearspeak to keep practising.",
+  "e_open_app": "Open Clearspeak to keep practicing.",
   "e_footer": "You get this email because weekly reports are switched on in your settings. You can switch them off at any time."
 }

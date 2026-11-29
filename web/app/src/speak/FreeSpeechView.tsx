@@ -46,7 +46,7 @@ export function TranscriptLegend() {
         <span className={styles.w} data-verdict="close">
           abc
         </span>{' '}
-        {t('speak.legend.practise')}
+        {t('speak.legend.practice')}
       </li>
       <li>
         <span className={styles.w} data-verdict="unsure">
@@ -109,7 +109,7 @@ export function FreeSpeechResultView({ result, feedback }: { result: FreeSpeechR
         {unsureCount > 0 ? <p className="muted">{t('speak.result.unsureNote', { count: unsureCount })}</p> : null}
       </div>
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>{t('speak.result.practise')}</h2>
+        <h2 style={{ marginTop: 0 }}>{t('speak.result.practice')}</h2>
         {focus.length ? (
           <ul>
             {focus.map((w, i) => (

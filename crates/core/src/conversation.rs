@@ -731,7 +731,7 @@ impl Core {
         } else {
             let quoted: Vec<String> = focus.iter().map(|w| format!("\"{w}\"")).collect();
             format!(
-                "Good conversation. Next time, practise {} slowly before you speak.",
+                "Good conversation. Next time, practice {} slowly before you speak.",
                 quoted.join(" and ")
             )
         };
@@ -744,7 +744,7 @@ impl Core {
             words_spoken: words,
             average_intelligibility_0_100: avg,
             focus_words: focus,
-            skills_practised: scenario.target_skills.clone(),
+            skills_practiced: scenario.target_skills.clone(),
             text,
             source: CoachSource::Template,
         })

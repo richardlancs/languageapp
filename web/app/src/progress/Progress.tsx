@@ -179,7 +179,7 @@ export function SkillRow({
   );
 }
 
-/** The last 28 days; practised days carry a check mark as well as a fill. */
+/** The last 28 days; practiced days carry a check mark as well as a fill. */
 export function StreakCalendar({ activity, now, tz }: { activity: Activity; now: Date; tz: string }) {
   const byDay = new Map(activity.days.map((d) => [d.date, d]));
   const days = lastDays(28, now, tz);
@@ -193,29 +193,29 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
         <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
       </p>
       <p className="muted" style={{ marginTop: 0 }}>
-        {s.practised_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
+        {s.practiced_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
       </p>
       <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: 28 })}>
         {days.map((d) => {
           const a = byDay.get(d);
           return (
-            <li key={d} className={styles.day} data-practised={a ? 'true' : 'false'} data-today={d === today || undefined}>
+            <li key={d} className={styles.day} data-practiced={a ? 'true' : 'false'} data-today={d === today || undefined}>
               {a ? <Icon name="check" /> : null}
               <span className="visually-hidden">
                 {d === today ? t('progress.calendar.dayToday', { day: dayLabel(d) }) : dayLabel(d)}
                 {': '}
-                {a ? t('progress.calendar.practised', { takes: a.attempts, minutes: a.minutes }) : t('progress.calendar.none')}
+                {a ? t('progress.calendar.practiced', { takes: a.attempts, minutes: a.minutes }) : t('progress.calendar.none')}
               </span>
             </li>
           );
         })}
       </ol>
       <p className={styles.calLegend} aria-hidden="true">
-        <span className={styles.day} data-practised="true">
+        <span className={styles.day} data-practiced="true">
           <Icon name="check" />
         </span>{' '}
-        {t('progress.legend.practised')} <span className={styles.day} data-practised="false" /> {t('progress.calendar.none')}{' '}
-        <span className={styles.day} data-practised="false" data-today="true" /> {t('progress.legend.today')}
+        {t('progress.legend.practiced')} <span className={styles.day} data-practiced="false" /> {t('progress.calendar.none')}{' '}
+        <span className={styles.day} data-practiced="false" data-today="true" /> {t('progress.legend.today')}
       </p>
     </div>
   );

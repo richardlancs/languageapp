@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
-  return s.practised_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
+  return s.practiced_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
 }
 
 /** Home after onboarding: placement on first run, then today's session, streak and focus sounds. */

@@ -96,7 +96,7 @@ pub mod jetstream {
 pub struct AttemptScored {
     /// Learner.
     pub user_id: Uuid,
-    /// Item practised.
+    /// Item practiced.
     pub item_id: Uuid,
     /// The attempt.
     pub attempt_id: Uuid,

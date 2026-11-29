@@ -126,7 +126,7 @@ pub fn goal_value(g: &WeeklyGoal, v: f32) -> String {
     }
 }
 
-/// A goal as a phrase ("practise 60 minutes").
+/// A goal as a phrase ("practice 60 minutes").
 pub fn goal_text(g: &WeeklyGoal, locale: UiLocale) -> String {
     let (key, n) = match g.kind {
         GoalKind::PracticeMinutes => ("g_practice_minutes", int(g.target)),
