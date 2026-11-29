@@ -32,6 +32,7 @@
 
 pub mod bank;
 mod config;
+pub mod courses;
 pub mod learner;
 mod load;
 pub mod placement;
@@ -40,6 +41,7 @@ pub mod scheduler;
 pub mod selector;
 pub mod skills;
 mod text;
+pub mod weakness;
 
 pub use config::EngineConfig;
 

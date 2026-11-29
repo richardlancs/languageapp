@@ -21,6 +21,7 @@ pub mod auth;
 pub mod billing;
 pub mod coach;
 pub mod conversation;
+pub mod courses;
 pub mod devices;
 pub mod drillpack;
 pub mod dsar;
@@ -101,6 +102,9 @@ pub struct CoreConfig {
     pub drill_pack_url_ttl: Duration,
     /// How long after the chosen local time a reminder may still go out (Phase 4).
     pub reminder_window: Duration,
+    /// Authored courses (API 1.4): `CONTENT_DIR/courses` in the binary, the copy
+    /// compiled into `clearspeak-engine` by default.
+    pub courses: Arc<clearspeak_engine::courses::CourseCatalog>,
 }
 
 impl Default for CoreConfig {
@@ -123,6 +127,7 @@ impl Default for CoreConfig {
             tts_timeout: Duration::from_secs(20),
             drill_pack_url_ttl: Duration::from_secs(3600),
             reminder_window: Duration::from_secs(3 * 3600),
+            courses: Arc::new(clearspeak_engine::courses::CourseCatalog::builtin()),
         }
     }
 }

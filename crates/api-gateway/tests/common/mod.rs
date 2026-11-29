@@ -108,6 +108,8 @@ pub struct Opts {
     pub consumers: bool,
     /// Publish to this instead of the in-process bus (handlers still go on the bus).
     pub publisher: Option<Arc<dyn clearspeak_events::EventPublisher>>,
+    /// Authored courses (`None` = the built-in catalog).
+    pub courses: Option<clearspeak_engine::courses::CourseCatalog>,
 }
 
 impl Default for Opts {
@@ -123,6 +125,7 @@ impl Default for Opts {
             coach: Some(Arc::new(FakeProvider::default())),
             consumers: true,
             publisher: None,
+            courses: None,
         }
     }
 }
@@ -168,6 +171,10 @@ pub fn app(pool: PgPool, opts: Opts) -> TestApp {
         oidc: opts.oidc,
         config: CoreConfig {
             scoring_timeout: opts.scoring_timeout,
+            courses: opts
+                .courses
+                .map(Arc::new)
+                .unwrap_or_else(|| CoreConfig::default().courses),
             ..CoreConfig::default()
         },
         limiters: opts.limiters,
