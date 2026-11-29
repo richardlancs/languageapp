@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.4.0-draft.1
+  version: 1.4.0-draft.2
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -3206,7 +3206,7 @@ components:
         served and answered (scored or skipped) and at least one was scored; completing it
         unlocks the next lesson. Play the big progress animation from
         `course_progress_before_0_1` to `course_progress_after_0_1` when `completed` is true.
-      required: [lesson_id, course_id, completed, score_0_100, course_progress_before_0_1, course_progress_after_0_1, next_lesson_id]
+      required: [lesson_id, course_id, completed, score_0_100, course_progress_before_0_1, course_progress_after_0_1, next_lesson_id, next_course_id]
       properties:
         lesson_id: { $ref: '#/components/schemas/LessonIdValue' }
         course_id: { $ref: '#/components/schemas/CourseIdValue' }
@@ -3219,6 +3219,9 @@ components:
         next_lesson_id:
           description: The lesson to offer next (the unlocked one, or the first not completed); `null` when the course is finished.
           oneOf: [{ $ref: '#/components/schemas/LessonIdValue' }, { type: 'null' }]
+        next_course_id:
+          description: 'Set only when this lesson completed its course: the next authored course to suggest (the first not completed after it in catalog order, wrapping around); `null` otherwise, when every authored course is completed, and for For you. Added in 1.4.0-draft.2.'
+          oneOf: [{ $ref: '#/components/schemas/CourseIdValue' }, { type: 'null' }]
     StreakChange:
       type: object
       description: 'The streak (`Streak.current_days`, learner''s profile time zone, else UTC) without and with this session''s attempts. Play the fire animation when `increased` is true.'
@@ -3244,9 +3247,13 @@ components:
     LessonStatus:
       type: string
       enum: [locked, available, in_progress, completed]
+    CourseStatus:
+      type: string
+      description: '`not_started`: no lesson started; `completed`: every lesson completed (For you never completes); otherwise `in_progress`.'
+      enum: [not_started, in_progress, completed]
     CourseSummary:
       type: object
-      required: [id, title_key, description_key, kind, skills, lesson_count, lessons_completed, next_lesson_id, progress_0_1, locked, recommended, estimated_minutes]
+      required: [id, title_key, description_key, kind, skills, lesson_count, lessons_completed, next_lesson_id, progress_0_1, locked, recommended, estimated_minutes, status, last_activity_at]
       properties:
         id: { $ref: '#/components/schemas/CourseIdValue' }
         title_key: { type: string, description: 'i18n key, for example `course.r_and_l.title`.' }
@@ -3265,6 +3272,11 @@ components:
         locked: { type: boolean, description: Reserved (plan gating); always false in 1.4. }
         recommended: { type: boolean, description: Exactly one course is recommended. }
         estimated_minutes: { type: integer, minimum: 0, description: Sum of the lessons' estimates. }
+        status:
+          $ref: '#/components/schemas/CourseStatus'
+        last_activity_at:
+          description: 'Latest start or finish of any of the learner''s lessons in this course (For you: across all rounds); `null` when never started. For a "Continue" card, pick the course with the latest value. Added in 1.4.0-draft.2.'
+          oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }]
     Lesson:
       type: object
       required: [id, course_id, title_key, order, item_count, estimated_minutes, skills, status, best_score_0_100, completed_at]
@@ -3873,6 +3885,8 @@ components:
             locked: false
             recommended: false
             estimated_minutes: 30
+            status: in_progress
+            last_activity_at: '2026-11-27T10:06:00Z'
           - id: for-you
             title_key: course.for_you.title
             description_key: course.for_you.description
@@ -3885,6 +3899,8 @@ components:
             locked: false
             recommended: true
             estimated_minutes: 25
+            status: in_progress
+            last_activity_at: '2026-11-26T18:30:00Z'
     CourseDetail:
       value:
         id: r-and-l
@@ -3899,6 +3915,8 @@ components:
         locked: false
         recommended: false
         estimated_minutes: 10
+        status: in_progress
+        last_activity_at: '2026-11-27T10:06:00Z'
         lessons:
           - id: r-and-l-1
             course_id: r-and-l

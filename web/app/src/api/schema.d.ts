@@ -1981,6 +1981,8 @@ export interface components {
             course_progress_after_0_1: number;
             /** @description The lesson to offer next (the unlocked one, or the first not completed); `null` when the course is finished. */
             next_lesson_id: components["schemas"]["LessonIdValue"] | null;
+            /** @description Set only when this lesson completed its course: the next authored course to suggest (the first not completed after it in catalog order, wrapping around); `null` otherwise, when every authored course is completed, and for For you. Added in 1.4.0-draft.2. */
+            next_course_id: components["schemas"]["CourseIdValue"] | null;
         };
         /** @description The streak (`Streak.current_days`, learner's profile time zone, else UTC) without and with this session's attempts. Play the fire animation when `increased` is true. */
         StreakChange: {
@@ -1997,6 +1999,11 @@ export interface components {
         CourseKind: "authored" | "generated";
         /** @enum {string} */
         LessonStatus: "locked" | "available" | "in_progress" | "completed";
+        /**
+         * @description `not_started`: no lesson started; `completed`: every lesson completed (For you never completes); otherwise `in_progress`.
+         * @enum {string}
+         */
+        CourseStatus: "not_started" | "in_progress" | "completed";
         CourseSummary: {
             id: components["schemas"]["CourseIdValue"];
             /** @description i18n key, for example `course.r_and_l.title`. */
@@ -2020,6 +2027,9 @@ export interface components {
             recommended: boolean;
             /** @description Sum of the lessons' estimates. */
             estimated_minutes: number;
+            status: components["schemas"]["CourseStatus"];
+            /** @description Latest start or finish of any of the learner's lessons in this course (For you: across all rounds); `null` when never started. For a "Continue" card, pick the course with the latest value. Added in 1.4.0-draft.2. */
+            last_activity_at: components["schemas"]["Timestamp"] | null;
         };
         Lesson: {
             id: components["schemas"]["LessonIdValue"];
