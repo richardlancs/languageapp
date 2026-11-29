@@ -39,3 +39,21 @@ Classify data (account, audio, derived scores, analytics), define consent record
 ### P3-SEC-1 Security review and compliance
 Threat model, external penetration test, DSAR export/delete tooling verified end to end, privacy policy and terms with legal review, cross-border data plan for China.
 **Done:** no open high/critical findings; export and delete flows verified.
+
+## Phase 5
+
+### P5-SEC-1 External penetration test
+Update `docs/security/pentest-scope.md` with the native apps, bearer-token auth for the shells, native Apple sign-in, push registration and store-billing webhooks. The vendor tests a staging copy of production (P5-OPS-1). Fix findings by severity; vendor re-tests.
+**Done:** report received; no open high or critical finding after re-test.
+**Needs Richard:** choose, contract and pay the vendor; sign the test authorisation.
+
+### P5-SEC-2 Legal review
+Agent prepares the packet: privacy policy and terms drafts, consent copy, data map from `docs/security/data-classification.md`, store privacy labels (App Store privacy details, Play Data safety) generated from what the code actually collects, voice and biometric law notes per launch market, China cross-border plan, adults-only policy, subscription auto-renew disclosures, and the question on in-app purchase (D-5.4).
+**Done:** counsel's written sign-off; store labels match the code.
+**Needs Richard:** engage counsel; final sign-off.
+
+## Phase 6
+
+### P6-SEC-1 Production privacy audit
+Check in production that retention deletes run, only opt-in audio reaches training, and staff audio access is logged and near zero.
+**Done:** audit report; any gap fixed within a week.
