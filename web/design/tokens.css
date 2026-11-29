@@ -63,9 +63,13 @@
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --motion-ease-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1);
   --motion-press-scale: 0.97;
+  --motion-meter: 60ms;
+  --motion-loop: 1000ms;
+  --motion-stage: 2000ms;
+  --motion-loader-delay: 300ms;
   --size-tap-min: 44px;
   --size-record-button: 88px;
   --size-content-max: 640px;
   --size-icon: 1.25em;
 }
-@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; } }
+@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; } }

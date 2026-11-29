@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { BillingInterval, EntitlementState, Plan, PlanPrice } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNotice, RadioCards, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton, RadioCards } from '../components/ui';
 import { formatDate, formatMoney, formatNumber, t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { ProgressBar } from '../session/parts';
@@ -127,7 +127,7 @@ export function PricingPage() {
       />
       {error ? <ErrorNotice code={error} /> : null}
       {plans === null ? (
-        <Spinner label={tt('shell.loading')} />
+        <PageSkeleton label={tt('shell.loading')} />
       ) : (
         <div className="stack" style={{ marginTop: 16 }}>
           {plans.map((p) => (
@@ -195,7 +195,7 @@ export function BillingPage() {
     }
   }
 
-  if (!state) return error ? <ErrorNotice code={error} /> : <Spinner label={tt('shell.loading')} />;
+  if (!state) return error ? <ErrorNotice code={error} /> : <PageSkeleton label={tt('shell.loading')} />;
   const sub = state.subscription;
   return (
     <section aria-labelledby="bill-h">

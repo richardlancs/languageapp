@@ -4,7 +4,7 @@ import { toApiError } from '../api/client';
 import type { Accent, PlacementResult, PlacementStep } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { Prompt } from '../practice/Drill';
 import { skillLabel } from '../practice/kinds';
 import { TakeRecorder } from '../practice/TakeRecorder';
@@ -150,7 +150,7 @@ export function Placement() {
     const id = phase.retryId;
     return <ErrorNotice code={phase.code} onRetry={() => void begin(id)} />;
   }
-  if (phase.k === 'loading') return <Spinner label={t('placement.loading')} />;
+  if (phase.k === 'loading') return <PageSkeleton label={t('placement.loading')} />;
   if (phase.k === 'done')
     return (
       <>
@@ -185,7 +185,7 @@ export function Placement() {
 
   const { step } = phase;
   const item = step.item;
-  if (!item || !step.choice) return <Spinner label={t('placement.loading')} />;
+  if (!item || !step.choice) return <PageSkeleton label={t('placement.loading')} />;
   const text = t('placement.progress.count', { n: step.items_answered + 1, max: step.max_items });
   return (
     <section aria-labelledby="placement-prompt">

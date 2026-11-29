@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { SessionSummary, Streak } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi } from './api';
 import { t } from '../i18n/i18n';
@@ -126,6 +126,6 @@ export function SessionSummaryPage() {
         }}
       />
     );
-  if (!summary) return <Spinner label={t('summary.loading')} />;
+  if (!summary) return <PageSkeleton label={t('summary.loading')} />;
   return <SummaryView summary={summary} streak={streak} />;
 }

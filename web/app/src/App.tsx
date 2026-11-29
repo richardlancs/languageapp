@@ -7,7 +7,7 @@ import { SignUp } from './auth/SignUp';
 import { Welcome } from './auth/Welcome';
 import { Legal } from './components/Legal';
 import { RouteA11y } from './components/RouteA11y';
-import { Spinner } from './components/ui';
+import { PageSkeleton } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
 import { GoalStep } from './onboarding/GoalStep';
 import { LanguageStep } from './onboarding/LanguageStep';
@@ -78,7 +78,7 @@ function Loading() {
   const { t } = useT();
   return (
     <div style={{ padding: 32 }}>
-      <Spinner label={t('shell.loading')} />
+      <PageSkeleton label={t('shell.loading')} />
     </div>
   );
 }

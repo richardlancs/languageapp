@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, Scenario } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { useT } from '../i18n/useT';
 import { promptInfo } from './freeSpeech';
 
@@ -48,7 +48,7 @@ export function SpeakHub() {
 
       <h2>{t('speak.hub.freeTitle')}</h2>
       {prompts === null ? (
-        <Spinner label={t('shell.loading')} />
+        <PageSkeleton label={t('shell.loading')} />
       ) : prompts.length === 0 ? (
         <p className="muted">{t('speak.hub.noPrompts')}</p>
       ) : (
@@ -69,7 +69,7 @@ export function SpeakHub() {
       <h2>{t('speak.hub.convTitle')}</h2>
       <p className="muted">{t('speak.hub.convLead')}</p>
       {scenarios === null ? (
-        <Spinner label={t('shell.loading')} />
+        <PageSkeleton label={t('shell.loading')} />
       ) : (
         <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('speak.hub.scenarios')}>
           {scenarios.map((s) => (

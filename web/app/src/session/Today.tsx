@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { ProgressSummary, Streak } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
 import { t } from '../i18n/i18n';
@@ -56,7 +56,7 @@ export function Today() {
   return (
     <section aria-labelledby="today-h">
       <h1 id="today-h">{t('nav.today')}</h1>
-      {!summary && !loadError ? <Spinner label={t('shell.loading')} /> : null}
+      {!summary && !loadError ? <PageSkeleton label={t('shell.loading')} /> : null}
       {loadError ? <p className="muted">{t('today.loadError')}</p> : null}
 
       {summary && !summary.placement_done ? (

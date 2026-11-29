@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Activity, ProgressSummary, SkillHistory, SkillProgress } from '../api/types';
-import { ErrorNotice, Spinner } from '../components/ui';
+import { ErrorNotice, PageSkeleton, StatusLine } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi, timezone } from '../session/api';
 import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
@@ -172,7 +172,7 @@ export function SkillRow({
       ) : null}
       <div id={`${id}-t`} hidden={!open}>
         {open && error ? <p className="muted">{t('progress.trend.error')}</p> : null}
-        {open && !error && !history ? <Spinner label={t('progress.trend.loading')} /> : null}
+        {open && !error && !history ? <StatusLine label={t('progress.trend.loading')} /> : null}
         {open && history ? <SkillTrend history={history} /> : null}
       </div>
     </li>
@@ -269,7 +269,7 @@ export function Progress() {
         }}
       />
     );
-  if (!summary || !skills || !activity) return <Spinner label={t('progress.loading')} />;
+  if (!summary || !skills || !activity) return <PageSkeleton label={t('progress.loading')} />;
 
   const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id)).filter((s): s is SkillProgress => !!s);
   const others = skills.filter((s) => !summary.focus_skills.includes(s.skill_id));

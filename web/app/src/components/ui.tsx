@@ -108,12 +108,30 @@ export function Switch({
   );
 }
 
-export function Spinner({ label }: { label: string }) {
+/**
+ * Whole-page loading state (P5-UX-4): a skeleton shaped like the page, not a spinner. It stays
+ * invisible for the first 300 ms, so fast loads show nothing at all, and it reserves the space
+ * the content will take so nothing jumps when it arrives.
+ */
+export function PageSkeleton({ label, rows = 3 }: { label: string; rows?: number }) {
   return (
-    <div className="row" role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>{label}</span>
+    <div className="page-skeleton" role="status" aria-live="polite">
+      <span className="visually-hidden">{label}</span>
+      <div className="skeleton sk-title" aria-hidden="true" />
+      <div className="skeleton sk-line" aria-hidden="true" />
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skeleton sk-card" aria-hidden="true" />
+      ))}
     </div>
+  );
+}
+
+/** A short "what is happening" line for work inside a screen (no spinner). */
+export function StatusLine({ label }: { label: string }) {
+  return (
+    <p className="status-line muted" role="status">
+      {label}
+    </p>
   );
 }
 
