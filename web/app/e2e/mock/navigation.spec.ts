@@ -38,7 +38,7 @@ test('every main screen has at most one primary action', async ({ page }) => {
   }
   await setScenario(page, 'scored');
   await signUpAndOnboard(page);
-  for (const path of ['/today', '/practice', '/speak', '/progress', '/reports', '/account', '/account/billing', '/account/privacy']) {
+  for (const path of ['/today', '/courses', '/courses/r-and-l', '/practice', '/speak', '/progress', '/reports', '/account', '/account/billing', '/account/privacy']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');

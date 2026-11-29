@@ -787,3 +787,433 @@ h2 {
 .length-ring {
   flex: none;
 }
+
+/* 1.4 lessons: the lesson bar at the top of a lesson session (courses/LessonProgress.tsx). */
+.session-head.is-lesson {
+  align-items: flex-end;
+  margin-bottom: var(--space-5);
+}
+.lesson-progress {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.lesson-progress-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.lesson-progress-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+.lesson-progress-step {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lesson-bar {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+}
+.lesson-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-secondary), var(--color-secondary-400));
+  transform-origin: left center;
+  /* moving in place: 300 ms ease-in-out, grows from its last value */
+  transition: transform calc(var(--motion-base) * 1.5) var(--motion-ease-in-out);
+}
+
+/* Shared element between the lesson-complete card and the next lesson (View Transitions). */
+::view-transition-group(lesson-bar) {
+  animation-duration: calc(var(--motion-enter) * 1.6);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Today (session/Today.tsx) */
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+}
+.today-course h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+.today-course-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+.today-course-link {
+  color: inherit;
+  text-decoration: none;
+}
+.today-course-link:hover {
+  text-decoration: underline;
+}
+.today-course p.muted {
+  margin: 0 0 var(--space-2);
+}
+.hero-card.today-course .actions {
+  margin-top: var(--space-4);
+}
+.promise-list + .today-course {
+  margin-top: var(--space-5);
+}
+.today-course-actions {
+  display: flex;
+  margin-top: var(--space-3);
+}
+.today-meta,
+.today-due {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.today-due {
+  margin: var(--space-3) 0;
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+.today-due .icon {
+  color: var(--color-primary);
+}
+.today-resume {
+  margin: 0 0 var(--space-3);
+}
+.today-placement {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.today-placement .icon {
+  align-self: center;
+}
+.today-links {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+.today-more {
+  gap: var(--space-3);
+}
+.today-streak {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+.today-streak-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.today-streak .streak-line {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+.today-streak .streak-note {
+  margin: var(--space-1) 0 0;
+}
+.week {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.week-summary {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.week-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 340px;
+}
+.week-days li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.week-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-on-secondary);
+}
+.week-days li[data-practiced] .week-dot {
+  background: var(--color-secondary);
+  box-shadow: none;
+}
+.week-days li[data-today] .week-dot {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary);
+}
+.week-dot .icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: 0;
+  stroke-width: 3;
+}
+.week-day {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.promise-list,
+.how-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.promise-list li,
+.how-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.promise-icon,
+.how-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+}
+.how-num {
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.how-step {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+.streak-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Nav: icon + label. Phones: five tabs, icon above label. Account lives in the header. */
+.nav a {
+  gap: var(--space-2);
+}
+@media (max-width: 899px) {
+  .nav a {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 60px;
+    padding: var(--space-1) 2px;
+    font-size: var(--font-size-xs);
+    text-align: center;
+  }
+  .nav a .icon {
+    width: 22px;
+    height: 22px;
+  }
+  .nav a[aria-current='page'] .icon {
+    stroke-width: 2.4;
+  }
+}
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-tap-min);
+  min-height: var(--size-tap-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+}
+.account-link .icon {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+  vertical-align: 0;
+}
+.account-link[aria-current='page'] .icon {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-link:hover {
+    background: var(--color-surface-2);
+  }
+}
+.account-label {
+  display: none;
+}
+@media (min-width: 900px) {
+  .account-label {
+    display: inline;
+  }
+}
+/* Phones: stacked hero buttons, the primary on top where the thumb is. */
+@media (max-width: 479px) {
+  .hero-card .actions {
+    flex-direction: column-reverse;
+  }
+  .hero-card .actions > * {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* A secondary action written as a link (one primary per screen). */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.link-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.hero-alt {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+.today-next {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-right: calc(var(--space-4) + 28px);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.today-next .eyebrow {
+  margin: 0;
+}
+.today-next .muted {
+  margin: 0;
+}
+.today-next-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+.today-next-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-100);
+  box-shadow: inset 0 0 0 1px var(--color-accent-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+.today-next-go {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--color-text-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .today-next:hover .today-next-title {
+    text-decoration: underline;
+  }
+}
+
+/* Prompt: syllables as dots, the stressed one big (practice/Drill.tsx). */
+.stress-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+.stress-shape > span[aria-hidden]:not(.stress-shape-text) {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-neutral-400);
+}
+.stress-shape > span[data-stressed] {
+  width: 14px !important;
+  height: 14px !important;
+  background: var(--color-primary) !important;
+}
+.stress-shape-text {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+/* Narrow phones: brand, language and account must share 360 px without sideways scroll. */
+@media (max-width: 479px) {
+  .topbar {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+  .topbar-end {
+    min-width: 0;
+    gap: var(--space-1);
+  }
+  .locale-switch.compact select {
+    max-width: 7.5rem;
+  }
+}

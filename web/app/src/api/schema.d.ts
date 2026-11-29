@@ -436,6 +436,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courses with the learner's progress
+         * @description The authored courses (from `content/courses/`) plus the generated **For you** course
+         *     (`id: for-you`, `kind: generated`), each with the learner's progress. Exactly one course
+         *     is `recommended`: For you once the learner has scored attempts, otherwise the authored
+         *     course whose skills best match the learner's focus skills (L1 priors). Courses are
+         *     never `locked` in this version (the flag is reserved for plan gating). Titles and
+         *     descriptions are i18n keys in the web locale files.
+         */
+        get: operations["listCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A course with its ordered lessons
+         * @description Lesson rules: the first lesson is `available`; each next lesson unlocks when the
+         *     previous one is `completed`. A started but unfinished lesson is `in_progress`.
+         *     Completed lessons can be replayed (`best_score_0_100` keeps the best).
+         *
+         *     For you (`for-you`) is generated per learner, in rounds of 5 lessons
+         *     (`for-you-1` .. `for-you-5`, then `for-you-6` ..): completed lessons of the current
+         *     round, then the next lesson (always `available`), then the rest of the round
+         *     (`locked`). Its lessons target the learner's two weakest skills at request time
+         *     (`skills`); the items are picked when the lesson starts.
+         */
+        get: operations["getCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lessons/{lesson_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a lesson as a session
+         * @description Creates a learning session bound to the lesson and returns it (`Session.lesson` is
+         *     set). Any other `active` session becomes `abandoned`. The session runs on the normal
+         *     session endpoints: `GET /v1/sessions/{session_id}/next` serves the lesson's planned
+         *     items in order (`target_items` = `lesson.item_count`), attempts are recorded with
+         *     `POST /v1/attempts` and this `session_id`, `POST .../skip` skips one, and
+         *     `POST .../end` returns the `SessionSummary` with `lesson` and `streak` filled.
+         *
+         *     An authored lesson serves its listed items in order with 2 or 3 of the learner's
+         *     practice words interleaved. A For you lesson serves 8 items on the learner's two
+         *     weakest skills along the ladder (weak words first) and closes on an easier item.
+         *
+         *     `404 not_found` for an unknown lesson, `409 invalid_state` for a `locked` lesson.
+         *     Idempotent with `Idempotency-Key`.
+         */
+        post: operations["startLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/practice-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Words that need practice
+         * @description The learner's word and word-pair items ranked by `weakness_0_1`, highest first
+         *     (ties: practiced before new, older practice first, then `content_id`). Weakness
+         *     combines the recency-weighted miss rate of the learner's attempts on the item, the
+         *     mastery of its weakest skills, the time since it was last practiced (FSRS
+         *     retrievability where scheduled) and a boost for sounds the learner's first language
+         *     makes hard. Items never attempted are ranked by their skills only, discounted, with
+         *     `reason: new_word`. A new learner gets L1-based suggestions.
+         */
+        get: operations["listPracticeWords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/placement": {
         parameters: {
             query?: never;
@@ -1726,7 +1837,7 @@ export interface components {
         Streak: {
             /** @description Practice days (at least one scored attempt) in the current streak. A missed day is covered by the automatic freeze of its ISO week (one a week) or repaired by scored attempts on 2 different items the next day; any other missed day ends the streak. Covered days keep the streak alive but are not counted. 0 when there is no alive streak. */
             current_days: number;
-            /** @description Longest streak */
+            /** @description Longest streak, counted the same way. */
             best_days: number;
             /** @description At least one scored attempt today. */
             practiced_today: boolean;
@@ -1811,6 +1922,8 @@ export interface components {
             steps: components["schemas"]["SessionStep"][];
             started_at: components["schemas"]["Timestamp"];
             ended_at: components["schemas"]["Timestamp"] | null;
+            /** @description The course lesson this session plays; `null` for engine-planned sessions. Added in 1.4. */
+            lesson?: components["schemas"]["SessionLesson"] | null;
         };
         SessionNext: {
             session_id: components["schemas"]["Uuid"];
@@ -1836,6 +1949,136 @@ export interface components {
             average_overall_0_100: components["schemas"]["Score0To100"] | null;
             skills_practiced: components["schemas"]["SkillId"][];
             mastery_changes: components["schemas"]["MasteryChange"][];
+            /** @description Set when the session played a course lesson (`POST /v1/lessons/{lesson_id}/start`); `null` otherwise. Added in 1.4. */
+            lesson?: components["schemas"]["LessonOutcome"] | null;
+            /** @description Streak before and after this session's attempts. `null` for sessions ended before 1.4. Added in 1.4. */
+            streak?: components["schemas"]["StreakChange"] | null;
+        };
+        /** @description The lesson a session plays, for a lesson progress bar. */
+        SessionLesson: {
+            lesson_id: components["schemas"]["LessonIdValue"];
+            course_id: components["schemas"]["CourseIdValue"];
+            /** @description The lesson's position in its course (1-based, same as `Lesson.order`). */
+            index: number;
+            /** @description Lessons in the course (For you: in the current round). */
+            lesson_count: number;
+            /** @description Planned items in this session (same as `Session.target_items`); progress is `SessionNext.steps_done / item_count`. */
+            item_count: number;
+        };
+        /**
+         * @description How a lesson session ended. A lesson is `completed` when every planned item was
+         *     served and answered (scored or skipped) and at least one was scored; completing it
+         *     unlocks the next lesson. Play the big progress animation from
+         *     `course_progress_before_0_1` to `course_progress_after_0_1` when `completed` is true.
+         */
+        LessonOutcome: {
+            lesson_id: components["schemas"]["LessonIdValue"];
+            course_id: components["schemas"]["CourseIdValue"];
+            completed: boolean;
+            /** @description Mean overall score of this run's scored items. */
+            score_0_100: components["schemas"]["Score0To100"] | null;
+            course_progress_before_0_1: number;
+            course_progress_after_0_1: number;
+            /** @description The lesson to offer next (the unlocked one, or the first not completed); `null` when the course is finished. */
+            next_lesson_id: components["schemas"]["LessonIdValue"] | null;
+            /** @description Set only when this lesson completed its course: the next authored course to suggest (the first not completed after it in catalog order, wrapping around); `null` otherwise, when every authored course is completed, and for For you. Added in 1.4.0-draft.2. */
+            next_course_id: components["schemas"]["CourseIdValue"] | null;
+        };
+        /** @description The streak (`Streak.current_days`, learner's profile time zone, else UTC) without and with this session's attempts. Play the fire animation when `increased` is true. */
+        StreakChange: {
+            before_days: number;
+            after_days: number;
+            /** @description `after_days > before_days`. */
+            increased: boolean;
+        };
+        /** @description Course ID (`for-you` is the generated course). */
+        CourseIdValue: string;
+        /** @description Lesson ID: `<course_id>-<n>`, for example `r-and-l-2` or `for-you-7`. */
+        LessonIdValue: string;
+        /** @enum {string} */
+        CourseKind: "authored" | "generated";
+        /** @enum {string} */
+        LessonStatus: "locked" | "available" | "in_progress" | "completed";
+        /**
+         * @description `not_started`: no lesson started; `completed`: every lesson completed (For you never completes); otherwise `in_progress`.
+         * @enum {string}
+         */
+        CourseStatus: "not_started" | "in_progress" | "completed";
+        CourseSummary: {
+            id: components["schemas"]["CourseIdValue"];
+            /** @description i18n key, for example `course.r_and_l.title`. */
+            title_key: string;
+            /** @description i18n key. */
+            description_key: string;
+            kind: components["schemas"]["CourseKind"];
+            /** @description Skills the course trains (For you, the learner's weakest skills now). */
+            skills: components["schemas"]["SkillId"][];
+            /** @description Lessons in the course (For you: in the current round of 5). */
+            lesson_count: number;
+            /** @description Completed lessons counted in `lesson_count`. */
+            lessons_completed: number;
+            /** @description The lesson to start next (in progress, else the first available); `null` when every lesson is completed. */
+            next_lesson_id: components["schemas"]["LessonIdValue"] | null;
+            /** @description `lessons_completed / lesson_count`. */
+            progress_0_1: number;
+            /** @description Reserved (plan gating); always false in 1.4. */
+            locked: boolean;
+            /** @description Exactly one course is recommended. */
+            recommended: boolean;
+            /** @description Sum of the lessons' estimates. */
+            estimated_minutes: number;
+            status: components["schemas"]["CourseStatus"];
+            /** @description Latest start or finish of any of the learner's lessons in this course (For you: across all rounds); `null` when never started. For a "Continue" card, pick the course with the latest value. Added in 1.4.0-draft.2. */
+            last_activity_at: components["schemas"]["Timestamp"] | null;
+        };
+        Lesson: {
+            id: components["schemas"]["LessonIdValue"];
+            course_id: components["schemas"]["CourseIdValue"];
+            /** @description i18n key. For you lessons share `course.for_you.lesson.title`, which takes `{n}` (= `order`). */
+            title_key: string;
+            order: number;
+            /** @description Planned items when started (authored: listed items plus 2-3 practice words). */
+            item_count: number;
+            estimated_minutes: number;
+            skills: components["schemas"]["SkillId"][];
+            status: components["schemas"]["LessonStatus"];
+            best_score_0_100: components["schemas"]["Score0To100"] | null;
+            /** @description First completion. */
+            completed_at: components["schemas"]["Timestamp"] | null;
+        };
+        CourseList: {
+            courses: components["schemas"]["CourseSummary"][];
+        };
+        CourseDetail: components["schemas"]["CourseSummary"] & {
+            /** @description Ordered by `order`. */
+            lessons: components["schemas"]["Lesson"][];
+        };
+        /**
+         * @description Why a word needs practice: `weak_phones` (its sounds have low mastery),
+         *     `recent_misses` (recent attempts on it went badly), `not_practiced_lately` (it is
+         *     fading), `l1_pattern` (your first language makes its sounds hard), `new_word`
+         *     (never attempted; suggested from its sounds).
+         * @enum {string}
+         */
+        PracticeReason: "weak_phones" | "recent_misses" | "not_practiced_lately" | "l1_pattern" | "new_word";
+        PracticeWord: {
+            /** @description The item text (`think` or `think / sink`). */
+            word: string;
+            item_id: components["schemas"]["Uuid"];
+            content_id: string;
+            kind: components["schemas"]["ItemKind"];
+            weakness_0_1: number;
+            reason: components["schemas"]["PracticeReason"];
+            /** @description Every reason that applies, strongest first (`reason` is the first). */
+            reasons: components["schemas"]["PracticeReason"][];
+            last_practiced_at: components["schemas"]["Timestamp"] | null;
+            /** @description The item's weakest sounds, weakest first. */
+            weak_phones: components["schemas"]["Phoneme"][];
+            /** @description Scored attempts on this item. */
+            attempts: number;
+        };
+        PracticeWordList: {
+            words: components["schemas"]["PracticeWord"][];
         };
         PlacementAnswerRequest: {
             attempt_id: components["schemas"]["Uuid"];
@@ -2330,6 +2573,10 @@ export interface components {
         SkillIdPath: components["schemas"]["SkillId"];
         /** @description IANA time zone used to cut days (streaks, daily points). Unknown zones give `400 bad_request`. */
         Timezone: string;
+        /** @description Course ID. */
+        CourseId: components["schemas"]["CourseIdValue"];
+        /** @description Lesson ID. */
+        LessonId: components["schemas"]["LessonIdValue"];
         /** @description Conversation ID. */
         ConversationId: components["schemas"]["Uuid"];
         /** @description Turn index (0 is the partner's opening line). */
@@ -2987,6 +3234,112 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCourses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The courses, authored first (content order), For you last. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Course ID. */
+                course_id: components["parameters"]["CourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startLesson: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated key (UUID recommended). Retrying with the same key within 24 h returns the original response instead of creating a second attempt. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Lesson ID. */
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new lesson session. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listPracticeWords: {
+        parameters: {
+            query?: {
+                /** @description Number of words. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The words. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeWordList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
         };
     };

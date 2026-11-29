@@ -48,3 +48,18 @@ export function phonesHint(item: Item, accent: Accent): string {
   }
   return strip(accent === 'uk' && item.phones_uk ? item.phones_uk : item.phones);
 }
+
+/**
+ * The friendly form of a one-word prompt: how many syllables and which one is stressed, from the
+ * stress digits of its phones (`photograph` -> 3 syllables, stress on the first). Null for
+ * one-syllable words and for multi-word items.
+ */
+export function stressShape(item: Item, accent: Accent): { syllables: number; stressed: number } | null {
+  if (item.words.length !== 1) return null;
+  const w = item.words[0];
+  const phones = accent === 'uk' && w.uk.length ? w.uk : w.us;
+  const digits = phones.map((p) => /([0-2])$/.exec(p)?.[1]).filter((d): d is string => !!d);
+  if (digits.length < 2) return null;
+  const stressed = digits.indexOf('1');
+  return stressed < 0 ? null : { syllables: digits.length, stressed };
+}

@@ -22,9 +22,12 @@ import { Placement } from './session/Placement';
 import { SessionPage } from './session/SessionPage';
 import { SessionSummaryPage } from './session/SessionSummaryPage';
 import { Today } from './session/Today';
+import { CourseDetailPage } from './courses/CourseDetailPage';
+import { CoursesPage } from './courses/CoursesPage';
 import { BillingPage, PricingPage } from './billing/Billing';
 import { LocaleSwitcher, LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
+import { Icon, type IconName } from './components/Icon';
 import { PrivacyPage } from './privacy/PrivacyPage';
 import { ReportsPage } from './reports/ReportsPage';
 import { ConversationPage } from './speak/ConversationPage';
@@ -33,6 +36,14 @@ import { SpeakHub } from './speak/SpeakHub';
 import { OfflineDrill, OfflineHome } from './offline/OfflinePractice';
 import { OfflineSync } from './offline/OfflineSync';
 import { useOnline } from './offline/useOnline';
+
+const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/today', label: 'nav.today', icon: 'home' },
+  { to: '/courses', label: 'nav.courses', icon: 'path' },
+  { to: '/practice', label: 'nav.practice', icon: 'target', end: true },
+  { to: '/speak', label: 'nav.speak', icon: 'coach', end: true },
+  { to: '/progress', label: 'nav.progress', icon: 'trend-up' },
+];
 
 function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
   const { t } = useT();
@@ -46,7 +57,18 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
         <a className="brand" href="/">
           {t('shell.brand')}
         </a>
-        <LocaleSwitcher compact />
+        <div className="topbar-end">
+          {/* Lessons and drills are focus screens: no language switch to tap by mistake. */}
+          {focus ? null : <LocaleSwitcher compact />}
+          {nav ? (
+            <NavLink to="/account" className="account-link" aria-label={t('nav.account')}>
+              <Icon name="user" />
+              <span className="account-label" aria-hidden="true">
+                {t('nav.account')}
+              </span>
+            </NavLink>
+          ) : null}
+        </div>
       </header>
       {!online ? (
         <p className="offline-banner" role="status">
@@ -55,17 +77,12 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       ) : null}
       {nav ? (
         <nav className="nav" aria-label={t('nav.label')}>
-          <NavLink to="/today">{t('nav.today')}</NavLink>
-          <NavLink to="/practice" end>
-            {t('nav.practice')}
-          </NavLink>
-          <NavLink to="/speak" end>
-            {t('nav.speak')}
-          </NavLink>
-          <NavLink to="/progress">{t('nav.progress')}</NavLink>
-          <NavLink to="/account" end>
-            {t('nav.account')}
-          </NavLink>
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end}>
+              <Icon name={n.icon} />
+              <span>{t(n.label)}</span>
+            </NavLink>
+          ))}
         </nav>
       ) : null}
       <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}`} tabIndex={-1}>
@@ -174,6 +191,8 @@ export function App() {
       </Route>
       <Route element={<Shell nav />}>
         <Route path="today" element={<RequireReady><Today /></RequireReady>} />
+        <Route path="courses" element={<RequireReady><CoursesPage /></RequireReady>} />
+        <Route path="courses/:courseId" element={<RequireReady><CourseDetailPage /></RequireReady>} />
         <Route path="practice" element={<RequireReady><PracticeList /></RequireReady>} />
         <Route path="progress" element={<RequireReady><Progress /></RequireReady>} />
         <Route path="speak" element={<RequireReady><SpeakHub /></RequireReady>} />

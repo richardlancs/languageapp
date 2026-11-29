@@ -92,6 +92,8 @@ export async function recordTake(page: Page) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Practice' }).click();
   await page.getByRole('link', { name: /think \/ sink/ }).first().click();
   await expect(page.getByRole('heading', { name: 'think / sink' })).toBeVisible();
+  // The ARPAbet spelling sits behind "Show sounds".
+  await page.getByRole('button', { name: 'Show sounds' }).click();
   await expect(page.getByText('TH IH NG K / S IH NG K')).toBeVisible();
   const record = page.getByRole('button', { name: 'Record' });
   await record.focus();

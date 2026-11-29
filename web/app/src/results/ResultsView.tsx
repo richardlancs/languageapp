@@ -185,7 +185,9 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
               aria-label={t('results.wordAria', { word: w.text, verdict: VERDICT_META[v].label })}
               onClick={() => selectWord(i)}
             >
-              {w.text} {v !== 'good' ? <VerdictIcon v={v} /> : null}
+              {/* A dot plus the underline style, not a cross (which reads as "remove"). */}
+              {w.text}
+              {v !== 'good' ? <span className={styles.wordDot} data-verdict={v} aria-hidden="true" /> : null}
             </button>
           );
         })}

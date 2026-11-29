@@ -8,7 +8,7 @@ import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { ClipPlayer } from '../results/playback';
-import { KIND_LABEL, phonesHint, skillLabel } from './kinds';
+import { KIND_LABEL, phonesHint, skillLabel, stressShape } from './kinds';
 import { TakeRecorder } from './TakeRecorder';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
@@ -79,7 +79,9 @@ export function Prompt({
   focusOnMount?: boolean;
 }) {
   const { t } = useT();
-  const [showSounds, setShowSounds] = useState(true);
+  // The ARPAbet spelling is detail for those who want it; the default is the word and its stress.
+  const [showSounds, setShowSounds] = useState(false);
+  const shape = stressShape(item, accent);
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusOnMount) h1.current?.focus();
@@ -89,6 +91,16 @@ export function Prompt({
       <h1 id={headingId} ref={h1} tabIndex={focusOnMount ? -1 : undefined} lang="en" className="center prompt" style={{ fontSize: 'var(--font-size-prompt)', margin: '32px 0 8px', overflowWrap: 'anywhere' }}>
         {item.text}
       </h1>
+      {shape ? (
+        <p className="stress-shape" aria-label={t('practice.prompt.stressShape', { n: shape.stressed + 1, total: shape.syllables })}>
+          {Array.from({ length: shape.syllables }, (_, i) => (
+            <span key={i} data-stressed={i === shape.stressed || undefined} aria-hidden="true" />
+          ))}
+          <span className="stress-shape-text" aria-hidden="true">
+            {t('practice.prompt.stressShape', { n: shape.stressed + 1, total: shape.syllables })}
+          </span>
+        </p>
+      ) : null}
       {showSounds ? (
         <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={t('practice.prompt.soundsLabel', { sounds: phonesHint(item, accent) })}>
           {phonesHint(item, accent)}

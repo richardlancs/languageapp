@@ -1,0 +1,387 @@
+/* Courses, course path and Words to practice. */
+
+/* Badges: icon + word. Lime is a fill only, never text. */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.badges:empty {
+  display: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.6;
+}
+.badgeRec {
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 0 0 1px var(--color-primary-100);
+}
+.badgeForYou {
+  background: var(--color-accent-100);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-accent-strong);
+}
+
+.cardTitle {
+  display: block;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.cardTitle a:hover {
+  text-decoration: underline;
+}
+.desc {
+  display: block;
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Course progress */
+.meter {
+  display: grid;
+  gap: var(--space-1);
+}
+.meterTrack,
+.miniTrack {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+}
+.meterTrack > i,
+.miniTrack > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-secondary);
+  transform-origin: left center;
+}
+.meterText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Featured (recommended) course */
+.featured {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--color-primary-50), transparent 60%),
+    var(--color-surface);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-primary-100);
+}
+.featured .cardTitle {
+  font-size: var(--font-size-xl);
+}
+.featuredActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.featuredActions > * {
+  flex: 1 1 160px;
+}
+.forYouWhy {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--font-size-sm);
+}
+.forYouWhy p {
+  margin: 0;
+}
+.forYouDetail {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.forYouWords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2) !important;
+}
+.chip {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-weight: var(--font-weight-medium);
+}
+.forYouNote {
+  display: block;
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Other courses */
+.sectionTitle {
+  margin-top: var(--space-6);
+}
+.grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.courseCard {
+  display: block;
+  margin: 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.courseCard:hover .cardTitle {
+  text-decoration: underline;
+}
+.cardFoot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+.flat {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+
+/* Course detail */
+.back {
+  margin: 0 0 var(--space-4);
+}
+.back a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-tap-min);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+.detailTitle {
+  font-size: var(--font-size-2xl);
+}
+
+/* The path: nodes joined by a line; the done part of the line is green. */
+.path {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+}
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 44px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+.step[data-state='completed']:not(:last-child)::before {
+  background: var(--color-secondary);
+}
+.node {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  box-shadow: inset 0 0 0 2px var(--color-border);
+}
+.node[data-state='completed'] {
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+  box-shadow: none;
+}
+.node[data-state='current'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 0 0 5px var(--color-primary-100);
+}
+.node[data-state='upcoming'] {
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-neutral-400);
+}
+.node[data-state='locked'] {
+  background: var(--color-surface-2);
+}
+.stepBody {
+  min-width: 0;
+  padding-top: var(--space-1);
+}
+.step[data-state='current'] .stepBody {
+  padding: var(--space-4);
+  margin-top: calc(var(--space-2) * -1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-primary-100);
+}
+.stepState {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+.step[data-state='current'] .stepState {
+  color: var(--color-primary-strong);
+}
+.step[data-state='completed'] .stepState {
+  color: var(--color-verdict-good);
+}
+.stepTitle {
+  margin: 2px 0 var(--space-1);
+  font-size: var(--font-size-md);
+}
+.step[data-state='locked'] .stepTitle {
+  color: var(--color-text-muted);
+}
+.stepMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.stepSkills {
+  font-weight: var(--font-weight-medium);
+}
+.step[data-state='current'] :global(.btn.primary) {
+  margin-top: var(--space-2);
+  width: 100%;
+}
+
+/* Words to practice */
+.words {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  margin-top: var(--space-5);
+}
+.wordsHead p {
+  margin: 0 0 var(--space-2);
+}
+.wordsTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+.wordsTitle :global(.icon) {
+  color: var(--color-primary);
+}
+.wordList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.wordList li + li {
+  border-top: 1px solid var(--color-border);
+}
+.wordRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'word go'
+    'why go';
+  column-gap: var(--space-3);
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-1);
+  margin: 0 calc(var(--space-1) * -1);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wordRow:hover {
+    background: var(--color-surface-2);
+  }
+}
+.wordText {
+  grid-area: word;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+}
+.wordReason {
+  grid-area: why;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.wordGo {
+  grid-area: go;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+}
+.wordGo :global(.icon) {
+  width: 16px;
+  height: 16px;
+  vertical-align: 0;
+}
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-tap-min);
+  margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .again:hover {
+    background: var(--color-surface-2);
+  }
+}

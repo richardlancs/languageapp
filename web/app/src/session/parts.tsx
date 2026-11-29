@@ -1,4 +1,5 @@
-import type { ChoiceReason, ItemChoice } from '../api/types';
+import type { ChoiceReason, Item, ItemChoice } from '../api/types';
+import { skillLabel } from '../practice/kinds';
 import { t } from '../i18n/i18n';
 import { Icon, type IconName } from '../components/Icon';
 
@@ -21,6 +22,40 @@ export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'why'>
         <span className="visually-hidden">:</span>
       </span>{' '}
       <span>{choice.why}</span>
+    </p>
+  );
+}
+
+/** Sounds a skill id is about: `contrast:L-R` -> L, R; `phone:L@onset` -> L; `stress:lexical` -> stress:lexical. */
+export function skillSounds(skill: string): string[] {
+  const [kind, rest = ''] = skill.split(':');
+  if (kind === 'contrast') return rest.split('-');
+  if (kind === 'phone') return [rest.split('@')[0]];
+  return [skill];
+}
+
+/** Does this item train one of the lesson's skills (same skill, or a shared sound)? */
+export function onLessonTarget(item: Pick<Item, 'primary_skill' | 'skills'>, lessonSkills: string[]): boolean {
+  const target = new Set(lessonSkills.flatMap(skillSounds));
+  const own = [item.primary_skill, ...item.skills].filter((s): s is string => !!s);
+  return own.some((s) => lessonSkills.includes(s) || skillSounds(s).some((x) => target.has(x)));
+}
+
+/**
+ * In a lesson the "why" line comes from the lesson itself: its target sound, or, for the practice
+ * words a lesson mixes in, that it is one of your words to practice. Never an unrelated focus skill.
+ */
+export function LessonWhy({ item, skills }: { item: Pick<Item, 'primary_skill' | 'skills'>; skills: string[] | null }) {
+  if (!skills) return null;
+  const names = [...new Set(skills.map((s) => skillLabel(s)).filter(Boolean))].join(' · ');
+  const target = onLessonTarget(item, skills);
+  return (
+    <p className="why-chip" data-reason={target ? 'lesson' : 'practice-word'}>
+      <span className="why-reason">
+        <Icon name={target ? 'target' : 'repeat'} /> {target ? t('lesson.why.target') : t('lesson.why.word')}
+        <span className="visually-hidden">:</span>
+      </span>{' '}
+      <span>{target ? names : t('lesson.why.wordText')}</span>
     </p>
   );
 }

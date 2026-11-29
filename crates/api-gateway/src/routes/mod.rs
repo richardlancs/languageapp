@@ -2,6 +2,7 @@
 
 pub mod attempts;
 pub mod auth;
+pub mod courses;
 pub mod items;
 pub mod me;
 pub mod mobile;

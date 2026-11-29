@@ -1,0 +1,82 @@
+import { t } from '../i18n/i18n';
+import type { PracticeReason, PracticeWord } from './api';
+
+/**
+ * Plain spellings for ARPAbet phones, so a reason reads "the /th/ sound" rather than "TH".
+ * Learners see the same letters in the drill's phone hint.
+ */
+const SOUND: Record<string, string> = {
+  TH: 'th',
+  DH: 'th',
+  R: 'r',
+  L: 'l',
+  V: 'v',
+  W: 'w',
+  F: 'f',
+  S: 's',
+  Z: 'z',
+  SH: 'sh',
+  ZH: 'zh',
+  CH: 'ch',
+  JH: 'j',
+  NG: 'ng',
+  IY: 'ee',
+  IH: 'i',
+  EH: 'e',
+  AE: 'a',
+  AH: 'uh',
+  AA: 'ah',
+  AO: 'aw',
+  UW: 'oo',
+  UH: 'u',
+  ER: 'er',
+};
+
+export function soundName(phone: string): string {
+  const p = phone.replace(/[0-2]$/, '').toUpperCase();
+  return `/${SOUND[p] ?? p.toLowerCase()}/`;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whole days between an ISO time and now (0 = today). */
+export function daysSince(iso: string, now: number): number {
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / DAY_MS));
+}
+
+type Why = Exclude<PracticeReason, 'weak_phones'>;
+
+function whyText(r: Why, w: Pick<PracticeWord, 'last_practiced_at'>, now: number): string {
+  switch (r) {
+    case 'recent_misses':
+      return t('words.reason.misses');
+    case 'not_practiced_lately': {
+      if (!w.last_practiced_at) return t('words.reason.lately');
+      const d = daysSince(w.last_practiced_at, now);
+      return d >= 7 ? t('words.reason.notThisWeek') : t('words.reason.daysAgo', { days: d });
+    }
+    case 'l1_pattern':
+      return t('words.reason.l1');
+    case 'new_word':
+    default:
+      return t('words.reason.new');
+  }
+}
+
+/**
+ * One short, kind reason per word that names the sound when there is one, and adds why now:
+ * "The /r/ sound", "Last practiced 3 days ago · the /r/ sound", "New for you · the /th/ sound".
+ * No invented numbers: counts and days come from the API.
+ */
+export function wordReason(
+  w: Pick<PracticeWord, 'reason' | 'weak_phones' | 'last_practiced_at' | 'attempts'> & { reasons?: PracticeReason[] },
+  now = Date.now(),
+): string {
+  const sound = w.weak_phones[0] ? soundName(w.weak_phones[0]) : null;
+  const order = [w.reason, ...(w.reasons ?? [])];
+  const why = order.find((r): r is Why => r !== 'weak_phones');
+  if (w.reason === 'l1_pattern' && sound) return t('words.reason.l1Sound', { sound });
+  if (!why) return sound ? t('words.reason.sound', { sound }) : t('words.reason.soundGeneric');
+  const text = whyText(why, w, now);
+  return sound ? t('words.reason.with', { why: text, sound }) : text;
+}

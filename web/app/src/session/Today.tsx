@@ -1,34 +1,374 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
-import type { ProgressSummary, Streak } from '../api/types';
+import type { Activity, ProgressSummary, Streak } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
-import { progressApi, SESSION_BUDGET_S, sessionApi } from './api';
+import { progressApi, SESSION_BUDGET_S, sessionApi, timezone } from './api';
 import { streakNotes } from '../progress/streakNotes';
-import { t } from '../i18n/i18n';
+import { lastDays } from '../progress/mastery';
+import { getLocale, t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
+import { continueCourse, coursesApi, isNewLearner, lessonNumber, orderCourses, type CourseSummary, type PracticeWord } from '../courses/api';
+import { CourseBadge, CourseMeter } from '../courses/CourseParts';
+import { courseDescription, courseTitle } from '../courses/courseText';
+import { useStartLesson } from '../courses/useStartLesson';
+import { WordsToPractice } from '../courses/WordsToPractice';
+import { StreakFlame } from '../streak/StreakFlame';
+import { localDay, readSeen, seenAfterVisit, shouldCelebrateOnToday, writeSeen } from '../streak/streakSeen';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
   return s.practiced_today ? t('today.streak.done', { days: s.current_days }) : t('today.streak.keep', { days: s.current_days });
 }
 
-/** Home after onboarding: placement on first run, then today's session, streak and focus sounds. */
+export type TodayLayout = 'new' | 'returning';
+
+/** New learner (no lesson finished yet) or returning. Without course data, the welcome layout. */
+export function todayLayout(courses: Pick<CourseSummary, 'lessons_completed'>[] | null): TodayLayout {
+  return courses && !isNewLearner(courses) ? 'returning' : 'new';
+}
+
+/** Days with practice among the last 7 (today included), from GET /v1/progress/activity. */
+export function weekDays(activity: Pick<Activity, 'days'>, now: Date, tz: string): { date: string; practiced: boolean }[] {
+  const have = new Set(activity.days.filter((d) => d.attempts > 0 || d.minutes > 0).map((d) => d.date));
+  return lastDays(7, now, tz).map((date) => ({ date, practiced: have.has(date) }));
+}
+
+function weekdayInitial(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(getLocale(), { weekday: 'narrow', timeZone: 'UTC' });
+}
+
+/** The streak fire on Today: celebrates once on the first visit after the streak went up. */
+function StreakCard({ streak, children, intro }: { streak: Streak; children?: ReactNode; intro?: string }) {
+  const tz = timezone();
+  const [today] = useState(() => localDay(new Date(), tz));
+  const [play] = useState(() => shouldCelebrateOnToday(readSeen(), streak, today));
+  const [from] = useState(() => readSeen()?.days);
+  useEffect(() => {
+    const write = seenAfterVisit(readSeen(), streak.current_days, today, play);
+    if (write) writeSeen(write);
+  }, [streak.current_days, today, play]);
+  const zero = streak.current_days === 0;
+  return (
+    <section className="card today-streak" aria-labelledby="streak-h">
+      <h2 id="streak-h" className="visually-hidden">
+        {t('summary.streak')}
+      </h2>
+      <div className="today-streak-main">
+        <StreakFlame days={streak.current_days} from={play && from !== undefined && from < streak.current_days ? from : undefined} celebrate={play} size="md" />
+        <div>
+          <p className="streak-line">{zero && intro ? intro : streakText(streak)}</p>
+          {zero ? <p className="muted streak-note">{t('home.streak.zero')}</p> : null}
+          {streakNotes(streak).map((n) => (
+            <p key={n} className="muted streak-note">
+              {n}
+            </p>
+          ))}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function WeekStrip({ activity, minutes }: { activity: Activity; minutes: number }) {
+  const [now] = useState(() => new Date());
+  const days = weekDays(activity, now, timezone());
+  const count = days.filter((d) => d.practiced).length;
+  return (
+    <div className="week">
+      <p className="week-summary">{t('home.week.summary', { days: count, minutes })}</p>
+      <ol className="week-days" aria-label={t('home.week.label')}>
+        {days.map((d, i) => (
+          <li key={d.date} data-practiced={d.practiced || undefined} data-today={i === days.length - 1 || undefined}>
+            <span className="week-dot" aria-hidden="true">
+              {d.practiced ? <Icon name="check" /> : null}
+            </span>
+            <span className="week-day" aria-hidden="true">
+              {weekdayInitial(d.date)}
+            </span>
+            <span className="visually-hidden">
+              {i === days.length - 1 ? t('progress.calendar.dayToday', { day: d.date }) : d.date}: {d.practiced ? t('progress.legend.practiced') : t('progress.calendar.none')}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const PROMISES: { icon: IconName; key: string }[] = [
+  { icon: 'target', key: 'home.new.point1' },
+  { icon: 'ear', key: 'home.new.point2' },
+  { icon: 'trend-up', key: 'home.new.point3' },
+];
+const HOW: { icon: IconName; key: string }[] = [
+  { icon: 'play', key: 'home.how.step1' },
+  { icon: 'mic', key: 'home.how.step2' },
+  { icon: 'check', key: 'home.how.step3' },
+];
+
+export interface TodayData {
+  summary: ProgressSummary;
+  /** null: the courses could not be loaded. */
+  courses: CourseSummary[] | null;
+  words: PracticeWord[] | null;
+  activity: Activity | null;
+}
+
+/** Today, from loaded data: the welcome layout for a new learner, "continue" for a returning one. */
+export function TodayView({
+  data,
+  onStartSession,
+  starting,
+  onStartLesson,
+  lessonBusy,
+}: {
+  data: TodayData;
+  onStartSession: () => void;
+  starting: boolean;
+  onStartLesson: (lessonId: string, course: CourseSummary) => void;
+  lessonBusy: string | null;
+}) {
+  useT();
+  const { summary, courses, words, activity } = data;
+  const layout = todayLayout(courses);
+  const minutes = Math.round(SESSION_BUDGET_S / 60);
+  const ordered = courses ? orderCourses(courses) : [];
+  const sessionButton = (label = t('today.start', { minutes })) => (
+    <button type="button" className="btn" onClick={onStartSession} disabled={starting}>
+      {starting ? t('today.starting') : label}
+    </button>
+  );
+  const textButton = (label: string, onClick: () => void, busy = false, testId?: string) => (
+    <button type="button" className="link-btn" onClick={onClick} disabled={busy} data-testid={testId}>
+      {label}
+    </button>
+  );
+  const lessonButton = (c: CourseSummary, primary: boolean, label?: string) =>
+    c.next_lesson_id ? (
+      <button
+        type="button"
+        className={`btn${primary ? ' primary' : ''}`}
+        disabled={lessonBusy !== null}
+        onClick={() => onStartLesson(c.next_lesson_id!, c)}
+        data-testid={primary ? 'today-lesson' : undefined}
+      >
+        {lessonBusy === c.next_lesson_id ? t('lesson.starting') : (label ?? t('courses.startLesson', { n: lessonNumber(c.next_lesson_id) }))}
+      </button>
+    ) : null;
+  const resume = summary.active_session_id ? (
+    <p className="today-resume">
+      <Link to={`/session/${summary.active_session_id}`}>{t('today.resume.button')}</Link>
+    </p>
+  ) : null;
+  const due =
+    summary.due_reviews > 0 ? (
+      <p className="today-due">
+        <Icon name="repeat" /> <span>{t('today.due', { count: summary.due_reviews })}</span>
+      </p>
+    ) : null;
+  const focus = summary.focus_skills.length ? (
+    <>
+      <h2>{t('today.focus.title')}</h2>
+      <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label={t('today.focus.label')}>
+        {summary.focus_skills.map((s) => (
+          <li key={s} className="badge v-unsure" lang="en">
+            {skillLabel(s)}
+          </li>
+        ))}
+      </ul>
+    </>
+  ) : null;
+
+  if (layout === 'new') {
+    const first = ordered.find((c) => c.recommended) ?? ordered[0] ?? null;
+    return (
+      <section aria-labelledby="today-h" data-layout="new">
+        <h1 id="today-h">{t('home.new.title')}</h1>
+        <p className="lead">{t('home.new.lead')}</p>
+
+        {!summary.placement_done ? (
+          <div className="card hero-card">
+            <h2>{t('today.placement.title')}</h2>
+            <p>{t('today.placement.body')}</p>
+            <div className="actions">
+              <Link className="btn primary" to="/placement">
+                {t('today.placement.start')}
+              </Link>
+            </div>
+            {first?.next_lesson_id ? (
+              <p className="hero-alt">
+                {textButton(
+                  lessonBusy === first.next_lesson_id ? t('lesson.starting') : t('home.new.orStart', { course: courseTitle(first), n: lessonNumber(first.next_lesson_id) }),
+                  () => onStartLesson(first.next_lesson_id!, first),
+                  lessonBusy !== null,
+                  'today-first-lesson',
+                )}
+              </p>
+            ) : null}
+          </div>
+        ) : first ? (
+          <div className="card hero-card today-course">
+            <p className="eyebrow">{t('home.new.firstCourse')}</p>
+            <CourseBadge course={first} />
+            <h2>{courseTitle(first)}</h2>
+            <p className="muted">{courseDescription(first)}</p>
+            <p className="today-meta">
+              <Icon name="path" /> {t('courses.meta', { lessons: first.lesson_count, minutes: first.estimated_minutes })}
+            </p>
+            <div className="actions">{lessonButton(first, true)}</div>
+            <p className="hero-alt">{textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting)}</p>
+          </div>
+        ) : (
+          <div className="card hero-card">
+            <h2>{t('today.session.title', { minutes })}</h2>
+            <p>{t('today.session.body')}</p>
+            <div className="actions">
+              <button type="button" className="btn primary" onClick={onStartSession} disabled={starting}>
+                {starting ? t('today.starting') : t('today.start', { minutes })}
+              </button>
+            </div>
+          </div>
+        )}
+        {resume}
+
+        <h2>{t('home.new.pointsTitle')}</h2>
+        <ul className="promise-list">
+          {PROMISES.map((p) => (
+            <li key={p.key}>
+              <span className="promise-icon" aria-hidden="true">
+                <Icon name={p.icon} />
+              </span>
+              <span>{t(p.key)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <h2>{t('home.how.title')}</h2>
+        <ol className="how-list">
+          {HOW.map((h, i) => (
+            <li key={h.key}>
+              <span className="how-num" aria-hidden="true">
+                <Icon name={h.icon} />
+              </span>
+              <span>
+                <strong className="how-step">{t('home.how.stepN', { n: i + 1 })}</strong> {t(h.key)}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="muted">{t('home.how.note')}</p>
+
+        <StreakCard streak={summary.streak} intro={t('home.streak.zeroTitle')} />
+        {focus}
+        <p className="today-links">
+          <Link to="/courses">{t('home.link.courses')}</Link> · <Link to="/practice">{t('today.link.practice')}</Link>
+        </p>
+      </section>
+    );
+  }
+
+  const cont = continueCourse(ordered);
+  const rec = ordered.find((c) => c.recommended && c.id !== cont?.id && c.next_lesson_id) ?? null;
+  return (
+    <section aria-labelledby="today-h" data-layout="returning">
+      <h1 id="today-h">{t('nav.today')}</h1>
+      <p className="lead">{t('home.back.lead')}</p>
+      {cont ? (
+        <div className="card hero-card today-course">
+          <p className="eyebrow">{t('home.back.continue')}</p>
+          <CourseBadge course={cont} />
+          <h2>
+            <Link className="today-course-link" to={`/courses/${cont.id}`}>
+              {courseTitle(cont)}
+            </Link>
+          </h2>
+          <CourseMeter course={cont} label={t('courses.progressLabel', { course: courseTitle(cont) })} />
+          {cont.next_lesson_id ? (
+            <p className="today-meta">
+              <Icon name="path" /> {t('home.back.next', { n: lessonNumber(cont.next_lesson_id), total: cont.lesson_count })}
+            </p>
+          ) : null}
+          <div className="actions">
+            <Link className="btn" to="/courses">
+              {t('home.link.courses')}
+            </Link>
+            {lessonButton(cont, true, t(cont.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(cont.next_lesson_id ?? '1') }))}
+          </div>
+        </div>
+      ) : (
+        <div className="card hero-card">
+          <h2>{t('today.session.title', { minutes })}</h2>
+          <p>{t('today.session.body')}</p>
+          <div className="actions">
+            <button type="button" className="btn primary" onClick={onStartSession} disabled={starting}>
+              {starting ? t('today.starting') : t('today.start', { minutes })}
+            </button>
+          </div>
+        </div>
+      )}
+      {rec ? (
+        <Link to={`/courses/${rec.id}`} className="card today-next lesson-card" data-testid="recommended-next">
+          <span className="eyebrow">{t('home.back.recommendedNext')}</span>
+          <span className="today-next-title">
+            {courseTitle(rec)}
+            {rec.kind === 'generated' ? (
+              <span className="today-next-tag">
+                <Icon name="sparkle" /> {t('courses.badge.forYou')}
+              </span>
+            ) : null}
+          </span>
+          <span className="muted">{courseDescription(rec)}</span>
+          <Icon name="chevron" className="today-next-go" />
+        </Link>
+      ) : null}
+      {resume}
+      {!summary.placement_done ? (
+        <p className="notice info today-placement">
+          <Icon name="compass" />
+          <span>
+            {t('home.back.placement')} <Link to="/placement">{t('today.placement.start')}</Link>
+          </span>
+        </p>
+      ) : null}
+
+      <StreakCard streak={summary.streak}>{activity ? <WeekStrip activity={activity} minutes={summary.minutes_last_7_days} /> : null}</StreakCard>
+      {due}
+      {words ? <WordsToPractice words={words} limit={4} /> : null}
+      {focus}
+      <h2>{t('home.more.title')}</h2>
+      <div className="row today-more">
+        {cont ? sessionButton() : null}
+        <Link className="btn" to="/practice">
+          {t('today.link.practice')}
+        </Link>
+      </div>
+      <p className="today-links">
+        <Link to="/progress">{t('today.link.progress')}</Link>
+      </p>
+    </section>
+  );
+}
+
+/** Home after onboarding: placement on first run, then courses, streak and words to practice. */
 export function Today() {
   useT();
   const nav = useNavigate();
-  const [summary, setSummary] = useState<ProgressSummary | null>(null);
+  const [data, setData] = useState<TodayData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const lesson = useStartLesson();
 
   useEffect(() => {
     let cancelled = false;
-    progressApi
-      .summary()
-      .then((s) => !cancelled && setSummary(s))
+    const soft = <T,>(p: Promise<T>) => p.catch(() => null);
+    Promise.all([progressApi.summary(), soft(coursesApi.list()), soft(coursesApi.practiceWords(4)), soft(progressApi.activity(7))])
+      .then(([summary, courses, words, activity]) => !cancelled && setData({ summary, courses, words, activity }))
       .catch((e) => !cancelled && setLoadError(toApiError(e).code));
     return () => {
       cancelled = true;
@@ -48,81 +388,37 @@ export function Today() {
   }
 
   const minutes = Math.round(SESSION_BUDGET_S / 60);
-  const startButton = (primary: boolean, label = t('today.start', { minutes })) => (
-    <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={() => void start()} disabled={starting}>
-      {starting ? t('today.starting') : label}
-    </button>
-  );
-
+  if (loadError)
+    return (
+      <section aria-labelledby="today-h">
+        <h1 id="today-h">{t('nav.today')}</h1>
+        <p className="muted">{t('today.loadError')}</p>
+        <div className="actions">
+          <button type="button" className="btn primary" onClick={() => void start()} disabled={starting}>
+            {starting ? t('today.starting') : t('today.start', { minutes })}
+          </button>
+        </div>
+        {startError ? <ErrorNotice code={startError} onRetry={() => void start()} /> : null}
+      </section>
+    );
+  if (!data)
+    return (
+      <section aria-labelledby="today-h">
+        <h1 id="today-h">{t('nav.today')}</h1>
+        <PageSkeleton label={t('shell.loading')} />
+      </section>
+    );
   return (
-    <section aria-labelledby="today-h">
-      <h1 id="today-h">{t('nav.today')}</h1>
-      {!summary && !loadError ? <PageSkeleton label={t('shell.loading')} /> : null}
-      {loadError ? <p className="muted">{t('today.loadError')}</p> : null}
-
-      {summary && !summary.placement_done ? (
-        <div className="card hero-card">
-          <h2>{t('today.placement.title')}</h2>
-          <p>{t('today.placement.body')}</p>
-          <div className="actions">
-            {startButton(false, t('today.placement.skip'))}
-            <Link className="btn primary" to="/placement">
-              {t('today.placement.start')}
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="card hero-card">
-          <h2>{summary?.active_session_id ? t('today.resume.title') : t('today.session.title', { minutes })}</h2>
-          <p>{t('today.session.body')}</p>
-          <div className="actions">
-            {summary?.active_session_id ? (
-              <>
-                {startButton(false, t('today.session.new'))}
-                <Link className="btn primary" to={`/session/${summary.active_session_id}`}>
-                  {t('today.resume.button')}
-                </Link>
-              </>
-            ) : (
-              startButton(true)
-            )}
-          </div>
-        </div>
-      )}
+    <>
+      <TodayView
+        data={data}
+        onStartSession={() => void start()}
+        starting={starting}
+        onStartLesson={(id, c) => void lesson.start(id, { courseTitle: courseTitle(c) })}
+        lessonBusy={lesson.busy}
+      />
       {startError ? <ErrorNotice code={startError} onRetry={() => void start()} /> : null}
-
-      {summary ? (
-        <>
-          <p className="streak-line">
-            <Icon name="streak" /> {streakText(summary.streak)}
-          </p>
-          {streakNotes(summary.streak).map((n) => (
-            <p key={n} className="muted streak-note">
-              {n}
-            </p>
-          ))}
-          {summary.due_reviews > 0 ? (
-            <p className="muted">
-              {t('today.due', { count: summary.due_reviews })}
-            </p>
-          ) : null}
-          {summary.focus_skills.length ? (
-            <>
-              <h2>{t('today.focus.title')}</h2>
-              <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label={t('today.focus.label')}>
-                {summary.focus_skills.map((s) => (
-                  <li key={s} className="badge v-unsure" lang="en">
-                    {skillLabel(s)}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </>
-      ) : null}
-      <p>
-        <Link to="/progress">{t('today.link.progress')}</Link> · <Link to="/practice">{t('today.link.practice')}</Link>
-      </p>
-    </section>
+      {lesson.error ? <ErrorNotice code={lesson.error} onRetry={lesson.clearError} /> : null}
+    </>
   );
 }

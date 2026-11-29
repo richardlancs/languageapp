@@ -10,8 +10,8 @@
 use std::str::FromStr;
 
 use clearspeak_domain::{
-    ItemChoice, LearnerState, SessionKind, SessionPlan, SessionStatus, SessionStep, SessionSummary,
-    SkillId,
+    ItemChoice, LearnerState, SessionKind, SessionLesson, SessionPlan, SessionStatus, SessionStep,
+    SessionSummary, SkillId,
 };
 use clearspeak_engine::selector;
 use clearspeak_events::{Event, SessionCompleted};
@@ -65,6 +65,9 @@ pub struct SessionView {
     /// End.
     #[serde(with = "time::serde::rfc3339::option")]
     pub ended_at: Option<OffsetDateTime>,
+    /// The course lesson this session plays (API 1.4), else `null`.
+    #[serde(default)]
+    pub lesson: Option<SessionLesson>,
 }
 
 impl From<&SessionPlan> for SessionView {
@@ -80,6 +83,7 @@ impl From<&SessionPlan> for SessionView {
             steps: p.steps.clone(),
             started_at: p.started_at,
             ended_at: p.ended_at,
+            lesson: p.lesson.as_ref().map(|l| l.lesson.clone()),
         }
     }
 }
@@ -287,13 +291,25 @@ impl Core {
         let now = OffsetDateTime::now_utc();
         if current.is_none() && !selector::is_finished(&plan, now) {
             let bank = self.item_bank().await?;
-            let state = self.learner_state_in(&mut tx, user_id).await?;
-            if let Some(choice) = self
-                .engine
-                .next_item(&state, &plan, &bank, &self.cfg.ui_lang)
-                .map(sanitize)
-                .filter(|c| bank.get(c.item_id).is_some())
-            {
+            let pick = match &plan.lesson {
+                // A lesson serves its planned queue in order: the first entry not served yet
+                // (items gone from the bank are passed over).
+                Some(lp) => lp
+                    .queue
+                    .iter()
+                    .filter(|c| plan.steps.iter().all(|s| s.item_id != c.item_id))
+                    .find(|c| bank.get(c.item_id).is_some())
+                    .cloned()
+                    .map(sanitize),
+                None => {
+                    let state = self.learner_state_in(&mut tx, user_id).await?;
+                    self.engine
+                        .next_item(&state, &plan, &bank, &self.cfg.ui_lang)
+                        .map(sanitize)
+                        .filter(|c| bank.get(c.item_id).is_some())
+                }
+            };
+            if let Some(choice) = pick {
                 selector::record_served(&mut plan, &choice, now);
                 current = Some(choice);
                 changed = true;
@@ -366,7 +382,14 @@ impl Core {
             None => LearnerState::new(user_id, None, None, plan.started_at),
         };
         let after = self.learner_state_in(&mut tx, user_id).await?;
-        let summary = self.engine.summarize(&plan, &before, &after, now);
+        let mut summary = self.engine.summarize(&plan, &before, &after, now);
+        summary.streak = self.streak_change(user_id, id).await;
+        if let Some(lp) = &plan.lesson {
+            summary.lesson = Some(
+                self.finish_lesson(&mut tx, user_id, &plan, lp, was_active, now)
+                    .await?,
+            );
+        }
         let status = if was_active {
             "completed"
         } else {
