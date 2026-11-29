@@ -72,3 +72,10 @@ Also: articulation clips (mouth/tongue animation) for the 20 highest-priority ph
 ## Phase 3
 
 Scenario scripts for conversation mode (interview, workplace, travel, academic), with target vocabulary rich in each L1's weak sounds. Picture-description and open prompts for free speech. Translation of all learner-facing explanations into the launch L1 UI languages, with native-speaker review.
+
+## Phase 5
+
+### P5-CON-1 Human review of translations, content and voices
+Machine translation and TTS got us to six UI locales and full reference audio; native speakers have not checked them. Build review packs: per locale, every UI string with screenshot context, every L1 tip and the launch item bank; per voice, every Kokoro clip with its text. A simple review page (or sheet) where a reviewer listens, approves or flags with a reason. Apply fixes by PR; remove items that cannot be fixed. Record reviewer, date and version in `content/`.
+**Done:** every string in zh-Hans, zh-Hant, ja, ko, vi and hi, every launch item and every clip approved by a named native reviewer; flagged items fixed or removed.
+**Needs Richard:** recruit and pay one native reviewer per locale and a phonetics reviewer for tips and items.

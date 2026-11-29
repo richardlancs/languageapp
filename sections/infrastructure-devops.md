@@ -55,3 +55,21 @@ Staging environment with GPU scoring node, object storage, Postgres, Redis, NATS
 ### P3-OPS-1 Production readiness
 Production environment, autoscaling, backups and restore drill, load test at 5× launch traffic, alerting and on-call runbooks, cost alarms.
 **Done:** load test and restore drill pass; runbooks reviewed.
+
+## Phase 5
+
+### P5-OPS-1 Production environment for real
+Provision the Phase 3 production design (`infra/prod`, `docker-compose.prod.yml`) in a real cloud region. GPU scoring with enough ONNX sessions per replica to pass the 5× load test (on the Mac it failed with one session per replica), managed Postgres with backups, object storage with retention lifecycle rules, CDN, alerts and cost alarms. A staging copy for the pen test.
+**Done:** 5× load test and restore drill pass in the cloud; runbooks point at real dashboards.
+**Needs Richard:** cloud account, region, budget and domain; approves the first apply.
+
+### P5-OPS-2 Mobile release pipeline
+CI jobs that build and sign both apps from a tag, bump build numbers, and upload to TestFlight and the Play internal track (fastlane or the stores' own APIs). Signing material lives only in CI secrets.
+**Done:** a tagged commit produces both store builds with no manual step.
+**Needs Richard:** signing certificates, provisioning profiles, the Play upload key and store API keys into CI secrets in person.
+
+## Phase 6
+
+### P6-OPS-1 Unit cost at real traffic
+Measure inference and LLM cost per active learner on real traffic; tune micro-batching, autoscaling thresholds and the coach cache.
+**Done:** under $0.40 per active learner per month over a month of real traffic.

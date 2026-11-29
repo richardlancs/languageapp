@@ -63,3 +63,9 @@ See key screens. Done when usability tests pass and the 10-minute guided session
 
 ### P3-FE-1 Free-speech and conversation UI (streaming audio over WebSocket, partial results)
 ### P3-FE-2 Marketing site, pricing page, i18n (zh-Hans, zh-Hant, ja, ko, vi, hi)
+
+## Phase 6
+
+### P6-FE-1 Wrong-feedback reports and beta fixes
+A "This feedback was wrong" control on each verdict and on the whole result, with an optional note. Sends attempt id, phone index and model version to the triage queue (P6-QA-1). Ship the top usability findings from the P5-QA-2 beta.
+**Done:** reports reach triage with full context; top beta findings shipped and re-tested with 5 learners.

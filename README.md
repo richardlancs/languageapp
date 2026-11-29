@@ -4,7 +4,7 @@ An AI pronunciation coach for English learners whose first language is Asian (Ma
 
 Web app first. Mobile later. Backend and engine in Rust.
 
-**Status:** planning only. No code has been written and nothing is deployed.
+**Status:** Phases 0 to 4 are built and merged (see `STATUS.md`); nothing is deployed. Phases 5 to 7 are planned in `docs/01-roadmap-and-phases.md`, with the items only Richard can do listed at its end.
 
 ## How to read this folder
 
@@ -21,7 +21,8 @@ Web app first. Mobile later. Backend and engine in Rust.
 | [sections/infrastructure-devops.md](sections/infrastructure-devops.md) | DevOps agent | Environments, CI/CD, GPU hosting, observability |
 | [sections/security-privacy.md](sections/security-privacy.md) | Security agent | Voice data handling, auth, compliance |
 | [sections/qa-and-evaluation.md](sections/qa-and-evaluation.md) | QA + ML eval agent | Test strategy, scoring accuracy benchmarks |
-| [sections/mobile-future.md](sections/mobile-future.md) | Later | What we keep mobile-ready now |
+| [sections/mobile-future.md](sections/mobile-future.md) | Mobile agent/team | PWA, native shells, mobile core, store billing |
+| [sections/launch-and-business.md](sections/launch-and-business.md) | Richard (CEO) + launch agent | Accounts, store listings, prices, launch decision |
 
 ## Rules every section follows
 

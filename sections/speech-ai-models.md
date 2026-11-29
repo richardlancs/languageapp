@@ -115,6 +115,43 @@ ASR gives the words the learner intended (Whisper tends to normalise accented sp
 Collect listener ratings (native and fluent listeners transcribe and rate clips). Fit a calibrated model from phone, prosody and fluency features to a 0–100 intelligibility score.
 **Done:** Pearson r ≥ 0.7 with listener panel on held-out clips.
 
+---
+
+## Phase 5
+
+### P5-ML-1 Free-speech WER audit
+The Phase 4 real-Whisper run scored 37.5% WER against the prompt on 198 read clips. In the free-speech pipeline the ASR words are the target, so every misrecognised word becomes a wrong verdict. Split the errors into: (1) normalisation (numbers, contractions, hyphens, casing, punctuation), (2) learner deviation from the prompt (they said something else, which is not an ASR error), (3) real misrecognition. Add an English text normaliser to the evaluation and to the pipeline where it changes alignment. Report per L1. If (3) dominates on read speech, test prompt conditioning with the target text and a confidence floor that marks regions "not scored".
+**Done:** `ml/reports/p5-whisper-wer.md` with the breakdown; normalised read-speech WER at most 15%, or a documented reason and a mitigation in the pipeline.
+
+### P5-ML-2 Scorer agreement with human labels
+The Phase 4 eval shows F1 against human labels of 0 for both free and read speech with `A.int8.onnx`, while the dev-set figure is 0.562. A real 0 is implausible, so treat it as a bug until shown otherwise: check the label mapping (eSpeak IPA vs. ARPAbet), verdict thresholds, the classifier file the eval loads, and the confidence floor. Fix and re-run both. Leave the fine-tuned model out unless decision D-5.3 says otherwise.
+**Done:** human-label F1 reproduces 0.562 within 0.02, or the cause is documented and fixed; the eval runs in the scoring regression suite.
+
+### P5-ML-3 Phone-sized student model
+Distil model A into a small CTC model as `ml/mobile/report.md` sections 3 and 4 describe (DistilHuBERT-style or Conformer-S, 42-label vocabulary, KL to the teacher plus CTC). Retrain the GBDT on the student's features and ship them as a pair. Full INT8.
+**Done:** host gates 1 to 4 in `ml/mobile/report.md` pass, plus size and memory from section 2. Device gate 5 is P6-ML-3.
+**Needs Richard:** approve training compute (local Metal or a paid GPU) and the LibriSpeech download.
+
+---
+
+## Phase 6
+
+### P6-ML-1 Fine-tune on real learners
+Fine-tune acoustic model and classifier on opt-in learner audio (only what the training-data filter passes) plus the human-labelled subset from P5-QA-1. Shadow-deploy; promote only on gate. Revisit the Phase 2 fine-tune here.
+**Done:** MDD F1 at least 0.65 on benchmark v0; no L1 regresses.
+
+### P6-ML-2 Stress verdicts back on
+Stress verdicts are hidden today (recall 0). Retrain lexical stress on annotated learner data; show verdicts in the UI only when the gate passes.
+**Done:** recall at least 0.6 at precision at least 0.8 vs. annotators.
+
+### P6-ML-3 Student model on device
+Owned with mobile; see `sections/mobile-future.md`.
+
+### P6-ML-4 Intelligibility score v1
+Re-fit the Phase 3 intelligibility model on the P5-QA-1 listener panel and real learner clips.
+**Done:** Pearson r at least 0.7 on held-out panel clips.
+
+
 ## Cost notes
 
 A single modern inference GPU can serve the acoustic model for many thousands of sentence attempts per hour with micro-batching. The LLM coach is called only on attempts that have errors and its output is cached by `(L1, error pattern)`, which should keep LLM spend a small share of the per-learner cost target in the vision doc.

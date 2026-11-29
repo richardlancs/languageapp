@@ -80,6 +80,14 @@ Scenario-based role-play (job interview, ordering food, presentation Q&A, small 
 Weekly summary: sounds improved, sounds to focus on, practice time, intelligibility trend, one concrete goal for next week. Generated from data, written up by LLM with the same grounding rules.
 **Done:** report numbers match the analytics store exactly; delivered in-app and by email (only with consent).
 
+## Phase 6
+
+### P6-ENG-1 Re-fit on real learners
+The engine was tuned on synthetic learners only. Re-fit the learner model and the selector's gain estimates on real attempt histories, replay in the simulation harness, then A/B the new engine against the current one with pre-registered metrics (2-week improvement on top-3 weak sounds, review load, day-7 retention).
+**Done:** AUC at least 0.75 on real held-out attempts; the A/B shows equal or better 2-week improvement with no retention drop.
+**Needs Richard:** approve the experiment.
+
+
 ## Interfaces
 
 - Consumes `attempt.scored`; publishes `mastery.updated`.
