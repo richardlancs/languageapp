@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Accent, SessionNext } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
@@ -13,6 +13,10 @@ import { CoachText } from '../results/CoachText';
 import { ProsodyPanel } from '../results/ProsodyPanel';
 import { ResultsView } from '../results/ResultsView';
 import { sessionApi } from './api';
+import { coursesApi, type SessionLesson } from '../courses/api';
+import { courseTitle } from '../courses/courseText';
+import { LessonProgress } from '../courses/LessonProgress';
+import type { LessonNavState } from '../courses/useStartLesson';
 import { secondsLeft, SessionProgress, WhyChip } from './parts';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
@@ -43,6 +47,12 @@ export function SessionPage() {
   const [clock, setClock] = useState<{ elapsed: number; at: number }>({ elapsed: 0, at: 0 });
   const [now, setNow] = useState(() => Date.now());
   const realtime = useRealtime();
+  // A lesson session: known from the navigation (instant, for the view transition) or from GET.
+  const navState = useLocation().state as LessonNavState | null;
+  const [lesson, setLesson] = useState<SessionLesson | null>(navState?.lesson ?? null);
+  const [courseName, setCourseName] = useState<string | null>(navState?.courseTitle ?? null);
+  /** Items answered in this lesson; only grows, so the bar never moves back between items. */
+  const [lessonDone, setLessonDone] = useState(0);
 
   const finish = useCallback(async () => {
     setPhase({ k: 'ending' });
@@ -57,6 +67,7 @@ export function SessionPage() {
   const apply = useCallback(
     (n: SessionNext) => {
       setClock({ elapsed: n.elapsed_s, at: Date.now() });
+      setLessonDone((d) => Math.max(d, n.steps_done));
       if (isReady(n)) setPhase({ k: 'item', next: n, extra: false });
       else void finish();
     },
@@ -85,6 +96,7 @@ export function SessionPage() {
       .then((s) => {
         if (cancelled) return;
         setBudget(s.time_budget_s);
+        if (s.lesson) setLesson(s.lesson);
         if (s.status !== 'active') nav(`/session/${sessionId}/summary`, { replace: true });
         else void load();
       })
@@ -94,6 +106,19 @@ export function SessionPage() {
     };
   }, [sessionId, load, nav]);
 
+  const lessonCourse = lesson?.course_id ?? null;
+  useEffect(() => {
+    if (!lessonCourse || courseName) return;
+    let cancelled = false;
+    coursesApi
+      .get(lessonCourse)
+      .then((c) => !cancelled && setCourseName(courseTitle(c)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [lessonCourse, courseName]);
+
   // Re-render the "minutes left" line now and then.
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 10_000);
@@ -102,14 +127,31 @@ export function SessionPage() {
 
   const onScored = useCallback(
     (attemptId: string, outcome: AttemptOutcome, recording: Blob) =>
-      setPhase((p) => (p.k === 'item' ? { k: 'result', next: p.next, scored: { attemptId, outcome, recording } } : p)),
+      setPhase((p) => {
+        if (p.k !== 'item') return p;
+        // A scored take counts at once (an extra try of the same item does not count twice).
+        if (!p.extra) setLessonDone((d) => Math.max(d, p.next.steps_done + 1));
+        return { k: 'result', next: p.next, scored: { attemptId, outcome, recording } };
+      }),
     [],
   );
 
   const left = clock.at ? secondsLeft(budget, clock.elapsed, clock.at, Math.max(now, clock.at)) : budget;
+  const lessonTitle = lesson ? t('lesson.progress.title', { course: courseName ?? '', n: lesson.index, hasCourse: courseName ? 'yes' : 'no' }) : null;
   const header = (next: Ready | null) => (
-    <div className="session-head">
-      {next ? <SessionProgress step={Math.min(next.steps_done + 1, next.target_items)} target={next.target_items} left={left} budget={budget} /> : <span />}
+    <div className={`session-head${lesson ? ' is-lesson' : ''}`}>
+      {lesson ? (
+        <LessonProgress
+          stepsDone={phase.k === 'ending' ? lesson.item_count : lessonDone}
+          step={next ? next.steps_done + 1 : undefined}
+          itemCount={lesson.item_count}
+          title={lessonTitle}
+        />
+      ) : next ? (
+        <SessionProgress step={Math.min(next.steps_done + 1, next.target_items)} target={next.target_items} left={left} budget={budget} />
+      ) : (
+        <span />
+      )}
       <button type="button" className="btn small" onClick={() => void finish()}>
         {t('session.end')}
       </button>
@@ -148,7 +190,9 @@ export function SessionPage() {
           accent={accent}
           onTryAgain={() => setPhase({ k: 'item', next, extra: true })}
           onNext={() => void load()}
-          nextLabel={left <= 0 ? t('session.finish') : t('common.next')}
+          nextLabel={
+            lesson && next.steps_done + 1 >= lesson.item_count ? t('lesson.finish') : !lesson && left <= 0 ? t('session.finish') : t('common.next')
+          }
           coach={<CoachText attemptId={scored.attemptId} realtime={realtime} />}
           prosody={<ProsodyPanel attemptId={scored.attemptId} result={scored.outcome.result} />}
         />

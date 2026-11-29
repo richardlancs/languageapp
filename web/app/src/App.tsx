@@ -21,6 +21,8 @@ import { Placement } from './session/Placement';
 import { SessionPage } from './session/SessionPage';
 import { SessionSummaryPage } from './session/SessionSummaryPage';
 import { Today } from './session/Today';
+import { CourseDetailPage } from './courses/CourseDetailPage';
+import { CoursesPage } from './courses/CoursesPage';
 import { BillingPage, PricingPage } from './billing/Billing';
 import { LocaleSwitcher, LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
@@ -55,6 +57,7 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       {nav ? (
         <nav className="nav" aria-label={t('nav.label')}>
           <NavLink to="/today">{t('nav.today')}</NavLink>
+          <NavLink to="/courses">{t('nav.courses')}</NavLink>
           <NavLink to="/practice" end>
             {t('nav.practice')}
           </NavLink>
@@ -168,6 +171,8 @@ export function App() {
       </Route>
       <Route element={<Shell nav />}>
         <Route path="today" element={<RequireReady><Today /></RequireReady>} />
+        <Route path="courses" element={<RequireReady><CoursesPage /></RequireReady>} />
+        <Route path="courses/:courseId" element={<RequireReady><CourseDetailPage /></RequireReady>} />
         <Route path="practice" element={<RequireReady><PracticeList /></RequireReady>} />
         <Route path="progress" element={<RequireReady><Progress /></RequireReady>} />
         <Route path="speak" element={<RequireReady><SpeakHub /></RequireReady>} />

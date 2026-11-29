@@ -1,0 +1,198 @@
+/* Lesson complete (LessonComplete.tsx). Storyboard: scrim + card 0-250 ms, bar 250-1250 ms with
+   a small overshoot, sparkle as the bar settles, streak fire after. Reduced motion: final state. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: color-mix(in oklch, var(--color-neutral-900) 52%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: scrim-in var(--motion-base) var(--motion-ease) both;
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+.card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px color-mix(in oklch, var(--color-neutral-900) 28%, transparent), var(--shadow-card);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  text-align: center;
+  animation: card-in var(--motion-enter) var(--motion-ease) both;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.eyebrow {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-verdict-good-bg);
+  color: var(--color-verdict-good);
+  font-size: 28px;
+  margin-bottom: var(--space-3);
+  animation: badge-in var(--motion-celebrate) var(--motion-ease-overshoot) calc(var(--motion-base) * 0.5) both;
+}
+.badge :global(.icon) {
+  stroke-width: 2.6;
+  width: 28px;
+  height: 28px;
+  vertical-align: 0;
+}
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.title {
+  font-size: var(--font-size-2xl);
+  margin: 0 0 var(--space-2);
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.line {
+  margin: 0 auto var(--space-5);
+  color: var(--color-text-muted);
+  max-width: 34ch;
+}
+
+.meter {
+  position: relative;
+  margin: 0 0 var(--space-4);
+  text-align: left;
+}
+.pct {
+  margin: 0 0 var(--space-2);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-secondary-strong);
+  font-variant-numeric: tabular-nums;
+}
+.pctNum {
+  font-size: 3rem;
+  letter-spacing: -0.02em;
+}
+.pctSign {
+  font-size: var(--font-size-xl);
+  margin-left: 2px;
+}
+.track {
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-secondary), var(--color-secondary-400));
+  transform-origin: left center;
+}
+.sparkles {
+  position: absolute;
+  bottom: 10px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sparkle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: -16px;
+  top: -26px;
+  fill: var(--color-accent-strong);
+  stroke: var(--color-secondary-strong);
+  stroke-width: 1;
+  opacity: 0;
+  animation: sparkle calc(var(--motion-celebrate) * 1.2) var(--motion-ease) calc(var(--motion-celebrate) * 1.88) both;
+}
+.sparkleSmall {
+  width: 13px;
+  height: 13px;
+  left: 2px;
+  top: -34px;
+  animation-delay: calc(var(--motion-celebrate) * 2.06);
+}
+@keyframes sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8) rotate(20deg);
+  }
+}
+.streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-weight: var(--font-weight-medium);
+}
+.actions {
+  margin-top: var(--space-5);
+}
+.details {
+  margin-top: var(--space-3);
+  background: none;
+  border: 0;
+  padding: var(--space-2) var(--space-3);
+  min-height: var(--size-tap-min);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .card,
+  .badge,
+  .sparkle {
+    animation: none;
+  }
+}
+.scrim[data-reduced] .sparkle {
+  display: none;
+}

@@ -50,6 +50,29 @@ const PATHS = {
   explore: <path d="M12 4v4M12 16v4M4 12h4M16 12h4" />,
   'stress-main': <path d="M12 6l6 11H6z" fill="currentColor" />,
   dot: <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />,
+  lock: (
+    <>
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3" />
+    </>
+  ),
+  ear: <path d="M8 9.5a4.5 4.5 0 1 1 9 0c0 2.6-2.5 3.6-3 5.6-.4 1.8-1.5 3.4-3.5 3.4M10.5 9.5a2 2 0 0 1 4 0" />,
+  path: (
+    <>
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+      <path d="M9 6.5h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6" />
+    </>
+  ),
+  sparkle: <path d="M12 3.5l1.8 6.7 6.7 1.8-6.7 1.8-1.8 6.7-1.8-6.7L3.5 12l6.7-1.8z" />,
+  chevron: <path d="M9.5 6l6 6-6 6" />,
+  back: <path d="M14.5 6l-6 6 6 6" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

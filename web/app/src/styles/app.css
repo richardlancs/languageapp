@@ -787,3 +787,250 @@ h2 {
 .length-ring {
   flex: none;
 }
+
+/* 1.4 lessons: the lesson bar at the top of a lesson session (courses/LessonProgress.tsx). */
+.session-head.is-lesson {
+  align-items: flex-end;
+}
+.lesson-progress {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.lesson-progress-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.lesson-progress-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+.lesson-progress-step {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lesson-bar {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+}
+.lesson-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-secondary), var(--color-secondary-400));
+  transform-origin: left center;
+  /* moving in place: 300 ms ease-in-out, grows from its last value */
+  transition: transform calc(var(--motion-base) * 1.5) var(--motion-ease-in-out);
+}
+
+/* Shared element between the lesson-complete card and the next lesson (View Transitions). */
+::view-transition-group(lesson-bar) {
+  animation-duration: calc(var(--motion-enter) * 1.6);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-enter);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Today (session/Today.tsx) */
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+}
+.today-course h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+.today-course-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+.today-course-link {
+  color: inherit;
+  text-decoration: none;
+}
+.today-course-link:hover {
+  text-decoration: underline;
+}
+.today-course p.muted {
+  margin: 0 0 var(--space-2);
+}
+.hero-card.today-course .actions {
+  margin-top: var(--space-4);
+}
+.today-course-actions {
+  display: flex;
+  margin-top: var(--space-3);
+}
+.today-meta,
+.today-due {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.today-due {
+  margin: var(--space-3) 0;
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+.today-due .icon {
+  color: var(--color-primary);
+}
+.today-resume {
+  margin: 0 0 var(--space-3);
+}
+.today-placement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.today-links {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+.today-more {
+  gap: var(--space-3);
+}
+.today-streak {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+.today-streak-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.today-streak .streak-line {
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+.today-streak .streak-note {
+  margin: var(--space-1) 0 0;
+}
+.week {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.week-summary {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.week-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 340px;
+}
+.week-days li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.week-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-on-secondary);
+}
+.week-days li[data-practiced] .week-dot {
+  background: var(--color-secondary);
+  box-shadow: none;
+}
+.week-days li[data-today] .week-dot {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary);
+}
+.week-dot .icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: 0;
+  stroke-width: 3;
+}
+.week-day {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.promise-list,
+.how-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.promise-list li,
+.how-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.promise-icon,
+.how-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+}
+.how-num {
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.how-step {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+.streak-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Six nav items on a phone: a little tighter so every label fits. */
+@media (max-width: 899px) {
+  .nav a {
+    font-size: var(--font-size-xs);
+    padding: 0 2px;
+    text-align: center;
+  }
+}

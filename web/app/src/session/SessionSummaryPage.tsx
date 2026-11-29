@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { SessionSummary, Streak } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
@@ -8,6 +8,13 @@ import { progressApi, sessionApi } from './api';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
+import { coursesApi } from '../courses/api';
+import { courseTitle, humaniseId } from '../courses/courseText';
+import { LessonComplete } from '../courses/LessonComplete';
+import { useStartLesson } from '../courses/useStartLesson';
+import { StreakFlame } from '../streak/StreakFlame';
+import { localDay, streakIncreased, writeSeen } from '../streak/streakSeen';
+import { timezone } from './api';
 
 export function formatDuration(s: number): string {
   const m = Math.floor(s / 60);
@@ -18,16 +25,36 @@ export function formatDuration(s: number): string {
 
 const pct = (p: number) => Math.round(p * 100);
 
-export function SummaryView({ summary, streak }: { summary: SessionSummary; streak: Streak | null }) {
+export function SummaryView({
+  summary,
+  streak,
+  covered = false,
+  onNextLesson,
+  streakPlayed = false,
+}: {
+  summary: SessionSummary;
+  streak: Streak | null;
+  /** The lesson-complete moment is on top: keep this inert and without its own actions. */
+  covered?: boolean;
+  /** A completed lesson with a next one: "Next lesson" is the primary action here too. */
+  onNextLesson?: (() => void) | null;
+  /** The streak fire already played on the lesson-complete moment. */
+  streakPlayed?: boolean;
+}) {
   useT();
   const h1 = useRef<HTMLHeadingElement>(null);
-  useEffect(() => h1.current?.focus(), []);
+  useEffect(() => {
+    if (!covered) h1.current?.focus();
+  }, [covered]);
+  const change = summary.streak ?? null;
+  const celebrate = !covered && !streakPlayed && streakIncreased(change);
+  const days = change?.after_days ?? streak?.current_days ?? null;
   const gains = summary.mastery_changes.filter((c) => c.p_after > c.p_before);
   // Peak-end rule (P5-UX-6): end on the single biggest step, named in one sentence.
   const peak = gains.reduce<(typeof gains)[number] | null>((best, c) => (!best || c.p_after - c.p_before > best.p_after - best.p_before ? c : best), null);
   const peakPoints = peak ? pct(peak.p_after) - pct(peak.p_before) : 0;
   return (
-    <section aria-labelledby="sum-h">
+    <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined}>
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
         {summary.items_completed > 0 ? t('summary.title.done') : t('summary.title.ended')}
       </h1>
@@ -56,12 +83,12 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
           <dt>{t('summary.average')}</dt>
           <dd>{summary.average_overall_0_100 ?? '–'}</dd>
         </div>
-        {streak ? (
+        {days !== null ? (
           <div className="card">
             <dt>{t('summary.streak')}</dt>
-            <dd>
-              <Icon name="streak" />{' '}
-              {t('summary.days', { count: streak.current_days })}
+            <dd className="streak-tile">
+              <StreakFlame days={days} from={change?.before_days} celebrate={celebrate} showNumber={false} size="sm" />
+              <span>{t('summary.days', { count: days })}</span>
             </dd>
           </div>
         ) : null}
@@ -89,14 +116,25 @@ export function SummaryView({ summary, streak }: { summary: SessionSummary; stre
           </ul>
         </>
       ) : null}
-      <div className="actions">
-        <Link className="btn" to="/today">
-          {t('summary.doneToday')}
-        </Link>
-        <Link className="btn primary" to="/progress">
-          {t('today.link.progress')}
-        </Link>
-      </div>
+      {covered ? null : onNextLesson ? (
+        <div className="actions">
+          <Link className="btn" to="/today">
+            {t('lesson.complete.today')}
+          </Link>
+          <button type="button" className="btn primary" onClick={onNextLesson}>
+            {t('lesson.complete.next')}
+          </button>
+        </div>
+      ) : (
+        <div className="actions">
+          <Link className="btn" to="/today">
+            {t('summary.doneToday')}
+          </Link>
+          <Link className="btn primary" to="/progress">
+            {t('today.link.progress')}
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
@@ -135,5 +173,59 @@ export function SessionSummaryPage() {
       />
     );
   if (!summary) return <PageSkeleton label={t('summary.loading')} />;
-  return <SummaryView summary={summary} streak={streak} />;
+  return <SummaryWithLesson summary={summary} streak={streak} />;
+}
+
+/** A completed lesson opens on the lesson-complete moment; its details are underneath. */
+function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; streak: Streak | null }) {
+  const nav = useNavigate();
+  const outcome = summary.lesson?.completed ? summary.lesson : null;
+  const [open, setOpen] = useState(!!outcome);
+  const [course, setCourse] = useState<{ title: string; index: number | null } | null>(null);
+  const next = useStartLesson();
+  const courseId = outcome?.course_id ?? null;
+  const lessonId = outcome?.lesson_id ?? null;
+
+  useEffect(() => {
+    if (!courseId) return;
+    let cancelled = false;
+    coursesApi
+      .get(courseId)
+      .then((c) => {
+        if (cancelled) return;
+        const l = c.lessons.find((x) => x.id === lessonId);
+        setCourse({ title: courseTitle(c), index: l?.order ?? null });
+      })
+      .catch(() => !cancelled && setCourse({ title: humaniseId(courseId), index: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, lessonId]);
+
+  // The streak shown here counts as seen, so Today does not celebrate the same day again.
+  const after = summary.streak?.after_days;
+  const increased = streakIncreased(summary.streak);
+  useEffect(() => {
+    if (increased && after !== undefined) writeSeen({ days: after, date: localDay(new Date(), timezone()) });
+  }, [increased, after]);
+
+  const onNext = outcome?.next_lesson_id ? () => void next.start(outcome.next_lesson_id!, { courseTitle: course?.title || undefined, transition: true }) : null;
+  return (
+    <>
+      <SummaryView summary={summary} streak={streak} covered={open && !!outcome} onNextLesson={outcome ? onNext : null} streakPlayed={!!outcome} />
+      {open && outcome && course ? (
+        <LessonComplete
+          outcome={outcome}
+          streak={summary.streak}
+          courseName={course.title}
+          lessonIndex={course.index}
+          onNext={onNext}
+          nextBusy={next.busy !== null}
+          onToday={() => nav('/today')}
+          onDetails={() => setOpen(false)}
+        />
+      ) : null}
+      {next.error ? <ErrorNotice code={next.error} onRetry={() => onNext?.()} /> : null}
+    </>
+  );
 }
