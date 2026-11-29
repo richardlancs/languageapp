@@ -104,6 +104,7 @@ fn request() -> CoachRequest {
             template_tip: "Put your tongue between your teeth.".into(),
         }],
         history: vec![],
+        sounds: vec![],
     }
 }
 

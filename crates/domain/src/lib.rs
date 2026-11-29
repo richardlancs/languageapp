@@ -43,7 +43,8 @@ pub use billing::{
     SubscriptionStatus, UsageCounter, UsageKind,
 };
 pub use coach::{
-    CoachDelta, CoachFinding, CoachMessage, CoachRequest, CoachSkillHistory, CoachSource,
+    CoachDelta, CoachFinding, CoachMessage, CoachRequest, CoachSkillHistory, CoachSound,
+    CoachSource, SoundVerdict, coach_sounds,
 };
 pub use consent::ConsentType;
 pub use conversation::{

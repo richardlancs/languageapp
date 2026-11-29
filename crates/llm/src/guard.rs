@@ -11,11 +11,13 @@
 //! * in a non-Latin UI language (zh, yue, ja, ko, hi), every Latin-letter token
 //!   must be an utterance word or a finding phoneme;
 //! * the message is in the UI language's script, at most 600 characters, and
-//!   has no links, markup or template placeholders.
+//!   has no links, markup or template placeholders;
+//! * praise (`clear`, `nice`, `good`, ...) never lands on a word or sound whose
+//!   chip verdict is `close` or `miss` ([`check_praise`]).
 
 use std::collections::HashSet;
 
-use clearspeak_domain::{CoachRequest, Phoneme};
+use clearspeak_domain::{CoachRequest, Phoneme, SoundVerdict};
 
 use crate::phon;
 
@@ -363,6 +365,222 @@ fn ascii_alnum_tokens(s: &str) -> Vec<String> {
         .filter(|t| t.is_ascii() && t.chars().any(|c| c.is_ascii_alphabetic()))
         .map(str::to_owned)
         .collect()
+}
+
+/// English praise words the coach may not attach to a sound whose chip says it needs work.
+const PRAISE: &[&str] = &[
+    "clear",
+    "clearly",
+    "nice",
+    "nicely",
+    "good",
+    "great",
+    "perfect",
+    "perfectly",
+    "excellent",
+    "nailed",
+    "accurate",
+    "correct",
+    "correctly",
+];
+/// Words that make un-addressed praise a claim about the pronunciation
+/// (`That sounded perfect`), as opposed to a bare `Nice!`.
+const QUALITY: &[&str] = &[
+    "clear",
+    "clearly",
+    "perfect",
+    "perfectly",
+    "accurate",
+    "correct",
+    "correctly",
+    "excellent",
+    "sounded",
+    "pronounced",
+    "pronunciation",
+];
+/// Praise of the effort, not of a sound (`Good effort`, `Nice try`): always allowed.
+const EFFORT: &[&str] = &[
+    "effort",
+    "try",
+    "trying",
+    "start",
+    "progress",
+    "keep",
+    "going",
+    "getting",
+    "attempt",
+    "overall",
+    "practice",
+    "practicing",
+];
+/// Negations that turn praise into the opposite (`not quite clear yet`).
+const NEGATION: &[&str] = &[
+    "not", "isn't", "wasn't", "aren't", "weren't", "never", "no", "less",
+];
+
+/// Sound verdicts of one request, for the praise check.
+pub(crate) struct Verdicts {
+    /// Utterance words (normalised) with their worst confident verdict.
+    words: Vec<(String, SoundVerdict)>,
+    /// Per sound: (word, phone, verdict).
+    sounds: Vec<(String, Phoneme, SoundVerdict)>,
+}
+
+impl Verdicts {
+    pub(crate) fn new(request: &CoachRequest) -> Self {
+        let mut sounds: Vec<(String, Phoneme, SoundVerdict)> = request
+            .sounds
+            .iter()
+            .map(|s| (norm_word(&s.word), s.phone, s.verdict))
+            .collect();
+        // Older callers send no sounds: the findings still say what needs work.
+        for f in &request.findings {
+            if let Some(p) = f.expected {
+                let v = match f.error {
+                    Some(clearspeak_domain::PhoneError::Distortion) => SoundVerdict::Close,
+                    Some(_) => SoundVerdict::Miss,
+                    None => continue,
+                };
+                let w = norm_word(&f.word);
+                if !sounds.iter().any(|(sw, sp, _)| *sw == w && *sp == p) {
+                    sounds.push((w, p, v));
+                }
+            }
+        }
+        let mut words: Vec<(String, SoundVerdict)> = Vec::new();
+        for (w, _, v) in &sounds {
+            match words.iter_mut().find(|(x, _)| x == w) {
+                Some((_, worst)) => *worst = worst_of(*worst, *v),
+                None => words.push((w.clone(), *v)),
+            }
+        }
+        Self { words, sounds }
+    }
+
+    fn any_needs_work(&self) -> bool {
+        self.sounds.iter().any(|(_, _, v)| v.needs_work())
+    }
+}
+
+fn rank(v: SoundVerdict) -> u8 {
+    match v {
+        SoundVerdict::Unsure => 0,
+        SoundVerdict::Good => 1,
+        SoundVerdict::Close => 2,
+        SoundVerdict::Miss => 3,
+    }
+}
+
+fn worst_of(a: SoundVerdict, b: SoundVerdict) -> SoundVerdict {
+    if rank(b) > rank(a) { b } else { a }
+}
+
+/// Clauses of a message: split at sentence ends, `;`, `but`, `while`, `although`.
+fn clauses(msg: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for sentence in msg.split(['.', '!', '?', ';', '\n']) {
+        let lower = sentence.to_lowercase();
+        let mut rest = lower.as_str();
+        loop {
+            let cut = [" but ", " while ", " although ", " though ", ", and "]
+                .iter()
+                .filter_map(|m| rest.find(m).map(|i| (i, m.len())))
+                .min();
+            match cut {
+                Some((i, n)) => {
+                    out.push(rest[..i].to_owned());
+                    rest = &rest[i + n..];
+                }
+                None => {
+                    out.push(rest.to_owned());
+                    break;
+                }
+            }
+        }
+    }
+    out.retain(|c| !c.trim().is_empty());
+    out
+}
+
+/// Lower-case word tokens of a clause (letters, digits, apostrophes).
+fn tokens(clause: &str) -> Vec<String> {
+    clause
+        .split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '’'))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.replace('’', "'"))
+        .collect()
+}
+
+/// `Err` when the message praises a word or sound whose chip says `close` or `miss`
+/// (`Nice, clear "lemon"` while the L in "lemon" is close). Per clause: praise of a
+/// named sound is judged by that sound (in the named words, if any); praise of a named
+/// word with no sound named by the word's worst verdict; praise naming neither is only
+/// checked when it claims quality (`sounded perfect`, not `Nice!` or `Good effort`), against
+/// the whole utterance. Negated praise (`not quite clear`) is fine.
+/// English praise words only.
+pub(crate) fn check_praise(request: &CoachRequest, msg: &str) -> Result<(), String> {
+    let v = Verdicts::new(request);
+    for clause in clauses(msg) {
+        let toks = tokens(&clause);
+        let praised = toks.iter().enumerate().any(|(i, t)| {
+            PRAISE.contains(&t.as_str())
+                && !toks[i.saturating_sub(3)..i]
+                    .iter()
+                    .any(|n| NEGATION.contains(&n.as_str()) || n.ends_with("n't"))
+        });
+        if !praised {
+            continue;
+        }
+        // Words named in the clause (quoted or bare).
+        let named_words: Vec<&(String, SoundVerdict)> = v
+            .words
+            .iter()
+            .filter(|(w, _)| toks.iter().any(|t| norm_word(t) == *w))
+            .collect();
+        // Sounds named: /ipa/ spans, quoted symbols and bare upper-case ARPAbet.
+        let original = msg
+            .to_lowercase()
+            .find(clause.trim())
+            .and_then(|i| msg.get(i..i + clause.trim().len()))
+            .unwrap_or(&clause);
+        let mut named_sounds: Vec<Phoneme> = Vec::new();
+        for span in phonetic_spans(original)
+            .into_iter()
+            .chain(quoted_spans(original))
+        {
+            if let Some(p) = phon::parse_any(span.trim()) {
+                named_sounds.push(p);
+            }
+        }
+        for tok in ascii_alnum_tokens(original) {
+            if tok.len() <= 2
+                && tok.chars().all(|c| c.is_ascii_uppercase())
+                && let Some(p) = phon::parse_arpabet(&tok)
+            {
+                named_sounds.push(p);
+            }
+        }
+        let bad = if !named_sounds.is_empty() {
+            v.sounds.iter().any(|(w, p, verdict)| {
+                named_sounds.contains(p)
+                    && verdict.needs_work()
+                    && (named_words.is_empty() || named_words.iter().any(|(nw, _)| nw == w))
+            })
+        } else if !named_words.is_empty() {
+            named_words.iter().any(|(_, verdict)| verdict.needs_work())
+        } else {
+            toks.iter().any(|t| QUALITY.contains(&t.as_str()))
+                && !toks.iter().any(|t| EFFORT.contains(&t.as_str()))
+                && v.any_needs_work()
+        };
+        if bad {
+            return Err(format!(
+                "praise contradicts the sound verdicts: {:?}",
+                clause.trim()
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
