@@ -11,6 +11,7 @@ import { ClipPlayer } from '../results/playback';
 import { KIND_LABEL, phonesHint, skillLabel } from './kinds';
 import { TakeRecorder } from './TakeRecorder';
 import { useT } from '../i18n/useT';
+import { Icon } from '../components/Icon';
 
 export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent: Accent; onAccent: (a: Accent) => void }) {
   const { t } = useT();
@@ -34,10 +35,10 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
     <div className="stack" style={{ justifyItems: 'center' }}>
       <div className="row" style={{ justifyContent: 'center' }}>
         <button type="button" className="btn" onClick={() => play(1)} disabled={!ref}>
-          <span aria-hidden="true">▶</span> {t('practice.ref.listen')}
+          <Icon name="play" /> {t('practice.ref.listen')}
         </button>
         <button type="button" className="btn" onClick={() => play(0.75)} disabled={!ref}>
-          <span aria-hidden="true">🐢</span> {t('practice.ref.slow')}
+          <Icon name="slow" /> {t('practice.ref.slow')}
         </button>
         {accents.length > 1 ? (
           <div className="row" role="group" aria-label={t('practice.ref.accent')} style={{ gap: 4 }}>
@@ -139,7 +140,7 @@ export function Drill() {
     <section aria-labelledby="drill-prompt">
       <div className="row spread">
         <Link className="btn small" to="/practice" aria-label={t('practice.drill.close')}>
-          <span aria-hidden="true">✕</span>
+          <Icon name="close" />
         </Link>
         <span className="muted">
           {KIND_LABEL[item.type]}

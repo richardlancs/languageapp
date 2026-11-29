@@ -6,6 +6,14 @@ import { AuthProvider } from './auth/AuthContext';
 import { initialLocale, setLocale } from './i18n/i18n';
 import { OnboardingProvider } from './onboarding/OnboardingContext';
 import { registerServiceWorker } from './offline/registerSw';
+// Be Vietnam Pro (SIL OFL 1.1), self-hosted (P5-UX-1). Two weights only; each subset downloads
+// only when its characters appear on the page (unicode-range), so English pages fetch Latin alone.
+import '@fontsource/be-vietnam-pro/latin-400.css';
+import '@fontsource/be-vietnam-pro/latin-600.css';
+import '@fontsource/be-vietnam-pro/latin-ext-400.css';
+import '@fontsource/be-vietnam-pro/latin-ext-600.css';
+import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+import '@fontsource/be-vietnam-pro/vietnamese-600.css';
 import './styles/app.css';
 
 function render() {

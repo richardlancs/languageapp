@@ -1,5 +1,6 @@
 import type { SkillProgress } from '../api/types';
 import { getLocale, t } from '../i18n/i18n';
+import type { IconName } from '../components/Icon';
 
 export type MasteryStatus = 'no_data' | 'due' | 'measuring' | 'strong' | 'getting_there' | 'working';
 
@@ -42,10 +43,10 @@ export function masteryText(s: SkillProgress): string {
     : t('mastery.about', { p: pct(s.p_mastery) });
 }
 
-export const TREND: Record<NonNullable<SkillProgress['trend']>, { icon: string; readonly label: string }> = {
-  improving: { icon: '↗', get label() { return t('mastery.trend.improving'); } },
-  stable: { icon: '→', get label() { return t('mastery.trend.stable'); } },
-  declining: { icon: '↘', get label() { return t('mastery.trend.declining'); } },
+export const TREND: Record<NonNullable<SkillProgress['trend']>, { icon: IconName; readonly label: string }> = {
+  improving: { icon: 'trend-up', get label() { return t('mastery.trend.improving'); } },
+  stable: { icon: 'trend-flat', get label() { return t('mastery.trend.stable'); } },
+  declining: { icon: 'trend-down', get label() { return t('mastery.trend.declining'); } },
 };
 
 /** YYYY-MM-DD in the given zone (the API cuts days by `tz`). */
