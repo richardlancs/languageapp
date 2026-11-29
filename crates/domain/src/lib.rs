@@ -73,8 +73,8 @@ pub use placement::{PlacementAnswer, PlacementNext, PlacementResult, PlacementSt
 pub use prosody::{NuclearStress, ProsodyDetail, SyllableProsody};
 pub use report::{GoalKind, SkillDelta, WeeklyGoal, WeeklyReport};
 pub use scoring::{
-    AudioQuality, PhoneError, PhoneLevel, PhoneScore, ProsodyScore, ScoringResult, Strictness,
-    StressScore, UtteranceCheck, UtteranceStatus, WordScore,
+    AudioQuality, PhoneError, PhoneLevel, PhoneScore, ProsodyScore, ScoringResult, StressScore,
+    Strictness, UtteranceCheck, UtteranceStatus, WordScore,
 };
 pub use session::{
     ChoiceReason, ItemChoice, MasteryChange, SessionKind, SessionPlan, SessionStatus, SessionStep,
