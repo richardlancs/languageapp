@@ -9,10 +9,10 @@ import { percent, settleFrames, tweenAt } from './progressMath';
 import { LESSON_BAR_VT } from './viewTransition';
 import styles from './LessonComplete.module.css';
 
-/** Storyboard (ms from open): scrim and card in 0-250, bar 250-1250, sparkle ~970, streak fire from 1050. */
-export const LC_BAR_DELAY_MS = 250;
+/** Storyboard (ms from open): scrim 0-120, card 120-320, bar 360-1360, sparkle ~1080, streak fire from 1150. */
+export const LC_BAR_DELAY_MS = 360;
 export const LC_BAR_MS = 1000;
-export const LC_FLAME_DELAY_MS = 1050;
+export const LC_FLAME_DELAY_MS = 1150;
 
 /**
  * The percentage follows the bar's own animation clock (so pausing or slowing it in DevTools keeps
@@ -48,6 +48,7 @@ export function LessonComplete({
   courseName,
   lessonIndex,
   onNext,
+  nextLabel,
   nextBusy,
   onToday,
   onDetails,
@@ -57,6 +58,8 @@ export function LessonComplete({
   courseName: string;
   lessonIndex: number | null;
   onNext: (() => void) | null;
+  /** "Next lesson", or "Start TH sounds" when the course is finished. */
+  nextLabel?: string;
   nextBusy: boolean;
   onToday: () => void;
   onDetails: () => void;
@@ -190,12 +193,12 @@ export function LessonComplete({
         ) : null}
 
         <div className={`actions ${styles.actions}`}>
-          <button type="button" className={onNext && !finished ? 'btn' : 'btn primary'} onClick={onToday}>
+          <button type="button" className={onNext ? 'btn' : 'btn primary'} onClick={onToday}>
             {t('lesson.complete.today')}
           </button>
-          {onNext && !finished ? (
+          {onNext ? (
             <button type="button" className="btn primary" onClick={onNext} disabled={nextBusy} data-testid="next-lesson">
-              {nextBusy ? t('lesson.starting') : t('lesson.complete.next')}
+              {nextBusy ? t('lesson.starting') : nextLabel || t('lesson.complete.next')}
               {nextBusy ? null : <Icon name="trend-flat" />}
             </button>
           ) : null}

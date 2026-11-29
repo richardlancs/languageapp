@@ -864,7 +864,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {Practiced earlier today} one {Last practiced yesterday} other {Last practiced # days ago}}",
   "words.reason.l1Sound": "The {sound} sound, often tricky from your first language",
   "words.reason.l1": "Often tricky from your first language",
-  "words.reason.newSound": "New for you · the {sound} sound",
   "words.reason.new": "New for you",
   "home.new.title": "Welcome to Clearspeak",
   "home.new.lead": "We'll help you speak English clearly and with confidence, a few minutes a day.",
@@ -888,5 +887,14 @@
   "home.week.summary": "{days, plural, =0 {No practice in the last 7 days yet} one {You practiced on # of the last 7 days} other {You practiced on # of the last 7 days}} · {minutes} min",
   "home.week.label": "The last 7 days",
   "home.more.title": "Other ways to practice",
-  "home.link.courses": "All courses"
+  "home.link.courses": "All courses",
+  "home.new.orStart": "Or start {course}, lesson {n}",
+  "home.back.recommendedNext": "Recommended next",
+  "courses.inProgress": "In progress",
+  "lesson.complete.nextCourse": "Start {course}",
+  "practice.prompt.stressShape": "Stress on syllable {n} of {total}",
+  "words.reason.with": "{why} · the {sound} sound",
+  "lesson.why.target": "This lesson",
+  "lesson.why.word": "Practice word",
+  "lesson.why.wordText": "One of your words to practice, mixed into this lesson."
 }

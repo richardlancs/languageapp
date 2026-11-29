@@ -31,6 +31,7 @@ export function SummaryView({
   covered = false,
   onNextLesson,
   streakPlayed = false,
+  nextLabel,
 }: {
   summary: SessionSummary;
   streak: Streak | null;
@@ -40,6 +41,7 @@ export function SummaryView({
   onNextLesson?: (() => void) | null;
   /** The streak fire already played on the lesson-complete moment. */
   streakPlayed?: boolean;
+  nextLabel?: string;
 }) {
   useT();
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -122,7 +124,7 @@ export function SummaryView({
             {t('lesson.complete.today')}
           </Link>
           <button type="button" className="btn primary" onClick={onNextLesson}>
-            {t('lesson.complete.next')}
+            {nextLabel || t('lesson.complete.next')}
           </button>
         </div>
       ) : (
@@ -176,7 +178,7 @@ export function SessionSummaryPage() {
   return <SummaryWithLesson summary={summary} streak={streak} />;
 }
 
-/** A completed lesson opens on the lesson-complete moment; its details are underneath. */
+/** A completed lesson opens on the lesson-complete moment; "See the details" shows the summary. */
 function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; streak: Streak | null }) {
   const nav = useNavigate();
   const outcome = summary.lesson?.completed ? summary.lesson : null;
@@ -185,6 +187,20 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
   const next = useStartLesson();
   const courseId = outcome?.course_id ?? null;
   const lessonId = outcome?.lesson_id ?? null;
+  // The course is finished: offer the next one (LessonOutcome.next_course_id).
+  const nextCourseId = outcome && !outcome.next_lesson_id ? outcome.next_course_id : null;
+  const [nextCourse, setNextCourse] = useState<{ title: string; lessonId: string } | null>(null);
+  useEffect(() => {
+    if (!nextCourseId) return;
+    let cancelled = false;
+    coursesApi
+      .get(nextCourseId)
+      .then((c) => !cancelled && c.next_lesson_id && setNextCourse({ title: courseTitle(c), lessonId: c.next_lesson_id }))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [nextCourseId]);
 
   useEffect(() => {
     if (!courseId) return;
@@ -209,10 +225,18 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
     if (increased && after !== undefined) writeSeen({ days: after, date: localDay(new Date(), timezone()) });
   }, [increased, after]);
 
-  const onNext = outcome?.next_lesson_id ? () => void next.start(outcome.next_lesson_id!, { courseTitle: course?.title || undefined, transition: true }) : null;
+  const onNext = outcome?.next_lesson_id
+    ? () => void next.start(outcome.next_lesson_id!, { courseTitle: course?.title || undefined, transition: true })
+    : nextCourse
+      ? () => void next.start(nextCourse.lessonId, { courseTitle: nextCourse.title, transition: true })
+      : null;
+  const nextLabel = outcome?.next_lesson_id ? t('lesson.complete.next') : nextCourse ? t('lesson.complete.nextCourse', { course: nextCourse.title }) : '';
+  // While the moment is open, nothing else is on the page: the details render once asked for.
   return (
     <>
-      <SummaryView summary={summary} streak={streak} covered={open && !!outcome} onNextLesson={outcome ? onNext : null} streakPlayed={!!outcome} />
+      {open && outcome ? null : (
+        <SummaryView summary={summary} streak={streak} onNextLesson={outcome ? onNext : null} nextLabel={nextLabel} streakPlayed={!!outcome} />
+      )}
       {open && outcome && course ? (
         <LessonComplete
           outcome={outcome}
@@ -220,6 +244,7 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
           courseName={course.title}
           lessonIndex={course.index}
           onNext={onNext}
+          nextLabel={nextLabel}
           nextBusy={next.busy !== null}
           onToday={() => nav('/today')}
           onDetails={() => setOpen(false)}

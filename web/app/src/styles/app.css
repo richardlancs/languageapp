@@ -1034,12 +1034,68 @@ h2 {
   gap: var(--space-2);
 }
 
-/* Six nav items on a phone: a little tighter so every label fits. */
+/* Nav: icon + label. Phones: five tabs, icon above label. Account lives in the header. */
+.nav a {
+  gap: var(--space-2);
+}
 @media (max-width: 899px) {
   .nav a {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 60px;
+    padding: var(--space-1) 2px;
     font-size: var(--font-size-xs);
-    padding: 0 2px;
     text-align: center;
+  }
+  .nav a .icon {
+    width: 22px;
+    height: 22px;
+  }
+  .nav a[aria-current='page'] .icon {
+    stroke-width: 2.4;
+  }
+}
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-tap-min);
+  min-height: var(--size-tap-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+}
+.account-link .icon {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-primary-50);
+  color: var(--color-primary-strong);
+  vertical-align: 0;
+}
+.account-link[aria-current='page'] .icon {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-link:hover {
+    background: var(--color-surface-2);
+  }
+}
+.account-label {
+  display: none;
+}
+@media (min-width: 900px) {
+  .account-label {
+    display: inline;
   }
 }
 /* Phones: stacked hero buttons, the primary on top where the thumb is. */
@@ -1051,4 +1107,99 @@ h2 {
     flex: none;
     width: 100%;
   }
+}
+
+/* A secondary action written as a link (one primary per screen). */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.link-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.hero-alt {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+.today-next {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-right: calc(var(--space-4) + 28px);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.today-next .eyebrow {
+  margin: 0;
+}
+.today-next .muted {
+  margin: 0;
+}
+.today-next-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+.today-next-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-100);
+  box-shadow: inset 0 0 0 1px var(--color-accent-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+.today-next-go {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--color-text-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .today-next:hover .today-next-title {
+    text-decoration: underline;
+  }
+}
+
+/* Prompt: syllables as dots, the stressed one big (practice/Drill.tsx). */
+.stress-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+.stress-shape > span[aria-hidden]:not(.stress-shape-text) {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-neutral-400);
+}
+.stress-shape > span[data-stressed] {
+  width: 14px !important;
+  height: 14px !important;
+  background: var(--color-primary) !important;
+}
+.stress-shape-text {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }

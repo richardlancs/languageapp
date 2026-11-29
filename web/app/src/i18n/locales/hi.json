@@ -865,7 +865,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {आज अभ्यास किया} one {आख़िरी अभ्यास कल} other {आख़िरी अभ्यास # दिन पहले}}",
   "words.reason.l1Sound": "{sound} ध्वनि, जो पहली भाषा के कारण अक्सर कठिन होती है",
   "words.reason.l1": "पहली भाषा के कारण अक्सर कठिन",
-  "words.reason.newSound": "आपके लिए नया · {sound} ध्वनि",
   "words.reason.new": "आपके लिए नया",
   "home.new.title": "Clearspeak में आपका स्वागत है",
   "home.new.lead": "रोज़ कुछ मिनटों में, हम आपको साफ़ और आत्मविश्वास से अंग्रेज़ी बोलने में मदद करेंगे।",
@@ -889,5 +888,14 @@
   "home.week.summary": "{days, plural, =0 {पिछले 7 दिनों में अभी अभ्यास नहीं} one {आपने पिछले 7 में से # दिन अभ्यास किया} other {आपने पिछले 7 में से # दिन अभ्यास किया}} · {minutes} मिनट",
   "home.week.label": "पिछले 7 दिन",
   "home.more.title": "अभ्यास के और तरीके",
-  "home.link.courses": "सभी कोर्स"
+  "home.link.courses": "सभी कोर्स",
+  "home.new.orStart": "या {course}, पाठ {n} शुरू करें",
+  "home.back.recommendedNext": "आगे के लिए सुझाव",
+  "courses.inProgress": "जारी",
+  "lesson.complete.nextCourse": "{course} शुरू करें",
+  "practice.prompt.stressShape": "{total} में से {n}वें अक्षर पर ज़ोर",
+  "words.reason.with": "{why} · {sound} ध्वनि",
+  "lesson.why.target": "यह पाठ",
+  "lesson.why.word": "अभ्यास शब्द",
+  "lesson.why.wordText": "आपके अभ्यास वाले शब्दों में से एक, इस पाठ में जोड़ा गया।"
 }

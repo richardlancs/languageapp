@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import { FLAME_INNER, FLAME_OUTER } from './flamePaths';
 import { RollingNumber } from './RollingNumber';
 import styles from './StreakFlame.module.css';
 
@@ -46,8 +47,7 @@ export function StreakFlame({
   className?: string;
 }) {
   useT();
-  const id = useId().replace(/:/g, '');
-  const [finished, setFinished] = useState(false);
+    const [finished, setFinished] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [announce, setAnnounce] = useState('');
   const reduce = prefersReducedMotion();
@@ -84,30 +84,12 @@ export function StreakFlame({
     >
       <span className={styles.art} aria-hidden="true">
         <span className={styles.glow} />
-        <svg ref={svg} className={styles.flame} viewBox="0 0 48 56" focusable="false">
-          <defs>
-            <linearGradient id={`${id}-o`} x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" className={styles.stopOuterLow} />
-              <stop offset="1" className={styles.stopOuterHigh} />
-            </linearGradient>
-            <linearGradient id={`${id}-i`} x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" className={styles.stopInnerLow} />
-              <stop offset="1" className={styles.stopInnerHigh} />
-            </linearGradient>
-          </defs>
+        <svg ref={svg} className={styles.flame} viewBox="0 0 24 24" focusable="false">
           <g className={styles.outer}>
-            <path
-              d="M24 2.5c1.6 7.4 8.6 12.3 12.2 20.2 3.9 8.6 2.6 18.6-3.6 24.6A12.6 12.6 0 0 1 24 51.5c-7.5 0-14.5-5.6-15.2-14-.5-6.4 2.2-11 5.6-15.4.6 3.2 2.1 5.4 4.3 6.6-.9-5.4.4-10.8 2.6-15.3 1.2-2.6 2.4-5.4 2.7-10.9z"
-              fill={`url(#${id}-o)`}
-              className={styles.outerPath}
-            />
+            <path d={FLAME_OUTER} className={styles.outerPath} />
           </g>
           <g className={styles.inner}>
-            <path
-              d="M24.6 22.5c.8 4.6 4.6 7 6.4 11.4 2.1 5.1.5 10.6-3.1 13.2A7.6 7.6 0 0 1 24 48.4c-4.4 0-8-3.3-8.2-8-.2-3.8 1.7-6.6 3.8-8.8.3 2 1.2 3.3 2.5 4-.4-3.6.7-6.4 1.6-8.6.6-1.4.8-2.8.9-4.5z"
-              fill={`url(#${id}-i)`}
-            />
-            <ellipse cx="24" cy="43" rx="3.4" ry="4.2" className={styles.core} />
+            <path d={FLAME_INNER} className={styles.innerPath} />
           </g>
         </svg>
         {EMBERS.map((e, i) => (

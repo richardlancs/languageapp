@@ -17,7 +17,7 @@ import { coursesApi, type SessionLesson } from '../courses/api';
 import { courseTitle } from '../courses/courseText';
 import { LessonProgress } from '../courses/LessonProgress';
 import type { LessonNavState } from '../courses/useStartLesson';
-import { secondsLeft, SessionProgress, WhyChip } from './parts';
+import { LessonWhy, secondsLeft, SessionProgress, WhyChip } from './parts';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 
@@ -107,17 +107,24 @@ export function SessionPage() {
   }, [sessionId, load, nav]);
 
   const lessonCourse = lesson?.course_id ?? null;
+  const lessonIndex = lesson?.index ?? null;
+  /** The lesson's target skills, so the "why" line names this lesson's sound. */
+  const [lessonSkills, setLessonSkills] = useState<string[] | null>(null);
   useEffect(() => {
-    if (!lessonCourse || courseName) return;
+    if (!lessonCourse) return;
     let cancelled = false;
     coursesApi
       .get(lessonCourse)
-      .then((c) => !cancelled && setCourseName(courseTitle(c)))
+      .then((c) => {
+        if (cancelled) return;
+        setCourseName(courseTitle(c));
+        setLessonSkills(c.lessons.find((l) => l.order === lessonIndex)?.skills ?? c.skills);
+      })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [lessonCourse, courseName]);
+  }, [lessonCourse, lessonIndex]);
 
   // Re-render the "minutes left" line now and then.
   useEffect(() => {
@@ -203,7 +210,7 @@ export function SessionPage() {
   return (
     <section aria-labelledby="session-prompt">
       {header(next)}
-      <WhyChip choice={next.choice} />
+      {lesson ? <LessonWhy item={next.item} skills={lessonSkills} /> : <WhyChip choice={next.choice} />}
       <p className="muted center" style={{ margin: '16px 0 0' }}>
         {KIND_LABEL[next.item.type]}
       </p>

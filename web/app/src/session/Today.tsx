@@ -143,6 +143,11 @@ export function TodayView({
       {starting ? t('today.starting') : label}
     </button>
   );
+  const textButton = (label: string, onClick: () => void, busy = false, testId?: string) => (
+    <button type="button" className="link-btn" onClick={onClick} disabled={busy} data-testid={testId}>
+      {label}
+    </button>
+  );
   const lessonButton = (c: CourseSummary, primary: boolean, label?: string) =>
     c.next_lesson_id ? (
       <button
@@ -191,11 +196,20 @@ export function TodayView({
             <h2>{t('today.placement.title')}</h2>
             <p>{t('today.placement.body')}</p>
             <div className="actions">
-              {sessionButton(t('today.placement.skip'))}
               <Link className="btn primary" to="/placement">
                 {t('today.placement.start')}
               </Link>
             </div>
+            {first?.next_lesson_id ? (
+              <p className="hero-alt">
+                {textButton(
+                  lessonBusy === first.next_lesson_id ? t('lesson.starting') : t('home.new.orStart', { course: courseTitle(first), n: lessonNumber(first.next_lesson_id) }),
+                  () => onStartLesson(first.next_lesson_id!, first),
+                  lessonBusy !== null,
+                  'today-first-lesson',
+                )}
+              </p>
+            ) : null}
           </div>
         ) : first ? (
           <div className="card hero-card today-course">
@@ -206,10 +220,8 @@ export function TodayView({
             <p className="today-meta">
               <Icon name="path" /> {t('courses.meta', { lessons: first.lesson_count, minutes: first.estimated_minutes })}
             </p>
-            <div className="actions">
-              {sessionButton()}
-              {lessonButton(first, true)}
-            </div>
+            <div className="actions">{lessonButton(first, true)}</div>
+            <p className="hero-alt">{textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting)}</p>
           </div>
         ) : (
           <div className="card hero-card">
@@ -236,18 +248,6 @@ export function TodayView({
           ))}
         </ul>
 
-        {!summary.placement_done && first ? (
-          <div className="card today-course">
-            <p className="eyebrow">{t('home.new.firstCourse')}</p>
-            <h3 className="today-course-title">{courseTitle(first)}</h3>
-            <p className="muted">{courseDescription(first)}</p>
-            <p className="today-meta">
-              <Icon name="path" /> {t('courses.meta', { lessons: first.lesson_count, minutes: first.estimated_minutes })}
-            </p>
-            <div className="today-course-actions">{lessonButton(first, false)}</div>
-          </div>
-        ) : null}
-
         <h2>{t('home.how.title')}</h2>
         <ol className="how-list">
           {HOW.map((h, i) => (
@@ -273,6 +273,7 @@ export function TodayView({
   }
 
   const cont = continueCourse(ordered);
+  const rec = ordered.find((c) => c.recommended && c.id !== cont?.id && c.next_lesson_id) ?? null;
   return (
     <section aria-labelledby="today-h" data-layout="returning">
       <h1 id="today-h">{t('nav.today')}</h1>
@@ -310,6 +311,21 @@ export function TodayView({
           </div>
         </div>
       )}
+      {rec ? (
+        <Link to={`/courses/${rec.id}`} className="card today-next lesson-card" data-testid="recommended-next">
+          <span className="eyebrow">{t('home.back.recommendedNext')}</span>
+          <span className="today-next-title">
+            {courseTitle(rec)}
+            {rec.kind === 'generated' ? (
+              <span className="today-next-tag">
+                <Icon name="sparkle" /> {t('courses.badge.forYou')}
+              </span>
+            ) : null}
+          </span>
+          <span className="muted">{courseDescription(rec)}</span>
+          <Icon name="chevron" className="today-next-go" />
+        </Link>
+      ) : null}
       {resume}
       {!summary.placement_done ? (
         <p className="notice info today-placement">

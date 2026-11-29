@@ -34,6 +34,8 @@ const course = (over: Partial<CourseSummary>): CourseSummary => ({
   locked: false,
   recommended: true,
   estimated_minutes: 30,
+  status: 'not_started',
+  last_activity_at: null,
   ...over,
 });
 const forYou = (over: Partial<CourseSummary> = {}) =>
@@ -60,10 +62,10 @@ describe('Today', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Welcome to Clearspeak');
     expect(screen.getByRole('heading', { name: 'Find your focus sounds' })).toBeInTheDocument();
     expect(primaries()).toEqual(['Start the 3-minute check']);
+    expect(screen.getByRole('button', { name: 'Or start R and L, lesson 1' })).not.toHaveClass('btn');
+    expect(screen.queryByRole('button', { name: 'Skip, start a session' })).toBeNull();
     expect(screen.getByText('Finds the sounds that matter most for you')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How a lesson works' })).toBeInTheDocument();
-    expect(screen.getByText('Your first course', { selector: '.eyebrow' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start lesson 1' })).not.toHaveClass('primary');
     expect(screen.getByText('Your streak starts today.')).toBeInTheDocument();
   });
 
@@ -77,7 +79,10 @@ describe('Today', () => {
     const today = new Date().toISOString().slice(0, 10);
     view({
       summary: summary({ placement_done: true, due_reviews: 2, minutes_last_7_days: 21, streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } }),
-      courses: [course({ recommended: false, lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3' }), forYou({ recommended: true })],
+      courses: [
+        course({ recommended: false, lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3', status: 'in_progress', last_activity_at: '2026-11-29T10:00:00Z' }),
+        forYou({ recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2', status: 'in_progress', last_activity_at: '2026-11-28T08:00:00Z' }),
+      ],
       words: [{ word: 'right', item_id: 'w1', content_id: 'c', kind: 'word', weakness_0_1: 0.7, reason: 'recent_misses', reasons: [], last_practiced_at: null, weak_phones: ['R'], attempts: 3 }],
       activity: { days: [{ date: today, attempts: 4, minutes: 3 }], streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } },
     });
@@ -85,6 +90,8 @@ describe('Today', () => {
     expect(screen.getByText('Continue your course')).toBeInTheDocument();
     expect(primaries()).toEqual(['Continue with lesson 3']);
     expect(screen.getByRole('heading', { name: 'R and L' })).toBeInTheDocument();
+    expect(screen.getByTestId('recommended-next')).toHaveTextContent('Recommended next');
+    expect(screen.getByTestId('recommended-next')).toHaveTextContent('For you');
     expect(screen.getByText(/2-day streak/)).toBeInTheDocument();
     expect(screen.getByText(/You practiced on 1 of the last 7 days · 21 min/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Words to practice' })).toBeInTheDocument();

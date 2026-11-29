@@ -31,11 +31,16 @@ export function orderCourses<T extends Pick<CourseSummary, 'recommended' | 'kind
   return courses.map((c, i) => [c, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
 }
 
-/** The course to continue: one with progress and a next lesson, recommended first, then furthest along. */
-export function continueCourse<T extends Pick<CourseSummary, 'recommended' | 'next_lesson_id' | 'lessons_completed' | 'progress_0_1'>>(courses: T[]): T | null {
-  const open = courses.filter((c) => c.next_lesson_id && c.lessons_completed > 0);
+const activityMs = (c: Pick<CourseSummary, 'last_activity_at'>) => (c.last_activity_at ? Date.parse(c.last_activity_at) : -Infinity);
+
+/**
+ * The course to continue: the one the learner last worked on (latest `last_activity_at`, ties to
+ * the one further along) that still has a lesson to do. With no activity anywhere, the recommended one.
+ */
+export function continueCourse<T extends Pick<CourseSummary, 'recommended' | 'next_lesson_id' | 'progress_0_1' | 'last_activity_at'>>(courses: T[]): T | null {
+  const open = courses.filter((c) => c.next_lesson_id && c.last_activity_at);
   if (!open.length) return courses.find((c) => c.recommended && c.next_lesson_id) ?? null;
-  return [...open].sort((a, b) => Number(b.recommended) - Number(a.recommended) || b.progress_0_1 - a.progress_0_1)[0];
+  return [...open].sort((a, b) => activityMs(b) - activityMs(a) || b.progress_0_1 - a.progress_0_1)[0];
 }
 
 /** A learner with no completed lesson anywhere gets the welcome layout on Today. */

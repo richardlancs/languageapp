@@ -865,7 +865,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {Đã luyện hôm nay} =1 {Luyện lần cuối hôm qua} other {Luyện lần cuối # ngày trước}}",
   "words.reason.l1Sound": "Âm {sound}, thường khó do tiếng mẹ đẻ",
   "words.reason.l1": "Thường khó do tiếng mẹ đẻ",
-  "words.reason.newSound": "Từ mới · âm {sound}",
   "words.reason.new": "Từ mới với bạn",
   "home.new.title": "Chào mừng bạn đến với Clearspeak",
   "home.new.lead": "Mỗi ngày vài phút, chúng tôi giúp bạn nói tiếng Anh rõ ràng và tự tin.",
@@ -889,5 +888,14 @@
   "home.week.summary": "{days, plural, =0 {7 ngày qua bạn chưa luyện} other {Bạn đã luyện # trong 7 ngày qua}} · {minutes} phút",
   "home.week.label": "7 ngày qua",
   "home.more.title": "Cách luyện khác",
-  "home.link.courses": "Tất cả khóa học"
+  "home.link.courses": "Tất cả khóa học",
+  "home.new.orStart": "Hoặc bắt đầu {course}, bài {n}",
+  "home.back.recommendedNext": "Đề xuất tiếp theo",
+  "courses.inProgress": "Đang học",
+  "lesson.complete.nextCourse": "Bắt đầu {course}",
+  "practice.prompt.stressShape": "Nhấn âm tiết {n}/{total}",
+  "words.reason.with": "{why} · âm {sound}",
+  "lesson.why.target": "Bài này",
+  "lesson.why.word": "Từ cần luyện",
+  "lesson.why.wordText": "Một trong các từ cần luyện của bạn, được thêm vào bài này."
 }

@@ -865,7 +865,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {今天練過} =1 {上次練習是昨天} other {上次練習是 # 天前}}",
   "words.reason.l1Sound": "{sound} 音，受母語影響常常較難",
   "words.reason.l1": "受母語影響常常較難",
-  "words.reason.newSound": "新單字 · {sound} 音",
   "words.reason.new": "新單字",
   "home.new.title": "歡迎來到 Clearspeak",
   "home.new.lead": "每天幾分鐘，幫你把英語說得清楚又有自信。",
@@ -889,5 +888,14 @@
   "home.week.summary": "{days, plural, =0 {過去 7 天還沒有練習} other {過去 7 天你練習了 # 天}} · {minutes} 分鐘",
   "home.week.label": "過去 7 天",
   "home.more.title": "其他練習方式",
-  "home.link.courses": "全部課程"
+  "home.link.courses": "全部課程",
+  "home.new.orStart": "或者從{course}第 {n} 課開始",
+  "home.back.recommendedNext": "接下來推薦",
+  "courses.inProgress": "進行中",
+  "lesson.complete.nextCourse": "開始{course}",
+  "practice.prompt.stressShape": "重音在第 {n} 個音節（共 {total} 個）",
+  "words.reason.with": "{why} · {sound} 音",
+  "lesson.why.target": "本課",
+  "lesson.why.word": "待練單字",
+  "lesson.why.wordText": "你的待練單字之一，加入了本課。"
 }

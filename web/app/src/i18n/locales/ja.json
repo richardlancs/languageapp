@@ -865,7 +865,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {今日練習しました} =1 {最後の練習は昨日} other {最後の練習は#日前}}",
   "words.reason.l1Sound": "母語の影響で難しくなりやすい{sound}の音",
   "words.reason.l1": "母語の影響で難しくなりやすい単語",
-  "words.reason.newSound": "はじめての単語・{sound}の音",
   "words.reason.new": "はじめての単語",
   "home.new.title": "Clearspeakへようこそ",
   "home.new.lead": "1日数分で、英語をはっきり自信を持って話せるようお手伝いします。",
@@ -889,5 +888,14 @@
   "home.week.summary": "{days, plural, =0 {この7日間はまだ練習していません} other {この7日間で#日練習しました}}・{minutes}分",
   "home.week.label": "この7日間",
   "home.more.title": "ほかの練習方法",
-  "home.link.courses": "すべてのコース"
+  "home.link.courses": "すべてのコース",
+  "home.new.orStart": "または{course}のレッスン{n}からはじめる",
+  "home.back.recommendedNext": "次のおすすめ",
+  "courses.inProgress": "学習中",
+  "lesson.complete.nextCourse": "{course}をはじめる",
+  "practice.prompt.stressShape": "{total}音節中{n}番目を強く",
+  "words.reason.with": "{why}・{sound}の音",
+  "lesson.why.target": "このレッスン",
+  "lesson.why.word": "練習したい単語",
+  "lesson.why.wordText": "「練習したい単語」のひとつを、このレッスンに入れています。"
 }

@@ -36,6 +36,32 @@ function ForYouWhy({ words }: { words: PracticeWord[] | null }) {
   );
 }
 
+function courseList(list: CourseSummary[]) {
+  return (
+          <ul className={styles.grid}>
+            {list.map((c) => (
+              <li key={c.id}>
+                <Link to={`/courses/${c.id}`} className={`card ${styles.courseCard} lesson-card`} aria-describedby={`d-${c.id}`}>
+                  <CourseBadge course={c} />
+                  <span className={styles.cardTitle}>{courseTitle(c)}</span>
+                  <span id={`d-${c.id}`} className={styles.desc}>
+                    {courseDescription(c)}
+                  </span>
+                  {c.kind === 'generated' ? <span className={styles.forYouNote}>{t('courses.forYou.short')}</span> : null}
+                  <span className={styles.cardFoot}>
+                    <span className={styles.meterText}>{t('courses.progress', { done: c.lessons_completed, total: c.lesson_count })}</span>
+                    <span className={styles.miniTrack} aria-hidden="true">
+                      <i style={{ transform: `scaleX(${c.progress_0_1})` }} />
+                    </span>
+                    <Icon name="chevron" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+  );
+}
+
 /** Courses: the main learning path. Recommended first, For you next, then the rest. */
 export function CoursesPage() {
   useT();
@@ -71,7 +97,10 @@ export function CoursesPage() {
       />
     );
 
-  const [featured, ...rest] = courses ?? [];
+  const [featured, ...others] = courses ?? [];
+  const byActivity = (a: CourseSummary, b: CourseSummary) => (Date.parse(b.last_activity_at ?? '') || 0) - (Date.parse(a.last_activity_at ?? '') || 0);
+  const started = others.filter((c) => c.status === 'in_progress').sort(byActivity);
+  const rest = others.filter((c) => c.status !== 'in_progress');
   return (
     <section aria-labelledby="courses-h">
       <h1 id="courses-h">{t('courses.title')}</h1>
@@ -109,30 +138,16 @@ export function CoursesPage() {
         </article>
       ) : null}
 
+      {started.length ? (
+        <>
+          <h2 className={styles.sectionTitle}>{t('courses.inProgress')}</h2>
+          {courseList(started)}
+        </>
+      ) : null}
       {rest.length ? (
         <>
           <h2 className={styles.sectionTitle}>{t('courses.more')}</h2>
-          <ul className={styles.grid}>
-            {rest.map((c) => (
-              <li key={c.id}>
-                <Link to={`/courses/${c.id}`} className={`card ${styles.courseCard} lesson-card`} aria-describedby={`d-${c.id}`}>
-                  <CourseBadge course={c} />
-                  <span className={styles.cardTitle}>{courseTitle(c)}</span>
-                  <span id={`d-${c.id}`} className={styles.desc}>
-                    {courseDescription(c)}
-                  </span>
-                  {c.kind === 'generated' ? <span className={styles.forYouNote}>{t('courses.forYou.short')}</span> : null}
-                  <span className={styles.cardFoot}>
-                    <span className={styles.meterText}>{t('courses.progress', { done: c.lessons_completed, total: c.lesson_count })}</span>
-                    <span className={styles.miniTrack} aria-hidden="true">
-                      <i style={{ transform: `scaleX(${c.progress_0_1})` }} />
-                    </span>
-                    <Icon name="chevron" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {courseList(rest)}
         </>
       ) : null}
 

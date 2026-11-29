@@ -81,12 +81,16 @@ describe('words to practice: reason text', () => {
     expect(wordReason(word({ reason: 'weak_phones', weak_phones: [] }), NOW)).toBe('Its sounds need some work');
   });
 
-  it('words misses, time since practice, first language and new words', () => {
-    expect(wordReason(word({ reason: 'recent_misses' }), NOW)).toBe('Tricky in your last few tries');
-    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-26T09:00:00Z' }), NOW)).toBe('Last practiced 3 days ago');
-    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-28T09:00:00Z' }), NOW)).toBe('Last practiced yesterday');
-    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-15T09:00:00Z' }), NOW)).toBe('Not practiced this week');
-    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: null }), NOW)).toBe('Not practiced lately');
+  it('adds why now to the sound, and names the sound whenever there is one', () => {
+    const nosound = { weak_phones: [] as string[] };
+    expect(wordReason(word({ reason: 'recent_misses' }), NOW)).toBe('Tricky in your last few tries · the /r/ sound');
+    expect(wordReason(word({ reason: 'recent_misses', ...nosound }), NOW)).toBe('Tricky in your last few tries');
+    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-26T09:00:00Z', weak_phones: ['F'] }), NOW)).toBe('Last practiced 3 days ago · the /f/ sound');
+    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-28T09:00:00Z', ...nosound }), NOW)).toBe('Last practiced yesterday');
+    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-15T09:00:00Z', ...nosound }), NOW)).toBe('Not practiced this week');
+    expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: null, ...nosound }), NOW)).toBe('Not practiced lately');
+    // The strongest reason is the sound; the next one says why now.
+    expect(wordReason(word({ reason: 'weak_phones', reasons: ['weak_phones', 'recent_misses'] }), NOW)).toBe('Tricky in your last few tries · the /r/ sound');
     expect(wordReason(word({ reason: 'l1_pattern', weak_phones: ['L'] }), NOW)).toBe('The /l/ sound, often tricky from your first language');
     expect(wordReason(word({ reason: 'new_word', weak_phones: ['TH'] }), NOW)).toBe('New for you · the /th/ sound');
     expect(daysSince('2026-11-29T11:00:00Z', NOW)).toBe(0);
@@ -106,6 +110,8 @@ const course = (over: Partial<CourseSummary>): CourseSummary => ({
   locked: false,
   recommended: false,
   estimated_minutes: 30,
+  status: 'not_started',
+  last_activity_at: null,
   ...over,
 });
 
@@ -117,9 +123,16 @@ describe('courses', () => {
 
   it('tells new learners from returning ones and picks the course to continue', () => {
     expect(isNewLearner([course({}), course({ id: 'x' })])).toBe(true);
-    const list = [course({ lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3' }), course({ id: 'for-you', recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2' })];
+    const list = [
+      course({ lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3', status: 'in_progress', last_activity_at: '2026-11-29T10:00:00Z' }),
+      course({ id: 'for-you', recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2', status: 'in_progress', last_activity_at: '2026-11-28T10:00:00Z' }),
+    ];
     expect(isNewLearner(list)).toBe(false);
-    expect(continueCourse(list)?.id).toBe('for-you');
+    // The course worked on last, not the recommended one.
+    expect(continueCourse(list)?.id).toBe('r-and-l');
+    // Same time: the one further along.
+    const tie = list.map((c) => ({ ...c, last_activity_at: '2026-11-29T10:00:00Z' }));
+    expect(continueCourse([tie[1], tie[0]])?.id).toBe('r-and-l');
     expect(continueCourse([course({ recommended: true })])?.id).toBe('r-and-l');
     expect(lessonNumber('for-you-12')).toBe(12);
   });
@@ -155,7 +168,7 @@ describe('LessonComplete', () => {
     render(
       <MemoryRouter>
         <LessonComplete
-          outcome={{ lesson_id: 'r-and-l-3', course_id: 'r-and-l', completed: true, score_0_100: 77, course_progress_before_0_1: 0.333, course_progress_after_0_1: 0.5, next_lesson_id: 'r-and-l-4' }}
+          outcome={{ lesson_id: 'r-and-l-3', course_id: 'r-and-l', completed: true, score_0_100: 77, course_progress_before_0_1: 0.333, course_progress_after_0_1: 0.5, next_lesson_id: 'r-and-l-4', next_course_id: null }}
           streak={{ before_days: 2, after_days: 3, increased: true }}
           courseName="R and L"
           lessonIndex={3}
@@ -173,5 +186,41 @@ describe('LessonComplete', () => {
     expect(dialog).toHaveTextContent('days in a row');
     within(dialog).getByRole('button', { name: /Next lesson/ }).click();
     expect(onNext).toHaveBeenCalled();
+  });
+});
+
+describe('lesson why line', () => {
+  it('names the lesson target for on-target items and calls the rest practice words', async () => {
+    const { onLessonTarget, LessonWhy } = await import('../session/parts');
+    expect(onLessonTarget({ primary_skill: 'contrast:L-R', skills: [] }, ['phone:L@onset'])).toBe(true);
+    expect(onLessonTarget({ primary_skill: 'stress:lexical', skills: ['stress:lexical'] }, ['phone:L@onset'])).toBe(false);
+    const { container, rerender } = render(<LessonWhy item={{ primary_skill: 'contrast:L-R', skills: [] }} skills={['phone:L@onset']} />);
+    expect(container).toHaveTextContent('This lesson: L (onset)');
+    rerender(<LessonWhy item={{ primary_skill: 'stress:lexical', skills: [] }} skills={['phone:L@onset']} />);
+    expect(container).toHaveTextContent('Practice word: One of your words to practice');
+    expect(container).not.toHaveTextContent('focus');
+  });
+});
+
+describe('LessonComplete at the end of a course', () => {
+  it('says the course is complete and names the next course on the primary button', () => {
+    render(
+      <MemoryRouter>
+        <LessonComplete
+          outcome={{ lesson_id: 'r-and-l-6', course_id: 'r-and-l', completed: true, score_0_100: 80, course_progress_before_0_1: 0.833, course_progress_after_0_1: 1, next_lesson_id: null, next_course_id: 'th-sounds' }}
+          streak={null}
+          courseName="R and L"
+          lessonIndex={6}
+          onNext={() => undefined}
+          nextLabel="Start TH sounds"
+          nextBusy={false}
+          onToday={() => undefined}
+          onDetails={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Course complete');
+    expect(screen.getByRole('button', { name: /Start TH sounds/ })).toHaveClass('primary');
+    expect(screen.getByRole('button', { name: 'Back to Today' })).not.toHaveClass('primary');
   });
 });

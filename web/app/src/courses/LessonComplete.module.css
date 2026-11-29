@@ -8,14 +8,16 @@
   place-items: center;
   padding: var(--space-4);
   overflow-y: auto;
-  background: color-mix(in oklch, var(--color-neutral-900) 52%, transparent);
+  background: color-mix(in oklch, var(--color-neutral-900) 58%, transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  animation: scrim-in var(--motion-base) var(--motion-ease) both;
+  /* the backdrop is fully dimmed and blurred first (120 ms), then the card arrives */
+  animation: scrim-in var(--motion-fast) var(--motion-ease) both;
 }
 @keyframes scrim-in {
   from {
     opacity: 0;
+    backdrop-filter: blur(0);
   }
 }
 .card {
@@ -26,12 +28,12 @@
   box-shadow: 0 24px 64px color-mix(in oklch, var(--color-neutral-900) 28%, transparent), var(--shadow-card);
   padding: var(--space-6) var(--space-5) var(--space-5);
   text-align: center;
-  animation: card-in var(--motion-enter) var(--motion-ease) both;
+  animation: card-in var(--motion-base) var(--motion-ease) var(--motion-fast) both;
 }
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 }
 .eyebrow {
@@ -50,7 +52,7 @@
   color: var(--color-verdict-good);
   font-size: 28px;
   margin-bottom: var(--space-3);
-  animation: badge-in var(--motion-celebrate) var(--motion-ease-overshoot) calc(var(--motion-base) * 0.5) both;
+  animation: badge-in var(--motion-celebrate) var(--motion-ease-overshoot) calc(var(--motion-fast) + var(--motion-base)) both;
 }
 .badge :global(.icon) {
   stroke-width: 2.6;
@@ -133,14 +135,14 @@
   stroke: var(--color-secondary-strong);
   stroke-width: 1;
   opacity: 0;
-  animation: sparkle calc(var(--motion-celebrate) * 1.2) var(--motion-ease) calc(var(--motion-celebrate) * 1.88) both;
+  animation: sparkle calc(var(--motion-celebrate) * 1.2) var(--motion-ease) calc(var(--motion-celebrate) * 2.1) both;
 }
 .sparkleSmall {
   width: 13px;
   height: 13px;
   left: 2px;
   top: -34px;
-  animation-delay: calc(var(--motion-celebrate) * 2.06);
+  animation-delay: calc(var(--motion-celebrate) * 2.28);
 }
 @keyframes sparkle {
   0% {

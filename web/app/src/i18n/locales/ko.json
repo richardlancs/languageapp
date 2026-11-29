@@ -865,7 +865,6 @@
   "words.reason.daysAgo": "{days, plural, =0 {오늘 연습했어요} =1 {어제 마지막으로 연습} other {#일 전에 마지막으로 연습}}",
   "words.reason.l1Sound": "모국어 때문에 어려운 {sound} 소리",
   "words.reason.l1": "모국어 때문에 자주 어려운 단어",
-  "words.reason.newSound": "새 단어 · {sound} 소리",
   "words.reason.new": "새 단어",
   "home.new.title": "Clearspeak에 오신 것을 환영해요",
   "home.new.lead": "하루 몇 분으로 영어를 또렷하고 자신 있게 말할 수 있도록 도와드릴게요.",
@@ -889,5 +888,14 @@
   "home.week.summary": "{days, plural, =0 {지난 7일 동안 아직 연습하지 않았어요} other {지난 7일 중 #일 연습했어요}} · {minutes}분",
   "home.week.label": "지난 7일",
   "home.more.title": "다른 연습 방법",
-  "home.link.courses": "모든 코스"
+  "home.link.courses": "모든 코스",
+  "home.new.orStart": "또는 {course} 레슨 {n}부터 시작하기",
+  "home.back.recommendedNext": "다음 추천",
+  "courses.inProgress": "진행 중",
+  "lesson.complete.nextCourse": "{course} 시작하기",
+  "practice.prompt.stressShape": "{total}음절 중 {n}번째에 강세",
+  "words.reason.with": "{why} · {sound} 소리",
+  "lesson.why.target": "이번 레슨",
+  "lesson.why.word": "연습할 단어",
+  "lesson.why.wordText": "‘연습할 단어’ 중 하나를 이번 레슨에 넣었어요."
 }
