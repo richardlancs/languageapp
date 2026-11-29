@@ -83,6 +83,8 @@ interface Progress {
   status: 'in_progress' | 'completed';
   best: number | null;
   completedAt: string | null;
+  /** Latest start or finish (CourseSummary.last_activity_at). */
+  at: string;
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {
@@ -121,10 +123,12 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
     forYouDone = 0;
     if (p === 'returning') {
       const t = Date.now();
-      progress.set('r-and-l-1', { status: 'completed', best: 82, completedAt: new Date(t - 3 * 86_400_000).toISOString() });
-      progress.set('r-and-l-2', { status: 'completed', best: 71, completedAt: new Date(t - 86_400_000).toISOString() });
-      progress.set('th-sounds-1', { status: 'in_progress', best: null, completedAt: null });
-      progress.set('for-you-1', { status: 'completed', best: 76, completedAt: new Date(t - 86_400_000).toISOString() });
+      const ago = (h: number) => new Date(t - h * 3_600_000).toISOString();
+      // Most recent activity is in R and L (2 of 6 done), while For you is recommended.
+      progress.set('r-and-l-1', { status: 'completed', best: 82, completedAt: ago(72), at: ago(72) });
+      progress.set('r-and-l-2', { status: 'completed', best: 71, completedAt: ago(2), at: ago(2) });
+      progress.set('th-sounds-1', { status: 'in_progress', best: null, completedAt: null, at: ago(96) });
+      progress.set('for-you-1', { status: 'completed', best: 76, completedAt: ago(26), at: ago(26) });
       forYouDone = 1;
     }
   }
@@ -174,6 +178,9 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
   function summaryOf(id: string, kind: S['CourseKind'], key: string, skills: string[], ls: S['Lesson'][]): S['CourseSummary'] {
     const done = ls.filter((l) => l.status === 'completed').length;
     const next = ls.find((l) => l.status === 'in_progress') ?? ls.find((l) => l.status === 'available');
+    const mine = [...progress.entries()].filter(([k]) => k.startsWith(`${id}-`) && /^\d+$/.test(k.slice(id.length + 1)));
+    const last = mine.map(([, p]) => p.at).sort().at(-1) ?? null;
+    const status: S['CourseStatus'] = !mine.length ? 'not_started' : kind === 'authored' && done === ls.length ? 'completed' : 'in_progress';
     return {
       id,
       title_key: `course.${key}.title`,
@@ -187,6 +194,8 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
       locked: false,
       recommended: false,
       estimated_minutes: ls.reduce((a, l) => a + l.estimated_minutes, 0),
+      status,
+      last_activity_at: last,
     };
   }
 
@@ -213,7 +222,10 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
   }
 
   function start(lesson: S['Lesson'], course: S['CourseDetail']): S['Session'] {
-    if (!progress.has(lesson.id)) progress.set(lesson.id, { status: 'in_progress', best: null, completedAt: null });
+    const startedAt = new Date().toISOString();
+    const existing = progress.get(lesson.id);
+    if (existing) existing.at = startedAt;
+    else progress.set(lesson.id, { status: 'in_progress', best: null, completedAt: null, at: startedAt });
     const queue = queueFor(lesson.id, lesson.item_count);
     return phase2.startLessonSession({
       ref: { lesson_id: lesson.id, course_id: course.id, index: lesson.order, lesson_count: course.lesson_count, item_count: queue.length },
@@ -221,9 +233,12 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
       focus: lesson.skills,
       onEnd: (scores, allAnswered) => {
         const before = progressOf(course.id);
+        const wasDone = details().find((c) => c.id === course.id)?.status === 'completed';
         const completed = allAnswered && scores.length > 0;
         const score = scores.length ? Math.round(scores.reduce((a, x) => a + x, 0) / scores.length) : null;
-        const pr = progress.get(lesson.id) ?? { status: 'in_progress', best: null, completedAt: null };
+        const pr = progress.get(lesson.id) ?? { status: 'in_progress', best: null, completedAt: null, at: '' };
+        pr.at = new Date().toISOString();
+        progress.set(lesson.id, pr);
         if (score !== null) pr.best = Math.max(pr.best ?? 0, score);
         let after = before;
         if (completed) {
@@ -236,7 +251,17 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
           // For you: report the end of a round as 1.0 before the next round starts at 0.
           after = course.id === 'for-you' && forYouDone % FOR_YOU_ROUND === 0 ? 1 : progressOf(course.id);
         }
-        const next = details().find((c) => c.id === course.id)?.next_lesson_id ?? null;
+        const all = details();
+        const next = all.find((c) => c.id === course.id)?.next_lesson_id ?? null;
+        // The course just finished: suggest the next authored course not completed, in order.
+        let nextCourse: string | null = null;
+        const nowDone = all.find((c) => c.id === course.id)?.status === 'completed';
+        if (course.kind === 'authored' && nowDone && !wasDone) {
+          const order = AUTHORED.map((c) => c.id);
+          const i = order.indexOf(course.id);
+          const rotated = [...order.slice(i + 1), ...order.slice(0, i)];
+          nextCourse = rotated.find((id) => all.find((c) => c.id === id)?.status !== 'completed') ?? null;
+        }
         return {
           lesson_id: lesson.id,
           course_id: course.id,
@@ -245,6 +270,7 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
           course_progress_before_0_1: before,
           course_progress_after_0_1: after,
           next_lesson_id: next,
+          next_course_id: nextCourse,
         };
       },
     });
