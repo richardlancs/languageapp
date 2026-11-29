@@ -149,14 +149,14 @@ Phases 0 to 4 are built and merged (see `STATUS.md`). Phases 5 to 7 are the plan
 
 | ID | Component | Owner doc | Done when | Needs Richard |
 |---|---|---|---|---|
-| P5-MOB-1 | Server address for native shells: API base set per build environment, bearer-token auth in the shells, credentialed CORS for the shell origins, hidden override in debug builds only | mobile-future.md | A bundled iOS and Android build signs in, records, scores and works offline against staging, with no hosted-mode workaround | **Approve the approach** (decision D-5.1) |
+| P5-MOB-1 | Server address for native shells: API base set per build environment, bearer-token auth in the shells, credentialed CORS for the shell origins, hidden override in debug builds only | mobile-future.md | A bundled iOS and Android build signs in, records, scores and works offline against staging, with no hosted-mode workaround | — (D-5.1 decided) |
 | P5-MOB-2 | iOS app: compile, sign, run on simulator and one real iPhone; native mic, local notifications, native Sign in with Apple sheet, APNs registration; TestFlight internal build | mobile-future.md | Core loop, offline drills and a reminder work on a real iPhone; build is on TestFlight | **Install Xcode; Apple Developer Program; bundle id, Services ID, Apple sign-in key, APNs key** |
 | P5-MOB-3 | Android app: compile, sign, run on emulator and one real phone; FCM registration; Play internal testing track | mobile-future.md | Same as P5-MOB-2 on a real Android phone; build is on the internal track | **Install Android Studio; Google Play Console; Firebase project** |
-| P5-MOB-4 | Store billing: StoreKit 2 and Google Play Billing subscriptions, verified on the server and mapped to the same entitlements as Stripe | mobile-future.md | Sandbox purchase, renewal, cancel and refund on both stores change entitlements correctly; a web subscriber is recognised in the app | **Decide D-5.4; create store products, sign paid-app agreements, tax and banking** |
+| P5-MOB-4 | Store billing: StoreKit 2 and Google Play Billing subscriptions, verified on the server and mapped to the same entitlements as Stripe | mobile-future.md | Sandbox purchase, renewal, cancel and refund on both stores change entitlements correctly; a web subscriber is recognised in the app | **Create store products, sign paid-app agreements, tax and banking** (D-5.4 decided) |
 | P5-BE-1 | Real push senders: APNs (token-based) and FCM HTTP v1 behind the existing ports, retries, dead-token cleanup | backend.md | A real reminder arrives on a real iPhone and Android phone; invalid tokens are removed | **APNs key and FCM service account into the secret manager** |
 | P5-BE-2 | Live credentials cutover: Stripe live mode with regional prices and tax, Google sign-in production client, Apple web sign-in; startup check that refuses mixed test and live keys | backend.md | Staging runs on test keys, production on live keys, and a misconfigured mix fails at startup with a clear error | **Activate Stripe (business and bank details); Google OAuth client and consent-screen verification; enter the live secrets in person** |
 | P5-ML-1 | Free-speech WER audit: split the 37.5% into normalisation (numbers, contractions, casing), learner deviation from the prompt, and real misrecognition; add an English text normaliser; per-L1 breakdown | speech-ai-models.md | Report in `ml/reports/` with the breakdown; normalised read-speech WER at most 15%, or a documented reason and a mitigation | — |
-| P5-ML-2 | Scorer agreement with human labels: find why F1 against human labels reads 0 with `A.int8.onnx` (label mapping, thresholds or config), fix, re-run on read and free speech | speech-ai-models.md | Human-label F1 reproduces the dev-set figure (0.562) within 0.02, or the cause is documented and fixed | **Decide D-5.3 (fine-tuned model)** |
+| P5-ML-2 | Scorer agreement with human labels: find why F1 against human labels reads 0 with `A.int8.onnx` (label mapping, thresholds or config), fix, re-run on read and free speech | speech-ai-models.md | Human-label F1 reproduces the dev-set figure (0.562) within 0.02, or the cause is documented and fixed | — (D-5.3 decided) |
 | P5-ML-3 | Phone-sized student model: distil model A into a small CTC model per `ml/mobile/report.md`, retrain the classifier on its features | speech-ai-models.md | Host gates 1 to 4 in `ml/mobile/report.md` pass: F1 within 0.03 of A, precision at or above A's, native PER within 2 points, at most 40 MB and 150 MB peak memory | **Approve training compute and the LibriSpeech download** |
 | P5-CON-1 | Human review of translations, content and voices: review packs per locale (UI strings, L1 tips, item bank) and per voice (Kokoro audio), with listen, approve and flag; apply the fixes | content-and-curriculum.md | Every string in zh-Hans, zh-Hant, ja, ko, vi and hi and every launch item and clip approved by a named native reviewer; flagged items fixed or removed | **Recruit and pay one native reviewer per locale and a phonetics reviewer** |
 | P5-QA-1 | Human labels: annotate benchmark v0 (300 clips per L1) and run the listener panel for the intelligibility score | qa-and-evaluation.md | Benchmark v0 frozen with kappa reported; intelligibility correlation measured on panel ratings | **Recruit and pay annotators and listeners** |
@@ -204,15 +204,15 @@ Phases 0 to 4 are built and merged (see `STATUS.md`). Phases 5 to 7 are the plan
 
 Ordered by lead time, longest first, so the slow ones start now. Agents prepare everything around each item, such as drafts, scope documents, checklists and review tools, but cannot finish them.
 
-**Decisions (each has a recommendation, and work continues on it while it waits):**
+**Decisions (Richard approved all five as recommended on 2026-11-28 and 2026-11-29, in the project chat and this thread):**
 
-| ID | Decision | Recommendation | Blocks |
+| ID | Decision | Approved | Unblocks |
 |---|---|---|---|
-| D-5.1 | How the phone apps find the server (not yet approved) | Bake the API address into each build per environment (staging, production); no user-facing setting; a hidden override in debug builds only | P5-MOB-1, and so every native component |
+| D-5.1 | How the phone apps find the server | Bake the API address into each build per environment (staging, production); no user-facing setting; a hidden override in debug builds only | P5-MOB-1, and so every native component |
 | D-5.2 | What the phone apps do offline without a phone-sized model | Ship v1 with offline recording, reference audio and a queue that the server scores on reconnect; on-device first-pass scoring waits for the student model (P6-ML-3). Model A at 358 MB and 1 GB memory does not ship | P5-MOB-2, P5-MOB-3 |
 | D-5.3 | Adopt the fine-tuned model (+0.049 F1, just under the +0.05 bar)? | Not now. Re-decide once P5-QA-1 gives human labels; fold into P6-ML-1 | P5-ML-2 |
 | D-5.4 | How to sell subscriptions inside the phone apps | In-app purchase through StoreKit and Play Billing alongside Stripe on the web, since store rules generally require it for digital subscriptions sold in the app. Counsel confirms in P5-SEC-2 | P5-MOB-4 |
-| D-5.5 | Public launch | Richard's call at the Phase 5 exit gate | Phase 6 |
+| D-5.5 | Public launch | Richard makes the call at the Phase 5 exit gate; not automatic | Phase 6 |
 
 **Actions (in lead-time order):**
 
@@ -255,4 +255,8 @@ Claude never handles live keys, passwords or payment details. Richard enters tho
 | 2026-11-27 | P0-ML-1: acoustic model `wav2vec2-lv-60-espeak-cv-ft` (Apache-2.0) served via ONNX Runtime; L2-ARCTIC evaluation-only (CC BY-NC) | Best AUC and native PER, B's F1 edge under the 0.03 bar, ~160 ms per 4 s clip on CPU; see `ml/reports/p0-bakeoff.md` |
 | 2026-11-27 | Self-host speech models; use a hosted LLM for coaching | Speech is high volume and latency-critical; coaching text is low volume and benefits from frontier quality |
 | 2026-11-28 | Phase 4 built as PWA + Capacitor shells + Rust mobile core (UniFFI); native compile deferred | No Xcode or Android SDK on the build Mac; one web build serves all three targets |
-| 2026-11-28 | Proposed, awaiting Richard: D-5.1 to D-5.4 (see "What only Richard can do") | Phase 5 plan |
+| 2026-11-28 | D-5.1: phone apps get the API address per build environment; no user setting; hidden override in debug builds only | Staging and production builds stay separate; no misconfigured installs |
+| 2026-11-28 | D-5.2: mobile v1 ships without on-device scoring; offline attempts queue for server scoring | Model A (358 MB, about 1 GB memory) is too big; the student model ships in P6-ML-3 |
+| 2026-11-28 | D-5.3: do not adopt the Phase 2 fine-tuned model now (+0.049 F1, under the +0.05 bar); revisit in P6-ML-1 with human labels | The gate exists to avoid promoting on noise |
+| 2026-11-28 | D-5.4: sell subscriptions in the phone apps through StoreKit and Play Billing alongside Stripe; counsel confirms in P5-SEC-2 | Store rules generally require in-app purchase for digital subscriptions sold in the app |
+| 2026-11-28 | D-5.5: public launch is Richard's call at the Phase 5 exit gate | CEO decision, not automatic |

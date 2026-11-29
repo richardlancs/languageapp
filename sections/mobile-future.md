@@ -27,7 +27,7 @@ Open: the shells cannot reach the API from their bundled origin; nothing has run
 ## Phase 5
 
 ### P5-MOB-1 Server address for native shells
-Decision D-5.1 (not yet approved; recommendation below). The web build reads its API base from build-time config (`VITE_API_URL` or equivalent) per environment, so a staging build talks to staging and a production build to production. No user-facing server field. Debug builds may expose a hidden override for local testing. The shells authenticate with bearer tokens from the existing token flow, not cookies. The API allows credentialed CORS only for `capacitor://localhost` and `https://localhost`, from an allowlist in config. WebSocket auth takes the token too.
+Decision D-5.1, approved by Richard on 2026-11-28. The web build reads its API base from build-time config (`VITE_API_URL` or equivalent) per environment, so a staging build talks to staging and a production build to production. No user-facing server field. Debug builds may expose a hidden override for local testing. The shells authenticate with bearer tokens from the existing token flow, not cookies. The API allows credentialed CORS only for `capacitor://localhost` and `https://localhost`, from an allowlist in config. WebSocket auth takes the token too.
 **Done:** a bundled (not hosted-mode) iOS and Android build signs in, records, scores, gets results over the WebSocket and works offline against staging; the e2e suite covers token auth from a non-same-origin client.
 
 ### P5-MOB-2 iOS app
