@@ -1,0 +1,31 @@
+/* The signed-in app header, on the guest header's container rules: the 72rem column with the
+   same 16 px side padding and the same height, so the logo and the controls line up with the
+   landing, sign-up and log-in headers (screens without the sidebar). The band and its rule stay
+   (app.css .topbar). */
+:global(.topbar).bar {
+  display: block;
+  padding: 0;
+}
+.inner {
+  max-width: 72rem;
+  height: calc(var(--size-tap-min) + var(--space-3) * 2);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+@media (max-width: 400px) {
+  .inner {
+    gap: var(--space-2);
+  }
+}
+/* With the sidebar (signed-in pages, 900 px and up): the app's own layout wins. The logo lines up
+   with the sidebar's items (their 24 px inset) and the controls go to the right edge. */
+@media (min-width: 900px) {
+  .withNav .inner {
+    max-width: none;
+    padding-inline: var(--space-5);
+  }
+}

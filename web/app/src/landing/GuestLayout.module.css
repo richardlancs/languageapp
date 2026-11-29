@@ -1,0 +1,54 @@
+/* Sign up and log in, in the landing page's family: the same wall colour and the same room
+   photo (mirrored, as on the landing page), far out of focus and veiled, with the form on a card.
+   Tokens only. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  background: var(--color-surface-2);
+}
+.room {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(110%, 1100px);
+  height: auto;
+  max-width: none;
+  translate: -50% 0;
+  scale: -1 1;
+  filter: blur(18px);
+  opacity: 0.55;
+  mask-image: linear-gradient(transparent, var(--color-text) 45%);
+}
+.main {
+  --header-h: calc(var(--size-tap-min) + var(--space-3) * 2);
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: calc(var(--header-h) + var(--space-4)) var(--space-4) var(--space-8);
+  outline: none;
+}
+.card {
+  width: 100%;
+  max-width: 30rem;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow:
+    var(--shadow-card),
+    0 18px 40px -24px color-mix(in srgb, var(--color-text) 30%, transparent);
+}
+.card :global(h1) {
+  margin-top: 0;
+}
+@media (max-width: 479px) {
+  .main {
+    padding-inline: var(--space-3);
+  }
+  .card {
+    padding: var(--space-5) var(--space-4);
+  }
+}

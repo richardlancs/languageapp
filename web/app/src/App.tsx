@@ -5,6 +5,9 @@ import { isOnboarded, useAuth } from './auth/AuthContext';
 import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
 import { Legal } from './components/Legal';
+import { GuestLayout } from './landing/GuestLayout';
+import { LanguagePill } from './landing/LanguagePill';
+import appHeader from './components/AppHeader.module.css';
 import { Landing } from './landing/Landing';
 import { RouteA11y } from './components/RouteA11y';
 import { PageSkeleton } from './components/ui';
@@ -24,7 +27,7 @@ import { Today } from './session/Today';
 import { CourseDetailPage } from './courses/CourseDetailPage';
 import { CoursesPage } from './courses/CoursesPage';
 import { BillingPage, PricingPage } from './billing/Billing';
-import { LocaleSwitcher, LocaleSync } from './i18n/LocaleSwitcher';
+import { LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
 import { Icon, type IconName } from './components/Icon';
 import { PrivacyPage } from './privacy/PrivacyPage';
@@ -52,21 +55,23 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       <a className="skip-link" href="#main">
         {t('shell.skip')}
       </a>
-      <header className="topbar">
-        <a className="brand" href="/">
-          {t('shell.brand')}
-        </a>
-        <div className="topbar-end">
-          {/* Lessons and drills are focus screens: no language switch to tap by mistake. */}
-          {focus ? null : <LocaleSwitcher compact />}
-          {nav ? (
-            <NavLink to="/account" className="account-link" aria-label={t('nav.account')}>
-              <Icon name="user" />
-              <span className="account-label" aria-hidden="true">
-                {t('nav.account')}
-              </span>
-            </NavLink>
-          ) : null}
+      <header className={`topbar ${appHeader.bar}${nav ? ` ${appHeader.withNav}` : ''}`}>
+        <div className={appHeader.inner}>
+          <a className="brand" href="/">
+            {t('shell.brand')}
+          </a>
+          <div className="topbar-end">
+            {/* Lessons and drills are focus screens: no language switch to tap by mistake. */}
+            {focus ? null : <LanguagePill />}
+            {nav ? (
+              <NavLink to="/account" className="account-link" aria-label={t('nav.account')}>
+                <Icon name="user" />
+                <span className="account-label" aria-hidden="true">
+                  {t('nav.account')}
+                </span>
+              </NavLink>
+            ) : null}
+          </div>
         </div>
       </header>
       {!online ? (
@@ -162,9 +167,14 @@ export function App() {
     <Routes>
       <Route index element={<Home />} />
       <Route path="welcome" element={<GuestOnly><Landing /></GuestOnly>} />
-      <Route element={<Shell nav={false} />}>
+      {/* Sign up and log in share the landing page's header and room (and its page transition). */}
+      <Route element={<GuestLayout link="login" />}>
         <Route path="signup" element={<GuestOnly><SignUp /></GuestOnly>} />
+      </Route>
+      <Route element={<GuestLayout link="signup" />}>
         <Route path="login" element={<GuestOnly><LogIn /></GuestOnly>} />
+      </Route>
+      <Route element={<Shell nav={false} />}>
         <Route path="onboarding/language" element={<OnboardingGate><LanguageStep /></OnboardingGate>} />
         <Route path="onboarding/goal" element={<OnboardingGate><GoalStep /></OnboardingGate>} />
         <Route path="onboarding/consent" element={<OnboardingGate><ConsentStep /></OnboardingGate>} />

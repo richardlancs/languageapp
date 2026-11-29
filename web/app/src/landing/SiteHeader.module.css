@@ -1,0 +1,70 @@
+/* Guest header (landing, sign up, log in): one container, one height, one set of paddings, so
+   nothing moves between the pages. It floats over the page: no band, no rule. Tokens only. */
+.header {
+  --header-h: calc(var(--size-tap-min) + var(--space-3) * 2);
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  background: transparent;
+}
+/* Wide screens: a soft wash of the wall colour behind the right end, so "Log in" never sits on
+   the blurred lamp head (4.5:1 or better on any crop of the photo). */
+@media (min-width: 1024px) {
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 40%;
+    height: calc(var(--header-h) * 2.6);
+    background: radial-gradient(
+      ellipse 60% 46% at 76% 24%,
+      color-mix(in srgb, var(--color-surface-2) 92%, transparent),
+      color-mix(in srgb, var(--color-surface-2) 70%, transparent) 40%,
+      color-mix(in srgb, var(--color-surface-2) 25%, transparent) 70%,
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+.inner {
+  position: relative;
+  max-width: 72rem;
+  height: var(--header-h);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.brand {
+  flex: none;
+  min-height: var(--size-tap-min);
+  display: inline-flex;
+  align-items: center;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.end > a {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .inner {
+    gap: var(--space-2);
+  }
+  .end {
+    gap: var(--space-1);
+  }
+  .end > a {
+    padding-inline: var(--space-2);
+  }
+}

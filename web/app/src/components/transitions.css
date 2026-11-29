@@ -1,0 +1,43 @@
+/* Page transitions (see transitions.tsx). React names the elements and sets these classes only
+   for the `cs-page` transition type. Leaving main area: a quick fade with a small lift. Arriving
+   main area: a fade with a 12 px upward settle, starting once the old one is half gone (the new
+   page has laid out by then: the snapshot is taken after React commits). The shared header holds
+   still. Tokens only; nothing runs under reduced motion. */
+::view-transition-old(.cs-page-out) {
+  animation: cs-page-out var(--motion-base) var(--motion-ease) both;
+}
+::view-transition-new(.cs-page-in) {
+  animation: cs-page-in calc(var(--motion-enter) + var(--motion-press) * 0.6) var(--motion-ease) both;
+  animation-delay: calc(var(--motion-base) * 0.4);
+}
+/* The shared header: the same box on both pages, so it holds still; its contents swap at once. */
+::view-transition-group(.cs-morph) {
+  animation-duration: calc(var(--motion-enter) + var(--motion-press) * 0.6);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+::view-transition-old(.cs-morph) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(.cs-morph) {
+  animation: none;
+}
+@keyframes cs-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes cs-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

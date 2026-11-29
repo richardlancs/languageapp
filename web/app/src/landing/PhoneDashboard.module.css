@@ -1,0 +1,308 @@
+/* Phone device for the landing hero, lit by one window to the left of the camera: the metal
+   rim catches light on its left side and turns dark on the right, and the glass carries a soft
+   reflection of that window. Sizes come from the parent: --phone-w (outer width). The home screen
+   is laid out at 330 px wide (real app sizes, a large phone) and scaled to fit. Tokens only. */
+.phone {
+  --rim: calc(var(--phone-w) * 0.016);
+  --bezel: calc(var(--phone-w) * 0.03);
+  --frame-r: calc(var(--phone-w) * 0.155);
+  position: relative;
+  width: var(--phone-w);
+  aspect-ratio: 9 / 18.8;
+  padding: var(--rim);
+  border-radius: var(--frame-r);
+  /* A rounded metal side: bright where it faces the window, a dark core, a faint rim light. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-neutral-300) 80%, var(--color-text)) 0%,
+    color-mix(in srgb, var(--color-neutral-500) 70%, var(--color-text)) 1.4%,
+    var(--color-neutral-700) 4%,
+    var(--color-neutral-800) 50%,
+    var(--color-text) 96%,
+    color-mix(in srgb, var(--color-neutral-600) 60%, var(--color-text)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-neutral-300) 60%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--color-neutral-200) 70%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--color-text) 80%, transparent);
+}
+/* Side buttons on the lit (left) edge. */
+.buttonTop,
+.buttonMid {
+  position: absolute;
+  left: calc(var(--phone-w) * -0.008);
+  width: calc(var(--phone-w) * 0.012);
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, var(--color-neutral-400), var(--color-neutral-700));
+}
+.buttonTop {
+  top: 18%;
+  height: 6%;
+}
+.buttonMid {
+  top: 27%;
+  height: 10%;
+}
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  /* Black glass around the display, then the display itself. */
+  border: var(--bezel) solid var(--color-text);
+  border-radius: calc(var(--frame-r) - var(--rim));
+  background: var(--color-bg);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color-neutral-500) 50%, transparent);
+}
+/* The window reflected in the glass: a broad soft sheen from the left, one faint narrow band. */
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  /* The window's reflection: a soft 6% white sheen across the top-left third of the glass, above
+     the cards; the screen dims very slightly toward the foot. */
+  background:
+    linear-gradient(
+      128deg,
+      color-mix(in srgb, var(--color-surface) 6%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 5%, transparent) 20%,
+      transparent 33%
+    ),
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--color-text) 4%, transparent));
+}
+.island {
+  position: absolute;
+  top: calc(var(--phone-w) * 0.035);
+  left: 50%;
+  width: 30%;
+  height: calc(var(--phone-w) * 0.075);
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  z-index: 3;
+}
+/* The home screen at real app sizes, scaled to the screen. */
+.content {
+  /* Scale = screen width / design width. tan(atan2()) turns the length ratio into a number. */
+  zoom: 0.62;
+  zoom: calc(tan(atan2(var(--phone-w), 330px)) * 0.92);
+  /* Small text on the screen renders at 11 px or more (capped so it still fits). */
+  --min-text: min(15px, calc(11px / (tan(atan2(var(--phone-w), 330px)) * 0.92)));
+  width: 330px;
+  height: 100%; /* percentages resolve after zoom in Chrome */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  text-align: start;
+  font-size: max(var(--font-size-sm), var(--min-text));
+  line-height: var(--line-height-tight);
+}
+
+/* Status bar, either side of the island. */
+.status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 2px calc(var(--space-3) + var(--space-4)) 0 calc(var(--space-4) * 2);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.01em;
+}
+.indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+.signal i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--color-text);
+}
+.signal i:nth-child(1) { height: 35%; }
+.signal i:nth-child(2) { height: 55%; }
+.signal i:nth-child(3) { height: 78%; }
+.signal i:nth-child(4) { height: 100%; }
+.battery {
+  position: relative;
+  width: 22px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 45%, transparent);
+  padding: 1.5px;
+}
+.battery::before {
+  content: '';
+  display: block;
+  width: 76%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: var(--color-text);
+}
+.battery::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 3px;
+  width: 1.5px;
+  height: 3px;
+  border-radius: 0 1px 1px 0;
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
+/* The Today page, as the app lays it out on a phone: 16 px gutters, cards 12 px apart. It runs
+   on under the tab bar, as a scrolled screen does. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4) 0;
+}
+/* The words card without its explanatory line, so its first words show above the tab bar. */
+.page [data-testid='words-to-practice'] :global(p.muted) {
+  display: none;
+}
+/* A word's reason wraps rather than ending in an ellipsis (longer languages). */
+.page [data-testid='words-to-practice'] [class*='wordReason'] {
+  white-space: normal;
+  overflow: visible;
+}
+/* Cards and word rows that would end under the tab bar (PhoneDashboard.tsx: useEndAboveTabs). */
+.page [data-cut] {
+  visibility: hidden;
+}
+.page :global(.card) {
+  margin: 0;
+}
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+  line-height: var(--line-height-tight);
+}
+/* The course card's title is an h2 in the app; here a paragraph with its size (the screen is a
+   picture, not part of the page outline). */
+.courseTitle {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+.page :global(.today-streak) {
+  margin: 0;
+}
+.page :global(.today-streak) {
+  padding-block: var(--space-3);
+}
+.page :global(.today-streak .streak-line) {
+  margin: 0;
+  font-size: max(var(--font-size-sm), var(--min-text));
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.actions > :global(.btn) {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding-inline: var(--space-3);
+  font-size: max(var(--font-size-sm), var(--min-text));
+  white-space: nowrap;
+  cursor: default;
+}
+/* The app's primary button, drawn without `.primary` (one primary in view on the landing page). */
+.actions > .filled {
+  flex: 1 1 auto;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* The app's bottom navigation on phones (app.css .nav), in place at the foot of the screen. */
+.tabs {
+  flex: none;
+  display: flex;
+  padding-bottom: 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: var(--space-1) 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.tab :global(.icon) {
+  width: 22px;
+  height: 22px;
+}
+.tab[data-active] {
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 3px 0 var(--color-primary);
+}
+.tab[data-active] :global(.icon) {
+  stroke-width: 2.4;
+}
+.home {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--phone-w) * 0.022);
+  width: 34%;
+  height: calc(var(--phone-w) * 0.012);
+  translate: -50% 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  z-index: 1;
+}
+
+/* The screen wakes as the page settles: the cards arrive one after another, as an app's do. */
+.page > :global(*) {
+  animation: phone-in var(--motion-celebrate) var(--motion-ease) both;
+  animation-delay: calc(var(--motion-celebrate) * 1.4 + var(--i, 0) * var(--motion-stagger) * 3);
+}
+.page > :nth-child(2) {
+  --i: 1;
+}
+.page > :nth-child(3) {
+  --i: 2;
+}
+.page > :nth-child(4) {
+  --i: 3;
+}
+@keyframes phone-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page > :global(*) {
+    animation: none;
+  }
+}

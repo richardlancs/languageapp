@@ -1,64 +1,13 @@
 /* Landing page: everything except the hero. Tokens only. */
 .page {
+  /* The guest header (SiteHeader) floats over the hero photo; the hero reserves this much room. */
+  --header-h: calc(var(--size-tap-min) + var(--space-3) * 2);
+  position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
   color: var(--color-text);
-}
-.header {
-  background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
-}
-.headerInner {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.headerEnd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.headerEnd :global(.locale-switch.compact select) {
-  min-height: var(--size-tap-min);
-  /* Wide enough that "English" (and most language names) shows whole at 360 px. */
-  max-width: 7.5rem;
-}
-@media (min-width: 480px) {
-  .headerEnd :global(.locale-switch.compact select) {
-    max-width: 11rem;
-  }
-}
-.brand {
-  font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-lg);
-  color: var(--color-primary);
-  text-decoration: none;
-  min-height: var(--size-tap-min);
-  display: inline-flex;
-  align-items: center;
-}
-/* Ink, not Ultramarine: small thin blue text blurs (colour memo). Underlined on hover/focus. */
-.loginLink {
-  min-height: var(--size-tap-min);
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-  line-height: var(--line-height-tight);
-  text-decoration: none;
-}
-.loginLink:hover,
-.loginLink:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .main {
   flex: 1;
@@ -158,50 +107,6 @@
   color: var(--color-primary-strong);
 }
 
-/* Steps */
-.steps {
-  list-style: none;
-  margin: var(--space-5) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-5);
-  counter-reset: step;
-}
-.step {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--space-4);
-  align-items: start;
-  align-content: start;
-}
-.step::before {
-  content: counter(step);
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-lg);
-}
-.step h3 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-tight);
-  align-self: center;
-}
-.step p {
-  margin: 0;
-  grid-column: 2;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-md);
-}
-
 /* Final CTA */
 .final {
   display: grid;
@@ -255,21 +160,6 @@
   .sample {
     justify-self: end;
   }
-  .steps {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-6);
-  }
-  .step {
-    grid-template-columns: 1fr;
-    row-gap: var(--space-2);
-  }
-  .step::before {
-    grid-row: auto;
-    margin-bottom: var(--space-2);
-  }
-  .step p {
-    grid-column: 1;
-  }
 }
 
 /* Sections ease in as they scroll into view. Only where the browser supports it; off for reduced motion. */
@@ -292,3 +182,4 @@
     }
   }
 }
+

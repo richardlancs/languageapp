@@ -1,58 +1,93 @@
-/* Landing hero: one photographic still life. A real room (Unsplash photo, see hero/CREDITS.md)
-   is the backdrop; the phone stands in a wooden block on the photo's own desk. One light source,
-   a window to the left: highlights on left edges, the stand's shadow falls down and to the right.
-   Colours are tokens only; the photo was graded at export (hero/CREDITS.md). */
+/* Landing hero: one photographic still life in three planes. A real room (Unsplash photo, see
+   hero/CREDITS.md) is the background, well out of focus; the phone stands in a walnut stand on a
+   sharp band of the photo's own desk (the middle ground); the learner's notebook lies nearer the
+   camera, softer still, over the stand's corner and off the frame (the foreground). One light
+   source, a window to the left: highlights on left edges, every shadow falls to the right.
+   The header floats over the top of the photo. Colours are tokens only; the photo was graded at
+   export (hero/CREDITS.md). */
 .hero {
   /* Phone size, and the wooden block it stands in. */
-  --phone-w: 220px;
+  /* Phones: about 78% of the width. */
+  --phone-w: min(78cqw, 340px);
   --block-w: calc(var(--phone-w) * 1.16);
-  --block-top: calc(var(--phone-w) * 0.075); /* visible depth of the block's top face */
-  --block-front: calc(var(--phone-w) * 0.135);
+  --block-top: calc(var(--phone-w) * 0.06); /* visible depth of the block's top face */
+  --block-front: calc(var(--phone-w) * 0.1);
   /* Where the block stands: --pad-b above the hero's bottom edge, and --desk-depth in front of
      the line where the desk meets the wall. */
-  --pad-b: var(--space-7);
-  --desk-depth: calc(var(--phone-w) * 0.95);
+  --pad-b: var(--space-6);
+  /* Below 1024 px the desk runs up behind the lower part of the phone (on phones, high enough to
+     show in the first screen behind the phone): the photo is drawn large (2400 px on phones, the
+     2000 px original slightly enlarged under the blur) and the desk line sits that high. */
+  --desk-depth: calc(var(--block-front) + var(--phone-w) * 2.09 * 0.58);
   /* Never above the photo's own desk line, so the desk always reaches the hero's bottom edge. */
   --horizon: min(var(--pad-b) + var(--desk-depth), var(--img-h) * 0.249);
-  /* The photo: 900 x 619, the desk meets the wall 75.1% of the way down. */
-  --img-w: max(100cqw + var(--space-4) * 2, 1000px);
+  /* The photo: 2000 x 1375, the desk meets the wall 75.1% of the way down. --img-x moves it
+     sideways (wide screens push the lamp to the right, clear of the phone). */
+  --img-w: max(100cqw, 2400px);
   --img-h: calc(var(--img-w) * 0.6878);
+  --img-x: 0px;
+  --far-blur: 8px;
+  --near-blur: 5px;
   --shade: var(--color-text);
   --lit: var(--color-surface);
+  /* The page's content edge (72rem column), for the copy and the notebook. */
+  --edge: max(var(--space-4), (100cqw - 72rem) / 2 + var(--space-4));
 
   position: relative;
   isolation: isolate;
   overflow: clip;
+  /* The hero itself has no padding, so 1cqw is 1% of the full width everywhere inside it. */
   container-type: inline-size;
+  /* Matches the graded wall, so where the photo runs out above, the wall simply continues. */
+  background: var(--color-surface-2);
+}
+.stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-7) var(--space-4) var(--pad-b);
-  /* Matches the graded wall, so where the photo runs out above, the wall simply continues. */
-  background: var(--color-surface-2);
+  padding: calc(var(--header-h, 68px) + var(--space-4)) var(--space-4) var(--pad-b);
   text-align: center;
 }
-/* Phones and tablets: size the object so the phone, its block and a strip of desk land in the
-   first screen where there is room. */
-@media (max-width: 1023px) {
+@media (min-width: 768px) {
   .hero {
-    --phone-w: clamp(180px, 50svh - 226px, 248px);
-    --desk-depth: calc(var(--phone-w) * 0.55);
-    --pad-b: var(--space-5);
-    padding-top: var(--space-6);
+    /* Tablets: the phone, its stand and the desk all land in the first screen (768 x 1024). */
+    --phone-w: min(36cqw, 320px);
+    --block-top: calc(var(--phone-w) * 0.07);
+    --block-front: calc(var(--phone-w) * 0.12);
+    --pad-b: var(--space-6);
+    --desk-depth: calc(var(--block-front) + var(--phone-w) * 2.09 * 0.4);
+    --img-w: max(100cqw, 2000px);
+  }
+  .stage {
+    padding-top: calc(var(--header-h, 68px) + var(--space-6));
   }
 }
+/* Wide screens: copy on the wall to the left, the phone on the desk right of centre, the lamp at
+   the right edge. Phone and stand fit in the first screen (down to 1280 x 800). */
 @media (min-width: 1024px) {
   .hero {
-    /* Wide screens: phone and block fit in the first screen (down to 1280 x 800). */
-    --phone-w: clamp(172px, 36svh - 106px, 248px);
-    --pad-b: var(--space-7);
-    min-height: calc(100svh - 61px);
-    padding-top: var(--space-4);
+    --phone-w: clamp(240px, (100svh - 230px) / 2.18, 340px);
+    --block-top: calc(var(--phone-w) * 0.075);
+    --block-front: calc(var(--phone-w) * 0.13);
+    --pad-b: var(--space-6);
+    --desk-depth: calc(var(--phone-w) * 0.95);
+    --img-w: max(114cqw, 1000px);
+    --img-x: 5cqw;
+    --far-blur: 10px;
+    --near-blur: 6px;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 9cqw);
+    column-gap: var(--space-7);
+    align-items: end;
+    min-height: 100svh;
+    padding: var(--header-h, 68px) var(--edge) var(--pad-b);
+    text-align: start;
   }
 }
 
-/* ---------- Far and close: the photo, with the depth of field of a real lens ---------- */
+/* ---------- Background: the photo, with the depth of field of a real lens ---------- */
 .scene {
   position: absolute;
   inset: 0;
@@ -66,15 +101,16 @@
   width: var(--img-w);
   height: var(--img-h);
   max-width: none;
-  translate: -50% 0;
+  translate: calc(-50% + var(--img-x)) 0;
   /* Mirrored, so the photo's window light comes from the left, like everything drawn here
      (the plant's shadow on the wall then falls right, as the phone's does). */
   scale: -1 1;
 }
-/* The room behind the phone: out of focus, fading into the page at its top edge. */
+/* The room behind the phone: well out of focus, and only faintly fading at the very top, so the
+   wall runs up behind the header. */
 .far {
-  filter: blur(5px);
-  mask-image: linear-gradient(transparent, var(--color-text) 32%);
+  filter: blur(var(--far-blur));
+  mask-image: linear-gradient(transparent, var(--color-text) 14%);
 }
 /* The same photo, sharp only on the band of desk the block stands on: the plane of focus.
    Behind it (toward the wall) and in front of it (toward the camera) it falls off again. */
@@ -86,8 +122,8 @@
     transparent calc(var(--img-h) * 0.249 - var(--space-3))
   );
 }
-/* Leaf shadows on the left 30% of the wall: a real photographed shadow, used as a multiply layer
-   that darkens the wall by 14% at most, standing on the desk line and fading out before the copy. */
+/* Leaf shadows on the left of the wall: a real photographed shadow, used as a multiply layer that
+   darkens the wall by 14% at most, standing on the desk line. */
 .leaves {
   position: absolute;
   left: 0;
@@ -98,41 +134,61 @@
   max-width: none;
   object-fit: cover;
   mix-blend-mode: multiply;
-  mask-image: linear-gradient(90deg, var(--color-text) 60%, transparent), linear-gradient(to top, var(--color-text) 70%, transparent);
+  filter: blur(2px);
+  mask-image: linear-gradient(90deg, var(--color-text) 50%, transparent), linear-gradient(to top, var(--color-text) 60%, transparent);
   mask-composite: intersect;
-}
-/* The learner's open notebook and pen on the near desk: closer to the camera than the phone, so
-   more out of focus than the stand, and cut off by the frame like a real foreground. */
-.notebook {
-  position: absolute;
-  right: calc(50% + var(--block-w) * 0.62);
-  bottom: calc(var(--phone-w) * -0.2);
-  width: calc(var(--phone-w) * 2.5);
-  height: auto;
-  max-width: none;
-  /* A little less blur than before, so the handwriting reads as faint lines; a soft contact
-     shadow along the far edge and down-right where the cover meets the desk. */
-  filter: blur(2.4px) drop-shadow(0 -1px 1.5px color-mix(in srgb, var(--shade) 22%, transparent)) drop-shadow(3px 4px 6px color-mix(in srgb, var(--shade) 22%, transparent));
 }
 @media (max-width: 1023px) {
   .leaves {
     display: none;
   }
-  /* Phones and tablets: just the corner of the notebook's left page and its pen, bottom left,
-     about 28% of the width, partly behind the stand. */
+}
+
+/* ---------- Foreground: the notebook, nearer than the phone, very soft, off the frame ---------- */
+.near {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+.notebook {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  /* Phones and tablets: the corner of the notebook's left page and its pen, bottom left, over the
+     stand's left foot. */
+  left: calc(50% - var(--phone-w) * 1.5);
+  bottom: calc(var(--phone-w) * -0.16);
+  width: calc(var(--phone-w) * 1.2);
+  /* Closer than the phone, so further out of focus; a soft contact shadow where it meets the desk. */
+  filter: blur(var(--near-blur)) drop-shadow(0 -1px 2px color-mix(in srgb, var(--shade) 20%, transparent))
+    drop-shadow(calc(var(--phone-w) * 0.02) calc(var(--phone-w) * 0.03) calc(var(--phone-w) * 0.04) color-mix(in srgb, var(--shade) 24%, transparent));
+}
+@media (min-width: 1024px) {
+  /* Wide: the whole left page and pen across the bottom left, cut by the frame. */
   .notebook {
-    right: auto;
-    left: calc(var(--phone-w) * -0.42);
-    bottom: calc(var(--phone-w) * -0.14);
-    width: calc(var(--phone-w) * 2);
+    left: calc(var(--edge) - var(--phone-w) * 0.6);
+    bottom: calc(var(--phone-w) * -0.3);
+    width: calc(var(--phone-w) * 2.6);
   }
 }
 
 /* ---------- Copy ---------- */
 .copy {
   position: relative;
+  z-index: 1;
   max-width: 62rem;
   margin: 0 auto;
+}
+@media (min-width: 1024px) {
+  .copy {
+    align-self: center;
+    max-width: 36rem;
+    margin: 0;
+    /* Sit on the wall, a little above the middle of the space over the desk. */
+    padding-bottom: calc(var(--horizon) * 0.55);
+  }
 }
 .title {
   margin: 0 auto;
@@ -168,38 +224,21 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
   margin-top: var(--space-5);
 }
-.actions :global(.btn.primary) {
-  min-height: 52px;
-  padding-inline: var(--space-6);
-  font-size: var(--font-size-md);
-}
-.login {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-tap-min);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.login:hover {
-  color: var(--color-primary-strong);
-}
-@media (max-width: 480px) {
-  /* A lower block on phones (about 26 px), so the screen keeps the room. */
-  .hero {
-    --block-top: calc(var(--phone-w) * 0.06);
-    --block-front: calc(var(--phone-w) * 0.1);
+@media (min-width: 1024px) {
+  .title {
+    margin: 0;
+    font-size: clamp(3rem, min(1.4rem + 2.9vw, 7.2svh), 4.25rem);
   }
-  /* Phones: the header already has "Log in"; one call to action here. */
-  .login {
-    display: none;
+  .lead {
+    margin-left: 0;
+    max-width: 30rem;
+  }
+  .actions {
+    justify-content: flex-start;
+    margin-top: var(--space-6);
   }
 }
 @media (max-width: 1023px) {
@@ -211,18 +250,26 @@
     margin-top: var(--space-4);
   }
 }
+@media (max-width: 480px) {
+  /* Phones: the header already has "Log in"; one call to action here. */
+  .login {
+    display: none;
+  }
+}
 
-/* ---------- Mid: the phone standing in a wooden block on the desk ---------- */
+/* ---------- Middle ground: the phone standing in a wooden block on the desk ---------- */
 .figure {
-  margin: var(--space-5) 0 0;
+  position: relative;
+  z-index: 1;
+  margin: var(--space-6) 0 0;
+  /* Keep the figure on its own layer: when its fade-in ends, Chrome otherwise drops the blurred
+     desk shadow from the repaint until something else invalidates it. */
+  will-change: opacity;
 }
 @media (min-width: 1024px) {
-  .actions {
-    margin-top: var(--space-4);
-  }
   .figure {
-    margin-top: auto;
-    padding-top: var(--space-5);
+    grid-column: 2;
+    margin: 0;
   }
 }
 .object {
@@ -233,9 +280,12 @@
   align-items: center;
 }
 .device {
-  /* The phone sinks into the block's slot; the block's front lip covers its foot. */
+  /* The phone sinks into the block's slot; the block's front lip covers its foot. Against the
+     air it casts nothing; a faint, tight ambient darkening keeps its edge off the blurred wall. */
   position: relative;
   z-index: 2;
+  filter: drop-shadow(calc(var(--phone-w) * 0.008) calc(var(--phone-w) * 0.012) calc(var(--phone-w) * 0.02) color-mix(in srgb, var(--shade) 16%, transparent))
+    drop-shadow(calc(var(--phone-w) * 0.03) calc(var(--phone-w) * 0.04) calc(var(--phone-w) * 0.08) color-mix(in srgb, var(--shade) 10%, transparent));
 }
 
 .block {
@@ -310,23 +360,23 @@
     inset 1px 0 1px color-mix(in srgb, var(--lit) 35%, transparent),
     inset -2px 0 2px color-mix(in srgb, var(--shade) 25%, transparent),
     /* contact: where the block meets the desk, almost black and very tight */
-    0 1px 1px color-mix(in srgb, var(--shade) 50%, transparent);
+    0 1px 1px color-mix(in srgb, var(--shade) 55%, transparent);
 }
 
-/* Where the phone meets the lip of the slot: a 3 px dark line, half opacity. */
+/* Where the phone meets the lip of the slot: a dark line about 1% of the phone's width, half opacity. */
 .contact {
   position: absolute;
   z-index: 3;
   left: calc(50% - var(--phone-w) * 0.47);
   width: calc(var(--phone-w) * 0.94);
   bottom: calc(var(--block-front) + var(--block-top) * 0.5 - 1px);
-  height: 3px;
+  height: max(2px, var(--phone-w) * 0.011);
   border-radius: 2px;
   background: color-mix(in srgb, var(--shade) 50%, transparent);
   filter: blur(0.6px);
 }
-/* On the desk: ambient occlusion right under the stand (12 px blur), then the cast shadow of
-   phone and stand, running sideways along the desk to the right (about 100 px). */
+/* On the desk: ambient occlusion right under the stand, then the cast shadow of phone and stand,
+   lying on the desk and running to the right and slightly back, softer the further it goes. */
 .deskShadow {
   position: absolute;
   z-index: 0;
@@ -338,37 +388,34 @@
 .deskShadow::before {
   content: '';
   position: absolute;
-  left: -4%;
-  right: -4%;
-  bottom: -6px;
-  height: 14px;
+  left: -5%;
+  right: -3%;
+  bottom: calc(var(--phone-w) * -0.035);
+  height: calc(var(--phone-w) * 0.07);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--shade) 38%, transparent);
-  filter: blur(12px);
+  background: color-mix(in srgb, var(--shade) 52%, transparent);
+  filter: blur(calc(var(--phone-w) * 0.04));
 }
 .deskShadow::after {
   content: '';
   position: absolute;
-  left: 55%;
+  left: 50%;
   bottom: -1px;
-  width: calc(45% + 110px);
-  height: calc(var(--block-front) * 1.05);
+  width: calc(50% + var(--phone-w) * 0.75);
+  height: calc(var(--block-front) * 1.15);
   transform-origin: bottom left;
-  transform: skewX(-30deg);
+  transform: skewX(-34deg);
   border-radius: 3px 60% 40% 3px / 3px 80% 30% 3px;
-  /* The last 110 px lie past the stand's right edge: about 25% for the first 40 px, gone by 110 px. */
+  /* Dense under the stand, about a third as dark past its right edge, gone after three quarters
+     of a phone width. */
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--shade) 60%, transparent) 0,
-    color-mix(in srgb, var(--shade) 55%, transparent) calc(100% - 110px),
-    color-mix(in srgb, var(--shade) 34%, transparent) calc(100% - 70px),
+    color-mix(in srgb, var(--shade) 82%, transparent) 0,
+    color-mix(in srgb, var(--shade) 66%, transparent) 30%,
+    color-mix(in srgb, var(--shade) 34%, transparent) 62%,
     transparent
   );
-  filter: blur(3px);
-}
-/* The phone itself against the air: a soft falloff down and right. */
-.device {
-  filter: drop-shadow(5px 8px 12px color-mix(in srgb, var(--shade) 18%, transparent));
+  filter: blur(calc(var(--phone-w) * 0.014));
 }
 
 /* ---------- Motion ---------- */
