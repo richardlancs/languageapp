@@ -49,7 +49,7 @@ pub enum PracticeReason {
     WeakPhones,
     /// Recent attempts on the word went badly.
     RecentMisses,
-    /// Not practised for a while (fading).
+    /// Not practiced for a while (fading).
     NotPracticedLately,
     /// The learner's first language makes its sounds hard.
     L1Pattern,
