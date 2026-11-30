@@ -16,6 +16,28 @@ pub async fn lock_user(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<()
     Ok(())
 }
 
+/// Phase 5A: per skill, the number of different items with confident native-level
+/// phone evidence. `None` when the user has no phone rows with a level (all stored
+/// before 5A), so the caller keeps the pre-5A mastery rule.
+pub async fn native_item_counts(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    min_confidence: f32,
+) -> StoreResult<Option<Vec<(String, i64)>>> {
+    let rows: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT p.skill_id::text,
+                count(DISTINCT a.item_id) FILTER (WHERE p.level = 'native' AND p.confidence >= $2)::int8
+         FROM phone_results p JOIN attempts a ON a.id = p.attempt_id
+         WHERE p.user_id = $1 AND p.level IS NOT NULL
+         GROUP BY p.skill_id",
+    )
+    .bind(user_id)
+    .bind(min_confidence)
+    .fetch_all(ex)
+    .await?;
+    Ok((!rows.is_empty()).then_some(rows))
+}
+
 /// Every skill state of a user, ordered by skill.
 pub async fn states(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<Vec<MasteryState>> {
     let rows: Vec<(serde_json::Value,)> =

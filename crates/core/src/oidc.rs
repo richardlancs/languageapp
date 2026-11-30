@@ -566,6 +566,7 @@ impl Core {
                         ui_locale: "en".to_owned(),
                         time_zone: None,
                         notify_weekly_report_email: false,
+                        scoring_strictness: "clear".to_owned(),
                     },
                 )
                 .await?;

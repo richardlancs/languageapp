@@ -411,3 +411,37 @@ fn contract_validator_is_not_vacuous() {
     let bad_ws = json!({ "type": "attempt.status", "id": "x", "ts": "now", "payload": {} });
     assert!(std::panic::catch_unwind(|| contract().assert_ws(&bad_ws)).is_err());
 }
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn scoring_strictness_defaults_to_clear_and_patches(pool: PgPool) {
+    let t = app(pool.clone(), Opts::default());
+    let s = t.register("strict@example.com").await;
+    let req = |method: Method, body: Option<serde_json::Value>| {
+        Request::builder()
+            .method(method)
+            .uri("/v1/me")
+            .header(header::AUTHORIZATION, format!("Bearer {}", s.token))
+            .header(header::CONTENT_TYPE, "application/merge-patch+json")
+            .body(Body::from(body.map(|b| b.to_string()).unwrap_or_default()))
+            .unwrap()
+    };
+    let r = t.send(req(Method::GET, None)).await;
+    assert_eq!(r.body["scoring_strictness"], "clear");
+    let r = t
+        .send(req(
+            Method::PATCH,
+            Some(json!({"scoring_strictness": "near_native"})),
+        ))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{:#}", r.body);
+    contract().assert_schema("Me", &r.body);
+    assert_eq!(r.body["scoring_strictness"], "near_native");
+    let r = t.send(req(Method::GET, None)).await;
+    assert_eq!(r.body["scoring_strictness"], "near_native");
+    t.send(req(
+        Method::PATCH,
+        Some(json!({"scoring_strictness": "harsh"})),
+    ))
+    .await
+    .assert_problem(422, "validation_failed");
+}

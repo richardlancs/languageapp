@@ -259,6 +259,12 @@ pub struct PhoneResultRow {
     pub confidence: f32,
     /// Error kind.
     pub error: Option<String>,
+    /// Phase 5A level (`native`, `accented`, `wrong`, `unjudged`); `None` = pre-5A scorer.
+    pub level: Option<String>,
+    /// Phase 5A probability the phone is not native-like.
+    pub p_accented: Option<f32>,
+    /// Phase 5A probability the phone is not the intended phoneme.
+    pub p_wrong: Option<f32>,
 }
 
 /// Persist the result, feedback and phone rows. Idempotent on `attempt_id`:
@@ -271,14 +277,21 @@ pub async fn insert_result(
     phones: &[PhoneResultRow],
 ) -> StoreResult<bool> {
     let r = sqlx::query(
-        "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, feedback)
-         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (attempt_id) DO NOTHING",
+        "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, feedback,
+                                      utterance_status)
+         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (attempt_id) DO NOTHING",
     )
     .bind(result.attempt_id)
     .bind(sqlx::types::Json(result))
     .bind(i16::from(result.overall_0_100))
     .bind(&result.model_version)
     .bind(sqlx::types::Json(feedback))
+    .bind(result.utterance_check.as_ref().map(|c| {
+        serde_json::to_value(c.status)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    }))
     .execute(&mut *conn)
     .await?;
     if r.rows_affected() == 0 {
@@ -287,7 +300,7 @@ pub async fn insert_result(
     if !phones.is_empty() {
         let mut q = sqlx::QueryBuilder::new(
             "INSERT INTO phone_results (attempt_id, user_id, skill_id, word_index, phone_index, expected, \
-             recognized, score, gop, confidence, error) ",
+             recognized, score, gop, confidence, error, level, p_accented, p_wrong) ",
         );
         q.push_values(phones, |mut b, p| {
             b.push_bind(result.attempt_id)
@@ -300,7 +313,10 @@ pub async fn insert_result(
                 .push_bind(p.score)
                 .push_bind(p.gop)
                 .push_bind(p.confidence)
-                .push_bind(&p.error);
+                .push_bind(&p.error)
+                .push_bind(&p.level)
+                .push_bind(p.p_accented)
+                .push_bind(p.p_wrong);
         });
         q.push(" ON CONFLICT DO NOTHING");
         q.build().execute(&mut *conn).await?;

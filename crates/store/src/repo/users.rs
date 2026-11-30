@@ -46,6 +46,8 @@ pub struct ProfileRow {
     pub time_zone: Option<String>,
     /// Weekly report email opt-in (Phase 3, off by default).
     pub notify_weekly_report_email: bool,
+    /// Phase 5A scoring strictness: `intelligible`, `clear` or `near_native`.
+    pub scoring_strictness: String,
 }
 
 /// Fields for a new user.
@@ -134,8 +136,8 @@ pub async fn insert_profile(
 ) -> StoreResult<()> {
     sqlx::query(
         "INSERT INTO user_profiles (user_id, display_name, l1, target_accent, level, goals,
-                                    ui_locale, time_zone, notify_weekly_report_email)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+                                    ui_locale, time_zone, notify_weekly_report_email, scoring_strictness)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
     .bind(user_id)
     .bind(&p.display_name)
@@ -146,6 +148,7 @@ pub async fn insert_profile(
     .bind(&p.ui_locale)
     .bind(&p.time_zone)
     .bind(p.notify_weekly_report_email)
+    .bind(&p.scoring_strictness)
     .execute(ex)
     .await?;
     Ok(())
@@ -159,7 +162,8 @@ pub async fn update_profile(
 ) -> StoreResult<()> {
     sqlx::query(
         "UPDATE user_profiles SET display_name = $2, l1 = $3, target_accent = $4, level = $5, goals = $6,
-                ui_locale = $7, time_zone = $8, notify_weekly_report_email = $9
+                ui_locale = $7, time_zone = $8, notify_weekly_report_email = $9,
+                scoring_strictness = $10
          WHERE user_id = $1",
     )
     .bind(user_id)
@@ -171,6 +175,7 @@ pub async fn update_profile(
     .bind(&p.ui_locale)
     .bind(&p.time_zone)
     .bind(p.notify_weekly_report_email)
+    .bind(&p.scoring_strictness)
     .execute(ex)
     .await?;
     Ok(())
@@ -183,7 +188,8 @@ pub async fn get_profile(
 ) -> StoreResult<Option<ProfileRow>> {
     Ok(sqlx::query_as(
         "SELECT display_name, l1::text AS l1, target_accent::text AS target_accent,
-                level::text AS level, goals, ui_locale, time_zone, notify_weekly_report_email
+                level::text AS level, goals, ui_locale, time_zone, notify_weekly_report_email,
+                scoring_strictness
          FROM user_profiles WHERE user_id = $1",
     )
     .bind(user_id)

@@ -281,7 +281,7 @@ impl GrpcScorer {
             audio: Some(pb::score_request::Audio::Pcm16Mono16k(input.pcm16)),
             reference_audio_key: input.reference_audio_key.unwrap_or_default(),
             sentence_stress: input.sentence_stress,
-            strictness: None,
+            strictness: clearspeak_proto::phase5a::strictness_to_proto(input.strictness),
         });
         req.set_timeout(self.deadline);
         if let Some(a) = &self.auth {

@@ -26,6 +26,7 @@ fn input(text: &str) -> ScoreInput {
         expected: Vec::new(),
         l1: Some("ja".into()),
         target_accent: "us".into(),
+        strictness: None,
         pcm16: vec![1, 2, 3, 4],
         reference_audio_key: None,
         sentence_stress: Vec::new(),

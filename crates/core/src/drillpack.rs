@@ -182,12 +182,8 @@ impl Core {
         let now = OffsetDateTime::now_utc();
         let state = self.learner_state(user_id).await?;
         let mut skills: Vec<String> = Vec::new();
-        for s in self
-            .engine
-            .due_skills(&state, now)
-            .into_iter()
-            .chain(self.engine.focus_skills(&state, 5))
-        {
+        let focus = self.focus_skills_for(user_id, &state, 5).await?;
+        for s in self.engine.due_skills(&state, now).into_iter().chain(focus) {
             let s = s.to_string();
             if !skills.contains(&s) {
                 skills.push(s);
