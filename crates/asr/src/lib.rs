@@ -18,8 +18,13 @@ use std::sync::Arc;
 
 use clearspeak_domain::{AsrTranscript, AsrWord};
 
+mod order;
 #[cfg(feature = "whisper")]
 mod whisper;
+pub use order::{
+    DEFAULT_MIN_ORDERED_SHARE, MIN_MATCHED_WORDS, OrderVerdict, asr_word_order_check,
+    asr_word_order_check_with,
+};
 #[cfg(feature = "whisper")]
 pub use whisper::WhisperAsr;
 
@@ -58,6 +63,17 @@ impl AsrRequest {
     }
 }
 
+/// A transcript with the probability of every Whisper token of every word
+/// (`token_probs[i]` belongs to `transcript.words[i]`, never empty for a word).
+/// Implementations without tokens report the word confidence as one token.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AsrDetailed {
+    /// The transcript.
+    pub transcript: AsrTranscript,
+    /// Token probabilities per word.
+    pub token_probs: Vec<Vec<f32>>,
+}
+
 /// ASR failures.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AsrError {
@@ -84,6 +100,25 @@ pub trait Asr: Send + Sync + 'static {
     fn model_version(&self) -> &str;
     /// Transcribe with word timestamps and per-word confidence.
     async fn transcribe(&self, request: &AsrRequest) -> Result<AsrTranscript, AsrError>;
+
+    /// [`Asr::transcribe_at`] plus per-token probabilities. The default reports
+    /// each word's confidence as its only token.
+    async fn transcribe_detailed_at(
+        &self,
+        request: &AsrRequest,
+        offset_ms: u32,
+    ) -> Result<AsrDetailed, AsrError> {
+        let transcript = self.transcribe_at(request, offset_ms).await?;
+        let token_probs = transcript
+            .words
+            .iter()
+            .map(|w| vec![w.confidence])
+            .collect();
+        Ok(AsrDetailed {
+            transcript,
+            token_probs,
+        })
+    }
 
     /// Transcribe one chunk of a longer answer that starts `offset_ms` into it.
     /// Word times in the result are relative to the whole answer. The default

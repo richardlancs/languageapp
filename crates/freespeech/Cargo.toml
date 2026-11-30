@@ -37,3 +37,5 @@ uuid.workspace = true
 clearspeak-scoring = { path = "../scoring" }
 anyhow.workspace = true
 serde_json.workspace = true
+clearspeak-inference.workspace = true
+serde.workspace = true

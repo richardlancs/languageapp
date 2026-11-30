@@ -9,6 +9,13 @@
 //! * `--asr oracle`: the "ASR" returns the prompt words at the times the
 //!   read-speech alignment found (confidence 0.9). This isolates the
 //!   free-speech machinery (VAD chunks, segments, per-run slicing, merge).
+//! * Sampling: `--n` clips are drawn across all 125 test speakers (seeded,
+//!   `--seed`, round robin over speakers), not the first `n` of the split, which
+//!   came from 10 speakers with 0.7% wrong phones. `--full` scores the whole
+//!   split. Every F1 is printed with the number of wrong phones behind it.
+//! * `--before` runs the old Whisper settings (previous transcript as the next
+//!   chunk's prompt, temperature fallback on; needs `--features whisper`) to
+//!   compare the word error rate against the new defaults.
 //! * `--asr whisper` (build with `--features whisper`, model at
 //!   `WHISPER_MODEL_PATH`): the prompt is ignored and Whisper transcribes;
 //!   recognised words are matched to prompt words by longest common
@@ -22,7 +29,7 @@
 //! with 600 ms pauses), batch wall time and streaming time from end of speech
 //! to the final result.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -197,7 +204,12 @@ impl Prf {
         } else {
             0.0
         };
-        serde_json::json!({"phones": self.tp + self.fp + self.fn_ + self.tn, "precision": p, "recall": r, "f1": f1})
+        serde_json::json!({
+            "phones": self.tp + self.fp + self.fn_ + self.tn,
+            "wrong_phones": self.tp + self.fn_,
+            "flagged": self.tp + self.fp,
+            "precision": p, "recall": r, "f1": f1,
+        })
     }
 }
 
@@ -215,6 +227,59 @@ fn corpus_phones(u: &so762::Utterance, i: usize) -> Vec<String> {
         .iter()
         .map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()).to_string())
         .collect()
+}
+
+/// Seeded draw of `n` utterances spread over speakers: shuffle each speaker's
+/// clips and the speaker order, then take one clip per speaker per round.
+fn sample_across_speakers(
+    utts: Vec<so762::Utterance>,
+    n: usize,
+    seed: u64,
+) -> Vec<so762::Utterance> {
+    let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15).wrapping_add(1);
+    let mut next = move || {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    };
+    let mut by_speaker: std::collections::BTreeMap<String, Vec<so762::Utterance>> =
+        Default::default();
+    for u in utts {
+        let sp = u
+            .wav
+            .parent()
+            .and_then(|p| p.file_name())
+            .map(|f| f.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        by_speaker.entry(sp).or_default().push(u);
+    }
+    let mut groups: Vec<Vec<so762::Utterance>> = by_speaker.into_values().collect();
+    for g in &mut groups {
+        for i in (1..g.len()).rev() {
+            g.swap(i, (next() % (i as u64 + 1)) as usize);
+        }
+    }
+    for i in (1..groups.len()).rev() {
+        groups.swap(i, (next() % (i as u64 + 1)) as usize);
+    }
+    let mut out = Vec::new();
+    let mut round = 0;
+    while out.len() < n {
+        let mut any = false;
+        for g in &mut groups {
+            if out.len() < n && round < g.len() {
+                out.push(g[round].clone());
+                any = true;
+            }
+        }
+        if !any {
+            break;
+        }
+        round += 1;
+    }
+    out
 }
 
 fn pct(v: &mut [f64], p: f64) -> f64 {
@@ -238,17 +303,51 @@ async fn main() -> Result<()> {
         .transpose()?
         .unwrap_or(5);
     let mode = arg(&args, "--asr").unwrap_or_else(|| "oracle".into());
+    let seed: u64 = arg(&args, "--seed")
+        .map(|v| v.parse())
+        .transpose()?
+        .unwrap_or(1);
+    let full = args.iter().any(|a| a == "--full");
+    let before = args.iter().any(|a| a == "--before");
     let whisper: Option<Arc<dyn Asr>> = match mode.as_str() {
         "oracle" => None,
         "whisper" => {
-            let asr = clearspeak_asr::from_env().context("whisper ASR")?;
-            Some(asr.context("ASR_PROVIDER=off")?)
+            if before {
+                #[cfg(feature = "whisper")]
+                {
+                    let path = clearspeak_asr::whisper_model_path();
+                    let w =
+                        clearspeak_asr::WhisperAsr::load(&path, 4)?.with_temperature_fallback(true);
+                    Some(Arc::new(w) as Arc<dyn Asr>)
+                }
+                #[cfg(not(feature = "whisper"))]
+                bail!("--before needs --features whisper");
+            } else {
+                let asr = clearspeak_asr::from_env().context("whisper ASR")?;
+                Some(asr.context("ASR_PROVIDER=off")?)
+            }
         }
         other => bail!("--asr {other:?}: expected oracle or whisper"),
     };
     let scorer = Arc::new(Config::from_env()?.build_scorer()?);
     let backend: Arc<dyn SegmentScorer> = Arc::new(ReadSpeech(scorer.clone()));
-    let utts = so762::load(&data, "test", n.max(answers * 20))?;
+    let all = so762::load(&data, "test", usize::MAX)?;
+    let n = if full { all.len() } else { n.min(all.len()) };
+    let utts = sample_across_speakers(
+        all,
+        n.max(answers * 20).min(if full { n } else { usize::MAX }),
+        seed,
+    );
+    let speakers: std::collections::BTreeSet<_> = utts
+        .iter()
+        .take(n)
+        .filter_map(|u| u.wav.parent().map(Path::to_path_buf))
+        .collect();
+    eprintln!(
+        "{} clips from {} speakers (seed {seed})",
+        n.min(utts.len()),
+        speakers.len()
+    );
 
     // Read-speech results (prompt text) for every utterance.
     let mut read: Vec<Option<(Vec<f32>, ScoringResult)>> = Vec::new();
@@ -286,7 +385,7 @@ async fn main() -> Result<()> {
             Some(w) => w.clone(),
             None => Arc::new(FakeAsr::with_words(oracle_words(rres, 0, total_ms))),
         };
-        let p = Arc::new(Pipeline::new(asr, backend.clone()));
+        let p = Arc::new(Pipeline::new(asr, backend.clone()).with_previous_text_prompt(before));
         let t_clip = Instant::now();
         let fres: FreeSpeechResult = p.score_answer(meta(k as u128), samples.clone()).await?;
         let dt = t_clip.elapsed().as_secs_f64() * 1000.0;
@@ -349,6 +448,7 @@ async fn main() -> Result<()> {
     // 2. 60 s answers: latency.
     let (mut batch_ms, mut final_ms, mut partial_lag) = (Vec::new(), Vec::new(), Vec::new());
     let mut answer_stats = Vec::new();
+    let (mut answer_edits, mut answer_prompt_words) = (0usize, 0usize);
     let mut it = read.iter().flatten().cycle();
     for a in 0..answers {
         let (mut samples, mut words) = (Vec::new(), Vec::new());
@@ -359,16 +459,20 @@ async fn main() -> Result<()> {
             samples.extend_from_slice(s);
             samples.extend(std::iter::repeat_n(0.0f32, 600 * 16));
         }
+        let prompt_keys: Vec<String> = words.iter().map(|w| normalise_word(&w.text)).collect();
         let asr: Arc<dyn Asr> = match &whisper {
             Some(w) => w.clone(),
             None => Arc::new(FakeAsr::with_words(words)),
         };
-        let p = Arc::new(Pipeline::new(asr, backend.clone()));
+        let p = Arc::new(Pipeline::new(asr, backend.clone()).with_previous_text_prompt(before));
         let t = Instant::now();
         let r = p
             .score_answer(meta(1000 + a as u128), samples.clone())
             .await?;
         batch_ms.push(t.elapsed().as_secs_f64() * 1000.0);
+        let fkeys: Vec<String> = r.words.iter().map(|w| normalise_word(&w.text)).collect();
+        answer_edits += edit_distance(&prompt_keys, &fkeys);
+        answer_prompt_words += prompt_keys.len();
         let mut s = StreamSession::new(p.clone(), meta(2000 + a as u128), 0);
         for c in samples.chunks(32_000) {
             s.push(c);
@@ -389,6 +493,10 @@ async fn main() -> Result<()> {
 
     let summary = serde_json::json!({
         "asr": mode,
+        "old_whisper_settings": before,
+        "seed": seed,
+        "speakers": speakers.len(),
+        "full_split": full,
         "asr_model": whisper.as_ref().map(|w| w.model_version().to_string()),
         "scorer": scorer.model_version(),
         "utterances": used,
@@ -417,6 +525,8 @@ async fn main() -> Result<()> {
         },
         "latency_60s": {
             "answers": answer_stats,
+            "answer_word_error_rate_vs_prompt": answer_edits as f64 / answer_prompt_words.max(1) as f64,
+            "answer_prompt_words": answer_prompt_words,
             "batch_ms_p50": pct(&mut batch_ms.clone(), 0.5),
             "batch_ms_max": pct(&mut batch_ms, 1.0),
             "stream_final_after_end_of_speech_ms_p50": pct(&mut final_ms.clone(), 0.5),

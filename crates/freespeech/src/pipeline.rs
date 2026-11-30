@@ -25,6 +25,14 @@
 //! hears speech but the ASR returned no word gets an `asr_confidence` region
 //! with no words (`word_start == word_end`).
 //!
+//! # Strict phone check
+//!
+//! With a [`FreePhoneSource`] (`with_phone_source`), every scored word is also
+//! compared with the free phone decode of its span ([`strict`]): where Whisper's
+//! word and the phones disagree strongly, the phones the scorer called fine are
+//! marked `Wrong` or `Accented`. Whisper sees no earlier transcript as a prompt
+//! unless `with_previous_text_prompt(true)`; it only gets the request hint.
+//!
 //! # Confidence merge
 //!
 //! A scored phone's `confidence` is the minimum of the classifier's confidence
@@ -42,6 +50,7 @@ use clearspeak_domain::{
 use uuid::Uuid;
 
 use crate::backend::{IntelligibilityHook, SegmentError, SegmentRequest, SegmentScorer};
+use crate::strict::{self, FreePhoneSource, StrictConfig};
 use crate::vad::{FRAME, Vad, VadConfig};
 use crate::{
     FreeSpeechConfig, FreeSpeechError, FreeSpeechInput, FreeSpeechScorer, fluency,
@@ -112,6 +121,8 @@ pub(crate) struct Candidate {
     pub(crate) word: FreeSpeechWord,
     pub(crate) key: String,
     pub(crate) reason: Option<LowConfidenceReason>,
+    /// Lowest Whisper token probability of the word (1.0 when unknown).
+    pub(crate) min_token_prob: f32,
 }
 
 /// One chunk after ASR.
@@ -146,6 +157,8 @@ pub struct Pipeline {
     vad: VadConfig,
     intelligibility: Option<Arc<dyn IntelligibilityHook>>,
     asr_timeout_ms: u64,
+    phones: Option<(Arc<dyn FreePhoneSource>, StrictConfig)>,
+    previous_text_prompt: bool,
 }
 
 impl std::fmt::Debug for Pipeline {
@@ -169,7 +182,27 @@ impl Pipeline {
             vad: VadConfig::default(),
             intelligibility: None,
             asr_timeout_ms: DEFAULT_ASR_TIMEOUT_MS,
+            phones: None,
+            previous_text_prompt: false,
         }
+    }
+
+    /// Turn on the strict phone check (see the module docs).
+    pub fn with_phone_source(
+        mut self,
+        source: Option<Arc<dyn FreePhoneSource>>,
+        cfg: StrictConfig,
+    ) -> Self {
+        self.phones = source.map(|s| (s, cfg));
+        self
+    }
+
+    /// Feed each chunk's transcript to the next chunk's Whisper as a prompt
+    /// (off by default: Whisper then repeats and "corrects" towards what it
+    /// wrote before).
+    pub fn with_previous_text_prompt(mut self, on: bool) -> Self {
+        self.previous_text_prompt = on;
+        self
     }
 
     /// Replace the tunables.
@@ -212,6 +245,7 @@ impl Pipeline {
 
     /// The prompt for the chunk after one whose transcript was `prev`.
     pub(crate) fn next_prompt(&self, hint: Option<&str>, prev: &str) -> Option<String> {
+        let prev = if self.previous_text_prompt { prev } else { "" };
         let tail: Vec<&str> = prev.split_whitespace().collect();
         let tail = tail[tail.len().saturating_sub(PROMPT_CONTEXT_WORDS)..].join(" ");
         let p = match hint.filter(|h| !h.trim().is_empty()) {
@@ -251,7 +285,9 @@ impl Pipeline {
             hint: prompt,
             timeout_ms: self.asr_timeout_ms,
         };
-        let t = self.asr.transcribe_at(&req, start_ms).await?;
+        let detailed = self.asr.transcribe_detailed_at(&req, start_ms).await?;
+        let t = detailed.transcript;
+        let mut probs = detailed.token_probs.into_iter();
         chunk.text = t.text.trim().to_string();
         let covered: Vec<(u32, u32)> = t
             .words
@@ -264,6 +300,10 @@ impl Pipeline {
             })
             .collect();
         for w in t.words {
+            let min_token_prob = probs
+                .next()
+                .and_then(|p| p.into_iter().reduce(f32::min))
+                .unwrap_or(1.0);
             let key = normalise_word(&w.text);
             if key.is_empty() {
                 continue;
@@ -272,7 +312,7 @@ impl Pipeline {
                 chunk.fillers += 1;
                 continue;
             }
-            chunk.words.push(self.triage(vad, w, key));
+            chunk.words.push(self.triage(vad, w, key, min_token_prob));
         }
         for (s, e) in vad.uncovered_speech(start_ms, end_ms, &covered, 300) {
             if e - s >= UNRECOGNISED_SPEECH_MS {
@@ -283,7 +323,7 @@ impl Pipeline {
         Ok(chunk)
     }
 
-    fn triage(&self, vad: &Vad, w: AsrWord, key: String) -> Candidate {
+    fn triage(&self, vad: &Vad, w: AsrWord, key: String, min_token_prob: f32) -> Candidate {
         let start_ms = w.start_ms;
         let end_ms = w.end_ms.max(w.start_ms);
         let reason =
@@ -311,6 +351,7 @@ impl Pipeline {
             },
             key,
             reason,
+            min_token_prob,
         }
     }
 
@@ -440,7 +481,7 @@ impl Pipeline {
             text: &text,
             l1,
         };
-        let result = match self.scorer.score_segment(&req) {
+        let mut result = match self.scorer.score_segment(&req) {
             Ok(r) => r,
             Err(SegmentError::Rejected(m)) => {
                 tracing::debug!(reason = %m, "segment rejected");
@@ -459,6 +500,15 @@ impl Pipeline {
                 .all(|w| w.score_0_100 < IMPLAUSIBLE_RUN_SCORE)
         {
             return Ok(RunOutcome::Unscored(LowConfidenceReason::AlignmentFailed));
+        }
+        if let Some((source, cfg)) = &self.phones {
+            self.strict_check(
+                source.as_ref(),
+                cfg,
+                slice,
+                &mut result.words,
+                &words[run.i..run.j],
+            );
         }
         let mut out = Vec::with_capacity(len);
         for (k, mut ws) in result.words.into_iter().enumerate() {
@@ -484,6 +534,41 @@ impl Pipeline {
         }
         let prosody = result.prosody.map(|p| (p, hi - lo));
         Ok(RunOutcome::Scored(out, prosody))
+    }
+
+    /// Compare each word of a scored run with the free phones of its span and
+    /// mark the phones the two disagree on (see [`strict`]).
+    fn strict_check(
+        &self,
+        source: &dyn FreePhoneSource,
+        cfg: &StrictConfig,
+        slice: &[f32],
+        scored: &mut [WordScore],
+        cands: &[Candidate],
+    ) {
+        let keys: Vec<String> = cands.iter().map(|c| c.key.clone()).collect();
+        let Some(probes) = source.probe(slice, &keys) else {
+            return;
+        };
+        if probes.len() != scored.len() {
+            return;
+        }
+        for ((ws, c), probe) in scored.iter_mut().zip(cands).zip(&probes) {
+            // Only where the probe aligned the pronunciation the scorer scored,
+            // so the evidence indexes the word's own phones.
+            let same = probe.expected.len() == ws.phones.len()
+                && probe
+                    .expected
+                    .iter()
+                    .zip(&ws.phones)
+                    .all(|(e, p)| *e == p.expected);
+            if !same {
+                continue;
+            }
+            if let Some(check) = strict::check_probe(probe, c.min_token_prob, cfg) {
+                strict::apply(ws, &check, 1.0);
+            }
+        }
     }
 
     /// Merge chunk outputs into a result covering `duration_ms`.

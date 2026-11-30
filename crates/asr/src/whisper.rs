@@ -8,6 +8,10 @@
 //! (token timestamps, centiseconds), and its confidence the mean token
 //! probability. Decoding is greedy at temperature 0 with English forced unless
 //! the request names a language, and the request hint is the initial prompt.
+//! Whisper never conditions on its own earlier text (`no_context`, no
+//! temperature fallback): a transcript the language model wrote for one stretch
+//! must not pull the next one towards words that were not said. Each word's
+//! token probabilities are kept ([`AsrDetailed::token_probs`]).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -16,13 +20,14 @@ use std::time::{Duration, Instant};
 use clearspeak_domain::{AsrTranscript, AsrWord};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
-use crate::{Asr, AsrError, AsrRequest, WHISPER_MODEL_VERSION};
+use crate::{Asr, AsrDetailed, AsrError, AsrRequest, WHISPER_MODEL_VERSION};
 
 /// Whisper over whisper.cpp. Cheap to share: the model is loaded once and each
 /// call makes its own decoder state on a blocking thread.
 pub struct WhisperAsr {
     ctx: Arc<WhisperContext>,
     threads: i32,
+    temperature_fallback: bool,
 }
 
 impl std::fmt::Debug for WhisperAsr {
@@ -47,11 +52,28 @@ impl WhisperAsr {
         Ok(Self {
             ctx: Arc::new(ctx),
             threads: i32::try_from(threads.max(1)).unwrap_or(4),
+            temperature_fallback: false,
         })
+    }
+
+    /// Allow whisper.cpp's temperature fallback (re-decode at 0.2, 0.4, ...
+    /// when a segment looks bad). Off by default; on only to measure what
+    /// switching it off changed.
+    pub fn with_temperature_fallback(mut self, on: bool) -> Self {
+        self.temperature_fallback = on;
+        self
     }
 }
 
-fn run(ctx: &WhisperContext, threads: i32, request: &AsrRequest) -> Result<Vec<AsrWord>, AsrError> {
+/// Words and, per word, the probability of each of its tokens.
+type Decoded = (Vec<AsrWord>, Vec<Vec<f32>>);
+
+fn run(
+    ctx: &WhisperContext,
+    threads: i32,
+    fallback: bool,
+    request: &AsrRequest,
+) -> Result<Decoded, AsrError> {
     let mut state = ctx
         .create_state()
         .map_err(|e| AsrError::Failed(e.to_string()))?;
@@ -62,6 +84,9 @@ fn run(ctx: &WhisperContext, threads: i32, request: &AsrRequest) -> Result<Vec<A
     params.set_token_timestamps(true);
     params.set_no_context(true);
     params.set_temperature(0.0);
+    // No fallback to a hotter, re-sampled decode: that is where Whisper writes
+    // fluent words the speaker did not say.
+    params.set_temperature_inc(if fallback { 0.2 } else { 0.0 });
     params.set_suppress_blank(true);
     params.set_print_progress(false);
     params.set_print_realtime(false);
@@ -85,19 +110,22 @@ fn run(ctx: &WhisperContext, threads: i32, request: &AsrRequest) -> Result<Vec<A
 
     let eot = ctx.token_eot();
     let mut words: Vec<AsrWord> = Vec::new();
-    // (bytes, start cs, end cs, probability sum, token count)
-    let mut cur: Option<(Vec<u8>, i64, i64, f32, u32)> = None;
-    let flush = |cur: &mut Option<(Vec<u8>, i64, i64, f32, u32)>, words: &mut Vec<AsrWord>| {
-        if let Some((bytes, t0, t1, p, n)) = cur.take() {
+    let mut probs: Vec<Vec<f32>> = Vec::new();
+    // (bytes, start cs, end cs, token probabilities)
+    type Cur = Option<(Vec<u8>, i64, i64, Vec<f32>)>;
+    let mut cur: Cur = None;
+    let flush = |cur: &mut Cur, words: &mut Vec<AsrWord>, probs: &mut Vec<Vec<f32>>| {
+        if let Some((bytes, t0, t1, p)) = cur.take() {
             let text = String::from_utf8_lossy(&bytes).trim().to_string();
-            if !text.is_empty() && n > 0 {
+            if !text.is_empty() && !p.is_empty() {
                 let ms = |cs: i64| u32::try_from(cs.max(0) * 10).unwrap_or(u32::MAX);
                 words.push(AsrWord {
                     text,
                     start_ms: ms(t0),
                     end_ms: ms(t1.max(t0)),
-                    confidence: (p / n as f32).clamp(0.0, 1.0),
+                    confidence: (p.iter().sum::<f32>() / p.len() as f32).clamp(0.0, 1.0),
                 });
+                probs.push(p);
             }
         }
     };
@@ -115,26 +143,32 @@ fn run(ctx: &WhisperContext, threads: i32, request: &AsrRequest) -> Result<Vec<A
             };
             let starts_word = bytes.first() == Some(&b' ');
             match &mut cur {
-                Some((b, _, t1, p, n)) if !starts_word => {
+                Some((b, _, t1, p)) if !starts_word => {
                     b.extend_from_slice(bytes);
                     *t1 = data.t1;
-                    *p += data.p;
-                    *n += 1;
+                    p.push(data.p);
                 }
                 _ => {
-                    flush(&mut cur, &mut words);
-                    cur = Some((bytes.to_vec(), data.t0, data.t1, data.p, 1));
+                    flush(&mut cur, &mut words, &mut probs);
+                    cur = Some((bytes.to_vec(), data.t0, data.t1, vec![data.p]));
                 }
             }
         }
         // Words never span segments.
-        flush(&mut cur, &mut words);
+        flush(&mut cur, &mut words, &mut probs);
     }
-    flush(&mut cur, &mut words);
+    flush(&mut cur, &mut words, &mut probs);
     // Punctuation-only tokens ("," ".") become their own "words" when they
     // carry a leading space; drop them.
-    words.retain(|w| w.text.chars().any(char::is_alphanumeric));
-    Ok(words)
+    let keep: Vec<bool> = words
+        .iter()
+        .map(|w| w.text.chars().any(char::is_alphanumeric))
+        .collect();
+    let mut k = keep.iter();
+    words.retain(|_| *k.next().unwrap_or(&false));
+    let mut k = keep.iter();
+    probs.retain(|_| *k.next().unwrap_or(&false));
+    Ok((words, probs))
 }
 
 #[async_trait::async_trait]
@@ -148,33 +182,65 @@ impl Asr for WhisperAsr {
     }
 
     async fn transcribe(&self, request: &AsrRequest) -> Result<AsrTranscript, AsrError> {
+        self.transcribe_detailed_at(request, 0)
+            .await
+            .map(|d| d.transcript)
+    }
+
+    async fn transcribe_detailed_at(
+        &self,
+        request: &AsrRequest,
+        offset_ms: u32,
+    ) -> Result<AsrDetailed, AsrError> {
         if request.samples_16k.is_empty() {
-            return Ok(AsrTranscript {
-                model_version: WHISPER_MODEL_VERSION.into(),
-                language: request.language.clone().unwrap_or_else(|| "en".into()),
-                text: String::new(),
-                words: Vec::new(),
-                duration_ms: 0,
+            return Ok(AsrDetailed {
+                transcript: AsrTranscript {
+                    model_version: WHISPER_MODEL_VERSION.into(),
+                    language: request.language.clone().unwrap_or_else(|| "en".into()),
+                    text: String::new(),
+                    words: Vec::new(),
+                    duration_ms: 0,
+                },
+                token_probs: Vec::new(),
             });
         }
         let ctx = self.ctx.clone();
         let threads = self.threads;
+        let fallback = self.temperature_fallback;
         let req = request.clone();
-        let words = tokio::task::spawn_blocking(move || run(&ctx, threads, &req))
-            .await
-            .map_err(|e| AsrError::Failed(format!("whisper task failed: {e}")))??;
+        let (mut words, token_probs) =
+            tokio::task::spawn_blocking(move || run(&ctx, threads, fallback, &req))
+                .await
+                .map_err(|e| AsrError::Failed(format!("whisper task failed: {e}")))??;
+        for w in &mut words {
+            w.start_ms = w.start_ms.saturating_add(offset_ms);
+            w.end_ms = w.end_ms.saturating_add(offset_ms);
+        }
         let text = words
             .iter()
             .map(|w| w.text.as_str())
             .collect::<Vec<_>>()
             .join(" ");
-        Ok(AsrTranscript {
-            model_version: WHISPER_MODEL_VERSION.into(),
-            language: request.language.clone().unwrap_or_else(|| "en".into()),
-            text,
-            words,
-            duration_ms: request.duration_ms(),
+        Ok(AsrDetailed {
+            transcript: AsrTranscript {
+                model_version: WHISPER_MODEL_VERSION.into(),
+                language: request.language.clone().unwrap_or_else(|| "en".into()),
+                text,
+                words,
+                duration_ms: request.duration_ms(),
+            },
+            token_probs,
         })
+    }
+
+    async fn transcribe_at(
+        &self,
+        request: &AsrRequest,
+        offset_ms: u32,
+    ) -> Result<AsrTranscript, AsrError> {
+        self.transcribe_detailed_at(request, offset_ms)
+            .await
+            .map(|d| d.transcript)
     }
 }
 

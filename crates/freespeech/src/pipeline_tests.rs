@@ -546,3 +546,120 @@ async fn final_results_carry_intelligibility_and_partials_do_not() {
     let partial = s.process_ready().await.unwrap().expect("a chunk closed");
     assert!(partial.intelligibility.is_none());
 }
+
+/// Probes every word as one `Sh` where one `Ah` was expected.
+struct AlwaysSh;
+
+impl crate::strict::FreePhoneSource for AlwaysSh {
+    fn probe(&self, _: &[f32], words: &[String]) -> Option<Vec<crate::strict::WordProbe>> {
+        Some(
+            words
+                .iter()
+                .map(|_| crate::strict::WordProbe {
+                    expected: vec![Phoneme::Ah],
+                    free: vec![crate::strict::FreeSpan {
+                        phoneme: Phoneme::Sh,
+                        start_ms: 0,
+                        end_ms: 100,
+                        posterior: 0.9,
+                    }],
+                    lr_per_frame: -3.0,
+                    insertions: Vec::new(),
+                })
+                .collect(),
+        )
+    }
+}
+
+struct NoDecode;
+
+impl crate::strict::FreePhoneSource for NoDecode {
+    fn probe(&self, _: &[f32], _: &[String]) -> Option<Vec<crate::strict::WordProbe>> {
+        None
+    }
+}
+
+#[tokio::test]
+async fn strict_check_marks_phones_the_free_decode_contradicts() {
+    let mut a = Answer::default();
+    a.gap(300);
+    a.phrase(PHRASES[0]);
+    let plain = pipeline(a.words.clone())
+        .score_answer(meta(), a.samples.clone())
+        .await
+        .unwrap();
+    let strict = Arc::new(
+        Pipeline::new(
+            Arc::new(FakeAsr::with_words(a.words.clone())),
+            Arc::new(FakeScorer::new()),
+        )
+        .with_phone_source(Some(Arc::new(AlwaysSh)), crate::StrictConfig::default()),
+    )
+    .score_answer(meta(), a.samples.clone())
+    .await
+    .unwrap();
+    let phones = |r: &FreeSpeechResult| {
+        r.words
+            .iter()
+            .filter_map(|w| w.score.as_ref())
+            .flat_map(|s| s.phones.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(phones(&plain).iter().all(|p| p.level.is_none()));
+    let marked = phones(&strict);
+    assert!(!marked.is_empty());
+    // Ah expected: the word that holds the decoded Sh is a substitution, the
+    // others have no phone at all (deleted); every one is wrong, with evidence.
+    assert!(
+        marked
+            .iter()
+            .all(|p| p.level == Some(clearspeak_domain::PhoneLevel::Wrong) && p.p_wrong.is_some())
+    );
+    assert!(marked.iter().any(
+        |p| p.error == Some(clearspeak_domain::PhoneError::Substitution)
+            && p.recognized == Some(Phoneme::Sh)
+    ));
+    for (p, s) in plain.words.iter().zip(&strict.words) {
+        if let (Some(p), Some(s)) = (&p.score, &s.score) {
+            assert!(s.score_0_100 <= p.score_0_100);
+        }
+    }
+}
+
+#[tokio::test]
+async fn strict_check_without_a_decode_changes_nothing() {
+    let mut a = Answer::default();
+    a.gap(300);
+    a.phrase(PHRASES[1]);
+    let plain = pipeline(a.words.clone())
+        .score_answer(meta(), a.samples.clone())
+        .await
+        .unwrap();
+    let with = Arc::new(
+        Pipeline::new(
+            Arc::new(FakeAsr::with_words(a.words.clone())),
+            Arc::new(FakeScorer::new()),
+        )
+        .with_phone_source(Some(Arc::new(NoDecode)), crate::StrictConfig::default()),
+    )
+    .score_answer(meta(), a.samples.clone())
+    .await
+    .unwrap();
+    assert_eq!(plain.words, with.words);
+}
+
+#[test]
+fn previous_transcript_is_only_a_prompt_when_asked() {
+    let p = pipeline(Vec::new());
+    assert_eq!(
+        p.next_prompt(Some("Describe your weekend."), "we went to the park"),
+        Some("Describe your weekend.".into())
+    );
+    assert_eq!(p.next_prompt(None, "we went to the park"), None);
+    let on = Pipeline::new(Arc::new(FakeAsr::default()), Arc::new(FakeScorer::new()))
+        .with_previous_text_prompt(true);
+    assert_eq!(
+        on.next_prompt(Some("Hi."), "we went"),
+        Some("Hi. we went".into())
+    );
+}
