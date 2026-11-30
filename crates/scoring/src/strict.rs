@@ -11,13 +11,17 @@
 //! * **Phone score.** Native 90-100, accented 50-85, wrong 0-40, each falling
 //!   linearly with the probability inside its band.
 //! * **Word score.** `round(0.7 * min + 0.3 * mean)` of its phone scores.
-//! * **Overall.** Mean of the word scores; capped at `wrong_cap` (55) when a
-//!   word holds a confidently `Wrong` phone (confidence at least
-//!   `cap_min_confidence`) or an insertion. Accented-only words are not
-//!   capped, so a mild accent lands around 60-80. 0 when the utterance check
-//!   is not `Matched`. The confidence floor is a "not too strict" guard: with
-//!   any wrong phone capping, 19% of LibriSpeech dev reads were capped at 55
-//!   by classifier false positives.
+//! * **Overall.** Graded: `100 * exp(-z)` with
+//!   `z = k_accented * mean(p_accented) + k_word_wrong * share of words with a
+//!   Wrong phone + k_word_issue * share of words with a Wrong or Accented
+//!   phone` (target phones only, insertions excluded from the mean). Capped
+//!   at `wrong_cap` when at least `cap_min_wrong` phones are confidently
+//!   `Wrong` (confidence at least `cap_min_confidence`). 0 when the utterance
+//!   check is not `Matched`. Fitted on the accent-ladder dev half against the
+//!   speechocean762 experts' sentence accuracy (Pearson 0.70 on test, vs 0.66
+//!   for the earlier single-wrong-phone cap at 55, which put a 10% synthetic
+//!   accent and a 60% one at the same 55); the "native below 80" guard was a
+//!   hard constraint (see `crates/scoring/STRICT.md`).
 //! * **Confidence.** 0.5 at a decision threshold rising to 1.0 at the far end
 //!   of the band; an `Unjudged` phone gets less than 0.5. The UI shows a
 //!   verdict at 0.5 and above, so every judged phone is shown.
@@ -68,11 +72,18 @@ pub struct StrictTable {
     pub wrong: (u8, u8),
     /// Weight of the worst phone in a word score (the mean gets the rest).
     pub word_min_weight: f32,
-    /// Overall-score cap when a word holds a wrong phone.
+    /// Overall-score cap when at least `cap_min_wrong` phones are confidently wrong.
     pub wrong_cap: u8,
-    /// A wrong phone triggers the cap only at this confidence or above
-    /// (insertions always do). 0.5 = every shown wrong phone.
+    /// Confidently wrong phones (insertions excluded) that trigger the cap.
+    pub cap_min_wrong: usize,
+    /// A wrong phone counts toward the cap only at this confidence or above.
     pub cap_min_confidence: f32,
+    /// Overall weight of the mean `p_accented` over target phones.
+    pub k_accented: f32,
+    /// Overall weight of the share of words holding a `Wrong` phone.
+    pub k_word_wrong: f32,
+    /// Overall weight of the share of words holding a `Wrong` or `Accented` phone.
+    pub k_word_issue: f32,
     /// Minimum mean posterior of a reported insertion.
     pub insertion_min_posterior: f32,
     /// Minimum free-minus-forced gain (nats) of a reported insertion.
@@ -105,7 +116,12 @@ const BASE: StrictTable = StrictTable {
     accented: (85, 50),
     wrong: (40, 0),
     word_min_weight: 0.7,
-    wrong_cap: 55,
+    // Graded overall, fitted on the dev half (qa/accuracy, Phase 5A wave 2).
+    wrong_cap: 45,
+    cap_min_wrong: 2,
+    k_accented: 2.0,
+    k_word_wrong: 0.25,
+    k_word_issue: 0.5,
     // 0.635 = p_error 0.3045 (the v2 classifier's own threshold) at wrong_at 0.046.
     cap_min_confidence: 0.635,
     // RECOGNISE.md: 0.03 false insertions per 50 native words at gain 8 (0.08
@@ -132,6 +148,10 @@ const INTELLIGIBLE: StrictTable = StrictTable {
     accented_scale: 0.15,
     // p_error 0.40.
     cap_min_confidence: 0.67,
+    k_accented: 1.4,
+    k_word_wrong: 0.175,
+    k_word_issue: 0.35,
+    wrong_cap: 55,
     ..BASE
 };
 
@@ -143,6 +163,11 @@ const NEAR_NATIVE: StrictTable = StrictTable {
     accented_scale: 0.03,
     // p_error 0.18.
     cap_min_confidence: 0.575,
+    k_accented: 2.8,
+    k_word_wrong: 0.35,
+    k_word_issue: 0.7,
+    wrong_cap: 40,
+    cap_min_wrong: 1,
     ..BASE
 };
 
@@ -433,24 +458,58 @@ pub fn has_wrong(w: &WordScore) -> bool {
     w.phones.iter().any(|p| p.level == Some(PhoneLevel::Wrong))
 }
 
-/// True when the word holds an insertion or a `Wrong` phone at
-/// `cap_min_confidence` or above.
-pub fn caps_overall(w: &WordScore, t: &StrictTable) -> bool {
-    w.phones.iter().any(|p| {
-        p.level == Some(PhoneLevel::Wrong)
-            && (p.error == Some(PhoneError::Insertion) || p.confidence >= t.cap_min_confidence)
-    })
+/// Target phones of the word that are confidently `Wrong` (insertions excluded).
+pub fn confident_wrong(w: &WordScore, t: &StrictTable) -> usize {
+    w.phones
+        .iter()
+        .filter(|p| {
+            p.level == Some(PhoneLevel::Wrong)
+                && p.error != Some(PhoneError::Insertion)
+                && p.confidence >= t.cap_min_confidence
+        })
+        .count()
 }
 
-/// Overall score: mean of word scores, capped when any word is wrong, 0 when
-/// the utterance check did not match.
+/// True when the words hold enough confidently wrong phones to cap the overall.
+pub fn caps_overall(words: &[WordScore], t: &StrictTable) -> bool {
+    words.iter().map(|w| confident_wrong(w, t)).sum::<usize>() >= t.cap_min_wrong.max(1)
+}
+
+/// Overall score (see the module docs): graded on the mean `p_accented` and
+/// the share of words with problems, capped on several confident wrong
+/// phones, 0 when the utterance check did not match.
 pub fn overall(words: &[WordScore], status: UtteranceStatus, t: &StrictTable) -> u8 {
     if status != UtteranceStatus::Matched || words.is_empty() {
         return 0;
     }
-    let mean = words.iter().map(|w| f32::from(w.score_0_100)).sum::<f32>() / words.len() as f32;
-    let mut s = mean.round().clamp(0.0, 100.0) as u8;
-    if words.iter().any(|w| caps_overall(w, t)) {
+    let target: Vec<&PhoneScore> = words
+        .iter()
+        .flat_map(|w| &w.phones)
+        .filter(|p| p.error != Some(PhoneError::Insertion))
+        .collect();
+    let mean_pa = if target.is_empty() {
+        0.0
+    } else {
+        target
+            .iter()
+            .map(|p| clean(p.p_accented.unwrap_or(0.0)))
+            .sum::<f32>()
+            / target.len() as f32
+    };
+    let n = words.len() as f32;
+    let wrong_words = words.iter().filter(|w| has_wrong(w)).count() as f32 / n;
+    let issue_words = words
+        .iter()
+        .filter(|w| {
+            w.phones
+                .iter()
+                .any(|p| matches!(p.level, Some(PhoneLevel::Wrong | PhoneLevel::Accented)))
+        })
+        .count() as f32
+        / n;
+    let z = t.k_accented * mean_pa + t.k_word_wrong * wrong_words + t.k_word_issue * issue_words;
+    let mut s = (100.0 * (-z.max(0.0)).exp()).round().clamp(0.0, 100.0) as u8;
+    if caps_overall(words, t) {
         s = s.min(t.wrong_cap);
     }
     s
@@ -760,27 +819,41 @@ mod tests {
         ];
         assert_eq!(word_score(&ps, t), 39);
         assert_eq!(word_score(&[], t), 0);
-        // Wrong phone anywhere caps the overall at 55.
         let good = word(vec![phone(100, n); 3], t);
-        let bad = word(ps, t);
-        let words = vec![good.clone(), good.clone(), good.clone(), bad];
-        assert_eq!(overall(&words, UtteranceStatus::Matched, t), 55);
-        // Accented-only words are not capped: a mild accent lands in 60-80.
-        let acc = word(vec![phone(100, n), phone(70, PhoneLevel::Accented)], t);
-        let mild = vec![good.clone(), acc.clone(), acc];
-        let s = overall(&mild, UtteranceStatus::Matched, t);
-        assert!((60..=85).contains(&s), "{s}");
-        // A wrong phone the model is unsure of is shown but does not cap.
-        let mut unsure = phone(20, PhoneLevel::Wrong);
-        unsure.confidence = 0.55;
-        let soft = word(vec![phone(100, n), unsure], t);
-        assert!(has_wrong(&soft) && !caps_overall(&soft, t));
-        let s = overall(
-            &[good.clone(), good.clone(), soft],
+        // All native: 100.
+        assert_eq!(
+            overall(&[good.clone(), good.clone()], UtteranceStatus::Matched, t),
+            100
+        );
+        // One wrong word in four: graded, not capped (one confident wrong phone).
+        let bad = word(ps.clone(), t);
+        let words = vec![good.clone(), good.clone(), good.clone(), bad.clone()];
+        let one = overall(&words, UtteranceStatus::Matched, t);
+        assert!((70..100).contains(&one), "{one}");
+        // Two confident wrong phones: capped at wrong_cap.
+        let two = vec![good.clone(), bad.clone(), bad];
+        assert!(caps_overall(&two, t));
+        assert!(overall(&two, UtteranceStatus::Matched, t) <= t.wrong_cap);
+        // More problems, lower score.
+        let mut acc_p = phone(70, PhoneLevel::Accented);
+        acc_p.p_accented = Some(0.8);
+        let acc = word(vec![phone(100, n), acc_p], t);
+        let light = overall(
+            &[good.clone(), good.clone(), acc.clone()],
             UtteranceStatus::Matched,
             t,
         );
-        assert!(s > 55, "{s}");
+        let heavy = overall(
+            &[good.clone(), acc.clone(), acc],
+            UtteranceStatus::Matched,
+            t,
+        );
+        assert!(heavy < light && light < 100, "{light} {heavy}");
+        // A wrong phone the model is unsure of does not count toward the cap.
+        let mut unsure = phone(20, PhoneLevel::Wrong);
+        unsure.confidence = 0.55;
+        let soft = word(vec![phone(100, n), unsure, unsure], t);
+        assert!(has_wrong(&soft) && !caps_overall(std::slice::from_ref(&soft), t));
         // Not matched: 0.
         assert_eq!(
             overall(std::slice::from_ref(&good), UtteranceStatus::OffTarget, t),

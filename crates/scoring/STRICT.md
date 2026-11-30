@@ -17,7 +17,7 @@ test half unless marked "all".
 | Unjudged | only when both decisions are within 0.02 of their threshold |
 | Confidence | 0.5 at the threshold, 1.0 at the far end of the band; < 0.5 only for unjudged |
 | Word | `round(0.7 * min + 0.3 * mean)` of its phones |
-| Overall | mean of word scores; capped at 55 when a word has an insertion or a wrong phone with confidence >= 0.635; 0 when the utterance check is not `matched` |
+| Overall | graded `100 * exp(-z)`, `z = 2.0 * mean p_accented + 0.25 * share of words with a wrong phone + 0.5 * share of words with a wrong or accented phone`; capped at 45 when 2+ phones are wrong with confidence >= 0.635; 0 when the utterance check is not `matched` (Wave 2, see "Graded overall" below) |
 | Insertions | free-decode insertions with posterior >= 0.5 and gain >= 8 nats become `wrong` phones, `error = insertion` |
 | Utterance check | word covered when forced-vs-free LR >= -4.0 per frame; `matched` needs coverage >= 0.5 and utterance LR >= -3.5; `partial` from coverage 0.3; `no_speech` when the free decode has fewer phones than 15% of the target |
 
@@ -99,6 +99,36 @@ Unjudged native phones: 71 of 17,425 (0.4%), against 9 on main; every other phon
    (the transcripts are next to the audio) would measure this guard properly. Until then the guard reads as failed.
 3. **Mild accent above 80.** Same cause as 1: the classifier gives so762 "accented" phones a median `p_error` of 0.045,
    which overlaps native speech, so few of them reach the accented band without breaking the native guards.
+
+## Graded overall (Wave 2)
+
+The first mapping capped the overall at 55 on one confident wrong phone and otherwise
+averaged word scores. With the v3 classifier that made the score close to binary:
+synthetic 10%, 30% and 60% accents all scored a median 55, while real so762
+bottom-quartile speakers scored 82 (no single confident wrong phone).
+
+The graded form was fitted on the dev half (`ACCURACY_DUMP` per-clip dump), weighted 3:1
+toward real so762 speech, with targets = expert sentence accuracy x 10 for so762, 97 for
+native, 72 / 45 / 25 for synthetic 10% / 30% / 60%. "Native below 80 <= 0.8% on dev" was
+a hard constraint (the 2% guard with margin); a pure linear fit could not hold native
+near 97 and drop strong accents, so the form is exponential.
+
+| Test half, clear | single-phone cap (55) | graded |
+|---|---|---|
+| so762 Pearson / Spearman with expert accuracy | 0.637 / 0.615 | **0.706 / 0.651** |
+| native median (Libri / TTS) | 99 / 99 | 96 / 98 |
+| native clips below 80 | 0.4% | 1.1% |
+| so762 mild / moderate / strong median | 99 / 98 / 82 | 96 / 92 / **61** |
+| synthetic 10% / 30% / 60% median | 55 / 55 / 55 | **83 / 68 / 45** |
+| rung medians native / mild / strong | 99 / 92 / 55 | 97 / 84 / **52** |
+
+The experts give so762 bottom-quartile clips a mean accuracy of 58 and rate 14% of them
+above 70, so "no strong clip above 70" cannot be met without disagreeing with the
+experts; 31% of strong-rung test clips score above 70 (mostly synthetic 30% clips, whose
+substitutions the classifier misses).
+
+`intelligible` scales the weights by 0.7 (cap 55); `near_native` by 1.4 and caps at 40
+on a single confident wrong phone.
 
 ## Swap points for Wave 2
 

@@ -669,7 +669,7 @@
   "strictness.legend": "厳しさ",
   "strictness.near_native.help": "最も厳しく、より多くの音を指摘します。",
   "strictness.near_native.label": "ネイティブに近く",
-  "strictness.note": "この端末に保存されます。",
+  "strictness.note": "アカウントに保存されます。これからのすべての録音に適用されます。",
   "strictness.title": "フィードバックの厳しさ",
   "summary.average": "平均スコア",
   "summary.changed": "変化したこと",
