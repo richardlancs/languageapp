@@ -115,7 +115,11 @@ pub(crate) enum NodeFile {
         split_feature: usize,
         threshold: serde_json::Value,
         decision_type: String,
+        /// Omitted by v3 files where it cannot matter (categorical splits and
+        /// `missing_type` `None`).
+        #[serde(default)]
         default_left: bool,
+        #[serde(default = "missing_none")]
         missing_type: String,
         left_child: Box<NodeFile>,
         right_child: Box<NodeFile>,
@@ -123,6 +127,10 @@ pub(crate) enum NodeFile {
     Leaf {
         leaf_value: f64,
     },
+}
+
+fn missing_none() -> String {
+    "None".into()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -346,6 +346,8 @@ struct Gbdt {
     head: Head,
     /// v3 only: the accented head, threshold table and feature source.
     v3: Option<Box<V3>>,
+    /// v3 only: the input ends with the [`FREE_FEATURE_NAMES`] columns.
+    free: bool,
     /// v1/v2: the trained threshold. v3: the `clear` wrong threshold (used by
     /// the pre-5A `classify*` methods).
     threshold: f64,
@@ -428,6 +430,7 @@ impl Classifier {
                     negate: false,
                 },
                 v3: None,
+                free: false,
                 threshold: m.threshold,
                 no_sub_margin: m.no_sub_margin,
                 l1,
@@ -446,7 +449,11 @@ impl Classifier {
                 gbdt::INTERFACE_V3
             )));
         }
-        let names = v2_names();
+        let mut names = v2_names();
+        let free = m.feature_names.len() == names.len() + FREE_FEATURE_NAMES.len();
+        if free {
+            names.extend(FREE_FEATURE_NAMES);
+        }
         if m.feature_names != names {
             return Err(MddError::Invalid(
                 "feature list does not match this crate".into(),
@@ -523,6 +530,7 @@ impl Classifier {
                         sha256: sha,
                     },
                 })),
+                free,
                 threshold,
                 no_sub_margin: m.no_sub_margin,
                 l1,
@@ -582,10 +590,13 @@ impl Classifier {
 
     /// Uncalibrated outputs `(accented, wrong)` of both v3 heads for every
     /// phone of an utterance; `None` before v3.
+    /// `free` is used by models with free-decode columns (see
+    /// [`Classifier::uses_free_features`]); `None` fills them with NaN.
     pub fn raw_scores_levels(
         &self,
         phones: &[PhoneFeatures],
         seg: Option<&[SegmentFeatures]>,
+        free: Option<&[FreeFeatures]>,
         l1: Option<&str>,
     ) -> Option<Vec<(f64, f64)>> {
         match &self.kind {
@@ -593,7 +604,7 @@ impl Classifier {
                 let v3 = g.v3.as_ref()?;
                 let seg = seg.filter(|s| s.len() == phones.len());
                 Some(
-                    g.inputs(phones, seg, l1)
+                    g.inputs(phones, seg, free, l1)
                         .iter()
                         .map(|x| (v3.accented.raw(x), g.head.raw(x)))
                         .collect(),
@@ -616,6 +627,9 @@ impl Classifier {
     /// Before v3 (v1/v2 models, baseline) there is no accented head: the
     /// pre-5A verdict maps to wrong or native, both probabilities are
     /// `p_error`, and `strictness` is ignored.
+    ///
+    /// A model that [`uses_free_features`](Classifier::uses_free_features)
+    /// gets NaN for them here; call [`Classifier::classify_levels_free`].
     pub fn classify_levels(
         &self,
         phones: &[PhoneFeatures],
@@ -623,10 +637,30 @@ impl Classifier {
         l1: Option<&str>,
         strictness: Strictness,
     ) -> Vec<LevelVerdict> {
+        self.classify_levels_free(phones, seg, None, l1, strictness)
+    }
+
+    /// True if the model's input ends with the PA-ML-3 free-decode columns
+    /// ([`FreeFeatures`], [`FREE_FEATURE_NAMES`]).
+    pub fn uses_free_features(&self) -> bool {
+        matches!(&self.kind, Kind::Gbdt(g) if g.free)
+    }
+
+    /// [`Classifier::classify_levels`] with the per-phone free-decode
+    /// features (one per phone, from [`free_features`]; `None` or a length
+    /// mismatch means "not available", NaN).
+    pub fn classify_levels_free(
+        &self,
+        phones: &[PhoneFeatures],
+        seg: Option<&[SegmentFeatures]>,
+        free: Option<&[FreeFeatures]>,
+        l1: Option<&str>,
+        strictness: Strictness,
+    ) -> Vec<LevelVerdict> {
         match &self.kind {
             Kind::Gbdt(g) if g.v3.is_some() => {
                 let seg = seg.filter(|s| s.len() == phones.len());
-                g.inputs(phones, seg, l1)
+                g.inputs(phones, seg, free, l1)
                     .iter()
                     .enumerate()
                     .map(|(i, x)| g.level_verdict(&phones[i], x, seg.map(|s| &s[i]), strictness))
@@ -700,7 +734,12 @@ impl Classifier {
     ) -> Option<Vec<f64>> {
         match &self.kind {
             Kind::Threshold { .. } => None,
-            Kind::Gbdt(g) => Some(g.inputs(phones, seg, l1).iter().map(|x| g.raw(x)).collect()),
+            Kind::Gbdt(g) => Some(
+                g.inputs(phones, seg, None, l1)
+                    .iter()
+                    .map(|x| g.raw(x))
+                    .collect(),
+            ),
         }
     }
 
@@ -724,7 +763,7 @@ impl Classifier {
         match &self.kind {
             Kind::Gbdt(g) if g.v2 => {
                 let seg = seg.filter(|s| s.len() == phones.len());
-                g.inputs(phones, seg, l1)
+                g.inputs(phones, seg, None, l1)
                     .iter()
                     .enumerate()
                     .map(|(i, x)| g.verdict(&phones[i], x, seg.map(|s| &s[i])))
@@ -846,6 +885,7 @@ impl Gbdt {
         &self,
         phones: &[PhoneFeatures],
         seg: Option<&[SegmentFeatures]>,
+        free: Option<&[FreeFeatures]>,
         l1: Option<&str>,
     ) -> Vec<Vec<f32>> {
         let base: Vec<[f32; N_FEATURES]> = phones.iter().map(|f| self.input(f, l1)).collect();
@@ -865,10 +905,18 @@ impl Gbdt {
             })
             .collect();
         let ctx = context_features(phones, &base, &segcols);
+        let free = free.filter(|f| f.len() == phones.len());
         base.iter()
             .zip(&segcols)
             .zip(&ctx)
-            .map(|((b, s), c)| b.iter().chain(s).chain(c).copied().collect())
+            .enumerate()
+            .map(|(i, ((b, s), c))| {
+                let mut x: Vec<f32> = b.iter().chain(s).chain(c).copied().collect();
+                if self.free {
+                    x.extend(free.map_or([f32::NAN; 4], |f| f[i].columns()));
+                }
+                x
+            })
             .collect()
     }
 
@@ -1024,6 +1072,114 @@ fn context_features(
     out
 }
 
+/// Names of the four free-decode columns appended to a v3 input that uses
+/// them (`ml/mdd/phones.py::FREE_NAMES`).
+pub const FREE_FEATURE_NAMES: [&str; 4] = ["fd_word_lr", "fd_match", "fd_post", "fd_ins_adj"];
+
+/// PA-ML-3 free-decode evidence for one expected phone ([`free_features`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FreeFeatures {
+    /// The word's forced-vs-free log-likelihood ratio per speech frame
+    /// (`clearspeak_speech::recognise::WordEvidence::lr_per_frame`).
+    pub word_lr_per_frame: f32,
+    /// The free phone that overlaps this phone's frames most is the expected
+    /// phone (base phone, stress ignored).
+    pub free_match: bool,
+    /// Mean posterior of that free phone, 0 when no free phone overlaps.
+    pub free_posterior: f32,
+    /// An inserted phone sits right before or right after this phone in its
+    /// word (`Insertion::after_phone_index` is this phone's index or the
+    /// previous one; `None` counts as before the first phone).
+    pub insertion_adjacent: bool,
+}
+
+impl FreeFeatures {
+    fn columns(&self) -> [f32; 4] {
+        [
+            self.word_lr_per_frame,
+            f32::from(u8::from(self.free_match)),
+            self.free_posterior,
+            f32::from(u8::from(self.insertion_adjacent)),
+        ]
+    }
+}
+
+/// One expected phone's forced-alignment span, for [`free_features`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ForcedSpan {
+    /// Expected phone.
+    pub expected: Phoneme,
+    /// Word index.
+    pub word: usize,
+    /// Index of the phone in its word.
+    pub index_in_word: usize,
+    /// First frame (inclusive).
+    pub start_frame: usize,
+    /// Last frame (exclusive).
+    pub end_frame: usize,
+}
+
+/// One phone of the free decode (`clearspeak_speech::recognise::FreePhone`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FreeSpan {
+    /// Recognised phone.
+    pub phone: Phoneme,
+    /// First frame (inclusive).
+    pub start_frame: usize,
+    /// Last frame (exclusive).
+    pub end_frame: usize,
+    /// Mean frame posterior, 0..1.
+    pub posterior: f32,
+}
+
+/// One word's forced-vs-free evidence (`clearspeak_speech::recognise::WordEvidence`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WordFree {
+    /// `lr_per_frame`.
+    pub lr_per_frame: f32,
+    /// `after_phone_index` of each insertion.
+    pub insertions_after: Vec<Option<usize>>,
+}
+
+/// Per-phone [`FreeFeatures`]. The scorer (`scoring`) and the training dump
+/// (`ml/mdd/freedecode`) both call this, so serving and training agree.
+/// The overlapping free phone is the one with the most frames in common
+/// with the forced span (first wins ties); none if no frame is shared.
+pub fn free_features(
+    forced: &[ForcedSpan],
+    free: &[FreeSpan],
+    words: &[WordFree],
+) -> Vec<FreeFeatures> {
+    forced
+        .iter()
+        .map(|p| {
+            let mut best: Option<(&FreeSpan, usize)> = None;
+            for f in free {
+                let ov = p
+                    .end_frame
+                    .min(f.end_frame)
+                    .saturating_sub(p.start_frame.max(f.start_frame));
+                if ov > 0 && best.is_none_or(|(_, b)| ov > b) {
+                    best = Some((f, ov));
+                }
+            }
+            let w = words.get(p.word);
+            let adjacent = w.is_some_and(|w| {
+                w.insertions_after.iter().any(|a| match a {
+                    None => p.index_in_word == 0,
+                    Some(k) => *k == p.index_in_word || *k + 1 == p.index_in_word,
+                })
+            });
+            FreeFeatures {
+                word_lr_per_frame: w.map_or(f32::NAN, |w| w.lr_per_frame),
+                free_match: best.is_some_and(|(f, _)| f.phone == p.expected),
+                free_posterior: best.map_or(0.0, |(f, _)| f.posterior),
+                insertion_adjacent: adjacent,
+            }
+        })
+        .collect()
+}
+
 /// [`LevelVerdict::confidence`] from the calibrated heads.
 fn level_confidence(pa: f64, pw: f64) -> f64 {
     let p_native = 1.0 - pa.max(pw);
@@ -1161,6 +1317,72 @@ mod tests {
         // inconsistent heads (p_wrong > p_accented) do not go negative
         let c = level_confidence(0.2, 0.4);
         assert!((0.0..=1.0).contains(&c));
+    }
+
+    #[test]
+    fn free_features_overlap_and_insertions() {
+        let aa = Phoneme::ALL[0];
+        let ae = Phoneme::ALL[1];
+        let forced = [
+            ForcedSpan {
+                expected: aa,
+                word: 0,
+                index_in_word: 0,
+                start_frame: 0,
+                end_frame: 4,
+            },
+            ForcedSpan {
+                expected: ae,
+                word: 0,
+                index_in_word: 1,
+                start_frame: 4,
+                end_frame: 6,
+            },
+            ForcedSpan {
+                expected: aa,
+                word: 1,
+                index_in_word: 0,
+                start_frame: 20,
+                end_frame: 22,
+            },
+        ];
+        let free = [
+            FreeSpan {
+                phone: aa,
+                start_frame: 1,
+                end_frame: 3,
+                posterior: 0.9,
+            },
+            FreeSpan {
+                phone: aa,
+                start_frame: 3,
+                end_frame: 6,
+                posterior: 0.4,
+            },
+        ];
+        let words = [
+            WordFree {
+                lr_per_frame: -0.5,
+                insertions_after: vec![Some(1)],
+            },
+            WordFree {
+                lr_per_frame: -3.0,
+                insertions_after: vec![],
+            },
+        ];
+        let f = free_features(&forced, &free, &words);
+        // phone 0: overlaps 2 frames with each; the first wins the tie
+        assert!(f[0].free_match);
+        assert!((f[0].free_posterior - 0.9).abs() < 1e-6);
+        assert!(!f[0].insertion_adjacent);
+        // phone 1: AA heard over AE frames; insertion after it
+        assert!(!f[1].free_match);
+        assert!(f[1].insertion_adjacent);
+        assert!((f[1].word_lr_per_frame + 0.5).abs() < 1e-6);
+        // phone 2: nothing decoded there
+        assert!(!f[2].free_match);
+        assert_eq!(f[2].free_posterior, 0.0);
+        assert!((f[2].word_lr_per_frame + 3.0).abs() < 1e-6);
     }
 
     #[test]

@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use clearspeak_domain::{PhoneLevel, Phoneme, Strictness};
-use clearspeak_mdd::{Classifier, PhoneFeatures, SegmentFeatures};
+use clearspeak_mdd::{Classifier, FreeFeatures, PhoneFeatures, SegmentFeatures};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -210,6 +210,7 @@ struct RowV3 {
     sub_best: Option<String>,
     blank_mean: f32,
     window_expected_peak: f32,
+    free: Option<FreeRow>,
     raw_accented: f64,
     p_accented: f64,
     raw_wrong: f64,
@@ -217,6 +218,15 @@ struct RowV3 {
     confidence: f64,
     /// Level per strictness, as `train_v3.py::decide` gave it.
     levels: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct FreeRow {
+    word_lr: f32,
+    #[serde(rename = "match")]
+    matched: bool,
+    post: f32,
+    ins_adj: bool,
 }
 
 fn level_name(l: PhoneLevel) -> &'static str {
@@ -286,11 +296,27 @@ fn rust_matches_python_predictions_v3() {
                 window_expected_peak: r.window_expected_peak,
             })
             .collect();
+        let free: Option<Vec<FreeFeatures>> = u
+            .rows
+            .iter()
+            .map(|r| {
+                r.free.as_ref().map(|f| FreeFeatures {
+                    word_lr_per_frame: f.word_lr,
+                    free_match: f.matched,
+                    free_posterior: f.post,
+                    insertion_adjacent: f.ins_adj,
+                })
+            })
+            .collect();
+        assert_eq!(free.is_some(), clf.uses_free_features());
+        let free = free.as_deref();
         let l1 = u.l1.as_deref();
-        let raw = clf.raw_scores_levels(&feats, Some(&seg), l1).expect("v3");
+        let raw = clf
+            .raw_scores_levels(&feats, Some(&seg), free, l1)
+            .expect("v3");
         for (key, s) in strict {
             let t = clf.level_thresholds(s).expect("v3");
-            let v = clf.classify_levels(&feats, Some(&seg), l1, s);
+            let v = clf.classify_levels_free(&feats, Some(&seg), free, l1, s);
             for ((r, f), v) in u.rows.iter().zip(&feats).zip(&v) {
                 // Skip rows that sit on a decision boundary (float noise could flip them).
                 let near = |p: f64, t: f64| (p - t).abs() < 1e-6;
@@ -314,7 +340,7 @@ fn rust_matches_python_predictions_v3() {
                 }
             }
         }
-        let v = clf.classify_levels(&feats, Some(&seg), l1, Strictness::Clear);
+        let v = clf.classify_levels_free(&feats, Some(&seg), free, l1, Strictness::Clear);
         for ((r, (ra, rw)), v) in u.rows.iter().zip(raw).zip(v) {
             max_raw = max_raw
                 .max((ra - r.raw_accented).abs())
@@ -325,10 +351,14 @@ fn rust_matches_python_predictions_v3() {
             max_c = max_c.max((f64::from(v.confidence) - r.confidence).abs());
             n += 1;
         }
-        // The pre-5A API still works on a v3 model: the wrong head at the clear threshold.
+        // The pre-5A API still works on a v3 model: the wrong head at the clear
+        // threshold (free-decode columns NaN, so only comparable without them).
         let old = clf.classify_utterance(&feats, Some(&seg), l1);
-        for (o, r) in old.iter().zip(&u.rows) {
-            assert!((f64::from(o.p_error) - r.p_wrong).abs() < 1e-4);
+        assert_eq!(old.len(), feats.len());
+        if !clf.uses_free_features() {
+            for (o, r) in old.iter().zip(&u.rows) {
+                assert!((f64::from(o.p_error) - r.p_wrong).abs() < 1e-4);
+            }
         }
     }
     println!(
