@@ -1,0 +1,2422 @@
+{
+  "classifier_version": "mdd-gbdt-p5a-v3",
+  "first_scorer_errors": [],
+  "halves": {
+    "all": {
+      "clips": 3384,
+      "confusion_shown": {
+        "all": {
+          "accented": {
+            "accented": 885,
+            "native": 774,
+            "unsure": 12,
+            "wrong": 84
+          },
+          "native": {
+            "accented": 157,
+            "native": 63067,
+            "unsure": 25,
+            "wrong": 221
+          },
+          "wrong": {
+            "accented": 61,
+            "native": 292,
+            "unsure": 9,
+            "wrong": 2667
+          }
+        },
+        "pool": {
+          "accented": {
+            "accented": 885,
+            "native": 774,
+            "unsure": 12,
+            "wrong": 84
+          },
+          "native": {
+            "accented": 148,
+            "native": 45706,
+            "unsure": 24,
+            "wrong": 167
+          },
+          "wrong": {
+            "accented": 61,
+            "native": 292,
+            "unsure": 9,
+            "wrong": 2667
+          }
+        }
+      },
+      "detection": {
+        "non_native": {
+          "raw": {
+            "flagged": 4012,
+            "fn": 1087,
+            "fp": 315,
+            "labelled_positive": 4784,
+            "precision": 0.921,
+            "recall": 0.773,
+            "tp": 3697
+          },
+          "shown": {
+            "flagged": 4012,
+            "fn": 1087,
+            "fp": 315,
+            "labelled_positive": 4784,
+            "precision": 0.921,
+            "recall": 0.773,
+            "tp": 3697
+          }
+        },
+        "wrong": {
+          "raw": {
+            "flagged": 2918,
+            "fn": 362,
+            "fp": 251,
+            "labelled_positive": 3029,
+            "precision": 0.914,
+            "recall": 0.88,
+            "tp": 2667
+          },
+          "shown": {
+            "flagged": 2918,
+            "fn": 362,
+            "fp": 251,
+            "labelled_positive": 3029,
+            "precision": 0.914,
+            "recall": 0.88,
+            "tp": 2667
+          }
+        }
+      },
+      "detection_by_source": {
+        "so762": {
+          "non_native": {
+            "raw": {
+              "flagged": 796,
+              "fn": 703,
+              "fp": 285,
+              "labelled_positive": 1214,
+              "precision": 0.642,
+              "recall": 0.421,
+              "tp": 511
+            },
+            "shown": {
+              "flagged": 796,
+              "fn": 703,
+              "fp": 285,
+              "labelled_positive": 1214,
+              "precision": 0.642,
+              "recall": 0.421,
+              "tp": 511
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 499,
+              "fn": 199,
+              "fp": 225,
+              "labelled_positive": 473,
+              "precision": 0.549,
+              "recall": 0.579,
+              "tp": 274
+            },
+            "shown": {
+              "flagged": 499,
+              "fn": 199,
+              "fp": 225,
+              "labelled_positive": 473,
+              "precision": 0.549,
+              "recall": 0.579,
+              "tp": 274
+            }
+          }
+        },
+        "synth": {
+          "non_native": {
+            "raw": {
+              "flagged": 3216,
+              "fn": 384,
+              "fp": 30,
+              "labelled_positive": 3570,
+              "precision": 0.991,
+              "recall": 0.892,
+              "tp": 3186
+            },
+            "shown": {
+              "flagged": 3216,
+              "fn": 384,
+              "fp": 30,
+              "labelled_positive": 3570,
+              "precision": 0.991,
+              "recall": 0.892,
+              "tp": 3186
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 2419,
+              "fn": 163,
+              "fp": 26,
+              "labelled_positive": 2556,
+              "precision": 0.989,
+              "recall": 0.936,
+              "tp": 2393
+            },
+            "shown": {
+              "flagged": 2419,
+              "fn": 163,
+              "fp": 26,
+              "labelled_positive": 2556,
+              "precision": 0.989,
+              "recall": 0.936,
+              "tp": 2393
+            }
+          }
+        }
+      },
+      "gates": [
+        {
+          "gate": "service refuses to start on mismatch",
+          "id": "live_stack_parity",
+          "metric": "startup self-test passes",
+          "note": "TODO: PA-ML-1 (phase5a/parity) adds the self-test; not present on main",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "recall >= 0.75 and precision >= 0.70",
+          "id": "non_native",
+          "metric": "recall / precision of non-native phones (shown)",
+          "note": "pool = so762 + synthetic L1 substitutions; L2-ARCTIC labels are TODO (download not approved)",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "precision": 0.921,
+            "recall": 0.773
+          }
+        },
+        {
+          "gate": "recall >= 0.80 and precision >= 0.65",
+          "id": "wrong",
+          "metric": "recall / precision of wrong phones, after the UI filter",
+          "note": "shown = confidence >= 0.5 on pre-5A results",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "precision": 0.914,
+            "recall": 0.88
+          }
+        },
+        {
+          "gate": "wrong <= 0.03 and accented <= 0.08",
+          "id": "native_false_flags",
+          "metric": "native phones flagged wrong / accented (shown)",
+          "note": "LibriSpeech test-clean + native TTS voices",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "accented": 0.001,
+            "wrong": 0.003
+          }
+        },
+        {
+          "gate": ">= 0.97",
+          "id": "off_target_catch",
+          "metric": "negatives caught as off_target / partial / no_speech",
+          "note": "main has no utterance_check, so nothing counts as caught; see scores in by_kind",
+          "pass": true,
+          "status": "measured",
+          "value": 0.983
+        },
+        {
+          "gate": "native >= 85, mild 60-80, strong <= 50, no strong clip above 70",
+          "id": "score_separation",
+          "metric": "median overall per rung; strong max",
+          "note": "",
+          "pass": false,
+          "status": "measured",
+          "value": {
+            "mild": 89.0,
+            "native": 98.0,
+            "strong": 58.0,
+            "strong_max": 98.0
+          }
+        },
+        {
+          "gate": "<= 0.15",
+          "id": "free_speech",
+          "metric": "deliberately mispronounced words the scorer marks good",
+          "note": "TODO: needs free-speech reads of the synthetic set and the free-speech pipeline (PA-ML-6); Whisper is not in the default build",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_native_below_80",
+          "metric": "native clips scored below 80",
+          "note": "",
+          "pass": true,
+          "status": "measured",
+          "value": 0.002
+        },
+        {
+          "gate": "<= 0.05",
+          "id": "guard_mild_wrong",
+          "metric": "mild-accent phones labelled native/accented called wrong",
+          "note": "mild = so762 top-quartile speakers + synthetic 10%",
+          "pass": true,
+          "status": "measured",
+          "value": 0.001
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_strong_rejected",
+          "metric": "strong-accent reads of the right sentence rejected as off-target",
+          "note": "0 on main only because main never rejects",
+          "pass": true,
+          "status": "measured",
+          "value": 0.013
+        },
+        {
+          "gate": "<= 0.10",
+          "id": "per_l1",
+          "metric": "largest non-native recall gap of any L1 below the pooled recall",
+          "note": "L1s with data: zh (so762 + synthetic), hi, ja, ko, vi, yue (synthetic only); L2-ARCTIC (hi, ko, vi, zh, ar) is TODO",
+          "pass": false,
+          "status": "measured",
+          "value": 0.184
+        },
+        {
+          "gate": "<= 600 ms",
+          "id": "latency",
+          "metric": "p95 score time per clip",
+          "note": "clips are longer than a typical drill item (LibriSpeech up to 10 s)",
+          "pass": true,
+          "status": "measured",
+          "value": 271.184
+        }
+      ],
+      "guards": {
+        "mild_phones_wrong_on_native_or_accented": {
+          "flagged": 22,
+          "phones": 15371,
+          "rate": 0.001
+        },
+        "native_clips_below_80": {
+          "below": 1,
+          "clips": 560,
+          "rate": 0.002
+        },
+        "native_right_sentence_rejected": {
+          "clips": 560,
+          "rate": 0.0,
+          "rejected": 0
+        },
+        "strong_right_sentence_rejected": {
+          "clips": 1120,
+          "rate": 0.013,
+          "rejected": 15
+        }
+      },
+      "insertion": {
+        "flagged_raw": {
+          "flagged": 783,
+          "phones": 1014,
+          "rate": 0.772
+        },
+        "flagged_shown": {
+          "flagged": 783,
+          "phones": 1014,
+          "rate": 0.772
+        },
+        "host_phones": 1014,
+        "note": "host phone = the phone next to the inserted vowel; today's scorer cannot report insertions, so this counts any flag on the host"
+      },
+      "label_length_mismatch": 16,
+      "latency": {
+        "clips": 3384,
+        "note": "wall clock of score_timed on this machine, 4 ONNX threads, one clip at a time",
+        "p50_ms": 123.782,
+        "p95_ms": 271.184
+      },
+      "native_false_flags": {
+        "accented_raw": {
+          "flagged": 9,
+          "phones": 17425,
+          "rate": 0.001
+        },
+        "accented_shown": {
+          "flagged": 9,
+          "phones": 17425,
+          "rate": 0.001
+        },
+        "by_source": {
+          "libri": {
+            "accented_shown": {
+              "flagged": 7,
+              "phones": 9175,
+              "rate": 0.001
+            },
+            "wrong_shown": {
+              "flagged": 44,
+              "phones": 9175,
+              "rate": 0.005
+            }
+          },
+          "native_tts": {
+            "accented_shown": {
+              "flagged": 2,
+              "phones": 8250,
+              "rate": 0.0
+            },
+            "wrong_shown": {
+              "flagged": 10,
+              "phones": 8250,
+              "rate": 0.001
+            }
+          }
+        },
+        "unsure_share": {
+          "phones": 17425,
+          "unsure": 1
+        },
+        "wrong_raw": {
+          "flagged": 54,
+          "phones": 17425,
+          "rate": 0.003
+        },
+        "wrong_shown": {
+          "flagged": 54,
+          "phones": 17425,
+          "rate": 0.003
+        }
+      },
+      "off_target": {
+        "by_kind": {
+          "first_half": {
+            "caught": 96,
+            "clips": 96,
+            "overall_median": 0.0,
+            "scored": 96,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "gibberish": {
+            "caught": 96,
+            "clips": 96,
+            "overall_median": 0.0,
+            "scored": 96,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "room_noise": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "shuffled_words": {
+            "caught": 87,
+            "clips": 96,
+            "overall_median": 0.0,
+            "scored": 96,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.052,
+            "share_overall_ge_70": 0.0
+          },
+          "silence": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "tones": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "wrong_sentence": {
+            "caught": 96,
+            "clips": 96,
+            "overall_median": 0.0,
+            "scored": 96,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          }
+        },
+        "catch_rate": 0.983,
+        "catch_rate_if_scorer_error_counts_as_caught": 0.983,
+        "caught": 519,
+        "clips": 528,
+        "definition": "caught = utterance_check is set and not matched (scorer errors are not counted as caught)",
+        "scorer_errors": 0
+      },
+      "per_l1": {
+        "hi": {
+          "non_native": {
+            "raw": {
+              "flagged": 429,
+              "fn": 23,
+              "fp": 2,
+              "labelled_positive": 450,
+              "precision": 0.995,
+              "recall": 0.949,
+              "tp": 427
+            },
+            "shown": {
+              "flagged": 429,
+              "fn": 23,
+              "fp": 2,
+              "labelled_positive": 450,
+              "precision": 0.995,
+              "recall": 0.949,
+              "tp": 427
+            }
+          },
+          "recall_gap_below_pooled": -0.176,
+          "wrong": {
+            "raw": {
+              "flagged": 390,
+              "fn": 20,
+              "fp": 2,
+              "labelled_positive": 408,
+              "precision": 0.995,
+              "recall": 0.951,
+              "tp": 388
+            },
+            "shown": {
+              "flagged": 390,
+              "fn": 20,
+              "fp": 2,
+              "labelled_positive": 408,
+              "precision": 0.995,
+              "recall": 0.951,
+              "tp": 388
+            }
+          }
+        },
+        "ja": {
+          "non_native": {
+            "raw": {
+              "flagged": 542,
+              "fn": 108,
+              "fp": 2,
+              "labelled_positive": 648,
+              "precision": 0.996,
+              "recall": 0.833,
+              "tp": 540
+            },
+            "shown": {
+              "flagged": 542,
+              "fn": 108,
+              "fp": 2,
+              "labelled_positive": 648,
+              "precision": 0.996,
+              "recall": 0.833,
+              "tp": 540
+            }
+          },
+          "recall_gap_below_pooled": -0.06,
+          "wrong": {
+            "raw": {
+              "flagged": 261,
+              "fn": 10,
+              "fp": 1,
+              "labelled_positive": 270,
+              "precision": 0.996,
+              "recall": 0.963,
+              "tp": 260
+            },
+            "shown": {
+              "flagged": 261,
+              "fn": 10,
+              "fp": 1,
+              "labelled_positive": 270,
+              "precision": 0.996,
+              "recall": 0.963,
+              "tp": 260
+            }
+          }
+        },
+        "ko": {
+          "non_native": {
+            "raw": {
+              "flagged": 621,
+              "fn": 68,
+              "fp": 11,
+              "labelled_positive": 678,
+              "precision": 0.982,
+              "recall": 0.9,
+              "tp": 610
+            },
+            "shown": {
+              "flagged": 621,
+              "fn": 68,
+              "fp": 11,
+              "labelled_positive": 678,
+              "precision": 0.982,
+              "recall": 0.9,
+              "tp": 610
+            }
+          },
+          "recall_gap_below_pooled": -0.127,
+          "wrong": {
+            "raw": {
+              "flagged": 415,
+              "fn": 14,
+              "fp": 9,
+              "labelled_positive": 420,
+              "precision": 0.978,
+              "recall": 0.967,
+              "tp": 406
+            },
+            "shown": {
+              "flagged": 415,
+              "fn": 14,
+              "fp": 9,
+              "labelled_positive": 420,
+              "precision": 0.978,
+              "recall": 0.967,
+              "tp": 406
+            }
+          }
+        },
+        "vi": {
+          "non_native": {
+            "raw": {
+              "flagged": 434,
+              "fn": 45,
+              "fp": 5,
+              "labelled_positive": 474,
+              "precision": 0.988,
+              "recall": 0.905,
+              "tp": 429
+            },
+            "shown": {
+              "flagged": 434,
+              "fn": 45,
+              "fp": 5,
+              "labelled_positive": 474,
+              "precision": 0.988,
+              "recall": 0.905,
+              "tp": 429
+            }
+          },
+          "recall_gap_below_pooled": -0.132,
+          "wrong": {
+            "raw": {
+              "flagged": 382,
+              "fn": 31,
+              "fp": 5,
+              "labelled_positive": 408,
+              "precision": 0.987,
+              "recall": 0.924,
+              "tp": 377
+            },
+            "shown": {
+              "flagged": 382,
+              "fn": 31,
+              "fp": 5,
+              "labelled_positive": 408,
+              "precision": 0.987,
+              "recall": 0.924,
+              "tp": 377
+            }
+          }
+        },
+        "yue": {
+          "non_native": {
+            "raw": {
+              "flagged": 564,
+              "fn": 54,
+              "fp": 6,
+              "labelled_positive": 612,
+              "precision": 0.989,
+              "recall": 0.912,
+              "tp": 558
+            },
+            "shown": {
+              "flagged": 564,
+              "fn": 54,
+              "fp": 6,
+              "labelled_positive": 612,
+              "precision": 0.989,
+              "recall": 0.912,
+              "tp": 558
+            }
+          },
+          "recall_gap_below_pooled": -0.139,
+          "wrong": {
+            "raw": {
+              "flagged": 511,
+              "fn": 46,
+              "fp": 5,
+              "labelled_positive": 552,
+              "precision": 0.99,
+              "recall": 0.917,
+              "tp": 506
+            },
+            "shown": {
+              "flagged": 511,
+              "fn": 46,
+              "fp": 5,
+              "labelled_positive": 552,
+              "precision": 0.99,
+              "recall": 0.917,
+              "tp": 506
+            }
+          }
+        },
+        "zh": {
+          "non_native": {
+            "raw": {
+              "flagged": 1422,
+              "fn": 789,
+              "fp": 289,
+              "labelled_positive": 1922,
+              "precision": 0.797,
+              "recall": 0.589,
+              "tp": 1133
+            },
+            "shown": {
+              "flagged": 1422,
+              "fn": 789,
+              "fp": 289,
+              "labelled_positive": 1922,
+              "precision": 0.797,
+              "recall": 0.589,
+              "tp": 1133
+            }
+          },
+          "recall_gap_below_pooled": 0.184,
+          "wrong": {
+            "raw": {
+              "flagged": 959,
+              "fn": 241,
+              "fp": 229,
+              "labelled_positive": 971,
+              "precision": 0.761,
+              "recall": 0.752,
+              "tp": 730
+            },
+            "shown": {
+              "flagged": 959,
+              "fn": 241,
+              "fp": 229,
+              "labelled_positive": 971,
+              "precision": 0.761,
+              "recall": 0.752,
+              "tp": 730
+            }
+          }
+        }
+      },
+      "phones_labelled": 68254,
+      "scored": 3384,
+      "scorer_errors": 0,
+      "separation": {
+        "by_rung": {
+          "mild": {
+            "by_source": {
+              "so762": {
+                "clips": 248,
+                "median": 97.0
+              },
+              "synth": {
+                "clips": 432,
+                "median": 88.0
+              }
+            },
+            "clips": 680,
+            "median": 89.0
+          },
+          "moderate": {
+            "by_source": {
+              "so762": {
+                "clips": 496,
+                "median": 95.0
+              }
+            },
+            "clips": 496,
+            "median": 95.0
+          },
+          "native": {
+            "by_source": {
+              "libri": {
+                "clips": 200,
+                "median": 98.0
+              },
+              "synth": {
+                "clips": 360,
+                "median": 99.0
+              }
+            },
+            "clips": 560,
+            "median": 98.0
+          },
+          "strong": {
+            "by_source": {
+              "so762": {
+                "clips": 256,
+                "median": 72.5
+              },
+              "synth": {
+                "clips": 864,
+                "median": 55.0
+              }
+            },
+            "clips": 1120,
+            "median": 58.0
+          }
+        },
+        "rung_definition": "native = LibriSpeech + native TTS; mild = so762 top-quartile speakers + synthetic 10%; moderate = so762 middle quartiles; strong = so762 bottom-quartile speakers + synthetic 30% and 60%",
+        "strong_above_70": {
+          "clips": 432,
+          "of": 1120
+        },
+        "strong_max": 98.0
+      }
+    },
+    "dev": {
+      "clips": 1705,
+      "confusion_shown": {
+        "all": {
+          "accented": {
+            "accented": 469,
+            "native": 373,
+            "unsure": 3,
+            "wrong": 42
+          },
+          "native": {
+            "accented": 81,
+            "native": 31609,
+            "unsure": 13,
+            "wrong": 87
+          },
+          "wrong": {
+            "accented": 30,
+            "native": 86,
+            "unsure": 3,
+            "wrong": 1410
+          }
+        },
+        "pool": {
+          "accented": {
+            "accented": 469,
+            "native": 373,
+            "unsure": 3,
+            "wrong": 42
+          },
+          "native": {
+            "accented": 78,
+            "native": 22986,
+            "unsure": 12,
+            "wrong": 66
+          },
+          "wrong": {
+            "accented": 30,
+            "native": 86,
+            "unsure": 3,
+            "wrong": 1410
+          }
+        }
+      },
+      "detection": {
+        "non_native": {
+          "raw": {
+            "flagged": 2095,
+            "fn": 465,
+            "fp": 144,
+            "labelled_positive": 2416,
+            "precision": 0.931,
+            "recall": 0.808,
+            "tp": 1951
+          },
+          "shown": {
+            "flagged": 2095,
+            "fn": 465,
+            "fp": 144,
+            "labelled_positive": 2416,
+            "precision": 0.931,
+            "recall": 0.808,
+            "tp": 1951
+          }
+        },
+        "wrong": {
+          "raw": {
+            "flagged": 1518,
+            "fn": 119,
+            "fp": 108,
+            "labelled_positive": 1529,
+            "precision": 0.929,
+            "recall": 0.922,
+            "tp": 1410
+          },
+          "shown": {
+            "flagged": 1518,
+            "fn": 119,
+            "fp": 108,
+            "labelled_positive": 1529,
+            "precision": 0.929,
+            "recall": 0.922,
+            "tp": 1410
+          }
+        }
+      },
+      "detection_by_source": {
+        "so762": {
+          "non_native": {
+            "raw": {
+              "flagged": 402,
+              "fn": 371,
+              "fp": 142,
+              "labelled_positive": 631,
+              "precision": 0.647,
+              "recall": 0.412,
+              "tp": 260
+            },
+            "shown": {
+              "flagged": 402,
+              "fn": 371,
+              "fp": 142,
+              "labelled_positive": 631,
+              "precision": 0.647,
+              "recall": 0.412,
+              "tp": 260
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 244,
+              "fn": 113,
+              "fp": 106,
+              "labelled_positive": 251,
+              "precision": 0.566,
+              "recall": 0.55,
+              "tp": 138
+            },
+            "shown": {
+              "flagged": 244,
+              "fn": 113,
+              "fp": 106,
+              "labelled_positive": 251,
+              "precision": 0.566,
+              "recall": 0.55,
+              "tp": 138
+            }
+          }
+        },
+        "synth": {
+          "non_native": {
+            "raw": {
+              "flagged": 1693,
+              "fn": 94,
+              "fp": 2,
+              "labelled_positive": 1785,
+              "precision": 0.999,
+              "recall": 0.947,
+              "tp": 1691
+            },
+            "shown": {
+              "flagged": 1693,
+              "fn": 94,
+              "fp": 2,
+              "labelled_positive": 1785,
+              "precision": 0.999,
+              "recall": 0.947,
+              "tp": 1691
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 1274,
+              "fn": 6,
+              "fp": 2,
+              "labelled_positive": 1278,
+              "precision": 0.998,
+              "recall": 0.995,
+              "tp": 1272
+            },
+            "shown": {
+              "flagged": 1274,
+              "fn": 6,
+              "fp": 2,
+              "labelled_positive": 1278,
+              "precision": 0.998,
+              "recall": 0.995,
+              "tp": 1272
+            }
+          }
+        }
+      },
+      "gates": [
+        {
+          "gate": "service refuses to start on mismatch",
+          "id": "live_stack_parity",
+          "metric": "startup self-test passes",
+          "note": "TODO: PA-ML-1 (phase5a/parity) adds the self-test; not present on main",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "recall >= 0.75 and precision >= 0.70",
+          "id": "non_native",
+          "metric": "recall / precision of non-native phones (shown)",
+          "note": "pool = so762 + synthetic L1 substitutions; L2-ARCTIC labels are TODO (download not approved)",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "precision": 0.931,
+            "recall": 0.808
+          }
+        },
+        {
+          "gate": "recall >= 0.80 and precision >= 0.65",
+          "id": "wrong",
+          "metric": "recall / precision of wrong phones, after the UI filter",
+          "note": "shown = confidence >= 0.5 on pre-5A results",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "precision": 0.929,
+            "recall": 0.922
+          }
+        },
+        {
+          "gate": "wrong <= 0.03 and accented <= 0.08",
+          "id": "native_false_flags",
+          "metric": "native phones flagged wrong / accented (shown)",
+          "note": "LibriSpeech test-clean + native TTS voices",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "accented": 0.0,
+            "wrong": 0.002
+          }
+        },
+        {
+          "gate": ">= 0.97",
+          "id": "off_target_catch",
+          "metric": "negatives caught as off_target / partial / no_speech",
+          "note": "main has no utterance_check, so nothing counts as caught; see scores in by_kind",
+          "pass": true,
+          "status": "measured",
+          "value": 0.992
+        },
+        {
+          "gate": "native >= 85, mild 60-80, strong <= 50, no strong clip above 70",
+          "id": "score_separation",
+          "metric": "median overall per rung; strong max",
+          "note": "",
+          "pass": false,
+          "status": "measured",
+          "value": {
+            "mild": 89.0,
+            "native": 98.0,
+            "strong": 55.0,
+            "strong_max": 98.0
+          }
+        },
+        {
+          "gate": "<= 0.15",
+          "id": "free_speech",
+          "metric": "deliberately mispronounced words the scorer marks good",
+          "note": "TODO: needs free-speech reads of the synthetic set and the free-speech pipeline (PA-ML-6); Whisper is not in the default build",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_native_below_80",
+          "metric": "native clips scored below 80",
+          "note": "",
+          "pass": true,
+          "status": "measured",
+          "value": 0.004
+        },
+        {
+          "gate": "<= 0.05",
+          "id": "guard_mild_wrong",
+          "metric": "mild-accent phones labelled native/accented called wrong",
+          "note": "mild = so762 top-quartile speakers + synthetic 10%",
+          "pass": true,
+          "status": "measured",
+          "value": 0.001
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_strong_rejected",
+          "metric": "strong-accent reads of the right sentence rejected as off-target",
+          "note": "0 on main only because main never rejects",
+          "pass": true,
+          "status": "measured",
+          "value": 0.014
+        },
+        {
+          "gate": "<= 0.10",
+          "id": "per_l1",
+          "metric": "largest non-native recall gap of any L1 below the pooled recall",
+          "note": "L1s with data: zh (so762 + synthetic), hi, ja, ko, vi, yue (synthetic only); L2-ARCTIC (hi, ko, vi, zh, ar) is TODO",
+          "pass": false,
+          "status": "measured",
+          "value": 0.201
+        },
+        {
+          "gate": "<= 600 ms",
+          "id": "latency",
+          "metric": "p95 score time per clip",
+          "note": "clips are longer than a typical drill item (LibriSpeech up to 10 s)",
+          "pass": true,
+          "status": "measured",
+          "value": 272.519
+        }
+      ],
+      "guards": {
+        "mild_phones_wrong_on_native_or_accented": {
+          "flagged": 6,
+          "phones": 7853,
+          "rate": 0.001
+        },
+        "native_clips_below_80": {
+          "below": 1,
+          "clips": 281,
+          "rate": 0.004
+        },
+        "native_right_sentence_rejected": {
+          "clips": 281,
+          "rate": 0.0,
+          "rejected": 0
+        },
+        "strong_right_sentence_rejected": {
+          "clips": 560,
+          "rate": 0.014,
+          "rejected": 8
+        }
+      },
+      "insertion": {
+        "flagged_raw": {
+          "flagged": 419,
+          "phones": 507,
+          "rate": 0.826
+        },
+        "flagged_shown": {
+          "flagged": 419,
+          "phones": 507,
+          "rate": 0.826
+        },
+        "host_phones": 507,
+        "note": "host phone = the phone next to the inserted vowel; today's scorer cannot report insertions, so this counts any flag on the host"
+      },
+      "label_length_mismatch": 8,
+      "latency": {
+        "clips": 1705,
+        "note": "wall clock of score_timed on this machine, 4 ONNX threads, one clip at a time",
+        "p50_ms": 129.695,
+        "p95_ms": 272.519
+      },
+      "native_false_flags": {
+        "accented_raw": {
+          "flagged": 3,
+          "phones": 8648,
+          "rate": 0.0
+        },
+        "accented_shown": {
+          "flagged": 3,
+          "phones": 8648,
+          "rate": 0.0
+        },
+        "by_source": {
+          "libri": {
+            "accented_shown": {
+              "flagged": 3,
+              "phones": 4523,
+              "rate": 0.001
+            },
+            "wrong_shown": {
+              "flagged": 21,
+              "phones": 4523,
+              "rate": 0.005
+            }
+          },
+          "native_tts": {
+            "accented_shown": {
+              "flagged": 0,
+              "phones": 4125,
+              "rate": 0.0
+            },
+            "wrong_shown": {
+              "flagged": 0,
+              "phones": 4125,
+              "rate": 0.0
+            }
+          }
+        },
+        "unsure_share": {
+          "phones": 8648,
+          "unsure": 1
+        },
+        "wrong_raw": {
+          "flagged": 21,
+          "phones": 8648,
+          "rate": 0.002
+        },
+        "wrong_shown": {
+          "flagged": 21,
+          "phones": 8648,
+          "rate": 0.002
+        }
+      },
+      "off_target": {
+        "by_kind": {
+          "first_half": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "gibberish": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "room_noise": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "shuffled_words": {
+            "caught": 46,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.042,
+            "share_overall_ge_70": 0.0
+          },
+          "silence": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "tones": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "wrong_sentence": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          }
+        },
+        "catch_rate": 0.992,
+        "catch_rate_if_scorer_error_counts_as_caught": 0.992,
+        "caught": 262,
+        "clips": 264,
+        "definition": "caught = utterance_check is set and not matched (scorer errors are not counted as caught)",
+        "scorer_errors": 0
+      },
+      "per_l1": {
+        "hi": {
+          "non_native": {
+            "raw": {
+              "flagged": 223,
+              "fn": 2,
+              "fp": 0,
+              "labelled_positive": 225,
+              "precision": 1.0,
+              "recall": 0.991,
+              "tp": 223
+            },
+            "shown": {
+              "flagged": 223,
+              "fn": 2,
+              "fp": 0,
+              "labelled_positive": 225,
+              "precision": 1.0,
+              "recall": 0.991,
+              "tp": 223
+            }
+          },
+          "recall_gap_below_pooled": -0.183,
+          "wrong": {
+            "raw": {
+              "flagged": 204,
+              "fn": 0,
+              "fp": 0,
+              "labelled_positive": 204,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 204
+            },
+            "shown": {
+              "flagged": 204,
+              "fn": 0,
+              "fp": 0,
+              "labelled_positive": 204,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 204
+            }
+          }
+        },
+        "ja": {
+          "non_native": {
+            "raw": {
+              "flagged": 286,
+              "fn": 38,
+              "fp": 0,
+              "labelled_positive": 324,
+              "precision": 1.0,
+              "recall": 0.883,
+              "tp": 286
+            },
+            "shown": {
+              "flagged": 286,
+              "fn": 38,
+              "fp": 0,
+              "labelled_positive": 324,
+              "precision": 1.0,
+              "recall": 0.883,
+              "tp": 286
+            }
+          },
+          "recall_gap_below_pooled": -0.075,
+          "wrong": {
+            "raw": {
+              "flagged": 135,
+              "fn": 0,
+              "fp": 0,
+              "labelled_positive": 135,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 135
+            },
+            "shown": {
+              "flagged": 135,
+              "fn": 0,
+              "fp": 0,
+              "labelled_positive": 135,
+              "precision": 1.0,
+              "recall": 1.0,
+              "tp": 135
+            }
+          }
+        },
+        "ko": {
+          "non_native": {
+            "raw": {
+              "flagged": 316,
+              "fn": 24,
+              "fp": 1,
+              "labelled_positive": 339,
+              "precision": 0.997,
+              "recall": 0.929,
+              "tp": 315
+            },
+            "shown": {
+              "flagged": 316,
+              "fn": 24,
+              "fp": 1,
+              "labelled_positive": 339,
+              "precision": 0.997,
+              "recall": 0.929,
+              "tp": 315
+            }
+          },
+          "recall_gap_below_pooled": -0.121,
+          "wrong": {
+            "raw": {
+              "flagged": 211,
+              "fn": 0,
+              "fp": 1,
+              "labelled_positive": 210,
+              "precision": 0.995,
+              "recall": 1.0,
+              "tp": 210
+            },
+            "shown": {
+              "flagged": 211,
+              "fn": 0,
+              "fp": 1,
+              "labelled_positive": 210,
+              "precision": 0.995,
+              "recall": 1.0,
+              "tp": 210
+            }
+          }
+        },
+        "vi": {
+          "non_native": {
+            "raw": {
+              "flagged": 229,
+              "fn": 8,
+              "fp": 0,
+              "labelled_positive": 237,
+              "precision": 1.0,
+              "recall": 0.966,
+              "tp": 229
+            },
+            "shown": {
+              "flagged": 229,
+              "fn": 8,
+              "fp": 0,
+              "labelled_positive": 237,
+              "precision": 1.0,
+              "recall": 0.966,
+              "tp": 229
+            }
+          },
+          "recall_gap_below_pooled": -0.158,
+          "wrong": {
+            "raw": {
+              "flagged": 201,
+              "fn": 3,
+              "fp": 0,
+              "labelled_positive": 204,
+              "precision": 1.0,
+              "recall": 0.985,
+              "tp": 201
+            },
+            "shown": {
+              "flagged": 201,
+              "fn": 3,
+              "fp": 0,
+              "labelled_positive": 204,
+              "precision": 1.0,
+              "recall": 0.985,
+              "tp": 201
+            }
+          }
+        },
+        "yue": {
+          "non_native": {
+            "raw": {
+              "flagged": 300,
+              "fn": 6,
+              "fp": 0,
+              "labelled_positive": 306,
+              "precision": 1.0,
+              "recall": 0.98,
+              "tp": 300
+            },
+            "shown": {
+              "flagged": 300,
+              "fn": 6,
+              "fp": 0,
+              "labelled_positive": 306,
+              "precision": 1.0,
+              "recall": 0.98,
+              "tp": 300
+            }
+          },
+          "recall_gap_below_pooled": -0.172,
+          "wrong": {
+            "raw": {
+              "flagged": 275,
+              "fn": 1,
+              "fp": 0,
+              "labelled_positive": 276,
+              "precision": 1.0,
+              "recall": 0.996,
+              "tp": 275
+            },
+            "shown": {
+              "flagged": 275,
+              "fn": 1,
+              "fp": 0,
+              "labelled_positive": 276,
+              "precision": 1.0,
+              "recall": 0.996,
+              "tp": 275
+            }
+          }
+        },
+        "zh": {
+          "non_native": {
+            "raw": {
+              "flagged": 741,
+              "fn": 387,
+              "fp": 143,
+              "labelled_positive": 985,
+              "precision": 0.807,
+              "recall": 0.607,
+              "tp": 598
+            },
+            "shown": {
+              "flagged": 741,
+              "fn": 387,
+              "fp": 143,
+              "labelled_positive": 985,
+              "precision": 0.807,
+              "recall": 0.607,
+              "tp": 598
+            }
+          },
+          "recall_gap_below_pooled": 0.201,
+          "wrong": {
+            "raw": {
+              "flagged": 492,
+              "fn": 115,
+              "fp": 107,
+              "labelled_positive": 500,
+              "precision": 0.783,
+              "recall": 0.77,
+              "tp": 385
+            },
+            "shown": {
+              "flagged": 492,
+              "fn": 115,
+              "fp": 107,
+              "labelled_positive": 500,
+              "precision": 0.783,
+              "recall": 0.77,
+              "tp": 385
+            }
+          }
+        }
+      },
+      "phones_labelled": 34206,
+      "scored": 1705,
+      "scorer_errors": 0,
+      "separation": {
+        "by_rung": {
+          "mild": {
+            "by_source": {
+              "so762": {
+                "clips": 128,
+                "median": 97.0
+              },
+              "synth": {
+                "clips": 216,
+                "median": 88.0
+              }
+            },
+            "clips": 344,
+            "median": 89.0
+          },
+          "moderate": {
+            "by_source": {
+              "so762": {
+                "clips": 256,
+                "median": 94.0
+              }
+            },
+            "clips": 256,
+            "median": 94.0
+          },
+          "native": {
+            "by_source": {
+              "libri": {
+                "clips": 101,
+                "median": 98.0
+              },
+              "synth": {
+                "clips": 180,
+                "median": 99.0
+              }
+            },
+            "clips": 281,
+            "median": 98.0
+          },
+          "strong": {
+            "by_source": {
+              "so762": {
+                "clips": 128,
+                "median": 71.5
+              },
+              "synth": {
+                "clips": 432,
+                "median": 55.0
+              }
+            },
+            "clips": 560,
+            "median": 55.0
+          }
+        },
+        "rung_definition": "native = LibriSpeech + native TTS; mild = so762 top-quartile speakers + synthetic 10%; moderate = so762 middle quartiles; strong = so762 bottom-quartile speakers + synthetic 30% and 60%",
+        "strong_above_70": {
+          "clips": 190,
+          "of": 560
+        },
+        "strong_max": 98.0
+      }
+    },
+    "test": {
+      "clips": 1679,
+      "confusion_shown": {
+        "all": {
+          "accented": {
+            "accented": 416,
+            "native": 401,
+            "unsure": 9,
+            "wrong": 42
+          },
+          "native": {
+            "accented": 76,
+            "native": 31458,
+            "unsure": 12,
+            "wrong": 134
+          },
+          "wrong": {
+            "accented": 31,
+            "native": 206,
+            "unsure": 6,
+            "wrong": 1257
+          }
+        },
+        "pool": {
+          "accented": {
+            "accented": 416,
+            "native": 401,
+            "unsure": 9,
+            "wrong": 42
+          },
+          "native": {
+            "accented": 70,
+            "native": 22720,
+            "unsure": 12,
+            "wrong": 101
+          },
+          "wrong": {
+            "accented": 31,
+            "native": 206,
+            "unsure": 6,
+            "wrong": 1257
+          }
+        }
+      },
+      "detection": {
+        "non_native": {
+          "raw": {
+            "flagged": 1917,
+            "fn": 622,
+            "fp": 171,
+            "labelled_positive": 2368,
+            "precision": 0.911,
+            "recall": 0.737,
+            "tp": 1746
+          },
+          "shown": {
+            "flagged": 1917,
+            "fn": 622,
+            "fp": 171,
+            "labelled_positive": 2368,
+            "precision": 0.911,
+            "recall": 0.737,
+            "tp": 1746
+          }
+        },
+        "wrong": {
+          "raw": {
+            "flagged": 1400,
+            "fn": 243,
+            "fp": 143,
+            "labelled_positive": 1500,
+            "precision": 0.898,
+            "recall": 0.838,
+            "tp": 1257
+          },
+          "shown": {
+            "flagged": 1400,
+            "fn": 243,
+            "fp": 143,
+            "labelled_positive": 1500,
+            "precision": 0.898,
+            "recall": 0.838,
+            "tp": 1257
+          }
+        }
+      },
+      "detection_by_source": {
+        "so762": {
+          "non_native": {
+            "raw": {
+              "flagged": 394,
+              "fn": 332,
+              "fp": 143,
+              "labelled_positive": 583,
+              "precision": 0.637,
+              "recall": 0.431,
+              "tp": 251
+            },
+            "shown": {
+              "flagged": 394,
+              "fn": 332,
+              "fp": 143,
+              "labelled_positive": 583,
+              "precision": 0.637,
+              "recall": 0.431,
+              "tp": 251
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 255,
+              "fn": 86,
+              "fp": 119,
+              "labelled_positive": 222,
+              "precision": 0.533,
+              "recall": 0.613,
+              "tp": 136
+            },
+            "shown": {
+              "flagged": 255,
+              "fn": 86,
+              "fp": 119,
+              "labelled_positive": 222,
+              "precision": 0.533,
+              "recall": 0.613,
+              "tp": 136
+            }
+          }
+        },
+        "synth": {
+          "non_native": {
+            "raw": {
+              "flagged": 1523,
+              "fn": 290,
+              "fp": 28,
+              "labelled_positive": 1785,
+              "precision": 0.982,
+              "recall": 0.838,
+              "tp": 1495
+            },
+            "shown": {
+              "flagged": 1523,
+              "fn": 290,
+              "fp": 28,
+              "labelled_positive": 1785,
+              "precision": 0.982,
+              "recall": 0.838,
+              "tp": 1495
+            }
+          },
+          "wrong": {
+            "raw": {
+              "flagged": 1145,
+              "fn": 157,
+              "fp": 24,
+              "labelled_positive": 1278,
+              "precision": 0.979,
+              "recall": 0.877,
+              "tp": 1121
+            },
+            "shown": {
+              "flagged": 1145,
+              "fn": 157,
+              "fp": 24,
+              "labelled_positive": 1278,
+              "precision": 0.979,
+              "recall": 0.877,
+              "tp": 1121
+            }
+          }
+        }
+      },
+      "gates": [
+        {
+          "gate": "service refuses to start on mismatch",
+          "id": "live_stack_parity",
+          "metric": "startup self-test passes",
+          "note": "TODO: PA-ML-1 (phase5a/parity) adds the self-test; not present on main",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "recall >= 0.75 and precision >= 0.70",
+          "id": "non_native",
+          "metric": "recall / precision of non-native phones (shown)",
+          "note": "pool = so762 + synthetic L1 substitutions; L2-ARCTIC labels are TODO (download not approved)",
+          "pass": false,
+          "status": "measured",
+          "value": {
+            "precision": 0.911,
+            "recall": 0.737
+          }
+        },
+        {
+          "gate": "recall >= 0.80 and precision >= 0.65",
+          "id": "wrong",
+          "metric": "recall / precision of wrong phones, after the UI filter",
+          "note": "shown = confidence >= 0.5 on pre-5A results",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "precision": 0.898,
+            "recall": 0.838
+          }
+        },
+        {
+          "gate": "wrong <= 0.03 and accented <= 0.08",
+          "id": "native_false_flags",
+          "metric": "native phones flagged wrong / accented (shown)",
+          "note": "LibriSpeech test-clean + native TTS voices",
+          "pass": true,
+          "status": "measured",
+          "value": {
+            "accented": 0.001,
+            "wrong": 0.004
+          }
+        },
+        {
+          "gate": ">= 0.97",
+          "id": "off_target_catch",
+          "metric": "negatives caught as off_target / partial / no_speech",
+          "note": "main has no utterance_check, so nothing counts as caught; see scores in by_kind",
+          "pass": true,
+          "status": "measured",
+          "value": 0.973
+        },
+        {
+          "gate": "native >= 85, mild 60-80, strong <= 50, no strong clip above 70",
+          "id": "score_separation",
+          "metric": "median overall per rung; strong max",
+          "note": "",
+          "pass": false,
+          "status": "measured",
+          "value": {
+            "mild": 89.0,
+            "native": 98.0,
+            "strong": 66.0,
+            "strong_max": 98.0
+          }
+        },
+        {
+          "gate": "<= 0.15",
+          "id": "free_speech",
+          "metric": "deliberately mispronounced words the scorer marks good",
+          "note": "TODO: needs free-speech reads of the synthetic set and the free-speech pipeline (PA-ML-6); Whisper is not in the default build",
+          "pass": null,
+          "status": "todo",
+          "value": null
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_native_below_80",
+          "metric": "native clips scored below 80",
+          "note": "",
+          "pass": true,
+          "status": "measured",
+          "value": 0.0
+        },
+        {
+          "gate": "<= 0.05",
+          "id": "guard_mild_wrong",
+          "metric": "mild-accent phones labelled native/accented called wrong",
+          "note": "mild = so762 top-quartile speakers + synthetic 10%",
+          "pass": true,
+          "status": "measured",
+          "value": 0.002
+        },
+        {
+          "gate": "<= 0.02",
+          "id": "guard_strong_rejected",
+          "metric": "strong-accent reads of the right sentence rejected as off-target",
+          "note": "0 on main only because main never rejects",
+          "pass": true,
+          "status": "measured",
+          "value": 0.013
+        },
+        {
+          "gate": "<= 0.10",
+          "id": "per_l1",
+          "metric": "largest non-native recall gap of any L1 below the pooled recall",
+          "note": "L1s with data: zh (so762 + synthetic), hi, ja, ko, vi, yue (synthetic only); L2-ARCTIC (hi, ko, vi, zh, ar) is TODO",
+          "pass": false,
+          "status": "measured",
+          "value": 0.166
+        },
+        {
+          "gate": "<= 600 ms",
+          "id": "latency",
+          "metric": "p95 score time per clip",
+          "note": "clips are longer than a typical drill item (LibriSpeech up to 10 s)",
+          "pass": true,
+          "status": "measured",
+          "value": 266.474
+        }
+      ],
+      "guards": {
+        "mild_phones_wrong_on_native_or_accented": {
+          "flagged": 16,
+          "phones": 7518,
+          "rate": 0.002
+        },
+        "native_clips_below_80": {
+          "below": 0,
+          "clips": 279,
+          "rate": 0.0
+        },
+        "native_right_sentence_rejected": {
+          "clips": 279,
+          "rate": 0.0,
+          "rejected": 0
+        },
+        "strong_right_sentence_rejected": {
+          "clips": 560,
+          "rate": 0.013,
+          "rejected": 7
+        }
+      },
+      "insertion": {
+        "flagged_raw": {
+          "flagged": 364,
+          "phones": 507,
+          "rate": 0.718
+        },
+        "flagged_shown": {
+          "flagged": 364,
+          "phones": 507,
+          "rate": 0.718
+        },
+        "host_phones": 507,
+        "note": "host phone = the phone next to the inserted vowel; today's scorer cannot report insertions, so this counts any flag on the host"
+      },
+      "label_length_mismatch": 8,
+      "latency": {
+        "clips": 1679,
+        "note": "wall clock of score_timed on this machine, 4 ONNX threads, one clip at a time",
+        "p50_ms": 118.735,
+        "p95_ms": 266.474
+      },
+      "native_false_flags": {
+        "accented_raw": {
+          "flagged": 6,
+          "phones": 8777,
+          "rate": 0.001
+        },
+        "accented_shown": {
+          "flagged": 6,
+          "phones": 8777,
+          "rate": 0.001
+        },
+        "by_source": {
+          "libri": {
+            "accented_shown": {
+              "flagged": 4,
+              "phones": 4652,
+              "rate": 0.001
+            },
+            "wrong_shown": {
+              "flagged": 23,
+              "phones": 4652,
+              "rate": 0.005
+            }
+          },
+          "native_tts": {
+            "accented_shown": {
+              "flagged": 2,
+              "phones": 4125,
+              "rate": 0.0
+            },
+            "wrong_shown": {
+              "flagged": 10,
+              "phones": 4125,
+              "rate": 0.002
+            }
+          }
+        },
+        "unsure_share": {
+          "phones": 8777,
+          "unsure": 0
+        },
+        "wrong_raw": {
+          "flagged": 33,
+          "phones": 8777,
+          "rate": 0.004
+        },
+        "wrong_shown": {
+          "flagged": 33,
+          "phones": 8777,
+          "rate": 0.004
+        }
+      },
+      "off_target": {
+        "by_kind": {
+          "first_half": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "gibberish": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "room_noise": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "shuffled_words": {
+            "caught": 41,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.063,
+            "share_overall_ge_70": 0.0
+          },
+          "silence": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "tones": {
+            "caught": 24,
+            "clips": 24,
+            "overall_median": 0.0,
+            "scored": 24,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          },
+          "wrong_sentence": {
+            "caught": 48,
+            "clips": 48,
+            "overall_median": 0.0,
+            "scored": 48,
+            "scorer_errors": 0,
+            "share_overall_ge_50": 0.0,
+            "share_overall_ge_70": 0.0
+          }
+        },
+        "catch_rate": 0.973,
+        "catch_rate_if_scorer_error_counts_as_caught": 0.973,
+        "caught": 257,
+        "clips": 264,
+        "definition": "caught = utterance_check is set and not matched (scorer errors are not counted as caught)",
+        "scorer_errors": 0
+      },
+      "per_l1": {
+        "hi": {
+          "non_native": {
+            "raw": {
+              "flagged": 206,
+              "fn": 21,
+              "fp": 2,
+              "labelled_positive": 225,
+              "precision": 0.99,
+              "recall": 0.907,
+              "tp": 204
+            },
+            "shown": {
+              "flagged": 206,
+              "fn": 21,
+              "fp": 2,
+              "labelled_positive": 225,
+              "precision": 0.99,
+              "recall": 0.907,
+              "tp": 204
+            }
+          },
+          "recall_gap_below_pooled": -0.17,
+          "wrong": {
+            "raw": {
+              "flagged": 186,
+              "fn": 20,
+              "fp": 2,
+              "labelled_positive": 204,
+              "precision": 0.989,
+              "recall": 0.902,
+              "tp": 184
+            },
+            "shown": {
+              "flagged": 186,
+              "fn": 20,
+              "fp": 2,
+              "labelled_positive": 204,
+              "precision": 0.989,
+              "recall": 0.902,
+              "tp": 184
+            }
+          }
+        },
+        "ja": {
+          "non_native": {
+            "raw": {
+              "flagged": 256,
+              "fn": 70,
+              "fp": 2,
+              "labelled_positive": 324,
+              "precision": 0.992,
+              "recall": 0.784,
+              "tp": 254
+            },
+            "shown": {
+              "flagged": 256,
+              "fn": 70,
+              "fp": 2,
+              "labelled_positive": 324,
+              "precision": 0.992,
+              "recall": 0.784,
+              "tp": 254
+            }
+          },
+          "recall_gap_below_pooled": -0.047,
+          "wrong": {
+            "raw": {
+              "flagged": 126,
+              "fn": 10,
+              "fp": 1,
+              "labelled_positive": 135,
+              "precision": 0.992,
+              "recall": 0.926,
+              "tp": 125
+            },
+            "shown": {
+              "flagged": 126,
+              "fn": 10,
+              "fp": 1,
+              "labelled_positive": 135,
+              "precision": 0.992,
+              "recall": 0.926,
+              "tp": 125
+            }
+          }
+        },
+        "ko": {
+          "non_native": {
+            "raw": {
+              "flagged": 305,
+              "fn": 44,
+              "fp": 10,
+              "labelled_positive": 339,
+              "precision": 0.967,
+              "recall": 0.87,
+              "tp": 295
+            },
+            "shown": {
+              "flagged": 305,
+              "fn": 44,
+              "fp": 10,
+              "labelled_positive": 339,
+              "precision": 0.967,
+              "recall": 0.87,
+              "tp": 295
+            }
+          },
+          "recall_gap_below_pooled": -0.133,
+          "wrong": {
+            "raw": {
+              "flagged": 204,
+              "fn": 14,
+              "fp": 8,
+              "labelled_positive": 210,
+              "precision": 0.961,
+              "recall": 0.933,
+              "tp": 196
+            },
+            "shown": {
+              "flagged": 204,
+              "fn": 14,
+              "fp": 8,
+              "labelled_positive": 210,
+              "precision": 0.961,
+              "recall": 0.933,
+              "tp": 196
+            }
+          }
+        },
+        "vi": {
+          "non_native": {
+            "raw": {
+              "flagged": 205,
+              "fn": 37,
+              "fp": 5,
+              "labelled_positive": 237,
+              "precision": 0.976,
+              "recall": 0.844,
+              "tp": 200
+            },
+            "shown": {
+              "flagged": 205,
+              "fn": 37,
+              "fp": 5,
+              "labelled_positive": 237,
+              "precision": 0.976,
+              "recall": 0.844,
+              "tp": 200
+            }
+          },
+          "recall_gap_below_pooled": -0.107,
+          "wrong": {
+            "raw": {
+              "flagged": 181,
+              "fn": 28,
+              "fp": 5,
+              "labelled_positive": 204,
+              "precision": 0.972,
+              "recall": 0.863,
+              "tp": 176
+            },
+            "shown": {
+              "flagged": 181,
+              "fn": 28,
+              "fp": 5,
+              "labelled_positive": 204,
+              "precision": 0.972,
+              "recall": 0.863,
+              "tp": 176
+            }
+          }
+        },
+        "yue": {
+          "non_native": {
+            "raw": {
+              "flagged": 264,
+              "fn": 48,
+              "fp": 6,
+              "labelled_positive": 306,
+              "precision": 0.977,
+              "recall": 0.843,
+              "tp": 258
+            },
+            "shown": {
+              "flagged": 264,
+              "fn": 48,
+              "fp": 6,
+              "labelled_positive": 306,
+              "precision": 0.977,
+              "recall": 0.843,
+              "tp": 258
+            }
+          },
+          "recall_gap_below_pooled": -0.106,
+          "wrong": {
+            "raw": {
+              "flagged": 236,
+              "fn": 45,
+              "fp": 5,
+              "labelled_positive": 276,
+              "precision": 0.979,
+              "recall": 0.837,
+              "tp": 231
+            },
+            "shown": {
+              "flagged": 236,
+              "fn": 45,
+              "fp": 5,
+              "labelled_positive": 276,
+              "precision": 0.979,
+              "recall": 0.837,
+              "tp": 231
+            }
+          }
+        },
+        "zh": {
+          "non_native": {
+            "raw": {
+              "flagged": 681,
+              "fn": 402,
+              "fp": 146,
+              "labelled_positive": 937,
+              "precision": 0.786,
+              "recall": 0.571,
+              "tp": 535
+            },
+            "shown": {
+              "flagged": 681,
+              "fn": 402,
+              "fp": 146,
+              "labelled_positive": 937,
+              "precision": 0.786,
+              "recall": 0.571,
+              "tp": 535
+            }
+          },
+          "recall_gap_below_pooled": 0.166,
+          "wrong": {
+            "raw": {
+              "flagged": 467,
+              "fn": 126,
+              "fp": 122,
+              "labelled_positive": 471,
+              "precision": 0.739,
+              "recall": 0.732,
+              "tp": 345
+            },
+            "shown": {
+              "flagged": 467,
+              "fn": 126,
+              "fp": 122,
+              "labelled_positive": 471,
+              "precision": 0.739,
+              "recall": 0.732,
+              "tp": 345
+            }
+          }
+        }
+      },
+      "phones_labelled": 34048,
+      "scored": 1679,
+      "scorer_errors": 0,
+      "separation": {
+        "by_rung": {
+          "mild": {
+            "by_source": {
+              "so762": {
+                "clips": 120,
+                "median": 97.0
+              },
+              "synth": {
+                "clips": 216,
+                "median": 88.0
+              }
+            },
+            "clips": 336,
+            "median": 89.0
+          },
+          "moderate": {
+            "by_source": {
+              "so762": {
+                "clips": 240,
+                "median": 95.0
+              }
+            },
+            "clips": 240,
+            "median": 95.0
+          },
+          "native": {
+            "by_source": {
+              "libri": {
+                "clips": 99,
+                "median": 98.0
+              },
+              "synth": {
+                "clips": 180,
+                "median": 99.0
+              }
+            },
+            "clips": 279,
+            "median": 98.0
+          },
+          "strong": {
+            "by_source": {
+              "so762": {
+                "clips": 128,
+                "median": 74.5
+              },
+              "synth": {
+                "clips": 432,
+                "median": 58.5
+              }
+            },
+            "clips": 560,
+            "median": 66.0
+          }
+        },
+        "rung_definition": "native = LibriSpeech + native TTS; mild = so762 top-quartile speakers + synthetic 10%; moderate = so762 middle quartiles; strong = so762 bottom-quartile speakers + synthetic 30% and 60%",
+        "strong_above_70": {
+          "clips": 242,
+          "of": 560
+        },
+        "strong_max": 98.0
+      }
+    }
+  },
+  "limit_per_kind": null,
+  "manifests": [
+    {
+      "file": "libri.jsonl",
+      "sha256": "1ba3a573ad6f43db0924fc14983bfa9f6d6e41f8f71fe2a037d89852a001503e"
+    },
+    {
+      "file": "negatives.jsonl",
+      "sha256": "e6e1e5019df830f83a7effc39b2fbcb82f37a89d235a7d5e3bed8e4de5664966"
+    },
+    {
+      "file": "so762.jsonl",
+      "sha256": "35ca6f46dc1b2f1d2a955fd25a799f972b912ff4f135a1d102c728de1b7679b2"
+    },
+    {
+      "file": "synth.jsonl",
+      "sha256": "ca940be206aaede576b6d3d40508bd8cfb74bbbcb55b3781b631a33dc31b353b"
+    }
+  ],
+  "model_version": "local+mdd-gbdt-p5a-v3",
+  "schema": "accuracy-scorecard/1",
+  "strictness": {
+    "applied": true,
+    "note": "applied via ScoreInput.strictness; unset = the scorer default (clear)",
+    "requested": "intelligible"
+  },
+  "todo": [
+    {
+      "item": "L2-ARCTIC (hi, ko, vi, zh, ar) annotated utterances",
+      "why": "download (about 9 GB, CC BY-NC) not approved yet (D-A.3); see qa/accuracy/manifests/l2arctic.stub.json"
+    },
+    {
+      "item": "free-speech row",
+      "why": "needs the free-speech pipeline and a mispronounced-word set (PA-ML-6)"
+    },
+    {
+      "item": "per-strictness runs",
+      "why": "main has no strictness field in ScoreInput; the flag is recorded and ignored"
+    },
+    {
+      "item": "live stack parity",
+      "why": "startup self-test belongs to PA-ML-1"
+    }
+  ],
+  "ui_confidence_threshold": 0.5,
+  "wall_seconds": 479
+}

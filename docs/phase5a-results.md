@@ -55,7 +55,15 @@ Every "not too strict" guard passes.
 
 ## Strictness levels (test half)
 
-See `qa/accuracy/int/v3-graded-intelligible.json` and `v3-graded-near_native.json`; numbers in the PR.
+| | intelligible | clear (default) | near_native |
+|---|---|---|---|
+| Non-native caught, pooled (recall / precision) | 0.74 / 0.91 | 0.81 / 0.83 | 0.86 / 0.76 |
+| Median native / mild / strong | 98 / 89 / 66 | 97 / 84 / 52 | 97 / 81 / 40 |
+| Real strong-accent speakers (so762 bottom quartile) | 75 | 61 | 55 |
+| Native clips below 80 (guard 2%) | 0% | 1.1% | 4.3% |
+
+Near-native is opt-in and meant to be the hardest marker; it is the one level over the native guard,
+because its lower "accented" threshold flags more sounds on native speech.
 
 ## What changed
 
@@ -82,6 +90,10 @@ See `qa/accuracy/int/v3-graded-intelligible.json` and `v3-graded-near_native.jso
 
 ## Not done
 
+- **On-device scoring (`crates/mobile-core`) still uses the pre-5A mapping.** Its parity test against
+  the server (`crates/mobile-core/tests/real_model.rs`) fails on word scores (device 100, server 96 on
+  so762 000030012). Offline results are a first pass re-checked online, so learners end up with the
+  server score; the fix is to move `crates/scoring/src/strict.rs` into a crate both can use.
 - L2-ARCTIC and model B (PA-ML-5): blocked on D-A.3.
 - Whisper word order is not yet fed to the sentence checker's `AsrHint`.
 - `FreePhoneSource::probe` in `crates/scoring` (free-speech strict phone check is off by default).

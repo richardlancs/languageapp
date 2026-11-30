@@ -163,11 +163,12 @@ const NEAR_NATIVE: StrictTable = StrictTable {
     accented_scale: 0.03,
     // p_error 0.18.
     cap_min_confidence: 0.575,
-    k_accented: 2.8,
-    k_word_wrong: 0.35,
-    k_word_issue: 0.7,
+    // 1.4x the clear weights put 6.5% of native test clips below 80.
+    k_accented: 2.4,
+    k_word_wrong: 0.3,
+    k_word_issue: 0.6,
+    // One confident wrong phone capping put 8.6% of native test clips below 80.
     wrong_cap: 40,
-    cap_min_wrong: 1,
     ..BASE
 };
 

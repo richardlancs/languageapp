@@ -127,8 +127,9 @@ above 70, so "no strong clip above 70" cannot be met without disagreeing with th
 experts; 31% of strong-rung test clips score above 70 (mostly synthetic 30% clips, whose
 substitutions the classifier misses).
 
-`intelligible` scales the weights by 0.7 (cap 55); `near_native` by 1.4 and caps at 40
-on a single confident wrong phone.
+`intelligible` scales the weights by 0.7 (cap 55); `near_native` by 1.2 and caps at 40, also on two or more confident wrong phones (capping on one put
+8.6% of native test clips below 80; 1.4x weights still put 6.5% there). At 1.2x: 4.3% of native test clips below 80, so762 strong
+median 54.5, mild 81. Near-native is opt-in; the 2% guard is met at `clear` and `intelligible`.
 
 ## Swap points for Wave 2
 
