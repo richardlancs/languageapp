@@ -267,7 +267,10 @@ impl ScoringResult {
                         p.confidence
                     )));
                 }
-                for (field, v) in [("phone.p_accented", p.p_accented), ("phone.p_wrong", p.p_wrong)] {
+                for (field, v) in [
+                    ("phone.p_accented", p.p_accented),
+                    ("phone.p_wrong", p.p_wrong),
+                ] {
                     if v.is_some_and(|v| !(0.0..=1.0).contains(&v)) {
                         return Err(DomainError::InvalidScoringResult(format!(
                             "{field} is outside 0..=1"
@@ -281,12 +284,12 @@ impl ScoringResult {
                 }
             }
         }
-        if let Some(u) = &self.utterance_check {
-            if !(0.0..=1.0).contains(&u.target_coverage_0_1) {
-                return Err(DomainError::InvalidScoringResult(
-                    "utterance_check.target_coverage_0_1 is outside 0..=1".to_owned(),
-                ));
-            }
+        if let Some(u) = &self.utterance_check
+            && !(0.0..=1.0).contains(&u.target_coverage_0_1)
+        {
+            return Err(DomainError::InvalidScoringResult(
+                "utterance_check.target_coverage_0_1 is outside 0..=1".to_owned(),
+            ));
         }
         Ok(())
     }
