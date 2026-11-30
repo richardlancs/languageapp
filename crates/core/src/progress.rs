@@ -355,7 +355,7 @@ impl Core {
         let (total, week, avg) = numbers;
         let seconds: i64 = days7.iter().map(|d| d.2).sum();
         let now = OffsetDateTime::now_utc();
-        let mut focus = self.engine.focus_skills(&state, 3);
+        let mut focus = self.focus_skills_for(user_id, &state, 3).await?;
         focus.truncate(3);
         let due = self.engine.due_skills(&state, now).len();
         Ok(ProgressSummary {
@@ -410,7 +410,7 @@ impl Core {
                 }
             })
             .collect();
-        for f in self.engine.focus_skills(&state, 3) {
+        for f in self.focus_skills_for(user_id, &state, 3).await? {
             if !state.skills.contains_key(&f) {
                 skills.push(SkillProgress {
                     display_name: self.engine.display_name(&f),

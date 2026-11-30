@@ -135,6 +135,21 @@ pub trait Engine: Send + Sync + 'static {
         progress::focus_skills(state, self.skills(), n)
     }
 
+    /// [`Engine::focus_skills`] with the Phase 5A mastery gate: `native_items` maps a
+    /// skill to the number of items with native-level evidence (`None` keeps the
+    /// pre-5A rule).
+    fn focus_skills_gated(
+        &self,
+        state: &LearnerState,
+        n: usize,
+        native_items: Option<&BTreeMap<SkillId, usize>>,
+    ) -> Vec<SkillId> {
+        match native_items {
+            None => self.focus_skills(state, n),
+            Some(_) => progress::focus_skills_gated(state, self.skills(), n, native_items),
+        }
+    }
+
     /// Seven-day trend from daily points.
     fn trend(&self, history: &[(OffsetDateTime, f32)], now: OffsetDateTime) -> Option<Trend> {
         progress::trend(history, now)
@@ -216,6 +231,30 @@ pub(crate) struct BankCache {
 }
 
 impl Core {
+    /// The `n` skills to focus on, using the Phase 5A native-evidence mastery gate
+    /// when the learner has any levelled phone results (pre-5A data: the old rule).
+    pub async fn focus_skills_for(
+        &self,
+        user_id: Uuid,
+        state: &LearnerState,
+        n: usize,
+    ) -> CoreResult<Vec<SkillId>> {
+        let counts = repo::learner::native_item_counts(
+            &self.pool,
+            user_id,
+            clearspeak_engine::MIN_CONFIDENCE,
+        )
+        .await?;
+        let native: Option<BTreeMap<SkillId, usize>> = counts.map(|rows| {
+            rows.into_iter()
+                .filter_map(|(s, c)| {
+                    Some((SkillId::from_str(&s).ok()?, usize::try_from(c).unwrap_or(0)))
+                })
+                .collect()
+        });
+        Ok(self.engine.focus_skills_gated(state, n, native.as_ref()))
+    }
+
     /// The item bank (active items), cached for [`BANK_TTL`].
     pub async fn item_bank(&self) -> CoreResult<Arc<ItemBank>> {
         if let Some((at, bank)) = self.bank.inner.read().await.as_ref()

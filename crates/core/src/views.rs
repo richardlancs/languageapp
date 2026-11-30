@@ -62,6 +62,8 @@ pub struct MeView {
     pub time_zone: Option<String>,
     /// Notification preferences (Phase 3).
     pub notifications: NotificationPrefs,
+    /// Phase 5A scoring strictness: `intelligible`, `clear` or `near_native`.
+    pub scoring_strictness: String,
     /// Effective plan (Phase 3).
     pub plan_id: clearspeak_domain::PlanId,
 }

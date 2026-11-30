@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.5.0-draft.1
+  version: 1.5.0-draft.2
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -2404,6 +2404,9 @@ components:
           maxLength: 64
           description: Phase 3. IANA zone for streaks, daily limits and weekly reports; `null` = UTC.
         notifications: { $ref: '#/components/schemas/NotificationPrefs' }
+        scoring_strictness:
+          description: Phase 5A (1.5). How strict pronunciation verdicts are for this learner; defaults to `clear`.
+          allOf: [{ $ref: '#/components/schemas/Strictness' }]
         plan_id:
           description: Phase 3. Effective plan (details at `GET /v1/billing/entitlements`).
           allOf: [{ $ref: '#/components/schemas/PlanId' }]
@@ -2422,6 +2425,7 @@ components:
           maxItems: 10
           items: { type: string, pattern: '^[a-z0-9_]{1,40}$' }
         country_code: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+        scoring_strictness: { $ref: '#/components/schemas/Strictness' }
         consents:
           type: array
           maxItems: 6

@@ -3,12 +3,15 @@ import { useT } from '../i18n/useT';
 import { loadStrictness, saveStrictness, STRICTNESS_LEVELS, type Strictness } from './strictness';
 
 /** How strict feedback should be: moves the verdict thresholds only, never the model. */
-export function StrictnessPicker() {
+export function StrictnessPicker({ value: server, onSave }: { value?: Strictness; onSave?: (s: Strictness) => Promise<unknown> } = {}) {
   const { t } = useT();
-  const [value, setValue] = useState<Strictness>(loadStrictness);
+  const [local, setLocal] = useState<Strictness>(loadStrictness);
+  const value = server ?? local;
   function choose(s: Strictness) {
-    setValue(s);
+    setLocal(s);
     saveStrictness(s);
+    // A failed save leaves the server value showing, so the choice visibly reverts.
+    if (onSave) onSave(s).catch(() => undefined);
   }
   return (
     <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>

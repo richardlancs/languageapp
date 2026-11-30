@@ -654,6 +654,7 @@ impl Core {
             expected: expected_words(&job.item.meta, &job.gate.target_accent),
             l1: job.gate.l1.clone(),
             target_accent: job.gate.target_accent.clone(),
+            strictness: job.gate.strictness,
             pcm16: job.pcm16,
             reference_audio_key: self
                 .reference_key(job.item.id, &job.gate.target_accent)
@@ -1081,6 +1082,14 @@ pub fn phone_rows(result: &ScoringResult, item_skills: &[String]) -> Vec<PhoneRe
                             .and_then(|v| v.as_str().map(str::to_owned))
                             .unwrap_or_default()
                     }),
+                    level: p.level.map(|l| {
+                        serde_json::to_value(l)
+                            .ok()
+                            .and_then(|v| v.as_str().map(str::to_owned))
+                            .unwrap_or_default()
+                    }),
+                    p_accented: p.p_accented,
+                    p_wrong: p.p_wrong,
                 });
             }
         }
