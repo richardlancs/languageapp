@@ -71,6 +71,45 @@
       "text": "SHE MUST BE MADE TO STAY"
     }
   },
+  "A.int8.onnx+mdd-gbdt-p5a-v3": {
+    "000030145": {
+      "flags": [],
+      "kind": "native",
+      "overall": 100,
+      "text": "BILLY LIVED IN NEW YORK"
+    },
+    "000240248": {
+      "flags": [],
+      "kind": "native",
+      "overall": 99,
+      "text": "LOVE IS A STRONG MAN IN THE MIDDLE"
+    },
+    "014040052": {
+      "flags": [],
+      "kind": "errors",
+      "overall": 0,
+      "text": "JAYME LIKES MOUNTAIN BIKING"
+    },
+    "014040088": {
+      "flags": [
+        "0.0:S:substitution/wrong",
+        "0.1:AA:deletion/wrong",
+        "0.2:K:deletion/wrong",
+        "0.3:S:deletion/wrong"
+      ],
+      "kind": "errors",
+      "overall": 0,
+      "text": "HERE IS PETER'S SOCKS"
+    },
+    "069020075": {
+      "flags": [
+        "0.0:S:deletion/wrong"
+      ],
+      "kind": "errors",
+      "overall": 0,
+      "text": "SHE MUST BE MADE TO STAY"
+    }
+  },
   "A.onnx+mdd-gbdt-p1-v2": {
     "000030145": {
       "flags": [],

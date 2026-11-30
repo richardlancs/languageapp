@@ -100,8 +100,8 @@ export_model_mounts() {
   fi
   # An empty MDD_MODEL_PATH would mount nothing and the service would fall back to the GOP threshold
   # baseline, a classifier we never evaluated with this model. Use the committed one.
-  if [ -z "${MDD_MODEL_PATH:-}" ] && [ -f "$ROOT/ml/mdd/model/mdd-gbdt-v2.json" ]; then
-    MDD_MODEL_PATH="$ROOT/ml/mdd/model/mdd-gbdt-v2.json"; export MDD_MODEL_PATH
+  if [ -z "${MDD_MODEL_PATH:-}" ] && [ -f "$ROOT/ml/mdd/model/mdd-gbdt-v3.json" ]; then
+    MDD_MODEL_PATH="$ROOT/ml/mdd/model/mdd-gbdt-v3.json"; export MDD_MODEL_PATH
   fi
   if [ -n "${MDD_MODEL_PATH:-}" ] && [ -f "$MDD_MODEL_PATH" ]; then
     CS_MDD_DIR="$(cd "$(dirname "$MDD_MODEL_PATH")" && pwd)"; export CS_MDD_DIR

@@ -25,7 +25,8 @@
 use std::time::{Duration, Instant};
 
 use clearspeak_domain::{
-    AudioQuality, PhoneScore, PhoneToken, ProsodyDetail, ScoringResult, Strictness, WordScore,
+    AudioQuality, PhoneScore, PhoneToken, Phoneme, ProsodyDetail, ScoringResult, Strictness,
+    WordScore,
 };
 use clearspeak_inference::{AcousticModel, InferenceError, LogPosteriors, MIN_SAMPLES, Vocab};
 use clearspeak_mdd::{Classifier, SegmentFeatures, Verdict};
@@ -377,18 +378,45 @@ impl Scorer {
         } else {
             Vec::new()
         };
-        let verdicts = self.classifier.classify_utterance(
-            &features,
-            (!segment.is_empty()).then_some(segment.as_slice()),
-            l1,
-        );
+        let seg = (!segment.is_empty()).then_some(segment.as_slice());
+        let three_level = self.classifier.is_three_level();
+        let verdicts = if three_level {
+            Vec::new()
+        } else {
+            self.classifier.classify_utterance(&features, seg, l1)
+        };
         let tr = Instant::now();
         let free = recognise(&em, &self.vocab);
         let evidence =
             forced_vs_free_with(&aligned, &free, &em, &self.vocab, &table.evidence_config());
         timings.recognise = tr.elapsed();
-        let outcome = strict::check_utterance(aligned.phones.len(), &free, &evidence, table);
-        let levels = strict::levels_for(&self.classifier, &verdicts, &features, table);
+        let standin = || strict::check_utterance(aligned.phones.len(), &free, &evidence, table);
+        let with_crate = || {
+            let spans: Vec<(String, Vec<Phoneme>, u32, u32)> = words
+                .iter()
+                .enumerate()
+                .map(|(i, w)| {
+                    let ps: Vec<_> = aligned.phones.iter().filter(|p| p.word == i).collect();
+                    (
+                        w.text.clone(),
+                        ps.iter().map(|p| p.token.phoneme).collect(),
+                        ps.first().map_or(0, |p| p.start_ms()),
+                        ps.last().map_or(0, |p| p.end_ms()),
+                    )
+                })
+                .collect();
+            strict::check_with_crate(&spans, &free, &evidence, em.frames, &input.samples)
+        };
+        let outcome = match strict::verify_mode() {
+            strict::VerifyMode::Standin => standin(),
+            strict::VerifyMode::Crate => with_crate(),
+            strict::VerifyMode::Both => strict::combine(standin(), with_crate()),
+        };
+        let levels = if three_level {
+            strict::levels_v3(&self.classifier, &features, seg, l1, strictness, table)
+        } else {
+            strict::levels_for(&self.classifier, &verdicts, &features, table)
+        };
         for (p, lv) in aligned.phones.iter().zip(&levels) {
             out_words[p.word].phones.push(PhoneScore {
                 expected: p.token.phoneme,

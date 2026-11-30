@@ -936,6 +936,7 @@ dependencies = [
  "clearspeak-proto",
  "clearspeak-speech",
  "clearspeak-telemetry",
+ "clearspeak-verify",
  "serde",
  "serde_json",
  "thiserror",
@@ -1031,6 +1032,20 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "clearspeak-verify"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "clearspeak-domain",
+ "clearspeak-inference",
+ "clearspeak-speech",
+ "rand 0.9.5",
+ "serde",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

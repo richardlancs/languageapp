@@ -21,6 +21,7 @@ clearspeak-speech.workspace = true
 clearspeak-inference.workspace = true
 clearspeak-mdd.workspace = true
 clearspeak-proto.workspace = true
+clearspeak-verify.workspace = true
 clearspeak-blobstore.workspace = true
 clearspeak-freespeech.workspace = true
 clearspeak-telemetry.workspace = true

@@ -6,7 +6,7 @@
 //! | `MODEL_VERSION` | file name | Reported in `ScoringResult.model_version` |
 //! | `MODEL_VOCAB_PATH` | `<MODEL_PATH>.vocab.json` (or the fp32 one for `.int8.onnx`) | Model vocabulary |
 //! | `LEXICON_PATH` | required | CMUdict file |
-//! | `MDD_MODEL_PATH` | `ml/mdd/model/mdd-gbdt-v2.json` if it exists (relative to the working directory, then to this source tree) | Trained classifier (`clearspeak_mdd::Classifier::load`). `baseline` selects the Phase 0 GOP threshold. If the file is not loadable the service logs a warning and uses the baseline |
+//! | `MDD_MODEL_PATH` | `ml/mdd/model/mdd-gbdt-v3.json` if it exists (relative to the working directory, then to this source tree) | Trained classifier (`clearspeak_mdd::Classifier::load`). `baseline` selects the Phase 0 GOP threshold. If the file is not loadable the service logs a warning and uses the baseline |
 //! | `SCORING_GRPC_ADDR` | `127.0.0.1:50051` | gRPC listen address |
 //! | `SCORING_AUDIO_DIR` | unset | Root for `audio_key` lookups ([`crate::audio_source::FsAudioSource`]) |
 //! | `S3_BUCKET_REFERENCE` | unset | With `S3_ENDPOINT`: bucket for `reference_audio_key` (only `ref/<accent>/<backend>/<content_id>.wav` keys) |
@@ -67,7 +67,7 @@ fn var(name: &str) -> Option<String> {
 }
 
 /// Repo-relative path of the committed classifier.
-pub const DEFAULT_MDD_MODEL: &str = "ml/mdd/model/mdd-gbdt-v2.json";
+pub const DEFAULT_MDD_MODEL: &str = "ml/mdd/model/mdd-gbdt-v3.json";
 
 /// The committed classifier, looked up relative to the working directory and
 /// then to this crate's source tree. `None` if neither exists.
