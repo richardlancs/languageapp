@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { ConsentType } from '../api/types';
@@ -8,6 +8,7 @@ import { CONSENTS, LAUNCH_L1S, OTHER_L1S } from '../onboarding/options';
 import { useAuth } from './AuthContext';
 import { ReminderSettings } from '../reminders/ReminderSettings';
 import { StrictnessPicker } from '../results/StrictnessPicker';
+import { isStrictness, markStrictnessSynced, pendingStrictnessMigration, saveStrictness } from '../results/strictness';
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { useT } from '../i18n/useT';
 
@@ -17,6 +18,21 @@ export function Account() {
   const { t } = useT();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<ConsentType | null>(null);
+  const serverStrictness = me && isStrictness(me.scoring_strictness) ? me.scoring_strictness : undefined;
+
+  // The profile is the source of truth: keep the offline copy in step, and send a value saved here
+  // before strictness moved to the profile to the server once.
+  useEffect(() => {
+    if (!serverStrictness) return;
+    const old = pendingStrictnessMigration(serverStrictness);
+    if (!old) {
+      saveStrictness(serverStrictness);
+      markStrictnessSynced();
+      return;
+    }
+    updateMe({ scoring_strictness: old }).then(markStrictnessSynced, () => undefined);
+  }, [serverStrictness, updateMe]);
+
   if (!me) return null;
 
   const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1 ?? t('account.notSet');
@@ -60,7 +76,7 @@ export function Account() {
       </div>
       <h2>{t('strictness.title')}</h2>
       <div className="card">
-        <StrictnessPicker />
+        <StrictnessPicker value={serverStrictness} onSave={(s) => updateMe({ scoring_strictness: s })} />
       </div>
       <h2>{t('reminders.title')}</h2>
       <ReminderSettings />

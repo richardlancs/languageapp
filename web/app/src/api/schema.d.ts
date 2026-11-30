@@ -1420,6 +1420,8 @@ export interface components {
             /** @description Phase 3. IANA zone for streaks, daily limits and weekly reports; `null` = UTC. */
             time_zone?: string | null;
             notifications?: components["schemas"]["NotificationPrefs"];
+            /** @description Phase 5A (1.5). How strict pronunciation verdicts are for this learner; defaults to `clear`. */
+            scoring_strictness?: components["schemas"]["Strictness"];
             /** @description Phase 3. Effective plan (details at `GET /v1/billing/entitlements`). */
             plan_id?: components["schemas"]["PlanId"];
         };
@@ -1430,6 +1432,7 @@ export interface components {
             level?: components["schemas"]["CefrLevel"] | null;
             goals?: string[];
             country_code?: string | null;
+            scoring_strictness?: components["schemas"]["Strictness"];
             consents?: components["schemas"]["ConsentDecision"][];
             /**
              * @description The learner confirms they are 18 or older.
