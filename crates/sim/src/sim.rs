@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use clearspeak_domain::{EvidenceSource, Item, LearnerState, PlacementNext, SessionKind, SkillId};
+use clearspeak_domain::{
+    EvidenceSource, Item, LearnerState, PlacementNext, SessionKind, SkillEvidence, SkillId,
+};
 use clearspeak_engine::bank::ItemBank;
 use clearspeak_engine::skills::SkillTable;
 use clearspeak_engine::{learner, placement, selector};
@@ -17,6 +19,10 @@ const STREAM_ATTEMPT: u64 = 0xA77E;
 const STREAM_SKIP: u64 = 0x5C1B;
 const STREAM_PLACEMENT: u64 = 0x91AC;
 const STREAM_CI: u64 = 0xC1;
+/// `p_mastery` at which the simulation calls a focus skill graduated. Lower than the
+/// engine's `MASTERED` (0.85), which weak skills seldom reach in a short run, so the
+/// comparison between rules has something to count.
+const GRADUATE_P: f32 = 0.7;
 
 /// Draw synthetic learners from the L1 mix. Deterministic for a seed; learner
 /// `i` is the same in every run with the same seed and mix.
@@ -163,6 +169,7 @@ fn simulate_learner(
     let (mut attempts, mut successes, mut in_band) = (0u32, 0u32, 0u32);
     let (mut practiced_days, mut review_total) = (0u32, 0u32);
     let mut overdue_sum = 0.0f32;
+    let mut evidence_log: Vec<SkillEvidence> = Vec::new();
     for day in 0..cfg.days {
         now = day0 + Duration::days(i64::from(day));
         let mut skip = Rng::keyed(cfg.seed, &[STREAM_SKIP, u64::from(idx), u64::from(day)]);
@@ -220,6 +227,7 @@ fn simulate_learner(
                     &ecfg.learner,
                 );
                 learner::observe(&mut state, &evidence, ctx.skills, &ecfg);
+                evidence_log.extend(evidence);
                 // Harness bookkeeping the baselines rely on: true practice counts.
                 for skill in &item.skills {
                     ensure_entry(&mut state, skill, ctx.skills, &ecfg.learner);
@@ -260,6 +268,26 @@ fn simulate_learner(
             .sum::<f32>()
             / focus.len() as f32;
     }
+    if !focus.is_empty() {
+        let (mut old, mut new, mut psum) = (0u32, 0u32, 0.0f32);
+        for s in &focus {
+            let p = state
+                .skills
+                .get(s)
+                .map_or_else(|| ctx.skills.prior(s, Some(&l.l1)), |m| m.p_mastery);
+            psum += p;
+            old += u32::from(p >= GRADUATE_P);
+            new += u32::from(learner::is_mastered(
+                p,
+                learner::native_items(&evidence_log, s),
+                GRADUATE_P,
+            ));
+        }
+        let n = focus.len() as f32;
+        out.focus_graduated_old_rule = old as f32 / n;
+        out.focus_graduated_native_rule = new as f32 / n;
+        out.focus_mean_p = psum / n;
+    }
     out.attempts = attempts;
     if attempts > 0 {
         out.success_rate = successes as f32 / attempts as f32;
@@ -298,6 +326,9 @@ fn aggregate(config: &SimConfig, policy: &str, per: Vec<LearnerOutcome>) -> ArmR
     ArmReport {
         policy: policy.to_owned(),
         learners: u32::try_from(per.len()).unwrap_or(u32::MAX),
+        mean_focus_graduated_old_rule: avg(per.iter().map(|o| o.focus_graduated_old_rule)),
+        mean_focus_graduated_native_rule: avg(per.iter().map(|o| o.focus_graduated_native_rule)),
+        mean_focus_p: avg(per.iter().map(|o| o.focus_mean_p)),
         mean_mastery_gain: avg(per.iter().map(|o| o.est_gain)),
         mean_true_ability_gain: avg(per.iter().map(|o| o.true_gain)),
         success_rate: if total_attempts == 0 {
@@ -349,6 +380,8 @@ pub fn run(
         noise: ScorerNoise {
             flip: config.scorer_flip,
             low_confidence: config.scorer_low_confidence,
+            accent_share: config.accent_share,
+            levels: config.phone_levels,
         },
     };
     let arms = policies

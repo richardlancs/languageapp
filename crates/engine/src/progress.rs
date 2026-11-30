@@ -1,5 +1,7 @@
 //! Progress queries used by the dashboard.
 
+use std::collections::BTreeMap;
+
 use clearspeak_domain::{LearnerState, SkillId, Trend};
 use time::OffsetDateTime;
 
@@ -22,13 +24,33 @@ pub(crate) fn p_of(state: &LearnerState, skills: &SkillTable, id: &SkillId) -> f
 /// `priority(skill, l1) × (1 − p_mastery)` (prior when the skill has no
 /// evidence); skills at or above [`MASTERED`] are left out; ties by skill ID.
 pub fn focus_skills(state: &LearnerState, skills: &SkillTable, n: usize) -> Vec<SkillId> {
+    focus_skills_gated(state, skills, n, None)
+}
+
+/// [`focus_skills`] with the Phase 5A mastery rule: given `native_items` (skill
+/// to the number of different items with native-level evidence, see
+/// [`crate::learner::native_items`]), a skill leaves the focus list only when it
+/// is at or above [`MASTERED`] **and** has native evidence on at least
+/// [`crate::learner::MIN_NATIVE_ITEMS`] items. `None` keeps the old rule.
+pub fn focus_skills_gated(
+    state: &LearnerState,
+    skills: &SkillTable,
+    n: usize,
+    native_items: Option<&BTreeMap<SkillId, usize>>,
+) -> Vec<SkillId> {
     let l1 = state.l1.as_deref();
     let mut ranked: Vec<(f32, SkillId)> = skills
         .iter()
         .filter_map(|s| {
             let p = p_of(state, skills, &s.id);
             let score = skills.priority(&s.id, l1) * (1.0 - p);
-            (p < MASTERED && score > 0.0).then(|| (score, s.id.clone()))
+            let mastered = match native_items {
+                None => p >= MASTERED,
+                Some(m) => {
+                    crate::learner::is_mastered(p, m.get(&s.id).copied().unwrap_or(0), MASTERED)
+                }
+            };
+            (!mastered && score > 0.0).then(|| (score, s.id.clone()))
         })
         .collect();
     ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
