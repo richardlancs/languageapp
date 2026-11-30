@@ -3,7 +3,7 @@ import { soundName } from '../courses/wordReason';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FeedbackTip, Item, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { ClipPlayer } from './playback';
-import { firstWordToOpen, phoneDetail, phoneVerdict, sortTips, summarize, VERDICT_META, wordVerdict, type Verdict } from './verdict';
+import { firstWordToOpen, phoneDetail, phoneVerdict, retryKind, sortTips, summarize, VERDICT_META, wordVerdict, type RetryKind, type Verdict } from './verdict';
 import styles from './Results.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
@@ -42,7 +42,7 @@ function VerdictIcon({ v }: { v: Verdict }) {
 
 function phoneAria(p: PhoneScore, v: Verdict): string {
   if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('results.phoneAria.said', { expected: p.expected, recognized: p.recognized });
-  return t('results.phoneAria.verdict', { expected: p.expected, verdict: VERDICT_META[v].label });
+  return t('results.phoneAria.verdict', { expected: p.expected, verdict: v === 'close' ? t('verdict.closeLong') : VERDICT_META[v].label });
 }
 
 function correctionText(p: PhoneScore, v: Verdict): string {
@@ -62,6 +62,10 @@ function correctionText(p: PhoneScore, v: Verdict): string {
   }
 }
 
+function retryKey(k: RetryKind): 'offTarget' | 'partial' | 'noSpeech' {
+  return k === 'off_target' ? 'offTarget' : k === 'no_speech' ? 'noSpeech' : 'partial';
+}
+
 const SEVERITY_LABEL: Record<FeedbackTip['severity'], string> = {
   get major() { return t('results.severity.major'); },
   get minor() { return t('results.severity.minor'); },
@@ -73,6 +77,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   const [player] = useState(() => injected ?? new ClipPlayer());
   useEffect(() => () => player.close(), [player]);
   const summary = useMemo(() => summarize(result), [result]);
+  const retry = retryKind(result);
   const [wordIdx, setWordIdx] = useState(() => firstWordToOpen(result));
   const [phoneIdx, setPhoneIdx] = useState<number | null>(() => {
     const w = result.words[firstWordToOpen(result)];
@@ -90,9 +95,12 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   useEffect(() => {
     performance.mark?.('cs:results-shown');
     headingRef.current?.focus();
-    const timer = setTimeout(() => setAnnounce(t('results.announce', { score: result.overall_0_100, lead: summary.lead })), 50);
+    const timer = setTimeout(
+      () => setAnnounce(retry ? t(`results.retry.${retryKey(retry)}.title`) : t('results.announce', { score: result.overall_0_100, lead: summary.lead })),
+      50,
+    );
     return () => clearTimeout(timer);
-  }, [result, summary.lead]);
+  }, [result, summary.lead, retry]);
 
   const word: WordScore | undefined = result.words[wordIdx];
   const [showCodes, setShowCodes] = useState(false);
@@ -153,6 +161,30 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
     setWordIdx(tip.word_index);
     setPhoneIdx(tip.phone_index);
     document.getElementById('word-panel')?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  if (retry) {
+    // The recording did not match the sentence: no score, no word chips, just a calm way forward.
+    const k = retryKey(retry);
+    return (
+      <section aria-labelledby="res-h" className={styles.results} data-utterance={retry}>
+        <div className="visually-hidden" aria-live="polite" role="status">
+          {announce}
+        </div>
+        <h1 id="res-h" ref={headingRef} tabIndex={-1}>
+          {t(`results.retry.${k}.title`)}
+        </h1>
+        <p className="lead">{t(`results.retry.${k}.body`)}</p>
+        <div className="actions">
+          <button type="button" className="btn primary" onClick={onTryAgain}>
+            {t('common.tryAgain')}
+          </button>
+          <button type="button" className="btn" onClick={onNext}>
+            {nextLabel ?? t('common.next')}
+          </button>
+        </div>
+      </section>
+    );
   }
 
   return (

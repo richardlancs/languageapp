@@ -103,6 +103,18 @@ describe('free speech results', () => {
     expect(focusWords(RESULT).map((w) => w.text)).toEqual(['really', 'work']);
   });
 
+  it('uses the three levels when present: close is close, unjudged is not sure, never a score band', () => {
+    const phone = (level: 'native' | 'accented' | 'wrong' | 'unjudged') => ({ expected: 'S' as const, recognized: 'S' as const, start_ms: 0, end_ms: 100, gop: 0, score_0_100: 95, error: null, confidence: 0.2, level, p_accented: null, p_wrong: null });
+    const w = (level: 'native' | 'accented' | 'wrong' | 'unjudged') => {
+      const base = word('so', 95, 0);
+      return { ...base, score: { ...base.score!, phones: [phone(level)] } };
+    };
+    expect(freeWordVerdict(w('native'))).toBe('good');
+    expect(freeWordVerdict(w('accented'))).toBe('close');
+    expect(freeWordVerdict(w('wrong'))).toBe('miss');
+    expect(freeWordVerdict(w('unjudged'))).toBe('unsure');
+  });
+
   it('reads the task and picture from prompt item metadata', () => {
     const base = { content_id: 'x-1', meta: { target_phonemes: [], contrast: null, uk_needs_review: false } };
     expect(promptInfo({ ...base, meta: { ...base.meta, task: 'picture_description', image_url: '/p.svg' } } as never)).toMatchObject({ task: 'picture_description', imageUrl: '/p.svg' });

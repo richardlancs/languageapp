@@ -9,4 +9,8 @@ export const config = {
   autoStopSilenceMs: 1_200,
   /** Below this phone confidence the UI shows no verdict. */
   confidenceThreshold: 0.5,
+  /** "All clear" is only said when at most this share of sounds was not judged. */
+  maxUnsureShare: 0.1,
+  /** Free-speech word bands (0-100) for words with no phone levels (results from before Phase 5A). */
+  freeSpeechBands: { good: 80, close: 55 },
 } as const;

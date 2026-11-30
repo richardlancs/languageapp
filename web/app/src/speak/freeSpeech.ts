@@ -1,3 +1,4 @@
+import { config } from '../config';
 import type { FreeSpeechResult, FreeSpeechTask, FreeSpeechWord, Item } from '../api/types';
 import { wordVerdict, type Verdict } from '../results/verdict';
 
@@ -12,7 +13,10 @@ export function freeWordVerdict(w: FreeSpeechWord): Verdict {
   const v = w.score.phones.length ? wordVerdict(w.score) : 'unsure';
   if (v !== 'unsure') return v;
   const s = w.score.score_0_100;
-  return s >= 80 ? 'good' : s >= 55 ? 'close' : 'miss';
+  // With levels, "unjudged" is the scorer's own "not sure", so the word stays unsure unless it has no phones.
+  if (w.score.phones.some((p) => p.level)) return 'unsure';
+  const bands = config.freeSpeechBands;
+  return s >= bands.good ? 'good' : s >= bands.close ? 'close' : 'miss';
 }
 
 /** Word indices inside a low-confidence region (shown greyed, labelled "not sure"). */
