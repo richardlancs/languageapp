@@ -17,9 +17,10 @@ computes, plus context and L1-prior features. The ensemble is exported to one JS
 | `exp_seg.py`, `exp_ctx.py`, `exp_ctx2.py` | Validation-only (train OOF) experiments that chose the v2 feature set. |
 | `rust_parity.py` | Feature and p_error parity between the Rust scoring pipeline (`scoring mdd-eval --dump`) and this Python code on the same ONNX model. |
 | `model/mdd-gbdt-v2.json` | **Shipped model** (v2: 76 columns, 0.8 MB). The scoring service loads it by default. |
-| `train_v3.py` | PA-ML-2: the strict two-head classifier (three levels), trained on `scoring mdd-eval --dump` features from the served model. Writes `model/mdd-gbdt-v3.json` and `crates/mdd/tests/fixtures/parity_v3.json`. |
+| `train_v3.py` | PA-ML-2: the strict two-head classifier (three levels), trained on served-model features from `freedecode` (so762 + PA-EVAL-1 synthetic dev). Writes `model/mdd-gbdt-v3.json` and `crates/mdd/tests/fixtures/parity_v3.json`. |
 | `librispeech_set.py` | A speechocean762-shaped copy of LibriSpeech test-clean (every phone native) so `scoring mdd-eval` can dump native features for the false-flag guard. |
-| `model/mdd-gbdt-v3.json` | v3 (interface 4, `mdd-gbdt-p5a-v3`, 1.7 MB): `accented` and `wrong` heads, threshold table per strictness, `feature_source` = `A.int8.onnx`. Report: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md). |
+| `clips.py`, `freedecode/` | Clip lists and labels for each set; a standalone Rust tool (not a workspace member) that dumps the service's per-phone features plus the PA-ML-3 free-decode columns. |
+| `model/mdd-gbdt-v3.json` | v3 (interface 4, `mdd-gbdt-p5a-v3`, 2.4 MB): `accented` and `wrong` heads, threshold table per strictness, `feature_source` = `A.int8.onnx`. Report: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md). |
 | `model/mdd-gbdt-v1.json` | The first model (57 columns, 1.7 MB), kept for comparison. |
 
 `out/` holds features, runs and candidate models. It is gitignored, and none of it is committed.
@@ -154,35 +155,43 @@ The measured differences are in `ml/reports/p1-mdd.md`. The Rust side needed no 
 
 ## v3: three levels, two heads (Phase 5A, PA-ML-2)
 
-Results and decisions: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md).
+Results and decisions: [`ml/reports/p5a-classifier.md`](../reports/p5a-classifier.md) (round 2 is the shipped model).
 
 ```sh
-# features from the served model (Rust service code path), from the repo root
+# 1. features from the served model plus PA-ML-3 free decode (standalone Rust tool, not a workspace member)
 set -a; . .env; set +a            # MODEL_PATH=.../A.int8.onnx
-export MDD_MODEL_PATH=ml/mdd/model/mdd-gbdt-v2.json   # v2 so the dump carries segment features
-for s in train test; do ./target/release/scoring mdd-eval --split $s --dump ml/mdd/out/int8_$s.jsonl; done
+cargo build --release --manifest-path ml/mdd/freedecode/Cargo.toml
 (cd ml/mdd && $PY -I librispeech_set.py --libri $CLEARSPEAK_ML_DIR/data/LibriSpeech/test-clean \
    --lexicon $CLEARSPEAK_ML_DIR/data/cmudict.dict --out out/libri --per-speaker 20)
-./target/release/scoring mdd-eval --data ml/mdd/out/libri --split test --dump ml/mdd/out/int8_libri.jsonl
-cd ml/mdd && DYLD_LIBRARY_PATH=... $PY train_v3.py --out out/v3final --lr 0.1 --ord-weight 3 --acoustic-model $MODEL_PATH
+(cd ml/mdd && $PY -I clips.py --so762 $CLEARSPEAK_ML_DIR/data/speechocean762 --accuracy-dir ~/clearspeak-data/accuracy)
+for s in so762_train so762_test libri synth_dev synth_test; do for k in 0 1; do
+  target/release/mdd-freedecode --in ml/mdd/out/clips_$s.jsonl --out ml/mdd/out/fd_$s.$k.jsonl --shard $k/2 & done; done; wait
+# 2. train (shipped: synthetic dev rows, no free-decode columns)
+cd ml/mdd && DYLD_LIBRARY_PATH=... $PY train_v3.py --out out/r2 --no-free --extra-rows synth_dev --acoustic-model $MODEL_PATH
 cd ../.. && cargo test -p clearspeak-mdd
 ```
 
-* **Label:** mean expert accuracy `>= 1.5` native, `>= 0.5` accented, else wrong.
+* **Label:** mean expert accuracy `>= 1.5` native, `>= 0.5` accented, else wrong. Synthetic rows (PA-EVAL-1) carry exact labels
+  mapped to 2 / 1 / 0 (native, insertion host, substitution or deletion).
 * **Heads:** `accented` = P(acc < 1.5), `wrong` = P(acc < 0.5). Each head is a binary LightGBM model or the
-  shared ordinal model (L2 regression on accuracy, non-native rows weighted 3), whichever has the higher
+  shared ordinal model (L2 regression on accuracy, non-native rows weighted `--ord-weight`), whichever has the higher
   train OOF average precision. Each head has its own isotonic calibrator (input: sigmoid of the raw score
   for `logistic`, minus the prediction for `negate`).
 * **Levels:** wrong when `p_wrong >= t.wrong` (or no frames), else accented when `p_accented >= t.accented`,
   else native; unjudged when confidence `< t.unjudged_below`. Confidence =
   `(max(P_native, P_accented, P_wrong) - 1/3) / (2/3)` with `P_native = 1 - max(pa, pw)`,
   `P_accented = max(pa - pw, 0)`, `P_wrong = pw`.
-* **Thresholds:** per strictness on train OOF plus half of the LibriSpeech speakers (the other half reports).
-* **Hooks:** `--extra-rows synth.npz` adds training rows (the `load_dump` keys plus `spk`; for the PA-EVAL-1
-  synthetic accents, keep held-out voices out). Free-decode features (PA-ML-3) are not in yet.
+* **Thresholds:** per strictness on train OOF (so762 + synthetic dev) plus the LibriSpeech tune speakers. Two
+  tables: `strictness` (gates-first, read by `crates/mdd`) and `strictness_recall_first` (recall at precision >= 0.55).
+* **Extra rows:** `--extra-rows <set>` adds `out/fd_<set>.*.jsonl` + `out/labels_<set>.json` as training rows
+  (speakers or voices must be disjoint from every report set).
+* **Free-decode columns** (`--no-free` drops them): `fd_word_lr`, `fd_match`, `fd_post`, `fd_ins_adj`, computed by
+  `clearspeak_mdd::free_features` from `clearspeak_speech::recognise` output. They did not improve OOF, so the
+  shipped model does not use them.
 
 **Model file v3** (`clearspeak-mdd-gbdt-v3`): `format`, `interface` (4), `version`, `feature_source`
-{`model`, `sha256`}, `feature_names` (the 76 v2 columns), `categorical`, `phones`, `none_id`, `no_sub_margin`,
-`levels`, `ensembles` (pruned LightGBM dumps), `heads.{accented,wrong}` {`kind`, `link`, `ensemble` index,
-`calibration`}, `strictness.{intelligible,clear,near_native}` {`accented`, `wrong`, `unjudged_below`},
+{`model`, `sha256`}, `feature_names` (the 76 v2 columns, optionally + the 4 free-decode ones), `categorical`, `phones`, `none_id`,
+`no_sub_margin`, `levels`, `ensembles` (pruned LightGBM dumps; `default_left`/`missing_type` omitted where unused),
+`heads.{accented,wrong}` {`kind`, `link`, `ensemble` index, `calibration`},
+`strictness.{intelligible,clear,near_native}` {`accented`, `wrong`, `unjudged_below`}, `strictness_recall_first`,
 `default_strictness`, `l1_substitutions`, `meta`.

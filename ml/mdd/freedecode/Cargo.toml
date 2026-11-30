@@ -1,0 +1,20 @@
+# Training-feature dump for PA-ML-2: the served model's per-phone features plus the
+# PA-ML-3 free-decode evidence. A standalone package (not a workspace member) so the
+# workspace manifest and lockfile stay untouched. Build:
+#   cargo build --release --manifest-path ml/mdd/freedecode/Cargo.toml
+[package]
+name = "mdd-freedecode"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+clearspeak-domain = { path = "../../../crates/domain" }
+clearspeak-speech = { path = "../../../crates/speech" }
+clearspeak-inference = { path = "../../../crates/inference" }
+clearspeak-mdd = { path = "../../../crates/mdd" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

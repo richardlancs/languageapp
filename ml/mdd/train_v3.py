@@ -57,6 +57,10 @@ TARGETS = {
 # Gates and guards of section 2 that every strictness is reported against.
 GATES = {"nn_recall": 0.75, "nn_prec": 0.70, "wrong_recall": 0.80, "wrong_prec": 0.65,
          "ff_wrong": 0.03, "ff_acc": 0.08, "mild_wrong": 0.05}
+# "Recall-first" alternative: maximise recall at a lower precision floor, same guards.
+TARGETS_RECALL = {k: {**v, "wrong_prec": 0.55, "nn_prec": 0.55} for k, v in TARGETS.items()}
+TARGETS_RECALL["intelligible"].update(wrong_prec=0.65, nn_prec=0.65)
+TARGETS_RECALL["near_native"].update(nn_prec=0.50)
 # Unjudged when the three-level posterior is this close to uniform (see confidence()).
 UNJUDGED_BELOW = 0.10
 LR = 0.05  # --lr
@@ -66,10 +70,15 @@ MAX_ROUNDS = 1000  # cap per fold (keeps the model file under 3 MB)
 
 # ---------------------------------------------------------------- data
 
-def load_dump(path, utt2spk=None):
-    """Rows of `scoring mdd-eval --dump` (one per phone, utterance order) as arrays."""
-    rows = [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+def load_dump(path, utt2spk=None, need_labels=True):
+    """Rows of a phone dump (`scoring mdd-eval --dump` or `mdd-freedecode`; one per phone,
+    utterance order) as arrays. `free` columns are NaN when the dump has none."""
+    paths = path if isinstance(path, list) else [path]
+    rows = [json.loads(l) for p in paths for l in Path(p).read_text().splitlines() if l.strip()]
     opt = lambda p: P.IDX[p] if p else P.NONE_ID
+    nan = float("nan")
+    fr = lambda r: ([r["free"]["word_lr"], float(r["free"]["match"]), r["free"]["post"], float(r["free"]["ins_adj"])]
+                    if r.get("free") else [nan] * 4)
     d = {
         "utt": np.array([r["utt"] for r in rows]),
         "pos": np.array([r["pos"] for r in rows]),
@@ -85,9 +94,11 @@ def load_dump(path, utt2spk=None):
         "stress": np.array([-1 if r["stress"] is None else r["stress"] for r in rows]),
         "seg": np.array([[(opt(r["seg"][k]) if k == "sub_best" else r["seg"][k]) for k in SEG_KEYS]
                          for r in rows], np.float32),
-        "acc": np.array([r["accuracy"] for r in rows], np.float32),
-        "p_v2": np.array([r["p_error"] for r in rows], np.float32),
+        "free": np.array([fr(r) for r in rows], np.float32),
     }
+    if need_labels:
+        d["acc"] = np.array([r["accuracy"] for r in rows], np.float32)
+        d["p_v2"] = np.array([r["p_error"] for r in rows], np.float32)
     # utterances must be contiguous and phones in order (context features rely on it)
     assert all((d["utt"][i] != d["utt"][i - 1]) or d["pos"][i] == d["pos"][i - 1] + 1 for i in range(1, len(rows)))
     if utt2spk is not None:
@@ -95,11 +106,19 @@ def load_dump(path, utt2spk=None):
     return d
 
 
-def build_x(d, subs):
-    x = P.feature_matrix(d["expected"], d["prev"], d["next"], d["gop"], d["mlp"], d["duration_ms"], d["frames"],
-                         d["index_in_word"], d["word_len"], d["stress"], subs)
+def build_x(d, l1maps, free=True):
+    """The model input: v2 columns (each row with its own L1 substitution map, `*` when
+    unknown) plus, with `free`, the PA-ML-3 columns (phones.FREE_NAMES)."""
+    l1 = d.get("l1", np.full(len(d["gop"]), "zh"))
+    x = np.zeros((len(l1), len(P.FEATURE_NAMES)), np.float32)
+    for code in sorted(set(l1)):
+        m = l1 == code
+        x[m] = P.feature_matrix(d["expected"][m], d["prev"][m], d["next"][m], d["gop"][m], d["mlp"][m],
+                                d["duration_ms"][m], d["frames"][m], d["index_in_word"][m], d["word_len"][m],
+                                d["stress"][m], l1maps[code if code in l1maps else "*"])
     ctx = P.context_features(x, d["seg"], d["utt"], d["index_in_word"])
-    return np.concatenate([x, d["seg"], ctx], 1)
+    cols = [x, d["seg"], ctx] + ([d["free"]] if free else [])
+    return np.concatenate(cols, 1)
 
 
 def levels(acc):
@@ -206,14 +225,20 @@ def native_ff(lev):
             "ff_any": float(((lev == 1) | (lev == 2)).mean()), "unjudged": float((lev == 3).mean())}
 
 
-def tune(pa, pw, y3, mild, frames, pa_n, pw_n, frames_n, tg):
-    """Pick (t_w, t_a): t_w first (wrong gate under the wrong-side guards), then t_a."""
-    cand = np.unique(np.r_[np.quantile(pw[pw > 0], np.linspace(0, 1, 201)), np.linspace(0.02, 0.98, 49)])
+def worst_native(natives, t):
+    """Native false flags at thresholds `t`, worst over the native pools."""
+    g = [native_ff(decide(pa, pw, t["accented"], t["wrong"], frames=fr)) for pa, pw, fr in natives]
+    return {k: max(x[k] for x in g) for k in g[0]}
+
+
+def tune(pa, pw, y3, mild, frames, natives, tg):
+    """Pick (t_w, t_a): t_w first (wrong gate under the wrong-side guards), then t_a.
+    `natives`: list of (pa, pw, frames) pools where every phone is native; each must pass."""
+    cand = np.unique(np.r_[np.quantile(pw[pw > 0], np.linspace(0, 1, 401)), np.linspace(0.01, 0.99, 99)])
     best = None
     for t_w in cand:
-        lev = decide(pa, pw, 2.0, t_w, frames=frames)  # t_a > 1: accented head off
-        levn = decide(pa_n, pw_n, 2.0, t_w, frames=frames_n)
-        m, g = metrics(lev, y3, mild), native_ff(levn)
+        th = {"accented": 2.0, "wrong": t_w}  # accented head off
+        m, g = metrics(decide(pa, pw, 2.0, t_w, frames=frames), y3, mild), worst_native(natives, th)
         if g["ff_wrong"] > tg["ff_wrong"] or m["mild_wrong"] > tg["mild_wrong"]:
             continue
         ok = m["wrong_prec"] >= tg["wrong_prec"]
@@ -222,12 +247,11 @@ def tune(pa, pw, y3, mild, frames, pa_n, pw_n, frames_n, tg):
         if best is None or key > best[0]:
             best = (key, float(t_w))
     t_w = best[1]
-    cand = np.unique(np.r_[np.quantile(pa[pa > 0], np.linspace(0, 1, 201)), np.linspace(0.02, 0.98, 49)])
+    cand = np.unique(np.r_[np.quantile(pa[pa > 0], np.linspace(0, 1, 401)), np.linspace(0.01, 0.99, 99)])
     best = None
     for t_a in cand:
-        lev = decide(pa, pw, t_a, t_w, frames=frames)
-        levn = decide(pa_n, pw_n, t_a, t_w, frames=frames_n)
-        m, g = metrics(lev, y3, mild), native_ff(levn)
+        th = {"accented": t_a, "wrong": t_w}
+        m, g = metrics(decide(pa, pw, t_a, t_w, frames=frames), y3, mild), worst_native(natives, th)
         if g["ff_acc"] > tg["ff_acc"]:
             continue
         ok = m["nn_prec"] >= tg["nn_prec"]
@@ -240,11 +264,23 @@ def tune(pa, pw, y3, mild, frames, pa_n, pw_n, frames_n, tg):
 
 # ---------------------------------------------------------------- export
 
+def compact_tree(node):
+    """prune_tree without the fields prediction cannot use: `default_left` and `missing_type`
+    on categorical splits and on numerical splits with missing_type None (Rust defaults them)."""
+    if "leaf_value" in node:
+        return node
+    out = {k: node[k] for k in ("split_feature", "threshold", "decision_type")}
+    if node["decision_type"] != "==" and node["missing_type"] != "None":
+        out["default_left"], out["missing_type"] = node["default_left"], node["missing_type"]
+    out["left_child"], out["right_child"] = compact_tree(node["left_child"]), compact_tree(node["right_child"])
+    return out
+
+
 def ensemble_json(booster):
     dump = booster.dump_model()
     assert dump["feature_names"] == NAMES
     return {"objective": dump["objective"], "num_class": dump["num_class"], "feature_names": dump["feature_names"],
-            "tree_info": [{"tree_structure": prune_tree(t["tree_structure"])} for t in dump["tree_info"]]}
+            "tree_info": [{"tree_structure": compact_tree(prune_tree(t["tree_structure"]))} for t in dump["tree_info"]]}
 
 
 def head_json(kind, ensemble, iso):
@@ -264,54 +300,86 @@ def sha256(path):
 
 # ---------------------------------------------------------------- main
 
+def load_set(prefix, sa=None, q=None):
+    """A `mdd-freedecode` dump (`<prefix>.*.jsonl` shards) joined with `labels_<name>.json`
+    (clips.py). Adds acc, spk, l1, kind, rung and `mild` (so762 top-quartile speaker or
+    synthetic 10% rung) per phone."""
+    pre = Path(prefix)
+    shards = sorted(pre.parent.glob(pre.name + ".*.jsonl"))
+    assert shards, f"no shards for {prefix}"
+    name = pre.name[len("fd_"):]
+    lab = json.loads((pre.parent / f"labels_{name}.json").read_text())
+    d = load_dump(shards, need_labels=False)
+    rows = [lab[u] for u in d["utt"]]
+    d["acc"] = np.array([r["acc"][k] for r, k in zip(rows, d["pos"])], np.float32)
+    d["spk"] = np.array([r["spk"] for r in rows])
+    d["l1"] = np.array([r["l1"] or "" for r in rows])
+    d["kind"] = np.array([r.get("kind", name) for r in rows])
+    d["rung"] = np.array([r.get("rung", "") for r in rows])
+    if sa is not None:
+        d["mild"] = np.array([sa.get(s, -1) >= q for s in d["spk"]])
+    else:
+        d["mild"] = d["rung"] == "mild"
+    return d
+
+
+def concat(a, b):
+    return {k: np.concatenate([a[k], b[k]]) for k in a if k in b}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--train", default="out/int8_train.jsonl")
-    ap.add_argument("--test", default="out/int8_test.jsonl")
-    ap.add_argument("--native", default="out/int8_libri.jsonl", help="LibriSpeech dump (all phones native)")
-    ap.add_argument("--native-spk", default="out/libri/test/utt2spk")
+    ap.add_argument("--dumps", default="out", help="dir with fd_<set>.*.jsonl and labels_<set>.json")
     ap.add_argument("--so762", default=None, help="speechocean762 dir (default $CLEARSPEAK_ML_DIR/data/speechocean762)")
     ap.add_argument("--acoustic-model", required=True, help="the served ONNX file the dumps were made with")
     ap.add_argument("--model-out", default="model/mdd-gbdt-v3.json")
     ap.add_argument("--fixture-out", default=str(REPO / "crates/mdd/tests/fixtures/parity_v3.json"))
-    ap.add_argument("--extra-rows", default=None,
-                    help="npz of extra TRAIN rows (synthetic accents, PA-EVAL-1): the load_dump keys plus "
-                         "'spk' (group ids disjoint from so762 speakers and from any held-out voice)")
+    ap.add_argument("--extra-rows", action="append", default=[],
+                    help="extra TRAIN set name, e.g. synth_dev (PA-EVAL-1 dev half; its voices are disjoint "
+                         "from synth_test). Repeatable.")
+    ap.add_argument("--report-sets", default="so762_test,synth_test")
+    ap.add_argument("--no-free", action="store_true", help="drop the PA-ML-3 free-decode columns")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--lr", type=float, default=0.1)
-    ap.add_argument("--ord-weight", type=float, default=1.0)
+    ap.add_argument("--ord-weight", type=float, default=3.0)
     a = ap.parse_args()
-    global LR, ORD_WEIGHT
+    global LR, ORD_WEIGHT, NAMES
     LR, ORD_WEIGHT = a.lr, a.ord_weight
+    NAMES = P.FEATURE_NAMES_V2 + ([] if a.no_free else P.FREE_NAMES)
     import os
     so = Path(a.so762 or Path(os.environ["CLEARSPEAK_ML_DIR"]) / "data/speechocean762")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    D = Path(a.dumps)
     l1maps = P.l1_substitutions(REPO / "content/l1_profiles")
-    subs = l1maps["zh"]
     scores = json.loads((so / "resource/scores.json").read_text())
-    spk_tr, spk_te = read_kv(so / "train/utt2spk"), read_kv(so / "test/utt2spk")
-    tr, te = load_dump(a.train, spk_tr), load_dump(a.test, spk_te)
-    nat = load_dump(a.native, read_kv(a.native_spk))
-    if a.extra_rows:
-        ex = dict(np.load(a.extra_rows, allow_pickle=False))
-        assert not set(ex["spk"]) & set(tr["spk"]), "extra rows share speakers with so762 train"
-        tr = {k: np.concatenate([tr[k], ex[k]]) for k in tr}
-    xtr, xte, xn = build_x(tr, subs), build_x(te, subs), build_x(nat, subs)
-    y3tr, y3te = levels(tr["acc"]), levels(te["acc"])
-    gtr = tr["spk"]
-    # mild accent: so762 speakers in the top quartile of mean utterance accuracy, per split
-    sa_tr, sa_te = speaker_accuracy(scores, spk_tr), speaker_accuracy(scores, spk_te)
+    sa_tr = speaker_accuracy(scores, read_kv(so / "train/utt2spk"))
+    sa_te = speaker_accuracy(scores, read_kv(so / "test/utt2spk"))
     q_tr, q_te = np.quantile(list(sa_tr.values()), 0.75), np.quantile(list(sa_te.values()), 0.75)
-    mild_tr = np.array([sa_tr.get(s, -1) >= q_tr for s in gtr])
-    mild_te = np.array([sa_te[s] >= q_te for s in te["spk"]])
+    tr = load_set(D / "fd_so762_train", sa_tr, q_tr)
+    for e in a.extra_rows:
+        ex = load_set(D / f"fd_{e}")
+        assert not set(ex["spk"]) & set(tr["spk"]), "extra rows share speakers with train"
+        tr = concat(tr, ex)
+    rep_sets = {}
+    for name in a.report_sets.split(","):
+        rep_sets[name] = load_set(D / f"fd_{name}", sa_te, q_te) if name.startswith("so762") else load_set(D / f"fd_{name}")
+        assert not set(rep_sets[name]["spk"]) & set(tr["spk"]), f"{name} shares speakers with train"
+    nat = load_set(D / "fd_libri")
+    use_free = not a.no_free
+    xtr = build_x(tr, l1maps, use_free)
+    xn = build_x(nat, l1maps, use_free)
+    xrep = {k: build_x(v, l1maps, use_free) for k, v in rep_sets.items()}
+    y3tr = levels(tr["acc"])
+    gtr = tr["spk"]
     # LibriSpeech: half the speakers tune the thresholds, the other half report
     nspk = sorted(set(nat["spk"]))
     tune_spk = set(nspk[0::2])
     ntune = np.array([s in tune_spk for s in nat["spk"]])
+    tts_tr = tr["kind"] == "native_tts"  # native TTS voices in the extra (dev) rows
     print(f"train {len(y3tr)} phones (native/accented/wrong {np.bincount(y3tr, minlength=3) / len(y3tr)}), "
-          f"test {len(y3te)} ({np.bincount(y3te, minlength=3) / len(y3te)}), native {len(xn)} "
-          f"({ntune.sum()} tune / {(~ntune).sum()} report); mild train {mild_tr.mean():.2f} test {mild_te.mean():.2f}")
+          + ", ".join(f"{k} {len(v['acc'])}" for k, v in rep_sets.items())
+          + f", libri {len(xn)} ({ntune.sum()} tune / {(~ntune).sum()} report), {len(NAMES)} columns", flush=True)
     folds = list(GroupKFold(5).split(xtr, y3tr, gtr))
 
     targets = {"accented": y3tr >= 1, "wrong": y3tr == 2}
@@ -353,6 +421,13 @@ def main():
     print("chosen", json.dumps(chosen))
     iso = {h: fit_iso(oof_score[h], targets[h]) for h in targets}
     pa_oof, pw_oof = iso["accented"].predict(oof_score["accented"]), iso["wrong"].predict(oof_score["wrong"])
+    # OOF AP per source, for the report
+    oof_by_source = {}
+    for src, m in (("so762", tr["kind"] == "so762_train"), ("synth", tr["kind"] != "so762_train")):
+        if m.any() and (y3tr[m] >= 1).any():
+            oof_by_source[src] = {"ap_accented": average_precision_score(y3tr[m] >= 1, pa_oof[m]),
+                                  "ap_wrong": average_precision_score(y3tr[m] == 2, pw_oof[m])}
+    print("oof by source", json.dumps(oof_by_source))
 
     # final refit on all of train (one booster per distinct model)
     boosters = {}
@@ -371,31 +446,57 @@ def main():
         return iso[h].predict(to_score(boosters[c["booster_key"]].predict(x, raw_score=True), c["kind"]))
     pa_n, pw_n = predict("accented", xn), predict("wrong", xn)
 
-    # thresholds per strictness on train OOF + LibriSpeech tune speakers
-    table = {}
-    for s in STRICTNESS:
-        table[s] = tune(pa_oof, pw_oof, y3tr, mild_tr, tr["frames"], pa_n[ntune], pw_n[ntune],
-                        nat["frames"][ntune], TARGETS[s])
-        lev = decide(pa_oof, pw_oof, table[s]["accented"], table[s]["wrong"], frames=tr["frames"])
-        table[s]["oof"] = {**metrics(lev, y3tr, mild_tr), **native_ff(decide(
-            pa_n[ntune], pw_n[ntune], table[s]["accented"], table[s]["wrong"], frames=nat["frames"][ntune]))}
-        print(s, json.dumps(table[s]), flush=True)
+    # thresholds per strictness: train OOF (detection, mild guard, native TTS guard) and LibriSpeech tune
+    natives_tune = [(pa_n[ntune], pw_n[ntune], nat["frames"][ntune])]
+    if tts_tr.any():
+        natives_tune.append((pa_oof[tts_tr], pw_oof[tts_tr], tr["frames"][tts_tr]))
+    det = ~tts_tr  # detection pool: so762 + synthetic L1 substitutions
+    tables = {}
+    for mode, tg in (("gates_first", TARGETS), ("recall_first", TARGETS_RECALL)):
+        table = {}
+        for s in STRICTNESS:
+            table[s] = tune(pa_oof[det], pw_oof[det], y3tr[det], tr["mild"][det], tr["frames"][det],
+                            natives_tune, tg[s])
+            lev = decide(pa_oof[det], pw_oof[det], table[s]["accented"], table[s]["wrong"], frames=tr["frames"][det])
+            table[s]["oof"] = {**metrics(lev, y3tr[det], tr["mild"][det]),
+                               **worst_native(natives_tune, table[s])}
+            print(mode, s, json.dumps(table[s]), flush=True)
+        tables[mode] = table
 
-    # ---- test, used once
-    pa_te, pw_te = predict("accented", xte), predict("wrong", xte)
-    test = {}
-    for s in STRICTNESS:
-        t = table[s]
-        lev = decide(pa_te, pw_te, t["accented"], t["wrong"], frames=te["frames"])
-        levn = decide(pa_n[~ntune], pw_n[~ntune], t["accented"], t["wrong"], frames=nat["frames"][~ntune])
-        m = {**metrics(lev, y3te, mild_te), **native_ff(levn)}
-        m["confusion"] = [[int(((y3te == i) & (lev == j)).sum()) for j in range(4)] for i in range(3)]
-        m["gates"] = {g: (m[g] >= v if g in ("nn_recall", "nn_prec", "wrong_recall", "wrong_prec") else m[g] <= v)
-                      for g, v in GATES.items()}
-        # per phone (clear only below)
-        test[s] = m
-        print("TEST", s, json.dumps({k: v for k, v in m.items() if k != "confusion"}), flush=True)
-    t = table["clear"]
+    # ---- report sets (so762 test, synthetic test, pooled) and LibriSpeech report speakers, used once
+    pred = {k: (predict("accented", x), predict("wrong", x)) for k, x in xrep.items()}
+    nat_rep = {"libri": (pa_n[~ntune], pw_n[~ntune], nat["frames"][~ntune])}
+    for k, d in rep_sets.items():
+        m = d["kind"] == "native_tts"
+        if m.any():
+            nat_rep[f"{k}_native_tts"] = (pred[k][0][m], pred[k][1][m], d["frames"][m])
+    def evaluate(t):
+        res = {}
+        pools = {}
+        for k, d in rep_sets.items():
+            m = d["kind"] != "native_tts"
+            pools[k] = (pred[k][0][m], pred[k][1][m], levels(d["acc"][m]), d["mild"][m], d["frames"][m], d["l1"][m])
+        if len(pools) > 1:
+            pools["pooled"] = tuple(np.concatenate([p[i] for p in pools.values()]) for i in range(6))
+        for k, (pa, pw, y3, mild, fr, l1) in pools.items():
+            lev = decide(pa, pw, t["accented"], t["wrong"], frames=fr)
+            m = metrics(lev, y3, mild)
+            m["confusion"] = [[int(((y3 == i) & (lev == j)).sum()) for j in range(4)] for i in range(3)]
+            m["per_l1_nn_recall"] = {c: metrics(lev[l1 == c], y3[l1 == c])["nn_recall"]
+                                     for c in sorted(set(l1)) if c and (y3[l1 == c] >= 1).any()}
+            res[k] = m
+        for k, (pa, pw, fr) in nat_rep.items():
+            res[k] = native_ff(decide(pa, pw, t["accented"], t["wrong"], frames=fr))
+        return res
+    test = {mode: {s: evaluate(tables[mode][s]) for s in STRICTNESS} for mode in tables}
+    for mode in test:
+        for s in STRICTNESS:
+            print("TEST", mode, s, json.dumps({k: {kk: round(vv, 4) for kk, vv in v.items() if isinstance(vv, float)}
+                                               for k, v in test[mode][s].items()}), flush=True)
+    te = rep_sets["so762_test"]
+    pa_te, pw_te = pred["so762_test"]
+    y3te = levels(te["acc"])
+    t = tables["gates_first"]["clear"]
     lev = decide(pa_te, pw_te, t["accented"], t["wrong"], frames=te["frames"])
     per_phone = []
     for j, ph in enumerate(P.ALL):
@@ -407,16 +508,12 @@ def main():
         r["auc_accented"] = roc_auc_score(y3te[m] >= 1, pa_te[m]) if 0 < (y3te[m] >= 1).sum() < m.sum() else None
         r["auc_wrong"] = roc_auc_score(y3te[m] == 2, pw_te[m]) if 0 < (y3te[m] == 2).sum() < m.sum() else None
         per_phone.append(r)
-    ranking = {"auc_accented": roc_auc_score(y3te >= 1, pa_te), "ap_accented": average_precision_score(y3te >= 1, pa_te),
-               "auc_wrong": roc_auc_score(y3te == 2, pw_te), "ap_wrong": average_precision_score(y3te == 2, pw_te),
-               "v2_served_auc_wrong": roc_auc_score(y3te == 2, te["p_v2"]),
-               "v2_served_ap_wrong": average_precision_score(y3te == 2, te["p_v2"]),
-               "v2_served_auc_accented": roc_auc_score(y3te >= 1, te["p_v2"]),
-               "v2_served_ap_accented": average_precision_score(y3te >= 1, te["p_v2"])}
-    # v2 as served today (t = 0.3045 on p_error, every flag "wrong") for the same gates
-    v2lev = np.where(te["p_v2"] >= 0.3045, 2, 0)
-    v2n = np.where(nat["p_v2"][~ntune] >= 0.3045, 2, 0)
-    v2 = {**metrics(v2lev, y3te, mild_te), **native_ff(v2n)}
+    ranking = {}
+    for k, d in rep_sets.items():
+        m = d["kind"] != "native_tts"
+        y3 = levels(d["acc"][m]); pa, pw = pred[k][0][m], pred[k][1][m]
+        ranking[k] = {"auc_accented": roc_auc_score(y3 >= 1, pa), "ap_accented": average_precision_score(y3 >= 1, pa),
+                      "auc_wrong": roc_auc_score(y3 == 2, pw), "ap_wrong": average_precision_score(y3 == 2, pw)}
     calib = {}
     for h, p, y in (("accented", pa_te, y3te >= 1), ("wrong", pw_te, y3te == 2)):
         bins = np.linspace(0, 1, 11); rows = []
@@ -426,11 +523,15 @@ def main():
                 rows.append({"bin": [float(lo), float(hi)], "n": int(m.sum()), "mean_p": float(p[m].mean()),
                              "frac": float(y[m].mean())})
         calib[h] = rows
+    booster0 = boosters[chosen["wrong"]["booster_key"]]
+    gain = sorted(zip(NAMES, booster0.feature_importance("gain").tolist()), key=lambda t: -t[1])
+    free_rank = {n: [i for i, (m, _) in enumerate(gain) if m == n][0] + 1 for n in P.FREE_NAMES if n in NAMES}
 
     # ---- export
     keys = sorted({chosen[h]["booster_key"] for h in targets})
     heads = {h: head_json(chosen[h]["kind"], keys.index(chosen[h]["booster_key"]), iso[h]) for h in targets}
     am = Path(a.acoustic_model)
+    strip = lambda tb: {s: {k: tb[s][k] for k in ("accented", "wrong", "unjudged_below")} for s in STRICTNESS}
     model = {
         "format": FORMAT, "interface": INTERFACE, "version": VERSION,
         "feature_source": {"model": am.name, "sha256": sha256(am)},
@@ -439,14 +540,18 @@ def main():
         "levels": {"native_from": NATIVE_FROM, "wrong_below": WRONG_BELOW},
         "ensembles": [ensemble_json(boosters[k]) for k in keys],
         "heads": heads,
-        "strictness": {s: {k: table[s][k] for k in ("accented", "wrong", "unjudged_below")} for s in STRICTNESS},
+        "strictness": strip(tables["gates_first"]),
+        "strictness_recall_first": strip(tables["recall_first"]),
         "default_strictness": "clear",
         "l1_substitutions": {k: {e: sorted(v) for e, v in sorted(m.items())} for k, m in sorted(l1maps.items())},
-        "meta": {"trained_on": "speechocean762 train (125 speakers)" + (" + extra rows" if a.extra_rows else ""),
-                 "label": "mean expert phone accuracy: >= 1.5 native, >= 0.5 accented, else wrong",
+        "meta": {"trained_on": "speechocean762 train (125 speakers)" + "".join(f" + {e}" for e in a.extra_rows),
+                 "label": "mean expert phone accuracy: >= 1.5 native, >= 0.5 accented, else wrong; synthetic: exact",
                  "heads": {h: {k: v for k, v in chosen[h].items() if k in ("kind", "cfg", "oof_ap")} for h in targets},
                  "learning_rate": LR, "ordinal_weight_non_native": ORD_WEIGHT,
-                 "thresholds_from": "train OOF (5-fold by speaker) + LibriSpeech test-clean tune speakers",
+                 "free_decode_columns": use_free,
+                 "thresholds_from": "train OOF (5-fold by speaker/voice) + LibriSpeech test-clean tune speakers",
+                 "strictness_recall_first": "alternative table (max recall at precision >= 0.55, every guard); "
+                                            "not read by crates/mdd",
                  "confidence": "(max three-level posterior - 1/3) / (2/3); unjudged below `unjudged_below`"},
     }
     mp = Path(a.model_out); mp.parent.mkdir(parents=True, exist_ok=True)
@@ -454,20 +559,20 @@ def main():
     report = {"grid": {"binary": {h: [r for r, _ in v] for h, v in results["binary"].items()},
                        "ordinal": [r for r, _ in results["ordinal"]]},
               "chosen": {h: {k: v for k, v in c.items() if k != "booster_key"} for h, c in chosen.items()},
-              "table": table, "test": test, "ranking_test": ranking, "v2_served_test": v2,
+              "oof_by_source": oof_by_source,
+              "tables": tables, "test": test, "ranking_test": ranking,
               "per_phone_clear": per_phone, "calibration_test": calib, "model_bytes": mp.stat().st_size,
-              "counts": {"train": np.bincount(y3tr, minlength=3).tolist(), "test": np.bincount(y3te, minlength=3).tolist(),
-                         "native_tune": int(ntune.sum()), "native_report": int((~ntune).sum()),
-                         "mild_test_phones": int(mild_te.sum())},
+              "feature_gain_rank_free": free_rank, "feature_gain_top15": gain[:15],
+              "counts": {"train": np.bincount(y3tr, minlength=3).tolist(),
+                         **{k: np.bincount(levels(v["acc"]), minlength=3).tolist() for k, v in rep_sets.items()},
+                         "native_tune": int(ntune.sum()), "native_report": int((~ntune).sum())},
               "feature_source": model["feature_source"]}
     (out / "report.json").write_text(json.dumps(report, indent=2, default=float))
-    np.savez(out / "oof.npz", pa=pa_oof, pw=pw_oof, y3=y3tr)
-    np.savez(out / "test_pred.npz", pa=pa_te, pw=pw_te, y3=y3te)
     print(f"model {mp} ({mp.stat().st_size} bytes)")
-    write_fixture(te, table, chosen, boosters, iso, l1maps, Path(a.fixture_out), mp)
+    write_fixture(te, tables["gates_first"], chosen, boosters, iso, l1maps, use_free, Path(a.fixture_out), mp)
 
 
-def write_fixture(te, table, chosen, boosters, iso, l1maps, path, model_path, n_utts=24, seed=7):
+def write_fixture(te, table, chosen, boosters, iso, l1maps, use_free, path, model_path, n_utts=24, seed=7):
     """Whole test utterances with Python predictions of both heads (Rust parity test)."""
     rng = np.random.default_rng(seed)
     y3 = levels(te["acc"])
@@ -480,7 +585,8 @@ def write_fixture(te, table, chosen, boosters, iso, l1maps, path, model_path, n_
         idx = np.flatnonzero(te["utt"] == u)
         l1 = ["zh", None, "ja"][k % 3]
         sel = {key: te[key][idx] for key in te}
-        x = build_x(sel, l1maps[l1 if l1 else "*"])
+        sel["l1"] = np.full(len(idx), l1 or "*")
+        x = build_x(sel, l1maps, use_free)
         heads = {}
         for h in ("accented", "wrong"):
             c = chosen[h]
@@ -500,6 +606,8 @@ def write_fixture(te, table, chosen, boosters, iso, l1maps, path, model_path, n_
                 "deletion_delta": f32(sg[0]), "sub_delta": f32(sg[1]),
                 "sub_best": P.ALL[int(sg[2])] if int(sg[2]) != P.NONE_ID else None,
                 "blank_mean": f32(sg[3]), "window_expected_peak": f32(sg[4]),
+                "free": ({"word_lr": f32(te["free"][i][0]), "match": bool(te["free"][i][1]),
+                          "post": f32(te["free"][i][2]), "ins_adj": bool(te["free"][i][3])} if use_free else None),
                 "raw_accented": float(heads["accented"][0][j]), "p_accented": float(heads["accented"][1][j]),
                 "raw_wrong": float(heads["wrong"][0][j]), "p_wrong": float(heads["wrong"][1][j]),
                 "levels": {s: LEVEL_NAMES[int(decide(np.array([heads["accented"][1][j]]), np.array([heads["wrong"][1][j]]),
