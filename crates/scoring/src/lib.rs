@@ -23,6 +23,7 @@ pub mod prosody_eval;
 pub mod scorer;
 pub mod service;
 pub mod so762;
+pub mod strict;
 
 pub use freespeech::ReadSpeech;
 pub use scorer::{ExpectedPhones, ScoreError, ScoreInput, Scorer};
