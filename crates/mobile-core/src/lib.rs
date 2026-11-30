@@ -14,7 +14,7 @@
 //! * [`MobileCore::apply_server_result`]: replace the local verdicts with the
 //!   server re-score once it arrives.
 //!
-//! It reuses `clearspeak-speech`, `-mdd`, `-engine`, `-audio` and `-domain`,
+//! It reuses `clearspeak-speech`, `-mdd`, `-strict`, `-engine`, `-audio` and `-domain`,
 //! none of which pull in server-only dependencies. See `docs/mobile-core.md`.
 
 #![forbid(unsafe_code)]

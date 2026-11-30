@@ -16,14 +16,16 @@ fn tok(p: &str) -> Option<String> {
     Some(FakeModel::token(p.parse::<Phoneme>().unwrap()))
 }
 
-/// Blank, then each phone for two frames, then blank: one "word" per cycle.
+/// Blank, then each phone for two frames, then blank to the end of the clip,
+/// so the phones are said once (a clip that repeats the item is off target
+/// for the strict utterance check).
 fn script(phones: &[&str]) -> Vec<Option<String>> {
     let mut s = vec![None, None];
     for p in phones {
         s.push(tok(p));
         s.push(tok(p));
     }
-    s.push(None);
+    s.resize(s.len().max(500), None);
     s
 }
 
@@ -162,10 +164,18 @@ fn score_offline_first_pass() {
     assert_eq!(f.core.pending_local_results(), 1);
 
     // Minimal pair: per-word phones from the `/` halves.
+    let f = fixture(FakeModel::shared(script(&[
+        "TH", "IH", "NG", "K", "S", "IH", "NG", "K",
+    ])));
+    load(&f);
     let r = f.core.score_offline(PAIR.into(), speech()).expect("pair");
     assert_eq!(r.words.len(), 2);
     assert_eq!(r.phones.len(), 8);
     // Phrase without phones: the lexicon supplies them.
+    let f = fixture(FakeModel::shared(script(&[
+        "DH", "AH", "S", "IH", "NG", "K",
+    ])));
+    load(&f);
     let r = f
         .core
         .score_offline(LEXWORD.into(), speech())

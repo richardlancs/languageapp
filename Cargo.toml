@@ -33,6 +33,8 @@ members = [
     "crates/telemetry",
     # Phase 4 (phase4/core; see docs/phase4-plan.md).
     "crates/mobile-core",
+    # Phase 5A: strict score mapping shared by scoring and mobile-core.
+    "crates/strict",
 ]
 
 [workspace.package]
@@ -97,6 +99,7 @@ clearspeak-reports = { path = "crates/reports" }
 clearspeak-billing = { path = "crates/billing" }
 clearspeak-dsar = { path = "crates/dsar" }
 clearspeak-telemetry = { path = "crates/telemetry" }
+clearspeak-strict = { path = "crates/strict" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

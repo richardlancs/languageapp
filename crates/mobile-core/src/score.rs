@@ -4,18 +4,23 @@
 //! audio -> `clearspeak_audio::normalise` (the same validation and silence trim
 //! the api-gateway applies before scoring) -> [`LocalModel`] -> CTC alignment
 //! and GOP (`clearspeak-speech`) -> classifier (`clearspeak-mdd`) ->
-//! `ScoringResult` with the server's score mapping. Prosody (stress, rhythm,
-//! intonation) is left to the server re-score.
+//! free decode and utterance check -> `ScoringResult` with the server's
+//! strict score mapping (`clearspeak-strict`, default strictness). Prosody
+//! (stress, rhythm, intonation) is left to the server re-score.
 
-use clearspeak_domain::{AudioQuality, PhoneScore, PhoneToken, ScoringResult, WordScore};
+use clearspeak_domain::{
+    AudioQuality, PhoneScore, PhoneToken, ScoringResult, Strictness, UtteranceStatus, WordScore,
+};
 use clearspeak_mdd::Classifier;
 use clearspeak_speech::SpeechError;
 use clearspeak_speech::align::Emission;
 use clearspeak_speech::gop::align_utterance;
 use clearspeak_speech::lexicon::{Lexicon, parse_phones};
+use clearspeak_speech::recognise::{forced_vs_free_with, recognise};
 use clearspeak_speech::text::{TextWord, lexicon_key, pronounce, tokenize};
 use clearspeak_speech::tokens::PhoneVocab;
 use clearspeak_speech::variants::segment_features;
+use clearspeak_strict as strict;
 use uuid::Uuid;
 
 use crate::CoreError;
@@ -88,20 +93,6 @@ pub(crate) fn plan(
     Ok(out)
 }
 
-/// Phone score from the classifier's error probability (server mapping).
-fn phone_score(p_error: f32) -> u8 {
-    (100.0 * (1.0 - p_error.clamp(0.0, 1.0))).round() as u8
-}
-
-/// Rounded mean of 0-100 scores (0 for none).
-fn mean_score(s: &[u8]) -> u8 {
-    if s.is_empty() {
-        return 0;
-    }
-    let sum: u32 = s.iter().map(|&v| u32::from(v)).sum();
-    ((sum as f32 / s.len() as f32).round() as u32).min(100) as u8
-}
-
 /// The phone-scoring pipeline over a [`LocalModel`].
 pub(crate) struct OfflineScorer {
     pub model: std::sync::Arc<dyn LocalModel>,
@@ -140,6 +131,9 @@ impl OfflineScorer {
         texts: &[String],
         l1: Option<&str>,
     ) -> Result<ScoringResult, CoreError> {
+        // The server's default; the device has no strictness setting yet.
+        let strictness = Strictness::default();
+        let table = strict::table(strictness);
         let mut quality = clearspeak_speech::audio::quality(samples);
         let empty = |quality: AudioQuality| ScoringResult {
             attempt_id,
@@ -150,8 +144,8 @@ impl OfflineScorer {
             },
             words: Vec::new(),
             prosody: None,
-            utterance_check: None,
-            strictness: None,
+            utterance_check: Some(strict::no_speech(words.len()).check),
+            strictness: Some(strictness),
             overall_0_100: 0,
         };
         if quality.too_short || samples.len() < MIN_SAMPLES {
@@ -200,53 +194,58 @@ impl OfflineScorer {
         } else {
             Vec::new()
         };
-        let verdicts = self.classifier.classify_utterance(
-            &features,
-            (!segment.is_empty()).then_some(segment.as_slice()),
-            l1,
-        );
-        for (p, v) in aligned.phones.iter().zip(&verdicts) {
-            let p_error = if v.p_error.is_finite() {
-                v.p_error.clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
-            let confidence = if v.confidence.is_finite() {
-                v.confidence.clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
+        let seg = (!segment.is_empty()).then_some(segment.as_slice());
+        let free = recognise(&em, &self.vocab);
+        let evidence =
+            forced_vs_free_with(&aligned, &free, &em, &self.vocab, &table.evidence_config());
+        let outcome = strict::check_utterance(aligned.phones.len(), &free, &evidence, table);
+        let levels = if self.classifier.is_three_level() {
+            strict::levels_v3(&self.classifier, &features, seg, l1, strictness, table)
+        } else {
+            let verdicts = self.classifier.classify_utterance(&features, seg, l1);
+            strict::levels_for(&self.classifier, &verdicts, &features, table)
+        };
+        for (p, lv) in aligned.phones.iter().zip(&levels) {
             out_words[p.word].phones.push(PhoneScore {
                 expected: p.token.phoneme,
-                recognized: v.recognized,
+                recognized: lv.recognized,
                 start_ms: p.start_ms(),
                 end_ms: p.end_ms(),
                 gop: p.features.gop,
-                score_0_100: phone_score(p_error),
-                error: v.error,
-                confidence,
-                level: None,
-                p_accented: None,
-                p_wrong: None,
+                score_0_100: lv.score,
+                error: lv.error,
+                confidence: lv.confidence.clamp(0.0, 1.0),
+                level: Some(lv.level),
+                p_accented: Some(lv.p_accented),
+                p_wrong: Some(lv.p_wrong),
             });
         }
-        let mut all = Vec::new();
-        for w in &mut out_words {
-            let scores: Vec<u8> = w.phones.iter().map(|p| p.score_0_100).collect();
-            w.score_0_100 = mean_score(&scores);
-            w.start_ms = w.phones.first().map_or(0, |p| p.start_ms);
-            w.end_ms = w.phones.last().map_or(0, |p| p.end_ms);
-            all.extend(scores);
+        for (w, e) in out_words.iter_mut().zip(&evidence) {
+            strict::add_insertions(&mut w.phones, &e.insertions, table);
         }
+        for w in &mut out_words {
+            w.score_0_100 = strict::word_score(&w.phones, table);
+            w.start_ms = w.phones.iter().map(|p| p.start_ms).min().unwrap_or(0);
+            w.end_ms = w.phones.iter().map(|p| p.end_ms).max().unwrap_or(0);
+        }
+        let status = outcome.check.status;
+        if status != UtteranceStatus::Matched {
+            out_words = out_words
+                .into_iter()
+                .zip(&outcome.covered)
+                .filter_map(|(w, c)| c.then_some(w))
+                .collect();
+        }
+        let overall_0_100 = strict::overall(&out_words, status, table);
         let result = ScoringResult {
             attempt_id,
             model_version: self.model_version.clone(),
             audio_quality: quality,
             words: out_words,
             prosody: None,
-            overall_0_100: mean_score(&all),
-            utterance_check: None,
-            strictness: None,
+            overall_0_100,
+            utterance_check: Some(outcome.check),
+            strictness: Some(strictness),
         };
         result.validate().map_err(|e| CoreError::Model {
             reason: e.to_string(),
@@ -260,12 +259,54 @@ mod tests {
     use super::*;
 
     #[test]
-    fn score_mapping_matches_the_server() {
-        assert_eq!(phone_score(0.0), 100);
-        assert_eq!(phone_score(0.5), 50);
-        assert_eq!(phone_score(1.0), 0);
-        assert_eq!(mean_score(&[100, 50]), 75);
-        assert_eq!(mean_score(&[]), 0);
+    fn phones_carry_strict_levels() {
+        use crate::model::FakeModel;
+        use clearspeak_domain::Phoneme;
+        let phones = [Phoneme::Th, Phoneme::Ih, Phoneme::Ng, Phoneme::K];
+        let mut script = vec![None, None];
+        for p in phones {
+            script.extend([Some(FakeModel::token(p)), Some(FakeModel::token(p))]);
+        }
+        script.resize(200, None);
+        let scorer =
+            OfflineScorer::new(FakeModel::shared(script), Classifier::threshold_baseline())
+                .unwrap();
+        let tokens: Vec<PhoneToken> = phones
+            .iter()
+            .map(|&phoneme| PhoneToken {
+                phoneme,
+                stress: None,
+            })
+            .collect();
+        let mut samples = vec![0.0f32; 16_000];
+        for (i, s) in samples.iter_mut().enumerate() {
+            *s = 0.3 * (i as f32 * 0.07).sin();
+        }
+        let r = scorer
+            .score(
+                Uuid::nil(),
+                &samples,
+                &[vec![tokens]],
+                &["think".into()],
+                None,
+            )
+            .unwrap();
+        assert_eq!(r.strictness, Some(Strictness::Clear));
+        assert_eq!(
+            r.utterance_check.as_ref().map(|c| c.status),
+            Some(UtteranceStatus::Matched)
+        );
+        let ps = &r.words[0].phones;
+        assert_eq!(ps.len(), 4);
+        for p in ps {
+            assert!(p.level.is_some() && p.p_accented.is_some() && p.p_wrong.is_some());
+        }
+        let t = strict::table(Strictness::Clear);
+        assert_eq!(r.words[0].score_0_100, strict::word_score(ps, t));
+        assert_eq!(
+            r.overall_0_100,
+            strict::overall(&r.words, UtteranceStatus::Matched, t)
+        );
     }
 
     #[test]

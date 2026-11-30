@@ -1,0 +1,17 @@
+[package]
+name = "clearspeak-strict"
+description = "Phase 5A strict score mapping (phone levels, word and overall scores, insertions, utterance check), shared by the scoring service and mobile-core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clearspeak-domain.workspace = true
+clearspeak-mdd.workspace = true
+clearspeak-speech.workspace = true

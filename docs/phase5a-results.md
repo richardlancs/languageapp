@@ -90,10 +90,10 @@ because its lower "accented" threshold flags more sounds on native speech.
 
 ## Not done
 
-- **On-device scoring (`crates/mobile-core`) still uses the pre-5A mapping.** Its parity test against
-  the server (`crates/mobile-core/tests/real_model.rs`) fails on word scores (device 100, server 96 on
-  so762 000030012). Offline results are a first pass re-checked online, so learners end up with the
-  server score; the fix is to move `crates/scoring/src/strict.rs` into a crate both can use.
+- ~~On-device scoring (`crates/mobile-core`) still uses the pre-5A mapping.~~ Fixed: the pure mapping
+  moved to `crates/strict` (`clearspeak-strict`), which both the server and mobile-core use, and the
+  parity test (`crates/mobile-core/tests/real_model.rs`) passes again with v2 and v3. The FFI
+  `PhoneResult` does not carry `level`, `p_accented` or `p_wrong` yet (the stored result does).
 - L2-ARCTIC and model B (PA-ML-5): blocked on D-A.3.
 - Whisper word order is not yet fed to the sentence checker's `AsrHint`.
 - `FreePhoneSource::probe` in `crates/scoring` (free-speech strict phone check is off by default).

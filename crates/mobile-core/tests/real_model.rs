@@ -10,15 +10,16 @@
 //! `MODEL_PATH` (default `$CLEARSPEAK_ML_DIR/models/A.int8.onnx`) is the
 //! model both sides load; `LEXICON_PATH` (default
 //! `$CLEARSPEAK_ML_DIR/data/cmudict.dict`); `MOBILE_PARITY_N` clips (default 20);
-//! `MOBILE_THREADS` intra-op threads (default 4).
+//! `MOBILE_THREADS` intra-op threads (default 4); `MDD_MODEL_PATH` the
+//! classifier (default `ml/mdd/model/mdd-gbdt-v2.json`, relative to the repo).
 //!
 //! For each speechocean762 test clip, the server path is the api-gateway's
 //! `clearspeak_audio::normalise` of the WAV file followed by
 //! `clearspeak_scoring::Scorer` (prosody off; the phone has none); the
 //! device path is `MobileCore::score_offline` on the clip's raw PCM16 with the
-//! same canonical phones as a pack item. Both use the committed
-//! `mdd-gbdt-v2` classifier with L1 `zh`. Every phone's expected phone, span,
-//! GOP, score, verdict and confidence, and every overall score, must match.
+//! same canonical phones as a pack item. Both use the same classifier with L1
+//! `zh` and the default strictness. Every phone's expected phone, span, GOP,
+//! score, verdict and confidence, and every word and overall score, must match.
 //! Timings (model load, per-clip scoring, real-time factor) are printed.
 
 #![cfg(feature = "onnx")]
@@ -82,7 +83,13 @@ fn real_model_parity_with_server_scorer() {
     let n = env_num("MOBILE_PARITY_N", 20);
     let threads = env_num("MOBILE_THREADS", 4);
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mdd = repo.join("ml/mdd/model/mdd-gbdt-v2.json");
+    // `MDD_MODEL_PATH` (relative to the repo root) picks the classifier; v2 by default.
+    let mdd = repo.join(
+        std::env::var("MDD_MODEL_PATH")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "ml/mdd/model/mdd-gbdt-v2.json".into()),
+    );
     let model_bytes = std::fs::metadata(&model_path).map(|m| m.len()).unwrap_or(0);
 
     // Server scorer.

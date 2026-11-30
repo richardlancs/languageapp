@@ -884,6 +884,7 @@ dependencies = [
  "clearspeak-mdd",
  "clearspeak-scoring",
  "clearspeak-speech",
+ "clearspeak-strict",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -937,6 +938,7 @@ dependencies = [
  "clearspeak-mdd",
  "clearspeak-proto",
  "clearspeak-speech",
+ "clearspeak-strict",
  "clearspeak-telemetry",
  "clearspeak-verify",
  "serde",
@@ -1003,6 +1005,15 @@ dependencies = [
  "time",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "clearspeak-strict"
+version = "0.0.0"
+dependencies = [
+ "clearspeak-domain",
+ "clearspeak-mdd",
+ "clearspeak-speech",
 ]
 
 [[package]]
