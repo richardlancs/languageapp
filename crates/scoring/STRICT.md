@@ -1,6 +1,7 @@
 # Strict scoring (PA-SCORE-1)
 
-Code: `crates/scoring/src/strict.rs` (mapping and the per-strictness table), wired in `Scorer::score_detailed`
+Code: `crates/strict/src/lib.rs` (`clearspeak-strict`: mapping and the per-strictness table, shared with
+`clearspeak-mobile-core`; the verify-crate check stays in `crates/scoring/src/strict.rs`), wired in `Scorer::score_detailed`
 (`src/scorer.rs`). Measured with the PA-EVAL-1 accent ladder (`scoring accuracy-eval`, 3,384 clips, `qa/accuracy/`),
 served stack: `A.int8.onnx` + `mdd-gbdt-p1-v2` (the v2 classifier, threshold 0.3045). Apple M5 Max, release build.
 
