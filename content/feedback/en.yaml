@@ -11,6 +11,7 @@ strings:
     deletion: "In \"{word}\", the {expected} sound was left out."
     insertion: "In \"{word}\", an extra {produced} sound slipped in next to {expected}."
     insertion_unknown: "In \"{word}\", an extra sound slipped in next to {expected}."
+    accented: "In \"{word}\", the {expected} sound was close, but it still sounded accented. Here is the difference."
     distortion: "In \"{word}\", the {expected} sound was close, but not quite clear yet."
   l1:
     lead: "Why this happens: {note}"
@@ -27,6 +28,7 @@ strings:
   positive:
     perfect: "Great job. That sounded clear and easy to understand."
     good: "Nice work overall. Your speech is easy to follow."
+    close: "You are easy to understand. A few sounds were close, so the tips above show the difference."
     try_again: "I could not hear any single sound clearly enough to give advice. Try again, a little slower."
   hint:
     place: "make it with {place}"

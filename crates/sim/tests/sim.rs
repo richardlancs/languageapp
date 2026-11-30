@@ -372,3 +372,38 @@ fn fixed_curriculum_repeats_instead_of_running_out() {
             .collect::<Vec<_>>()
     );
 }
+
+/// Phase 5A: with a strong-accent learner, the strict scorer (phone levels) keeps
+/// weak sounds from graduating; the pre-5A scorer calls the accent correct.
+#[test]
+fn strong_accent_learners_keep_weak_sounds_in_rotation() {
+    let w = real_world();
+    let engine = EnginePolicy {
+        label: "engine".into(),
+        config: EngineConfig::default(),
+    };
+    let arm = |phone_levels: bool| {
+        let cfg = SimConfig {
+            seed: 7,
+            learners: 40,
+            days: 20,
+            bootstrap_resamples: 50,
+            accent_share: 0.7,
+            phone_levels,
+            ..SimConfig::default()
+        };
+        run(&cfg, &[&engine], &w.bank, &w.skills).arms.remove(0)
+    };
+    let (before, after) = (arm(false), arm(true));
+    println!(
+        "5A sim: p {:.3} -> {:.3}; graduated {:.3} (old rule, pre-5A scorer) -> {:.3} (native rule, strict scorer)",
+        before.mean_focus_p,
+        after.mean_focus_p,
+        before.mean_focus_graduated_old_rule,
+        after.mean_focus_graduated_native_rule
+    );
+    assert!(after.mean_focus_p < before.mean_focus_p);
+    assert!(after.mean_focus_graduated_native_rule <= before.mean_focus_graduated_old_rule);
+    // Without an accent the levels do not collapse mastery.
+    assert!(before.mean_focus_p > 0.2 && after.mean_focus_p > 0.2);
+}

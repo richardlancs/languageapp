@@ -598,6 +598,9 @@ impl Core {
                     .iter()
                     .filter_map(|p| Phoneme::from_str(p).ok())
                     .collect(),
+                // Phase 5A: phone_results does not store `level` yet (lead adds the
+                // column at integration), so no accented evidence reaches this path.
+                accented_phones: Vec::new(),
             });
         }
         Ok(weakness::rank_words(
