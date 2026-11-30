@@ -320,6 +320,8 @@ pub struct RunOptions {
     pub halves: Vec<String>,
     /// Score at most this many clips per `(source, kind)`, evenly spread (smoke runs).
     pub limit_per_kind: Option<usize>,
+    /// Phase 5A strictness passed to the scorer (`None` = its default).
+    pub strictness: Option<clearspeak_domain::Strictness>,
 }
 
 /// Score every clip. Clips that fail to decode or score are kept with their error.
@@ -383,6 +385,7 @@ fn score_clip(scorer: &Scorer, row: &ClipRow, opts: &RunOptions) -> Result<ClipO
             })
             .collect(),
         l1: row.l1.clone().filter(|l| l != "en"),
+        strictness: opts.strictness,
         ..Default::default()
     };
     let t = Instant::now();
@@ -395,6 +398,8 @@ fn score_clip(scorer: &Scorer, row: &ClipRow, opts: &RunOptions) -> Result<ClipO
             .words
             .iter()
             .flat_map(|w| &w.phones)
+            // Inserted phones (PA-SCORE-1) have no label; they are not target phones.
+            .filter(|p| p.error != Some(clearspeak_domain::PhoneError::Insertion))
             .map(|p| predict(p, opts.confidence_threshold))
             .collect(),
         overall: result.overall_0_100,
@@ -978,6 +983,7 @@ pub fn cli(args: &[String]) -> Result<()> {
             Some(h) => vec![h.to_owned()],
         },
         limit_per_kind: flag(args, "--limit-per-kind").map(str::parse).transpose()?,
+        strictness: flag(args, "--strictness").and_then(crate::strict::parse_strictness),
     };
     let rows = load_manifests(&set)?;
     let mut manifests = Vec::new();
@@ -1007,7 +1013,7 @@ pub fn cli(args: &[String]) -> Result<()> {
         "model_version": scorer.model_version(),
         "classifier_version": scorer.classifier().version(),
         "manifests": manifests,
-        "strictness": {"requested": strictness, "applied": false, "note": "ScoreInput has no strictness field on this branch; verdicts are the scorer's defaults"},
+        "strictness": {"requested": strictness, "applied": opts.strictness.is_some(), "note": "applied via ScoreInput.strictness; unset = the scorer default (clear)"},
         "ui_confidence_threshold": opts.confidence_threshold,
         "limit_per_kind": opts.limit_per_kind,
         "wall_seconds": started.elapsed().as_secs(),
