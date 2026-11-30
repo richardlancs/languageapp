@@ -15,6 +15,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -260,6 +261,33 @@ def build_so762() -> list[dict]:
 
 
 # ------------------------------------------------------------------- libri
+CMUDICT = Path(os.environ.get("LEXICON_PATH", str(ML_DATA / "cmudict.dict")))
+
+
+def split_words(text: str, phones: list[str]) -> list[dict] | None:
+    """Split a clip's phones into its words with CMUdict (any pronunciation
+    whose concatenation equals `phones`); None when no split matches."""
+    lex: dict[str, list[list[str]]] = {}
+    for line in open(CMUDICT):
+        p = line.split()
+        if p:
+            w = re.sub(r"\(\d+\)$", "", p[0]).lower()
+            lex.setdefault(w, []).append([re.sub(r"\d", "", x) for x in p[1:]])
+    ws = text.split()
+
+    def go(i: int, pos: int):
+        if i == len(ws):
+            return [] if pos == len(phones) else None
+        for pr in lex.get(ws[i], []):
+            if phones[pos:pos + len(pr)] == pr:
+                rest = go(i + 1, pos + len(pr))
+                if rest is not None:
+                    return [{"text": ws[i], "phones": pr}] + rest
+        return None
+
+    return go(0, 0)
+
+
 def build_libri(c: Clip) -> list[dict]:
     import soundfile as sf
     from scipy.signal import resample_poly  # noqa: F401  (already 16 kHz)
@@ -290,7 +318,11 @@ def build_libri(c: Clip) -> list[dict]:
         rows.append({
             "id": f"libri-{r['id']}", "source": "libri", "half": half[r["speaker"]], "speaker": f"libri-{r['speaker']}",
             "voice": None, "l1": "en", "rung": "native", "rate": None, "kind": "read", "expect": "matched",
-            "text": text, "words": [{"text": "utterance", "phones": r["canonical"]}],
+            "text": text,
+            # One entry per word (Phase 5A fix): a single "utterance" word made one
+            # weak phone drag the whole clip's word score, which broke the
+            # native-below-80 guard. Falls back to one word when no split matches.
+            "words": split_words(text, r["canonical"]) or [{"text": "utterance", "phones": r["canonical"]}],
             "labels": [{"level": "native", "kind": "native"} for _ in r["canonical"]], **f,
         })
     return rows

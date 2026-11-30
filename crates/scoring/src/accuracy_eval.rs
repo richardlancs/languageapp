@@ -393,6 +393,22 @@ fn score_clip(scorer: &Scorer, row: &ClipRow, opts: &RunOptions) -> Result<ClipO
         .score_timed(&input)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     let ms = t.elapsed().as_secs_f64() * 1000.0;
+    // `ACCURACY_DUMP=<file.jsonl>`: one line per clip (manifest row + full
+    // result), for fitting the score mapping offline.
+    if let Ok(dump) = std::env::var("ACCURACY_DUMP") {
+        use std::io::Write as _;
+        let line = json!({
+            "id": row.id, "source": row.source, "half": row.half, "rung": row.rung,
+            "kind": row.kind, "rate": row.rate, "speaker": row.speaker, "l1": row.l1,
+            "expect": row.expect, "result": result,
+        });
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&dump)
+            .with_context(|| format!("open {dump}"))?;
+        writeln!(f, "{line}")?;
+    }
     Ok(ClipOut {
         preds: result
             .words
