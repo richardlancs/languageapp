@@ -28,6 +28,9 @@ fn phone(e: Phoneme, score: u8, error: bool, conf: f32) -> PhoneScore {
         score_0_100: score,
         error: error.then_some(PhoneError::Substitution),
         confidence: conf,
+        level: None,
+        p_accented: None,
+        p_wrong: None,
     }
 }
 
@@ -50,6 +53,8 @@ fn result(phones: Vec<PhoneScore>, attempt: u128) -> ScoringResult {
         }],
         prosody: None,
         overall_0_100: 50,
+        utterance_check: None,
+        strictness: None,
     }
 }
 

@@ -598,6 +598,11 @@ impl Core {
                     .iter()
                     .filter_map(|p| Phoneme::from_str(p).ok())
                     .collect(),
+                accented_phones: r
+                    .accented
+                    .iter()
+                    .filter_map(|p| Phoneme::from_str(p).ok())
+                    .collect(),
             });
         }
         Ok(weakness::rank_words(

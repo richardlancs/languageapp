@@ -19,6 +19,7 @@ pub mod grpc;
 pub mod pipeline;
 pub mod proto;
 pub mod stream;
+pub mod strict;
 pub mod vad;
 
 #[cfg(test)]
@@ -30,6 +31,7 @@ pub use backend::{IntelligibilityHook, SegmentError, SegmentRequest, SegmentScor
 pub use grpc::FreeSpeechService;
 pub use pipeline::{Meta, Pipeline};
 pub use stream::StreamSession;
+pub use strict::{FreePhoneSource, FreeSpan, StrictConfig};
 
 use clearspeak_asr::AsrError;
 use clearspeak_domain::{

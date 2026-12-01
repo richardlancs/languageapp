@@ -128,6 +128,8 @@ pub struct ScoreInput {
     pub l1: Option<String>,
     /// `us` or `uk`.
     pub target_accent: String,
+    /// Phase 5A verdict strictness; `None` = the scorer default.
+    pub strictness: Option<clearspeak_domain::Strictness>,
     /// 16 kHz mono PCM16 LE.
     pub pcm16: Vec<u8>,
     /// Reference-bucket key of the item's recording for the learner's accent

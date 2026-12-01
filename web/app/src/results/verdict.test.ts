@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RESULT, TIPS } from '../test/fixtures';
-import { firstWordToOpen, phoneDetail, phoneVerdict, sortTips, summarize, wordVerdict } from './verdict';
+import { ALL_NATIVE, RESULT, STRONG_ACCENT, TIPS, withCheck } from '../test/fixtures';
+import { drillPassed, firstWordToOpen, phoneDetail, phoneVerdict, retryKind, sortTips, summarize, wordVerdict } from './verdict';
 
 const [think, sink] = RESULT.words;
 
@@ -35,12 +35,92 @@ describe('word and summary', () => {
     const s = summarize(RESULT);
     expect(s).toMatchObject({ clear: 4, judged: 7, toWorkOn: 3 });
     expect(s.headline).toBe('Nice! Most sounds were clear.');
-    expect(s.lead).toBe('4 of 7 sounds were clear. 3 sounds to work on.');
+    expect(s.lead).toBe('4 of 7 sounds were clear. 3 sounds to work on. 1 sound was not judged.');
   });
   it('opens the first word with a problem', () => {
     expect(firstWordToOpen(RESULT)).toBe(0);
   });
   it('sorts tips major first, stable within a severity', () => {
     expect(sortTips(TIPS).map((t) => t.severity)).toEqual(['major', 'minor', 'info']);
+  });
+});
+
+describe('three-level verdicts (Phase 5A)', () => {
+  const base = think.phones[1];
+  it.each([
+    ['native', null, 'good'],
+    ['accented', null, 'close'],
+    ['wrong', 'substitution', 'miss'],
+    ['wrong', 'insertion', 'miss'],
+    ['wrong', 'deletion', 'missing'],
+    ['unjudged', null, 'unsure'],
+  ] as const)('level %s (error %s) is %s, whatever the confidence', (level, error, verdict) => {
+    expect(phoneVerdict({ ...base, level, error, confidence: 0.1 })).toBe(verdict);
+  });
+  it('prefers the level over the error', () => {
+    expect(phoneVerdict({ ...base, level: 'accented', error: 'substitution', confidence: 0.9 })).toBe('close');
+  });
+  it('falls back to the error when the level is null (pre-5A results)', () => {
+    expect(phoneVerdict({ ...base, level: null, error: 'distortion' })).toBe('close');
+    expect(phoneVerdict({ ...base, level: null, error: 'substitution', confidence: 0.2 })).toBe('unsure');
+    expect(phoneVerdict({ ...base, level: null, error: 'deletion' })).toBe('missing');
+  });
+  it('says what was heard and uses the long close wording', () => {
+    expect(STRONG_ACCENT.words[0].phones.map((p) => phoneVerdict(p))).toEqual(['miss', 'close', 'good', 'missing']);
+    expect(STRONG_ACCENT.words[1].phones.map((p) => phoneVerdict(p))).toEqual(['good', 'close', 'unsure', 'good']);
+  });
+});
+
+describe('headline rule', () => {
+  const unsureAll = (r: typeof ALL_NATIVE, count: number) => {
+    let n = 0;
+    return { ...r, words: r.words.map((w) => ({ ...w, phones: w.phones.map((p) => (n++ < count ? { ...p, level: 'unjudged' as const } : p)) })) };
+  };
+  it('says all clear when every sound is good', () => {
+    expect(summarize(ALL_NATIVE).headline).toBe('Great! Every sound was clear.');
+  });
+  it('never says all clear when more than 10% were not judged, and says how many', () => {
+    const s = summarize(unsureAll(ALL_NATIVE, 2)); // 2 of 8 = 25%
+    expect(s.headline).toBe('Nice! The sounds we could judge were clear, but 2 sounds were not judged.');
+    expect(s.lead).toContain('2 sounds were not judged.');
+  });
+  it('allows at most 10% not judged (one of ten)', () => {
+    const ten = { ...ALL_NATIVE, words: [{ ...ALL_NATIVE.words[0], phones: [...ALL_NATIVE.words[0].phones, ...ALL_NATIVE.words[1].phones, ...ALL_NATIVE.words[0].phones.slice(0, 2)] }] };
+    expect(ten.words[0].phones).toHaveLength(10);
+    expect(summarize(unsureAll(ten, 1)).headline).toBe('Great! Every sound was clear.');
+    expect(summarize(unsureAll(ten, 2)).headline).toContain('were not judged');
+  });
+  it('is not all clear when a sound is close or wrong', () => {
+    expect(summarize(STRONG_ACCENT)).toMatchObject({ clear: 3, judged: 7, toWorkOn: 4, unsure: 1 });
+    expect(summarize(STRONG_ACCENT).headline).toBe('Good effort! Let’s work on a few sounds.');
+  });
+});
+
+describe('utterance check', () => {
+  it.each([
+    ['matched', null],
+    ['partial', 'partial'],
+    ['off_target', 'off_target'],
+    ['no_speech', 'no_speech'],
+  ] as const)('%s -> retry %s', (status, kind) => {
+    expect(retryKind(withCheck(STRONG_ACCENT, status))).toBe(kind);
+  });
+  it('treats a missing check (pre-5A) as matched', () => {
+    expect(retryKind(RESULT)).toBeNull();
+  });
+});
+
+describe('drill passed state', () => {
+  it('needs no miss or missing sound', () => {
+    expect(drillPassed(ALL_NATIVE)).toBe(true);
+    expect(drillPassed(STRONG_ACCENT)).toBe(false);
+    expect(drillPassed(RESULT)).toBe(false);
+  });
+  it('allows close and not-judged sounds', () => {
+    const closeOnly = { ...ALL_NATIVE, words: [{ ...ALL_NATIVE.words[0], phones: [{ ...ALL_NATIVE.words[0].phones[0], level: 'accented' as const }, { ...ALL_NATIVE.words[0].phones[1], level: 'unjudged' as const }] }] };
+    expect(drillPassed(closeOnly)).toBe(true);
+  });
+  it('is never passed for an off-target take', () => {
+    expect(drillPassed(withCheck(ALL_NATIVE, 'off_target'))).toBe(false);
   });
 });

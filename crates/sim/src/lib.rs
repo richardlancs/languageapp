@@ -68,6 +68,12 @@ pub struct SimConfig {
     pub placement: bool,
     /// Bootstrap resamples for confidence intervals.
     pub bootstrap_resamples: u32,
+    /// Phase 5A: chance a correctly produced phone is accented, not native-like
+    /// (0 = none; a strong-accent learner is about 0.7).
+    pub accent_share: f32,
+    /// Phase 5A: the synthetic scorer reports phone levels (the strict scorer).
+    /// False is the pre-5A scorer, which calls an accented phone correct.
+    pub phone_levels: bool,
 }
 
 impl Default for SimConfig {
@@ -91,6 +97,8 @@ impl Default for SimConfig {
             focus_skills: 8,
             placement: true,
             bootstrap_resamples: 2000,
+            accent_share: 0.0,
+            phone_levels: false,
         }
     }
 }
@@ -210,6 +218,16 @@ pub struct LearnerOutcome {
     pub placement_converged: Option<bool>,
     /// Share of the placement's focus skills among the learner's truly weakest skills.
     pub placement_focus_hit: Option<f32>,
+    /// Phase 5A: share of focus skills at `p_mastery >= 0.7` (the old rule).
+    #[serde(default)]
+    pub focus_graduated_old_rule: f32,
+    /// Phase 5A: share of focus skills graduated under the new rule (`p_mastery >= 0.7`
+    /// and native evidence on two different items).
+    #[serde(default)]
+    pub focus_graduated_native_rule: f32,
+    /// Phase 5A: mean `p_mastery` of the focus skills at the end.
+    #[serde(default)]
+    pub focus_mean_p: f32,
 }
 
 /// Results for one arm.
@@ -251,6 +269,15 @@ pub struct ArmReport {
     /// Mean share of placement focus skills that are truly weak, if placement ran.
     #[serde(default)]
     pub placement_focus_hit_rate: Option<f32>,
+    /// Phase 5A: mean share of focus (weak) skills graduated under the old rule.
+    #[serde(default)]
+    pub mean_focus_graduated_old_rule: f32,
+    /// Phase 5A: mean share graduated under the native-evidence rule.
+    #[serde(default)]
+    pub mean_focus_graduated_native_rule: f32,
+    /// Phase 5A: mean `p_mastery` of the focus skills at the end.
+    #[serde(default)]
+    pub mean_focus_p: f32,
     /// Per-learner outcomes (for paired comparison).
     #[serde(default)]
     pub per_learner: Vec<LearnerOutcome>,

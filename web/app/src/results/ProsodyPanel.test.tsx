@@ -4,13 +4,15 @@ import type { ProsodyDetail, ScoringResult } from '../api/types';
 import { ProsodyPanel } from './ProsodyPanel';
 
 const phone = (expected: string, start: number) =>
-  ({ expected, recognized: expected, start_ms: start, end_ms: start + 100, gop: 0, score_0_100: 90, error: null, confidence: 0.9 }) as ScoringResult['words'][number]['phones'][number];
+  ({ expected, recognized: expected, start_ms: start, end_ms: start + 100, gop: 0, score_0_100: 90, error: null, confidence: 0.9, level: null, p_accented: null, p_wrong: null }) as ScoringResult['words'][number]['phones'][number];
 
 const RESULT: ScoringResult = {
   attempt_id: 'a1',
   model_version: 'm',
   audio_quality: { snr_db: 20, clipped: false, too_short: false },
   overall_0_100: 80,
+  utterance_check: null,
+  strictness: null,
   prosody: { score_0_100: 70, rhythm_npvi: 40, intonation_0_100: 72, lexical_stress_0_100: 100, sentence_stress_0_100: 40, rhythm_0_100: null, reference_npvi: 55 },
   words: [
     { text: 'a', start_ms: 0, end_ms: 100, score_0_100: 90, stress: null, phones: [phone('AH', 0)] },

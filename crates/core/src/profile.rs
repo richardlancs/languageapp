@@ -13,7 +13,7 @@ use crate::error::{CoreError, CoreResult, ErrorCode, Validator};
 use crate::validate;
 use crate::views::{ConsentView, MeView};
 
-const PATCH_FIELDS: [&str; 11] = [
+const PATCH_FIELDS: [&str; 12] = [
     "display_name",
     "l1",
     "target_accent",
@@ -25,7 +25,13 @@ const PATCH_FIELDS: [&str; 11] = [
     "ui_locale",
     "time_zone",
     "notifications",
+    "scoring_strictness",
 ];
+
+/// Parse a stored or submitted strictness (`intelligible`, `clear`, `near_native`).
+pub fn parse_strictness(s: &str) -> Option<clearspeak_domain::Strictness> {
+    serde_json::from_value(Value::String(s.to_owned())).ok()
+}
 
 /// What attempt creation needs to know about the learner.
 #[derive(Debug, Clone)]
@@ -34,6 +40,8 @@ pub struct RecordingGate {
     pub l1: Option<String>,
     /// Accent.
     pub target_accent: String,
+    /// Phase 5A scoring strictness; `None` = the scorer default.
+    pub strictness: Option<clearspeak_domain::Strictness>,
     /// Whether `audio_storage` is active (longer retention, keep after scoring).
     pub keep_audio: bool,
 }
@@ -87,6 +95,7 @@ impl Core {
             notifications: crate::views::NotificationPrefs {
                 weekly_report_email: profile.notify_weekly_report_email,
             },
+            scoring_strictness: profile.scoring_strictness,
             plan_id: self.plan_of(user_id).await?.0,
         })
     }
@@ -213,6 +222,14 @@ impl Core {
                     "/time_zone",
                     "invalid_value",
                     "Must be an IANA time zone such as Asia/Tokyo, or null.",
+                ),
+                ("scoring_strictness", Value::String(s)) if parse_strictness(s).is_some() => {
+                    profile.scoring_strictness = s.clone()
+                }
+                ("scoring_strictness", _) => v.push(
+                    "/scoring_strictness",
+                    "invalid_value",
+                    "Must be intelligible, clear or near_native.",
                 ),
                 ("notifications", Value::Object(n)) => {
                     for (nk, nv) in n {
@@ -356,6 +373,7 @@ impl Core {
         Ok(RecordingGate {
             l1: profile.l1,
             target_accent: profile.target_accent,
+            strictness: parse_strictness(&profile.scoring_strictness),
             keep_audio,
         })
     }

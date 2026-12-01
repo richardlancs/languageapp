@@ -807,10 +807,12 @@ dependencies = [
  "clearspeak-asr",
  "clearspeak-blobstore",
  "clearspeak-domain",
+ "clearspeak-inference",
  "clearspeak-intelligibility",
  "clearspeak-proto",
  "clearspeak-scoring",
  "clearspeak-speech",
+ "serde",
  "serde_json",
  "thiserror",
  "tokio",
@@ -882,6 +884,7 @@ dependencies = [
  "clearspeak-mdd",
  "clearspeak-scoring",
  "clearspeak-speech",
+ "clearspeak-strict",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -895,6 +898,7 @@ dependencies = [
 name = "clearspeak-proto"
 version = "0.0.0"
 dependencies = [
+ "clearspeak-domain",
  "prost",
  "protox",
  "tonic",
@@ -934,7 +938,9 @@ dependencies = [
  "clearspeak-mdd",
  "clearspeak-proto",
  "clearspeak-speech",
+ "clearspeak-strict",
  "clearspeak-telemetry",
+ "clearspeak-verify",
  "serde",
  "serde_json",
  "thiserror",
@@ -1002,6 +1008,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearspeak-strict"
+version = "0.0.0"
+dependencies = [
+ "clearspeak-domain",
+ "clearspeak-mdd",
+ "clearspeak-speech",
+]
+
+[[package]]
 name = "clearspeak-telemetry"
 version = "0.0.0"
 dependencies = [
@@ -1030,6 +1045,20 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "clearspeak-verify"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "clearspeak-domain",
+ "clearspeak-inference",
+ "clearspeak-speech",
+ "rand 0.9.5",
+ "serde",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

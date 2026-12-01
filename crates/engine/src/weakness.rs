@@ -95,7 +95,16 @@ pub struct AttemptObs {
     pub judged_phones: u16,
     /// Expected phones of the confident error verdicts.
     pub error_phones: Vec<Phoneme>,
+    /// Phase 5A: expected phones of the confident `accented` verdicts (empty for
+    /// results stored before 5A).
+    pub accented_phones: Vec<Phoneme>,
 }
+
+/// Phase 5A: how much an accented phone counts as a miss, against 1.0 for a wrong one.
+pub const ACCENTED_MISS_WEIGHT: f32 = 0.4;
+/// Phase 5A: weak-sound score added per accented phone of a recent attempt
+/// (a wrong phone adds 0.2).
+pub const ACCENTED_WEAK_WEIGHT: f32 = 0.08;
 
 impl AttemptObs {
     /// Miss of this attempt, 0 (perfect) to 1.
@@ -104,7 +113,10 @@ impl AttemptObs {
         let phones = if self.judged_phones == 0 {
             overall
         } else {
-            (self.error_phones.len() as f32 / f32::from(self.judged_phones)).min(1.0)
+            ((self.error_phones.len() as f32
+                + ACCENTED_MISS_WEIGHT * self.accented_phones.len() as f32)
+                / f32::from(self.judged_phones))
+            .min(1.0)
         };
         finite01(0.6 * overall + 0.4 * phones)
     }
@@ -215,6 +227,9 @@ pub fn item_weakness(
     for a in recent.iter().take(3) {
         for ph in &a.error_phones {
             *phone_score.entry(*ph).or_insert(0.0) += 0.2;
+        }
+        for ph in &a.accented_phones {
+            *phone_score.entry(*ph).or_insert(0.0) += ACCENTED_WEAK_WEIGHT;
         }
     }
     let mut weak: Vec<(f32, Phoneme)> = phone_score
@@ -710,6 +725,7 @@ mod tests {
             overall_0_100: overall,
             judged_phones: 4,
             error_phones: vec![Phoneme::Th; errors],
+            accented_phones: vec![],
         }
     }
 
@@ -771,6 +787,39 @@ mod tests {
             }
         }
         ItemBank::new(v)
+    }
+
+    #[test]
+    fn accented_phones_count_as_smaller_miss_than_wrong() {
+        let mut none = obs(0, 90, 0);
+        let mut acc = obs(0, 90, 0);
+        acc.accented_phones = vec![Phoneme::Th];
+        let wrong = obs(0, 90, 1);
+        none.accented_phones.clear();
+        assert!(acc.miss() > none.miss());
+        assert!(acc.miss() < wrong.miss());
+        // No accented phones: identical to the pre-5A formula.
+        assert!((none.miss() - (0.6 * 0.1 + 0.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn accented_phones_keep_a_sound_in_the_weak_list() {
+        let (it, st) = (
+            item(1, "w-think", ItemKind::Word, "phone:TH", CefrLevel::A1),
+            {
+                let mut st = state();
+                st.skills
+                    .insert("phone:TH".parse().unwrap(), mastery("phone:TH", 0.62));
+                st
+            },
+        );
+        let clean = vec![obs(0, 85, 0)];
+        let mut accented = obs(0, 85, 0);
+        accented.accented_phones = vec![Phoneme::Th; 3];
+        let w0 = w(&it, &clean, &st, 1);
+        let w1 = w(&it, &[accented], &st, 1);
+        assert!(w1.weakness > w0.weakness);
+        assert!(w1.weak_phones.contains(&Phoneme::Th));
     }
 
     #[test]

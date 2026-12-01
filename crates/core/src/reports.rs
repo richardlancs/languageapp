@@ -151,8 +151,9 @@ impl ReportSource for PgReportSource {
         let state = self.core.learner_state(user_id).await.map_err(source_err)?;
         let focus_candidates = self
             .core
-            .engine
-            .focus_skills(&state, 3)
+            .focus_skills_for(user_id, &state, 3)
+            .await
+            .map_err(source_err)?
             .into_iter()
             .map(|s| {
                 let p = state.skills.get(&s).map_or(0.5, |m| m.p_mastery);

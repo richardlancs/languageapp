@@ -15,6 +15,7 @@ workspace = true
 tonic.workspace = true
 tonic-prost.workspace = true
 prost.workspace = true
+clearspeak-domain.workspace = true
 
 [build-dependencies]
 tonic-prost-build = "0.14"

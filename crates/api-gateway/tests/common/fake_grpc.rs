@@ -60,6 +60,9 @@ impl pb::scoring_server::Scoring for FakeScoring {
                             score_0_100: 18,
                             error: pb::PhoneError::Substitution as i32,
                             confidence: 0.88,
+                            level: None,
+                            p_accented: None,
+                            p_wrong: None,
                         },
                         pb::PhoneScore {
                             expected: "K".into(),
@@ -70,6 +73,9 @@ impl pb::scoring_server::Scoring for FakeScoring {
                             score_0_100: 5,
                             error: pb::PhoneError::Deletion as i32,
                             confidence: 0.62,
+                            level: None,
+                            p_accented: None,
+                            p_wrong: None,
                         },
                     ],
                 }
@@ -87,6 +93,8 @@ impl pb::scoring_server::Scoring for FakeScoring {
             prosody: None,
             overall_0_100: 62,
             prosody_detail: None,
+            utterance_check: None,
+            strictness: None,
         }))
     }
 }

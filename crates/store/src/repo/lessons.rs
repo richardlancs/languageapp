@@ -103,6 +103,9 @@ pub struct WordAttemptRow {
     pub judged: i32,
     /// Expected phone of each confident error verdict (one per position).
     pub errors: Vec<String>,
+    /// Expected phone of each confident `accented` verdict (one per position);
+    /// empty for results stored before Phase 5A.
+    pub accented: Vec<String>,
 }
 
 /// The learner's scored attempts of the last 180 days (newest first, at most
@@ -121,7 +124,12 @@ pub async fn word_history(
                    SELECT DISTINCT p.word_index AS w, p.phone_index AS i, p.expected::text AS x
                    FROM phone_results p
                    WHERE p.attempt_id = a.id AND p.confidence >= $2 AND p.error IS NOT NULL) e),
-                   '{}') AS errors
+                   '{}') AS errors,
+                COALESCE((SELECT array_agg(e.x ORDER BY e.w, e.i) FROM (
+                   SELECT DISTINCT p.word_index AS w, p.phone_index AS i, p.expected::text AS x
+                   FROM phone_results p
+                   WHERE p.attempt_id = a.id AND p.confidence >= $2 AND p.level = 'accented') e),
+                   '{}') AS accented
          FROM attempts a JOIN attempt_results r ON r.attempt_id = a.id
          WHERE a.user_id = $1 AND a.status = 'scored' AND a.scored_at IS NOT NULL
            AND a.scored_at > now() - interval '180 days'

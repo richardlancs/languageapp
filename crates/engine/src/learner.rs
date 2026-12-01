@@ -5,7 +5,10 @@
 //!   item exercises and the result observes. Each phone verdict with
 //!   confidence at least `min_confidence` counts; its success is the phone
 //!   score mapped linearly from [`SCORE_FAIL`]..[`SCORE_PASS`] to 0..1 (capped
-//!   at [`ERROR_SUCCESS_CAP`] when the verdict is an error). The identity
+//!   at [`ERROR_SUCCESS_CAP`] when the verdict is an error). Phase 5A: when the
+//!   phone carries a level, native is 1.0, accented 0.4, wrong 0.0 and unjudged
+//!   is skipped ([`phone_evidence`]); a skill is mastered only with native
+//!   evidence on [`MIN_NATIVE_ITEMS`] different items ([`is_mastered`]). The identity
 //!   mapping (0..100) scored best on speechocean762 human labels; a steeper
 //!   one (30..80) lost about 0.005 AUC there. The skill's success is the confidence-weighted mean; its weight is
 //!   the mean confidence times the source weight. Stress skills use the
@@ -28,8 +31,8 @@
 use std::collections::BTreeSet;
 
 use clearspeak_domain::{
-    CefrLevel, EvidenceSource, Item, ItemKind, LearnerState, MasteryState, PhoneToken, Phoneme,
-    ScoringResult, SkillEvidence, SkillId, Stress,
+    CefrLevel, EvidenceSource, Item, ItemKind, LearnerState, MasteryState, PhoneLevel, PhoneScore,
+    PhoneToken, Phoneme, ScoringResult, SkillEvidence, SkillId, Stress,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -56,6 +59,48 @@ pub fn phone_success(score_0_100: u8, is_error: bool) -> f32 {
         s
     }
 }
+/// Phase 5A: success of a native-level phone.
+pub const NATIVE_SUCCESS: f32 = 1.0;
+/// Phase 5A: success of an accented phone (intelligible, not native-like).
+pub const ACCENTED_SUCCESS: f32 = 0.4;
+/// Phase 5A: success of a wrong phone.
+pub const WRONG_SUCCESS: f32 = 0.0;
+/// Phase 5A: a skill counts as mastered only after native-level evidence on at
+/// least this many different items.
+pub const MIN_NATIVE_ITEMS: usize = 2;
+/// Phase 5A: evidence with at least this success counts as native-level.
+pub const NATIVE_EVIDENCE: f32 = 0.9;
+
+/// Evidence value (0..1) of one phone verdict, or `None` when it gives no
+/// evidence. With a phone level (Phase 5A): native 1.0, accented 0.4, wrong
+/// 0.0, unjudged none. Without one (results stored before 5A) the score
+/// mapping of [`phone_success`], exactly as before.
+pub fn phone_evidence(ph: &PhoneScore) -> Option<f32> {
+    match ph.level {
+        Some(PhoneLevel::Native) => Some(NATIVE_SUCCESS),
+        Some(PhoneLevel::Accented) => Some(ACCENTED_SUCCESS),
+        Some(PhoneLevel::Wrong) => Some(WRONG_SUCCESS),
+        Some(PhoneLevel::Unjudged) => None,
+        None => Some(phone_success(ph.score_0_100, ph.error.is_some())),
+    }
+}
+
+/// Number of different items with native-level evidence for `skill`.
+pub fn native_items(evidence: &[SkillEvidence], skill: &SkillId) -> usize {
+    evidence
+        .iter()
+        .filter(|e| e.skill_id == *skill && e.success >= NATIVE_EVIDENCE && e.weight > 0.0)
+        .map(|e| e.item_id)
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
+/// Phase 5A mastery rule: `p_mastery` at or above `threshold` **and** native
+/// evidence on at least [`MIN_NATIVE_ITEMS`] different items.
+pub fn is_mastered(p_mastery: f32, native_item_count: usize, threshold: f32) -> bool {
+    p_mastery >= threshold && native_item_count >= MIN_NATIVE_ITEMS
+}
+
 /// Confidence used for prosody (rhythm) sub-scores, which carry none.
 pub const PROSODY_CONFIDENCE: f32 = 0.8;
 
@@ -157,7 +202,10 @@ fn observations(item: &Item, result: &ScoringResult, min_conf: f32) -> Vec<Obs> 
             if ph.confidence.is_nan() || ph.confidence < min_conf {
                 continue;
             }
-            let success = phone_success(ph.score_0_100, ph.error.is_some());
+            // Unjudged phones (Phase 5A) are no evidence either way.
+            let Some(success) = phone_evidence(ph) else {
+                continue;
+            };
             let stress = if aligned {
                 tokens
                     .get(idx)
@@ -563,6 +611,152 @@ fn beta_quantile(a: f64, b: f64, q: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clearspeak_domain::{AudioQuality, PhoneError, WordScore};
+
+    fn phone(level: Option<PhoneLevel>, score: u8, error: bool) -> PhoneScore {
+        PhoneScore {
+            expected: Phoneme::Th,
+            recognized: None,
+            start_ms: 0,
+            end_ms: 80,
+            gop: 0.0,
+            score_0_100: score,
+            error: error.then_some(PhoneError::Substitution),
+            confidence: 0.9,
+            level,
+            p_accented: None,
+            p_wrong: None,
+        }
+    }
+
+    #[test]
+    fn levels_map_to_evidence() {
+        assert_eq!(
+            phone_evidence(&phone(Some(PhoneLevel::Native), 50, true)),
+            Some(1.0)
+        );
+        assert_eq!(
+            phone_evidence(&phone(Some(PhoneLevel::Accented), 95, false)),
+            Some(0.4)
+        );
+        assert_eq!(
+            phone_evidence(&phone(Some(PhoneLevel::Wrong), 95, false)),
+            Some(0.0)
+        );
+        assert_eq!(
+            phone_evidence(&phone(Some(PhoneLevel::Unjudged), 95, false)),
+            None
+        );
+    }
+
+    #[test]
+    fn no_level_keeps_the_score_mapping() {
+        for (score, err) in [
+            (0u8, false),
+            (70, false),
+            (100, false),
+            (90, true),
+            (30, true),
+        ] {
+            assert_eq!(
+                phone_evidence(&phone(None, score, err)),
+                Some(phone_success(score, err))
+            );
+        }
+        assert!((phone_success(70, false) - 0.7).abs() < 1e-6);
+    }
+
+    fn result_with(phones: Vec<PhoneScore>) -> (Item, ScoringResult) {
+        let item = Item {
+            id: Uuid::from_u128(1),
+            content_id: "w-th".into(),
+            kind: ItemKind::Word,
+            text: "th".into(),
+            phones: phones.iter().map(|_| "TH").collect::<Vec<_>>().join(" "),
+            skills: vec!["phone:TH".parse().unwrap()],
+            primary_skill: None,
+            level: CefrLevel::A1,
+            l1_tags: vec![],
+        };
+        let r = ScoringResult {
+            attempt_id: Uuid::from_u128(2),
+            model_version: "t".into(),
+            audio_quality: AudioQuality {
+                snr_db: 30.0,
+                clipped: false,
+                too_short: false,
+            },
+            words: vec![WordScore {
+                text: "th".into(),
+                start_ms: 0,
+                end_ms: 80,
+                score_0_100: 80,
+                stress: None,
+                phones,
+            }],
+            prosody: None,
+            overall_0_100: 80,
+            utterance_check: None,
+            strictness: None,
+        };
+        (item, r)
+    }
+
+    fn ev(phones: Vec<PhoneScore>) -> Vec<SkillEvidence> {
+        let (item, r) = result_with(phones);
+        extract_evidence(
+            &item,
+            &r,
+            EvidenceSource::Practice,
+            OffsetDateTime::UNIX_EPOCH,
+            &LearnerModelConfig::default(),
+        )
+    }
+
+    #[test]
+    fn extract_uses_levels_and_skips_unjudged() {
+        let e = ev(vec![phone(Some(PhoneLevel::Accented), 95, false)]);
+        assert!((e[0].success - 0.4).abs() < 1e-6);
+        // Unjudged only: no evidence at all.
+        assert!(ev(vec![phone(Some(PhoneLevel::Unjudged), 95, false)]).is_empty());
+        // Unjudged beside a native phone does not dilute it.
+        let e = ev(vec![
+            phone(Some(PhoneLevel::Native), 95, false),
+            phone(Some(PhoneLevel::Unjudged), 10, true),
+        ]);
+        assert!((e[0].success - 1.0).abs() < 1e-6);
+        // Pre-5A phone: a 70 is still 0.7.
+        let e = ev(vec![phone(None, 70, false)]);
+        assert!((e[0].success - 0.7).abs() < 1e-6);
+    }
+
+    fn evidence_for(item: u128, success: f32) -> SkillEvidence {
+        SkillEvidence {
+            attempt_id: Uuid::from_u128(100 + item),
+            item_id: Uuid::from_u128(item),
+            skill_id: "phone:TH".parse().unwrap(),
+            success,
+            weight: 0.9,
+            source: EvidenceSource::Practice,
+            observed_at: OffsetDateTime::UNIX_EPOCH,
+        }
+    }
+
+    #[test]
+    fn mastery_needs_native_evidence_on_two_items() {
+        let skill: SkillId = "phone:TH".parse().unwrap();
+        let one_item_twice = [evidence_for(1, 1.0), evidence_for(1, 1.0)];
+        assert_eq!(native_items(&one_item_twice, &skill), 1);
+        assert!(!is_mastered(0.95, 1, 0.85));
+        let two = [
+            evidence_for(1, 1.0),
+            evidence_for(2, 1.0),
+            evidence_for(3, 0.4),
+        ];
+        assert_eq!(native_items(&two, &skill), 2);
+        assert!(is_mastered(0.9, 2, 0.85));
+        assert!(!is_mastered(0.8, 5, 0.85));
+    }
 
     #[test]
     fn beta_cdf_matches_closed_forms() {

@@ -14,6 +14,10 @@
 //! * `RESOURCE_EXHAUSTED`: more than `SCORING_MAX_QUEUE` (default 8) requests are already
 //!   queued or running; the gateway reports `scoring_unavailable`.
 //! * `INTERNAL`: the model failed.
+//!
+//! Strictness: `ScoreRequest.strictness` when set, else `SCORING_STRICTNESS`
+//! (`intelligible`, `clear` or `near_native`; default `clear`). The result
+//! echoes the strictness used.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -148,6 +152,19 @@ pub struct ScoringService {
     scorer: Arc<Scorer>,
     audio: Option<Arc<dyn AudioSource>>,
     reference: Option<Arc<dyn AudioSource>>,
+    strictness: domain::Strictness,
+}
+
+/// `SCORING_STRICTNESS`, default `clear`. An unknown value logs a warning and
+/// uses `clear`.
+pub fn strictness_from_env() -> domain::Strictness {
+    match std::env::var("SCORING_STRICTNESS") {
+        Ok(v) if !v.trim().is_empty() => crate::strict::parse_strictness(&v).unwrap_or_else(|| {
+            tracing::warn!(value = %v, "SCORING_STRICTNESS is not intelligible, clear or near_native; using clear");
+            domain::Strictness::Clear
+        }),
+        _ => domain::Strictness::Clear,
+    }
 }
 
 impl std::fmt::Debug for ScoringService {
@@ -156,6 +173,7 @@ impl std::fmt::Debug for ScoringService {
             .field("scorer", &self.scorer)
             .field("audio_source", &self.audio.is_some())
             .field("reference_source", &self.reference.is_some())
+            .field("strictness", &self.strictness)
             .finish()
     }
 }
@@ -168,7 +186,14 @@ impl ScoringService {
             scorer,
             audio,
             reference: None,
+            strictness: strictness_from_env(),
         }
+    }
+
+    /// Replace the default strictness (default: `SCORING_STRICTNESS`).
+    pub fn with_strictness(mut self, strictness: domain::Strictness) -> Self {
+        self.strictness = strictness;
+        self
     }
 
     /// Replace the queue bound (default: `SCORING_MAX_QUEUE`).
@@ -280,6 +305,10 @@ impl ScoringService {
             l1: Some(req.l1).filter(|s| !s.is_empty()),
             reference,
             sentence_stress,
+            strictness: Some(
+                clearspeak_proto::phase5a::strictness_from_proto(req.strictness)
+                    .unwrap_or(self.strictness),
+            ),
         };
         // Fail fast on text problems before queueing for the model.
         self.scorer
@@ -419,6 +448,9 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
                         score_0_100: p.score_0_100 as u32,
                         error: phone_error(p.error) as i32,
                         confidence: p.confidence,
+                        level: clearspeak_proto::phase5a::level_to_proto(p.level),
+                        p_accented: p.p_accented,
+                        p_wrong: p.p_wrong,
                     })
                     .collect(),
             })
@@ -434,6 +466,8 @@ pub fn to_proto(r: &domain::ScoringResult) -> pb::ScoringResult {
         }),
         overall_0_100: r.overall_0_100 as u32,
         prosody_detail: None,
+        utterance_check: clearspeak_proto::phase5a::check_to_proto(&r.utterance_check),
+        strictness: clearspeak_proto::phase5a::strictness_to_proto(r.strictness),
     }
 }
 
@@ -510,7 +544,11 @@ mod tests {
         delay: Duration,
         reference: Option<Arc<dyn AudioSource>>,
     ) -> ScoringClient<tonic::transport::Channel> {
-        let mut fake = FakeModel::new(vec![None, Some("k"), Some("æ"), Some("t"), None]);
+        // One "cat" then silence over the 0.5 s request (25 frames): a script that
+        // repeats would say "cat cat cat ..." and fail the utterance check.
+        let mut script = vec![None, Some("k"), Some("æ"), Some("t")];
+        script.resize(25, None);
+        let mut fake = FakeModel::new(script);
         fake.delay = delay;
         let scorer = Arc::new(
             Scorer::new(Box::new(fake), lexicon(), Classifier::threshold_baseline()).unwrap(),
@@ -539,6 +577,7 @@ mod tests {
             target_accent: pb::Accent::Us as i32,
             reference_audio_key: String::new(),
             sentence_stress: vec![],
+            strictness: None,
         }
     }
 
@@ -614,6 +653,20 @@ mod tests {
         assert_eq!(r.words[0].phones.len(), 3);
         assert_eq!(r.words[0].phones[1].expected, "AE");
         assert_eq!(r.words[0].phones[1].error, pb::PhoneError::None as i32);
+        assert_eq!(
+            r.words[0].phones[1].level,
+            Some(pb::PhoneLevel::Native as i32)
+        );
+        assert!(r.words[0].phones[1].p_wrong.is_some());
+        assert_eq!(
+            r.utterance_check.as_ref().map(|u| u.status),
+            Some(pb::UtteranceStatus::Matched as i32)
+        );
+        assert_eq!(r.strictness, Some(pb::Strictness::Clear as i32));
+        let mut strict_req = req("cat");
+        strict_req.strictness = Some(pb::Strictness::NearNative as i32);
+        let r2 = c.score(strict_req).await.unwrap().into_inner();
+        assert_eq!(r2.strictness, Some(pb::Strictness::NearNative as i32));
         let d = r
             .prosody_detail
             .as_ref()
@@ -654,7 +707,14 @@ mod tests {
             phones: vec!["K".into(), "W".into()],
         }];
         let r = c.score(ov).await.unwrap().into_inner();
-        assert_eq!(r.words.len(), 2);
+        // The audio says only "cat": the override is planned, and the check
+        // reports a partial read with the covered word only.
+        let check = r.utterance_check.expect("utterance check");
+        assert_eq!(check.status, pb::UtteranceStatus::Partial as i32);
+        assert_eq!(r.overall_0_100, 0);
+        assert_eq!(r.words.len(), 1);
+        assert_eq!(r.words[0].text, "cat");
+        assert_eq!(r.strictness, Some(pb::Strictness::Clear as i32));
     }
 
     #[tokio::test]
@@ -691,13 +751,11 @@ mod tests {
     async fn shared_secret_is_enforced() {
         let scorer = Arc::new(
             Scorer::new(
-                Box::new(FakeModel::new(vec![
-                    None,
-                    Some("k"),
-                    Some("æ"),
-                    Some("t"),
-                    None,
-                ])),
+                Box::new(FakeModel::new({
+                    let mut script = vec![None, Some("k"), Some("æ"), Some("t")];
+                    script.resize(25, None);
+                    script
+                })),
                 lexicon(),
                 Classifier::threshold_baseline(),
             )

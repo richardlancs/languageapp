@@ -98,11 +98,46 @@ export_model_mounts() {
     CS_LEXICON_DIR="$(cd "$(dirname "$LEXICON_PATH")" && pwd)"; export CS_LEXICON_DIR
     CS_LEXICON_FILE="$(basename "$LEXICON_PATH")"; export CS_LEXICON_FILE
   fi
+  # An empty MDD_MODEL_PATH would mount nothing and the service would fall back to the GOP threshold
+  # baseline, a classifier we never evaluated with this model. Use the committed one.
+  if [ -z "${MDD_MODEL_PATH:-}" ] && [ -f "$ROOT/ml/mdd/model/mdd-gbdt-v3.json" ]; then
+    MDD_MODEL_PATH="$ROOT/ml/mdd/model/mdd-gbdt-v3.json"; export MDD_MODEL_PATH
+  fi
   if [ -n "${MDD_MODEL_PATH:-}" ] && [ -f "$MDD_MODEL_PATH" ]; then
     CS_MDD_DIR="$(cd "$(dirname "$MDD_MODEL_PATH")" && pwd)"; export CS_MDD_DIR
     CS_MDD_FILE="$(basename "$MDD_MODEL_PATH")"; export CS_MDD_FILE
   fi
   mkdir -p "$ROOT/.dev/empty"
+}
+
+# Print the model, classifier and (after start) the self-test result the scoring service runs with.
+# The service itself refuses to start when the pair was not evaluated (SCORING_SELF_TEST, see
+# crates/scoring/src/config.rs); this only makes the pair visible.
+print_stack() {
+  local when="$1"
+  if [ "$when" = before ]; then
+    if [ -n "${MODEL_PATH:-}" ] && [ -f "$MODEL_PATH" ]; then
+      echo "model:       $(basename "$MODEL_PATH") sha256 $(shasum -a 256 "$MODEL_PATH" | cut -d' ' -f1)  (MODEL_VERSION=${MODEL_VERSION:-local})"
+    else
+      echo "model:       none"
+    fi
+    if [ -n "${MDD_MODEL_PATH:-}" ] && [ -f "$MDD_MODEL_PATH" ]; then
+      echo "classifier:  $(basename "$MDD_MODEL_PATH") $(python3 - "$MDD_MODEL_PATH" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+fs = d.get("feature_source")
+print("version %s, feature_source %s" % (d.get("version", "?"), json.dumps(fs) if fs else "not declared (format before v3)"))
+PY
+)"
+    else
+      echo "classifier:  none (GOP threshold baseline)"
+    fi
+    echo "self-test:   ${SCORING_SELF_TEST:-on} (the service refuses to start on a mismatch)"
+  else
+    local line
+    line="$(pcompose --profile prod logs scoring 2>/dev/null | grep -E 'self-test|SCORING_SELF_TEST' | tail -n 1 | sed 's/\x1b\[[0-9;]*m//g' || true)"
+    echo "self-test result: ${line:-no self-test line in the scoring log}"
+  fi
 }
 
 cmd_up() {
@@ -116,10 +151,12 @@ cmd_up() {
   [ "$(secret_get gateway.env SCORING_SHARED_SECRET)" = "$(secret_get scoring.env SCORING_SHARED_SECRET)" ] || die "gateway.env and scoring.env disagree on SCORING_SHARED_SECRET"
   [ "$(secret_get gateway.env DSAR_HASH_SALT | wc -c)" -ge 17 ] || die "DSAR_HASH_SALT in gateway.env must be at least 16 characters (delete gateway.env and rerun init-secrets)"
   [ -n "${MODEL_PATH:-}" ] || warn "MODEL_PATH is empty: scoring starts without a model"
+  print_stack before
   [ -f "$ROOT/web/app/pnpm-lock.yaml" ] || die "web/app/pnpm-lock.yaml missing; the web image needs it"
   log "starting the prod profile (first build compiles release binaries; this is slow)"
   pcompose --profile prod up -d "${build[@]}" --wait --wait-timeout 600
   echo
+  print_stack after
   echo "site:       https://localhost:${EDGE_HTTPS_PORT:-8443}   (run: scripts/prod.sh trust-ca)"
   echo "grafana:    http://127.0.0.1:${GRAFANA_PORT:-3300}   (user admin; password in infra/prod/secrets/grafana.env)"
   echo "prometheus: http://127.0.0.1:${PROMETHEUS_PORT:-9091}"

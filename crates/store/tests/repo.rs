@@ -31,6 +31,7 @@ async fn user(pool: &PgPool, email: &str) -> Uuid {
             ui_locale: "ja".into(),
             time_zone: None,
             notify_weekly_report_email: false,
+            scoring_strictness: "clear".into(),
         },
     )
     .await
@@ -414,4 +415,82 @@ async fn sessions_one_active_per_kind_and_time_zones(pool: PgPool) {
 
     assert!(activity::tz_known(&pool, "Asia/Tokyo").await.unwrap());
     assert!(!activity::tz_known(&pool, "Mars/Olympus").await.unwrap());
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn phone_levels_feed_native_counts_and_accented_history(pool: PgPool) {
+    use clearspeak_store::repo::{learner, lessons};
+    let u = user(&pool, "lv@example.com").await;
+    let i = item(&pool).await;
+    // No levelled rows yet: the pre-5A mastery rule stays.
+    assert!(
+        learner::native_item_counts(&pool, u, 0.5)
+            .await
+            .unwrap()
+            .is_none()
+    );
+
+    let id = Uuid::new_v4();
+    attempts::insert(
+        &pool,
+        &NewAttempt {
+            id,
+            user_id: u,
+            item_id: i,
+            session_id: None,
+            audio_key: "audio/x/",
+            audio_mime: "audio/webm",
+            audio_retain_until: OffsetDateTime::now_utc(),
+            task: None,
+        },
+    )
+    .await
+    .unwrap();
+    sqlx::query("UPDATE attempts SET status = 'scored', scored_at = now() WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, utterance_status)
+         VALUES ($1, jsonb_build_object('attempt_id', $1::text, 'overall_0_100', 70, 'model_version', 'm'), 70, 'm', 'matched')",
+    )
+    .bind(id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for (idx, ph, level, conf) in [
+        (0i16, "TH", Some("native"), 0.9f32),
+        (1, "S", Some("accented"), 0.9),
+        (2, "R", Some("accented"), 0.2),
+        (3, "L", None, 0.9),
+    ] {
+        sqlx::query(
+            "INSERT INTO phone_results (attempt_id, user_id, skill_id, word_index, phone_index, expected,
+                                        score, gop, confidence, level, p_accented, p_wrong)
+             VALUES ($1, $2, 'phone:' || $3, 0, $4, $3, 80, -1.0, $5, $6, 0.4, 0.1)",
+        )
+        .bind(id)
+        .bind(u)
+        .bind(ph)
+        .bind(idx)
+        .bind(conf)
+        .bind(level)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let counts = learner::native_item_counts(&pool, u, 0.5)
+        .await
+        .unwrap()
+        .unwrap();
+    let get = |s: &str| counts.iter().find(|(k, _)| k == s).map(|(_, n)| *n);
+    assert_eq!(get("phone:TH"), Some(1));
+    assert_eq!(get("phone:S"), Some(0));
+    assert_eq!(get("phone:L"), None, "null level rows are pre-5A");
+
+    let h = lessons::word_history(&pool, u, 0.5, 10).await.unwrap();
+    assert_eq!(h.len(), 1);
+    assert_eq!(h[0].accented, ["S"], "only the confident accented phone");
+    assert!(h[0].errors.is_empty());
 }

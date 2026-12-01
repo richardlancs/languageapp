@@ -23,6 +23,7 @@ members = [
     # Phase 3 (added on phase3/foundation; see docs/phase3-plan.md for owners).
     "crates/asr",
     "crates/tts",
+    "crates/verify",
     "crates/freespeech",
     "crates/intelligibility",
     "crates/conversation",
@@ -32,6 +33,8 @@ members = [
     "crates/telemetry",
     # Phase 4 (phase4/core; see docs/phase4-plan.md).
     "crates/mobile-core",
+    # Phase 5A: strict score mapping shared by scoring and mobile-core.
+    "crates/strict",
 ]
 
 [workspace.package]
@@ -88,6 +91,7 @@ clearspeak-mdd = { path = "crates/mdd" }
 clearspeak-sim = { path = "crates/sim" }
 clearspeak-asr = { path = "crates/asr" }
 clearspeak-tts = { path = "crates/tts" }
+clearspeak-verify = { path = "crates/verify" }
 clearspeak-freespeech = { path = "crates/freespeech" }
 clearspeak-intelligibility = { path = "crates/intelligibility" }
 clearspeak-conversation = { path = "crates/conversation" }
@@ -95,6 +99,7 @@ clearspeak-reports = { path = "crates/reports" }
 clearspeak-billing = { path = "crates/billing" }
 clearspeak-dsar = { path = "crates/dsar" }
 clearspeak-telemetry = { path = "crates/telemetry" }
+clearspeak-strict = { path = "crates/strict" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

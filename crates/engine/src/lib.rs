@@ -9,6 +9,9 @@
 //! * one tip per skill (repeated errors are merged), at most [`MAX_ERROR_TIPS`]
 //!   error tips, ranked by severity and intelligibility impact (functional load
 //!   from `content/skills.yaml`);
+//! * Phase 5A: a phone with `level = accented` (no error) gets a minor "close" tip,
+//!   ranked after wrong sounds, and is never the skill of the positive tip; when every
+//!   tip is a close one the positive tip says so (`positive.close`) instead of praising;
 //! * phones whose verdict confidence is below [`MIN_CONFIDENCE`] get no error tip;
 //! * when the learner's L1 profile lists the error, the tip uses its explanation
 //!   and carries its skill ID; otherwise the skill is `phone:<P>`;
@@ -49,7 +52,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use clearspeak_domain::{
-    FeedbackTip, PhoneError, PhoneScore, Phoneme, ScoringResult, SkillId, TipSeverity,
+    FeedbackTip, PhoneError, PhoneLevel, PhoneScore, Phoneme, ScoringResult, SkillId, TipSeverity,
 };
 
 use load::{Ctx, Entry, Likelihood, PhoneInfo, Profile};
@@ -96,6 +99,8 @@ enum Kind {
     Deletion,
     Insertion,
     Distortion,
+    /// Phase 5A: the intended phoneme, but audibly accented (level `accented`).
+    Accented,
 }
 
 /// Position of one phone inside its word.
@@ -256,7 +261,13 @@ impl FeedbackComposer {
             match merged.iter_mut().find(|(m, _)| m.skill == c.skill) {
                 Some((m, n)) => {
                     *n += 1;
-                    if c.impact > m.impact {
+                    // A wrong sound outranks an accented one of the same skill.
+                    let better = match (m.kind == Kind::Accented, c.kind == Kind::Accented) {
+                        (true, false) => true,
+                        (false, true) => false,
+                        _ => c.impact > m.impact,
+                    };
+                    if better {
                         *m = c;
                     }
                 }
@@ -266,6 +277,7 @@ impl FeedbackComposer {
         merged.sort_by(|(a, _), (b, _)| {
             b.severity
                 .cmp(&a.severity)
+                .then((a.kind == Kind::Accented).cmp(&(b.kind == Kind::Accented)))
                 .then(b.impact.total_cmp(&a.impact))
                 .then(a.word.cmp(&b.word))
                 .then(a.phone.cmp(&b.phone))
@@ -274,6 +286,7 @@ impl FeedbackComposer {
 
         let has_major = merged.iter().any(|(c, _)| c.severity == TipSeverity::Major);
         let had_errors = !merged.is_empty();
+        let only_accented = had_errors && merged.iter().all(|(c, _)| c.kind == Kind::Accented);
         let mut tips: Vec<FeedbackTip> = merged
             .iter()
             .map(|(c, n)| FeedbackTip {
@@ -289,6 +302,7 @@ impl FeedbackComposer {
             let good = result.overall_0_100 >= GOOD_OVERALL;
             let key = match (good, had_errors) {
                 (true, false) => Some("positive.perfect"),
+                (true, true) if only_accented => Some("positive.close"),
                 (true, true) => Some("positive.good"),
                 (false, false) => Some("positive.try_again"),
                 (false, true) => None,
@@ -327,7 +341,13 @@ impl FeedbackComposer {
         place: &Place,
         profile: Option<&'a Profile>,
     ) -> Option<Candidate<'a>> {
-        let err = ph.error?;
+        // Phase 5A: an accented phone has no error but still gets a "close" tip.
+        let accented = ph.error.is_none() && ph.level == Some(PhoneLevel::Accented);
+        let err = match ph.error {
+            Some(e) => e,
+            None if accented => PhoneError::Distortion,
+            None => return None,
+        };
         // Written so that NaN is suppressed too.
         if ph.confidence.is_nan() || ph.confidence < MIN_CONFIDENCE {
             return None;
@@ -335,6 +355,7 @@ impl FeedbackComposer {
         let expected = ph.expected;
         let produced = ph.recognized.filter(|r| *r != expected);
         let kind = match err {
+            _ if accented => Kind::Accented,
             PhoneError::Substitution if produced.is_some() => Kind::Substitution,
             PhoneError::Substitution if ph.recognized.is_some() => Kind::Distortion,
             PhoneError::Substitution | PhoneError::Deletion => Kind::Deletion,
@@ -360,7 +381,7 @@ impl FeedbackComposer {
                 let e = best(&p.deletions, place, |e| e.targets.contains(&expected));
                 (e, e.map(|e| e.skill.clone()))
             }
-            (Kind::Distortion, Some(p)) => {
+            (Kind::Distortion | Kind::Accented, Some(p)) => {
                 let e = best(&p.distortions, place, |e| e.targets.contains(&expected));
                 (e, e.map(|e| e.skill.clone()))
             }
@@ -388,16 +409,21 @@ impl FeedbackComposer {
         let mut load = self.load_of(&skill, expected);
         if kind == Kind::Deletion && !expected.is_vowel() {
             load = (load + 1).min(5);
-        } else if kind == Kind::Distortion {
+        } else if matches!(kind, Kind::Distortion | Kind::Accented) {
             load = load.saturating_sub(1).max(1);
         }
-        let severity = if load >= 4 {
+        let severity = if kind == Kind::Accented {
+            TipSeverity::Minor
+        } else if load >= 4 {
             TipSeverity::Major
         } else {
             TipSeverity::Minor
         };
         let shortfall = f32::from(100u8.saturating_sub(ph.score_0_100)) / 100.0;
+        // Accented phones rank below wrong ones of the same weight.
+        let kind_weight = if kind == Kind::Accented { 0.5 } else { 1.0 };
         let impact = f32::from(load)
+            * kind_weight
             * (1.0 + shortfall)
             * likelihood_weight(entry.map(|e| e.likelihood))
             * ph.confidence.clamp(0.0, 1.0);
@@ -442,6 +468,7 @@ impl FeedbackComposer {
             (Kind::Insertion, true) => "error.insertion",
             (Kind::Insertion, false) => "error.insertion_unknown",
             (Kind::Distortion, _) => "error.distortion",
+            (Kind::Accented, _) => "error.accented",
         };
         parts.push(text::fill(
             t.get(lang, header),
@@ -594,6 +621,7 @@ fn positive_skill(result: &ScoringResult) -> SkillId {
         .words
         .iter()
         .flat_map(|w| w.phones.iter())
+        .filter(|p| !matches!(p.level, Some(PhoneLevel::Accented | PhoneLevel::Wrong)))
         .max_by_key(|p| p.score_0_100)
         .map_or_else(
             || SkillId::Rhythm("sentence".to_owned()),

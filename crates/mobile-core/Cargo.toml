@@ -27,6 +27,7 @@ bindgen-cli = ["uniffi/cli"]
 clearspeak-domain.workspace = true
 clearspeak-speech.workspace = true
 clearspeak-mdd.workspace = true
+clearspeak-strict.workspace = true
 clearspeak-engine.workspace = true
 clearspeak-audio.workspace = true
 clearspeak-inference = { workspace = true, optional = true }

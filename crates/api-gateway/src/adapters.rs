@@ -151,6 +151,9 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
                 score_0_100: u8_score("phone.score_0_100", p.score_0_100)?,
                 error,
                 confidence: p.confidence,
+                level: clearspeak_proto::phase5a::level_from_proto(p.level),
+                p_accented: p.p_accented.map(|v| v.clamp(0.0, 1.0)),
+                p_wrong: p.p_wrong.map(|v| v.clamp(0.0, 1.0)),
             });
         }
         let stress = match w.stress {
@@ -203,6 +206,8 @@ pub fn from_proto(r: pb::ScoringResult) -> Result<ScoringResult, ScoringFailure>
         words,
         prosody,
         overall_0_100: u8_score("overall_0_100", r.overall_0_100)?,
+        utterance_check: clearspeak_proto::phase5a::check_from_proto(r.utterance_check),
+        strictness: clearspeak_proto::phase5a::strictness_from_proto(r.strictness),
     })
 }
 
@@ -276,6 +281,7 @@ impl GrpcScorer {
             audio: Some(pb::score_request::Audio::Pcm16Mono16k(input.pcm16)),
             reference_audio_key: input.reference_audio_key.unwrap_or_default(),
             sentence_stress: input.sentence_stress,
+            strictness: clearspeak_proto::phase5a::strictness_to_proto(input.strictness),
         });
         req.set_timeout(self.deadline);
         if let Some(a) = &self.auth {
@@ -538,6 +544,8 @@ mod tests {
             prosody: None,
             overall_0_100: 50,
             prosody_detail: None,
+            utterance_check: None,
+            strictness: None,
         };
         let d = from_proto(r.clone()).unwrap();
         assert_eq!(d.attempt_id, id);

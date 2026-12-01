@@ -141,6 +141,10 @@ CTX_NAMES = ([f"{t}_{q}" for t in ("p1", "n1") for q in ("lpe", "mar", "subd", "
              + ["w_min_lpe", "w_mean_lpe", "w_min_mar", "w_max_subd", "u_mean_lpe", "u_mean_mar"])
 FEATURE_NAMES_V2 = FEATURE_NAMES + SEG_USED + CTX_NAMES
 CATEGORICAL_V2 = CATEGORICAL + ["sub_best"]
+# PA-ML-3 free-decode columns (v3 only; Rust `clearspeak_mdd::FREE_FEATURE_NAMES`, `free_features`):
+# word forced-vs-free LR per frame, free phone over the span == expected, its posterior,
+# inserted phone right before/after.
+FREE_NAMES = ["fd_word_lr", "fd_match", "fd_post", "fd_ins_adj"]
 
 
 def context_features(x, seg, utt, index_in_word):

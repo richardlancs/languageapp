@@ -4,7 +4,7 @@ import { t } from '../i18n/i18n';
 import type { IconName } from '../components/Icon';
 
 /**
- * good: clear · close: almost (distortion) · miss: different or extra sound · missing: not heard
+ * good: clear · close: understandable but accented (level `accented`; old results: distortion) · miss: different or extra sound · missing: not heard
  * unsure: confidence below the threshold, so no verdict is shown.
  */
 export type Verdict = 'good' | 'close' | 'miss' | 'missing' | 'unsure';
@@ -24,6 +24,21 @@ export const VERDICT_META: Record<Verdict, VerdictMeta> = {
 };
 
 export function phoneVerdict(p: PhoneScore, threshold: number = config.confidenceThreshold): Verdict {
+  // Phase 5A: the scorer's own three-level verdict wins. "unjudged" is how it says "not sure",
+  // so the old confidence cut-off (which hid most real errors) no longer applies.
+  if (p.level) {
+    switch (p.level) {
+      case 'native':
+        return 'good';
+      case 'accented':
+        return 'close';
+      case 'unjudged':
+        return 'unsure';
+      case 'wrong':
+        return p.error === 'deletion' ? 'missing' : 'miss';
+    }
+  }
+  // Pre-5A results (level null): keep the old mapping from `error`.
   if (p.confidence < threshold) return 'unsure';
   switch (p.error) {
     case null:
@@ -62,10 +77,34 @@ export function needsWork(v: Verdict): boolean {
   return v === 'miss' || v === 'missing' || v === 'close';
 }
 
+/** A wrong or missing sound (not merely "close"). */
+export function isMiss(v: Verdict): boolean {
+  return v === 'miss' || v === 'missing';
+}
+
+export type RetryKind = 'partial' | 'off_target' | 'no_speech';
+
+/** Set when the recording did not match the sentence: show a retry message instead of a score. */
+export function retryKind(r: ScoringResult): RetryKind | null {
+  const s = r.utterance_check?.status;
+  return s === 'partial' || s === 'off_target' || s === 'no_speech' ? s : null;
+}
+
+/**
+ * Drill "passed": the sentence was matched and no judged sound is wrong or missing.
+ * "Close" sounds do not block a pass (accented but understandable); unsure ones are not counted against.
+ */
+export function drillPassed(r: ScoringResult): boolean {
+  if (retryKind(r)) return false;
+  return !r.words.some((w) => w.phones.some((p) => isMiss(phoneVerdict(p))));
+}
+
 export interface ResultSummary {
   clear: number;
   judged: number;
   toWorkOn: number;
+  /** Phones the scorer did not judge. */
+  unsure: number;
   headline: string;
   lead: string;
 }
@@ -75,29 +114,39 @@ export function summarize(r: ScoringResult): ResultSummary {
   let clear = 0;
   let judged = 0;
   let toWorkOn = 0;
+  let unsure = 0;
+  let total = 0;
   for (const w of r.words) {
     for (const p of w.phones) {
       const v = phoneVerdict(p);
-      if (v === 'unsure') continue;
+      total++;
+      if (v === 'unsure') {
+        unsure++;
+        continue;
+      }
       judged++;
       if (v === 'good') clear++;
       if (needsWork(v)) toWorkOn++;
     }
   }
   const ratio = judged ? clear / judged : 0;
+  // "All clear" needs every judged sound good AND at most 10% not judged; otherwise say how many.
+  const mostlyJudged = total > 0 && unsure / total <= config.maxUnsureShare;
   const headline =
     judged === 0
       ? t('results.headline.none')
       : toWorkOn === 0
-        ? t('results.headline.all')
+        ? mostlyJudged
+          ? t('results.headline.all')
+          : t('results.headline.partial', { count: unsure })
         : ratio >= 0.5
           ? t('results.headline.most')
           : t('results.headline.some');
   const lead =
     judged === 0
       ? t('results.lead.none')
-      : t('results.lead.counts', { clear, judged, toWorkOn });
-  return { clear, judged, toWorkOn, headline, lead };
+      : t('results.lead.counts', { clear, judged, toWorkOn }) + (unsure > 0 ? ` ${t('results.lead.notJudged', { count: unsure })}` : '');
+  return { clear, judged, toWorkOn, unsure, headline, lead };
 }
 
 const SEVERITY_RANK: Record<FeedbackTip['severity'], number> = { major: 0, minor: 1, info: 2 };

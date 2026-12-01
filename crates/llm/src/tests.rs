@@ -412,6 +412,9 @@ fn coach_request_from_scoring_result() {
         score_0_100: 50,
         error: err,
         confidence: 0.9,
+        level: None,
+        p_accented: None,
+        p_wrong: None,
     };
     let result = ScoringResult {
         attempt_id: Uuid::nil(),
@@ -438,6 +441,8 @@ fn coach_request_from_scoring_result() {
         }],
         prosody: None,
         overall_0_100: 60,
+        utterance_check: None,
+        strictness: None,
     };
     let tips = vec![
         FeedbackTip {
