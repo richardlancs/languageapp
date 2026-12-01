@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { RESULT, TIPS } from '../test/fixtures';
+import { ALL_NATIVE, RESULT, STRONG_ACCENT, TIPS, withCheck } from '../test/fixtures';
 import { ResultsView } from './ResultsView';
 
 function setup(recording: Blob | null = new Blob(['x'], { type: 'audio/webm' })) {
@@ -102,12 +102,45 @@ describe('ResultsView', () => {
   it('"Show me" on a tip selects its word and phone', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'Show me in “sink”' }));
-    expect(screen.getByRole('button', { name: /^i .*IH: almost/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^i .*IH: understandable, but not quite the English sound/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('record again', async () => {
     const { onTryAgain } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onTryAgain).toHaveBeenCalled();
+  });
+
+  describe('Phase 5A', () => {
+    const renderResult = (result: typeof RESULT) =>
+      render(<ResultsView result={result} feedback={[]} recording={null} item={null} accent="us" onTryAgain={vi.fn()} onNext={vi.fn()} player={{ playBlob: vi.fn(), playUrl: vi.fn(), stop: vi.fn(), close: vi.fn() }} />);
+
+    it('shows a strong accent with a close and a miss, with the long close wording', async () => {
+      renderResult(STRONG_ACCENT);
+      const chips = within(screen.getByRole('group', { name: 'Sounds in think' })).getAllByRole('button');
+      expect(chips.map((c) => c.dataset.verdict)).toEqual(['miss', 'close', 'good', 'missing']);
+      await userEvent.click(chips[1]);
+      expect(screen.getByText(/understandable, but not quite the English sound/)).toBeInTheDocument();
+      expect(chips[1]).toHaveAccessibleName(/understandable, but not quite the English sound/);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good effort');
+    });
+
+    it('says all clear only for a fully clear take', () => {
+      renderResult(ALL_NATIVE);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every sound was clear');
+    });
+
+    it.each([
+      ['off_target', /That didn’t sound like the sentence/],
+      ['partial', /only heard part of the sentence/],
+      ['no_speech', /didn’t hear any speech/],
+    ] as const)('shows a retry message for %s, with no score or word chips', (status, re) => {
+      renderResult(withCheck(STRONG_ACCENT, status));
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(re);
+      expect(screen.queryByRole('img', { name: /Overall score/ })).toBeNull();
+      expect(screen.queryByRole('group', { name: /Sounds in/ })).toBeNull();
+      expect(screen.queryByRole('group', { name: /Words/i })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    });
   });
 });
