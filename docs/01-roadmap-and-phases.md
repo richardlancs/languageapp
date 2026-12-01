@@ -141,6 +141,10 @@ Phases 0 to 4 are built and merged (see `STATUS.md`). Phases 5 to 7 are the plan
 
 ---
 
+## Phase 5A: Strict, trustworthy scoring
+
+**Core idea:** Strong accents are still scored as acceptable, so the app's main feedback is not useful yet. Phase 5A makes the scorer catch accented and wrong sounds (a three-level verdict: native, accented, wrong), refuse to score audio that is not the target sentence, and serve exactly the stack we evaluated, with guards so native and mildly accented speakers are not punished. It absorbs P5-ML-2. Plan, causes, gates and the ten parallel streams: `docs/phase5a-accuracy-plan.md`. Decisions D-A.1 to D-A.5 await Richard.
+
 ## Phase 5: Release candidate
 
 **Core idea:** The product works on a laptop. Phase 5 makes it something a stranger can install from an app store, pay for, and trust with their voice. That means real iPhones and Android phones, live payment and sign-in credentials, a production environment, and real people checking the work we have so far only checked ourselves: native speakers reviewing translations and voices, annotators labelling the benchmark, learners using the app, a penetration tester attacking it and a lawyer reading it. We also fix the two numbers that would embarrass us at launch, the free-speech word error rate and the scorer's agreement with human labels, and start the small on-device model.
