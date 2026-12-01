@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! scoring [serve]                                   gRPC server on SCORING_GRPC_ADDR
-//! scoring score --wav f.wav --text "..." [--l1 zh] [--expect "word=P1 P2"]...
+//! scoring score --wav f.wav --text "..." [--l1 zh] [--expect "word=P1 P2"]... [--strictness clear]
 //!                                                   print ScoringResult JSON
 //! scoring bench [--n 50] [--data <speechocean762 dir>]
 //!                                                   p50/p95 latency on so762 test clips
@@ -180,15 +180,24 @@ fn score(args: &Args) -> Result<()> {
         text: text.into(),
         expected,
         l1: args.value("--l1").map(str::to_owned),
+        strictness: match args.value("--strictness") {
+            Some(s) => Some(
+                clearspeak_scoring::strict::parse_strictness(s).with_context(|| {
+                    format!("--strictness {s:?}: intelligible, clear or near_native")
+                })?,
+            ),
+            None => Some(clearspeak_scoring::service::strictness_from_env()),
+        },
         ..Default::default()
     };
     let (result, t) = scorer.score_timed(&input)?;
     result.validate()?;
     eprintln!(
-        "timing: plan {:.1} ms, inference {:.1} ms, align+gop+classify {:.2} ms",
+        "timing: plan {:.1} ms, inference {:.1} ms, align+gop+classify+recognise {:.2} ms (recognise {:.2} ms)",
         ms(t.plan),
         ms(t.inference),
-        ms(t.align)
+        ms(t.align),
+        ms(t.recognise)
     );
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
