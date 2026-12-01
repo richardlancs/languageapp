@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use clearspeak_domain::{
-    AudioQuality, FeedbackTip, PhoneError, PhoneScore, Phoneme, ScoringResult, SkillId,
+    AudioQuality, FeedbackTip, PhoneError, PhoneLevel, PhoneScore, Phoneme, ScoringResult, SkillId,
     TipSeverity, WordScore,
 };
 use clearspeak_engine::{FeedbackComposer, MAX_ERROR_TIPS};
@@ -479,4 +479,78 @@ fn compose_is_fast() {
     }
     let per_call = start.elapsed() / 20;
     assert!(per_call.as_millis() < 5, "{per_call:?} per call");
+}
+
+fn lvl(e: Phoneme, level: PhoneLevel) -> PhoneScore {
+    let mut p = ph(e, Some(e), None, 0.9, 60);
+    p.level = Some(level);
+    p
+}
+
+#[test]
+fn accented_phone_gets_a_close_tip_not_praise() {
+    let w = word(
+        "think",
+        vec![lvl(Th, PhoneLevel::Accented), ok(Ih), ok(Ng), ok(K)],
+    );
+    let tips = composer().compose(&result(vec![w], 90), None, "en");
+    let msgs: Vec<&str> = tips.iter().map(|t| t.message.as_str()).collect();
+    assert!(
+        msgs[0].contains("close") && msgs[0].contains("accented"),
+        "{msgs:?}"
+    );
+    assert!(msgs[0].contains("To say"), "{msgs:?}");
+    // The closing tip is the "close" one, not "Great job" / "Nice work".
+    let last = tips.last().unwrap();
+    assert_eq!(last.severity, TipSeverity::Info);
+    assert!(last.message.contains("close"), "{msgs:?}");
+    assert!(
+        !msgs
+            .iter()
+            .any(|m| m.contains("Great job") || m.contains("Nice work"))
+    );
+}
+
+#[test]
+fn accented_phone_is_never_the_positive_skill_and_wrong_ranks_first() {
+    let w = word(
+        "think",
+        vec![
+            lvl(Th, PhoneLevel::Accented),
+            ok(Ih),
+            lvl(Ng, PhoneLevel::Native),
+            sub(K, T),
+        ],
+    );
+    let tips = composer().compose(&result(vec![w], 90), None, "en");
+    assert!(
+        tips[0].message.contains("In \"think\", you said"),
+        "{:?}",
+        tips[0].message
+    );
+    for t in tips.iter().filter(|t| t.severity == TipSeverity::Info) {
+        assert_ne!(
+            t.skill_id,
+            SkillId::Phone {
+                phone: Th,
+                context: None
+            }
+        );
+    }
+}
+
+#[test]
+fn unjudged_and_native_levels_give_no_tip() {
+    let w = word(
+        "think",
+        vec![
+            lvl(Th, PhoneLevel::Unjudged),
+            lvl(Ih, PhoneLevel::Native),
+            ok(Ng),
+            ok(K),
+        ],
+    );
+    let tips = composer().compose(&result(vec![w], 90), None, "en");
+    assert_eq!(tips.len(), 1);
+    assert_eq!(tips[0].severity, TipSeverity::Info);
 }

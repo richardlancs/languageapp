@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use clearspeak_domain::{
-    AudioQuality, CefrLevel, Item, ItemKind, PhoneError, PhoneScore, Phoneme, ProsodyScore,
-    ScoringResult, SkillId, WordScore,
+    AudioQuality, CefrLevel, Item, ItemKind, PhoneError, PhoneLevel, PhoneScore, Phoneme,
+    ProsodyScore, ScoringResult, SkillId, WordScore,
 };
 use time::OffsetDateTime;
 
@@ -249,6 +249,12 @@ pub struct ScorerNoise {
     pub flip: f32,
     /// Probability a verdict has low confidence.
     pub low_confidence: f32,
+    /// Phase 5A: chance a correctly produced phone is accented rather than native
+    /// (a strong-accent learner has a high value). `0.0` draws nothing.
+    pub accent_share: f32,
+    /// Phase 5A: report `PhoneLevel`s. When false the scorer is the pre-5A one: an
+    /// accented phone looks correct (no level, high score).
+    pub levels: bool,
 }
 
 fn phones_of(skill: &SkillId) -> Vec<Phoneme> {
@@ -291,6 +297,8 @@ pub fn synthetic_result(
             };
             let truly_bad = bad.contains(&expected);
             let observed_bad = truly_bad ^ rng.chance(noise.flip);
+            let accented =
+                !observed_bad && noise.accent_share > 0.0 && rng.chance(noise.accent_share);
             let confidence = if rng.chance(noise.low_confidence) {
                 0.2 + 0.25 * rng.f32()
             } else {
@@ -298,6 +306,8 @@ pub fn synthetic_result(
             };
             let score = if observed_bad {
                 20.0 + 25.0 * rng.f32()
+            } else if accented && noise.levels {
+                50.0 + 30.0 * rng.f32()
             } else {
                 75.0 + 25.0 * rng.f32()
             } as u8;
@@ -312,7 +322,13 @@ pub fn synthetic_result(
                 score_0_100: score,
                 error: observed_bad.then_some(PhoneError::Deletion),
                 confidence,
-                level: None,
+                level: noise.levels.then_some(if observed_bad {
+                    PhoneLevel::Wrong
+                } else if accented {
+                    PhoneLevel::Accented
+                } else {
+                    PhoneLevel::Native
+                }),
                 p_accented: None,
                 p_wrong: None,
             });
@@ -435,6 +451,8 @@ mod tests {
         let noise = ScorerNoise {
             flip: 0.0,
             low_confidence: 0.0,
+            accent_share: 0.0,
+            levels: false,
         };
         let bad = synthetic_result(
             item,
