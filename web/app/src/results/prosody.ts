@@ -123,3 +123,33 @@ export function contourSummary(detail: ProsodyDetail): string {
   if (!ref) return t('prosody.contour.yours', { dir: yours });
   return yours === ref ? t('prosody.contour.same', { dir: yours }) : t('prosody.contour.differ', { dir: yours, refDir: ref });
 }
+
+export interface AxisLabel {
+  /** Centre of the word's segment, 0..1 of the plot width. */
+  centre: number;
+  /** 0 is the row under the chart; each further row is one line lower. */
+  row: number;
+}
+
+/** Rough text width in px of a word label at the axis font size (about 12 px). */
+export const labelWidth = (text: string) => Math.max(18, Math.ceil(text.length * 7) + 6);
+
+/**
+ * Place one label per word at the middle of its segment and never cut text off (FIX-030). Labels that
+ * would touch the previous one on the same row drop to the next row, so every word stays readable on a
+ * narrow phone. `spans` are each word's start and end as fractions of the plot width.
+ */
+export function layoutAxisLabels(texts: string[], spans: [number, number][], plotPx: number, gapPx = 4): AxisLabel[] {
+  const rightEdge: number[] = [];
+  return texts.map((text, i) => {
+    const [a, b] = spans[i] ?? [0, 0];
+    const w = labelWidth(text);
+    const half = w / 2;
+    // Keep the label inside the plot, then find the first row where it does not touch another.
+    const px = Math.min(Math.max(((a + b) / 2) * plotPx, half), Math.max(half, plotPx - half));
+    let row = 0;
+    while (row < rightEdge.length && px - half < rightEdge[row] + gapPx) row++;
+    rightEdge[row] = px + half;
+    return { centre: plotPx > 0 ? px / plotPx : 0, row };
+  });
+}

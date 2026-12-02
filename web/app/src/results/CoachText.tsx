@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { ApiError, api, call } from '../api/client';
 import type { CoachMessage, WsServerMessage } from '../api/types';
 import type { RealtimeLike } from '../attempts/realtime';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
+import { AdviceContext } from './advice';
 
 /** GET /v1/attempts/{id}/coach; `null` while the coach is still writing (404). */
 export async function fetchCoach(attemptId: string): Promise<CoachMessage | null> {
@@ -51,6 +52,7 @@ export function joinDeltas(parts: Map<number, string>): string {
 export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs = 3000, pollIntervalMs = 1500, maxPolls = 8 }: CoachTextProps) {
   const { t } = useT();
   const [state, setState] = useState<CoachState>({ kind: 'waiting' });
+  const { tip, report } = useContext(AdviceContext);
 
   useEffect(() => {
     let finished = false;
@@ -115,21 +117,29 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
     };
   }, [attemptId, realtime, fetch, pollDelayMs, pollIntervalMs, maxPolls]);
 
-  if (state.kind === 'none') return null;
+  const finalText = state.kind === 'done' ? state.text : null;
+  useEffect(() => {
+    report(finalText);
+  }, [finalText, report]);
+
+  // Until the coach has written (or when it is off) the card shows the top template tip, so
+  // there is one advice card and it is never empty (FIX-007).
+  const shown = state.kind === 'streaming' || state.kind === 'done' ? state.text : tip;
+  if (!shown && state.kind === 'none') return null;
   const streaming = state.kind === 'streaming';
   return (
-    <section className="card coach" aria-labelledby={`coach-h-${attemptId}`} aria-busy={state.kind !== 'done'} data-state={state.kind} style={{ marginTop: 16 }}>
+    <section className="card coach" aria-labelledby={`coach-h-${attemptId}`} aria-busy={state.kind === 'waiting' || streaming} data-state={state.kind} style={{ marginTop: 16 }}>
       <h2 id={`coach-h-${attemptId}`} style={{ margin: '0 0 8px', fontSize: 'var(--font-size-md)' }}>
         <Icon name="coach" /> {t('coach.title')}
       </h2>
-      {state.kind === 'waiting' ? (
-        <p className="muted" style={{ margin: 0 }}>
-          {t('coach.writing')}
+      {shown ? (
+        <p style={{ margin: 0 }} data-testid="coach-text">
+          {shown}
+          {streaming ? <span className="coach-caret" aria-hidden="true" /> : null}
         </p>
       ) : (
-        <p style={{ margin: 0 }} data-testid="coach-text">
-          {state.text}
-          {streaming ? <span className="coach-caret" aria-hidden="true" /> : null}
+        <p className="muted" style={{ margin: 0 }}>
+          {t('coach.writing')}
         </p>
       )}
       <div className="visually-hidden" role="status">

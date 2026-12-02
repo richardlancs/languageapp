@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProsodyDetail, ScoringResult } from '../api/types';
-import { contourPath, contourSummary, endDirection, pitchRange, stressSentence, stressWords, wordPitch } from './prosody';
+import { contourPath, contourSummary, endDirection, layoutAxisLabels, pitchRange, stressSentence, stressWords, wordPitch } from './prosody';
 
 const phone = (expected: string, start: number) =>
   ({ expected, recognized: expected, start_ms: start, end_ms: start + 100, gop: 0, score_0_100: 90, error: null, confidence: 0.9, level: null, p_accented: null, p_wrong: null }) as ScoringResult['words'][number]['phones'][number];
@@ -85,5 +85,37 @@ describe('pitch contour helpers', () => {
 
   it('averages pitch per word', () => {
     expect(wordPitch(RESULT.words, 100, DETAIL.learner_f0_hz)).toEqual([185, 225]);
+  });
+});
+
+describe('layoutAxisLabels (FIX-030)', () => {
+  const words = ['Traffic', 'was', 'a', 'lot', 'worse', 'today'];
+  // Six segments of unequal length across a 315 px plot (the 390 px phone case).
+  const edges = [0, 0.3, 0.4, 0.45, 0.6, 0.8, 1];
+  const spans = words.map((_, i) => [edges[i], edges[i + 1]] as [number, number]);
+
+  it('gives every segment a label centred on its middle, inside the plot', () => {
+    const out = layoutAxisLabels(words, spans, 315);
+    expect(out).toHaveLength(6);
+    for (const l of out) {
+      expect(l.centre).toBeGreaterThan(0);
+      expect(l.centre).toBeLessThan(1);
+    }
+    expect(out[1].centre).toBeCloseTo(0.35, 1);
+  });
+
+  it('puts labels that would touch on different rows, so none overlaps on its row', () => {
+    const out = layoutAxisLabels(words, spans, 315);
+    const px = (i: number) => out[i].centre * 315;
+    const w = (i: number) => Math.max(18, Math.ceil(words[i].length * 7) + 6);
+    for (let i = 0; i < words.length; i++)
+      for (let j = i + 1; j < words.length; j++)
+        if (out[i].row === out[j].row) expect(Math.abs(px(i) - px(j))).toBeGreaterThanOrEqual((w(i) + w(j)) / 2);
+    expect(Math.max(...out.map((l) => l.row))).toBeGreaterThan(0);
+  });
+
+  it('uses a single row when everything fits', () => {
+    const out = layoutAxisLabels(['a', 'b'], [[0, 0.5], [0.5, 1]], 600);
+    expect(out.map((l) => l.row)).toEqual([0, 0]);
   });
 });

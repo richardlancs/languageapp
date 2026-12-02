@@ -73,7 +73,8 @@ export function Results() {
       recording={data.recording}
       item={item}
       accent={me?.target_accent ?? 'us'}
-      onTryAgain={() => nav(`/practice/${itemId}`)}
+      onTryAgain={() => nav(`/practice/${itemId}`, { replace: true })}
+      nextLabel={t('results.nextSentence')}
       onNext={next}
       coach={<CoachText attemptId={attemptId} />}
       prosody={<ProsodyPanel attemptId={attemptId} result={data.outcome.result} />}

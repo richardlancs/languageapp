@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WsServerMessage } from '../api/types';
 import type { RealtimeLike } from '../attempts/realtime';
+import { AdviceContext } from './advice';
 import { CoachText, joinDeltas } from './CoachText';
 
 class FakeRealtime implements RealtimeLike {
@@ -79,5 +80,34 @@ describe('CoachText', () => {
     act(() => vi.advanceTimersByTime(2600));
     expect(container.querySelector('.coach-caret')).toBeNull();
     expect(screen.getByRole('region', { name: /Coach/ })).toHaveAttribute('data-state', 'done');
+  });
+
+  it('shows the top tip while the coach writes and when it never arrives, then the coach text instead of it', async () => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    const fetch = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ attempt_id: 'a1', text: 'Coach note.', source: 'llm' });
+    render(
+      <AdviceContext.Provider value={{ tip: 'Template tip.', report }}>
+        <CoachText attemptId="a1" fetch={fetch} pollIntervalMs={100} />
+      </AdviceContext.Provider>,
+    );
+    expect(screen.getByTestId('coach-text')).toHaveTextContent('Template tip.');
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByTestId('coach-text')).toHaveTextContent('Coach note.');
+    expect(screen.queryByText('Template tip.')).toBeNull();
+    expect(report).toHaveBeenLastCalledWith('Coach note.');
+  });
+
+  it('keeps the top tip when the coach is off', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn().mockResolvedValue(null);
+    render(
+      <AdviceContext.Provider value={{ tip: 'Template tip.', report: vi.fn() }}>
+        <CoachText attemptId="a1" fetch={fetch} pollIntervalMs={10} maxPolls={2} />
+      </AdviceContext.Provider>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByTestId('coach-text')).toHaveTextContent('Template tip.');
   });
 });

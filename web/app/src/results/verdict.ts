@@ -109,6 +109,19 @@ export interface ResultSummary {
   lead: string;
 }
 
+export const GOOD_SCORE = 80;
+export const OK_SCORE = 60;
+
+function headlineFor(x: { judged: number; total: number; toWorkOn: number; ratio: number; mostlyJudged: boolean; unsure: number; score: number }): string {
+  // Fewer than half of the sounds were judged: say so (the server says the same in its tip).
+  if (x.judged === 0 || x.judged * 2 < x.total) return t('results.headline.none');
+  if (x.toWorkOn === 0) {
+    if (x.score < GOOD_SCORE) return t('results.headline.smooth');
+    return x.mostlyJudged ? t('results.headline.all') : t('results.headline.partial', { count: x.unsure });
+  }
+  return x.ratio >= 0.5 && x.score >= OK_SCORE ? t('results.headline.most') : t('results.headline.some');
+}
+
 /** Lead with what went well (design principle 3). */
 export function summarize(r: ScoringResult): ResultSummary {
   let clear = 0;
@@ -132,16 +145,10 @@ export function summarize(r: ScoringResult): ResultSummary {
   const ratio = judged ? clear / judged : 0;
   // "All clear" needs every judged sound good AND at most 10% not judged; otherwise say how many.
   const mostlyJudged = total > 0 && unsure / total <= config.maxUnsureShare;
-  const headline =
-    judged === 0
-      ? t('results.headline.none')
-      : toWorkOn === 0
-        ? mostlyJudged
-          ? t('results.headline.all')
-          : t('results.headline.partial', { count: unsure })
-        : ratio >= 0.5
-          ? t('results.headline.most')
-          : t('results.headline.some');
+  // The headline follows the score as well as the sound counts (FIX-007): a low score is never
+  // headed "Nice!" or "Great!", and a take where most sounds were not judged is headed as such.
+  const score = r.overall_0_100;
+  const headline = headlineFor({ judged, total, toWorkOn, ratio, mostlyJudged, unsure, score });
   const lead =
     judged === 0
       ? t('results.lead.none')

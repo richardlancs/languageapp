@@ -10,6 +10,7 @@ import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
 import { CountUp } from './CountUp';
 import { change, type TakeSnapshot } from './previousTake';
+import { AdviceContext } from './advice';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
 function around(id: string, values: Record<string, string | number> = {}): [string, string] {
@@ -72,6 +73,17 @@ const SEVERITY_LABEL: Record<FeedbackTip['severity'], string> = {
   get info() { return t('results.severity.info'); },
 };
 
+/** The advice card for a result without a coach: the top tip. */
+function AdviceCard({ text }: { text: string }) {
+  return (
+    <section className="card coach" aria-label={t('results.tips.title', { count: 1 })} style={{ marginTop: 16 }}>
+      <p style={{ margin: 0 }} data-testid="advice-text">
+        {text}
+      </p>
+    </section>
+  );
+}
+
 export function ResultsView({ result, feedback, recording, item, accent, onTryAgain, onNext, player: injected, coach, prosody, nextLabel, previous = null }: ResultsViewProps) {
   useT();
   const [player] = useState(() => injected ?? new ClipPlayer());
@@ -86,6 +98,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   });
   const [announce, setAnnounce] = useState('');
   const [allTips, setAllTips] = useState(false);
+  // The coach's final text (reported by the coach card), so the tips list never repeats it.
+  const [coachText, setCoachText] = useState<string | null>(null);
   const [playMsg, setPlayMsg] = useState<string | null>(null);
   // Which sound is playing, so the matching chip lights up while it is heard (redundancy gain).
   const [playing, setPlaying] = useState<{ word: number; phone: number | null } | null>(null);
@@ -108,7 +122,12 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   const phone: PhoneScore | null = word && phoneIdx !== null ? (word.phones[phoneIdx] ?? null) : null;
   const ref = item?.reference_audio.find((r) => r.accent === accent) ?? item?.reference_audio[0] ?? null;
   const tips = sortTips(feedback);
-  const shownTips = allTips ? tips : tips.slice(0, 2);
+  // One advice card: the top tip (or the coach's note, which replaces it). The other tips sit under
+  // "Details", minus any the coach text already says.
+  const adviceTip = tips[0]?.message ?? null;
+  const moreTips = tips.slice(1).filter((tip) => !coachText || !coachText.includes(tip.message));
+  const shownTips = allTips ? moreTips : moreTips.slice(0, 2);
+  const advice = { tip: adviceTip, report: setCoachText };
 
   async function playYours(range?: { startMs: number; endMs: number }, rate = 1) {
     setPlayMsg(null);
@@ -164,8 +183,10 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   }
 
   if (retry) {
-    // The recording did not match the sentence: no score, no word chips, just a calm way forward.
+    // The recording did not match the sentence: no score, no word chips. Show the target, let the
+    // learner hear it, and offer a way forward (FIX-026).
     const k = retryKey(retry);
+    const heard = result.utterance_check?.recognised_text?.trim();
     return (
       <section aria-labelledby="res-h" className={styles.results} data-utterance={retry}>
         <div className="visually-hidden" aria-live="polite" role="status">
@@ -175,13 +196,40 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
           {t(`results.retry.${k}.title`)}
         </h1>
         <p className="lead">{t(`results.retry.${k}.body`)}</p>
-        <div className="actions">
-          <button type="button" className="btn primary" onClick={onTryAgain}>
-            {t('common.tryAgain')}
-          </button>
-          <button type="button" className="btn" onClick={onNext}>
-            {nextLabel ?? t('common.next')}
-          </button>
+        {item ? (
+          <div className={`card ${styles.target}`}>
+            <p className="muted" style={{ margin: 0 }}>
+              {t('results.retry.sentence')}
+            </p>
+            <p className={styles.targetText} lang="en" data-testid="retry-target">
+              {item.text}
+            </p>
+            <button type="button" className="btn small" onClick={() => playRef(1)}>
+              <Icon name="play" /> {t('results.retry.listen')}
+            </button>
+            {playMsg ? (
+              <p className="muted" role="status" style={{ margin: 0 }}>
+                {playMsg}
+              </p>
+            ) : null}
+            {heard ? (
+              <p className="muted" style={{ margin: 0 }}>
+                {around('results.retry.heard')[0]}
+                <span lang="en">{heard}</span>
+                {around('results.retry.heard')[1]}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={styles.actionBar}>
+          <div className="actions">
+            <button type="button" className="btn primary" onClick={onTryAgain}>
+              {t('common.recordAgain')}
+            </button>
+            <button type="button" className="btn" onClick={onNext}>
+              {nextLabel ?? t('common.next')}
+            </button>
+          </div>
         </div>
       </section>
     );
@@ -202,6 +250,21 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
         <div className={styles.score} role="img" aria-label={t('results.scoreAria', { score: result.overall_0_100 })}>
           <CountUp className={styles.scoreNum} from={previous?.score ?? null} to={result.overall_0_100} />
           <span className={styles.scoreOf}>/ 100</span>
+        </div>
+      </div>
+
+      <AdviceContext.Provider value={advice}>
+        {coach ?? (adviceTip ? <AdviceCard text={adviceTip} /> : null)}
+      </AdviceContext.Provider>
+
+      <div className={styles.actionBar}>
+        <div className="actions">
+          <button type="button" className="btn" onClick={onTryAgain}>
+            {t('common.tryAgain')}
+          </button>
+          <button type="button" className="btn primary" onClick={onNext}>
+            {nextLabel ?? t('common.next')}
+          </button>
         </div>
       </div>
 
@@ -305,50 +368,42 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
         </div>
       ) : null}
 
-      {coach}
-      {prosody}
+      <details className={styles.details}>
+        <summary>{t('results.details.summary')}</summary>
+        {prosody}
+        {moreTips.length > 0 ? (
+          <>
+            <h2>{t('results.tips.more')}</h2>
+            <ol className={styles.tips}>
+              {shownTips.map((tip, i) => (
+                <li key={i} className="card" data-severity={tip.severity}>
+                  <span className={`badge ${tip.severity === 'major' ? 'v-close' : 'v-unsure'}`}>{SEVERITY_LABEL[tip.severity]}</span>
+                  <p style={{ margin: '8px 0' }}>{tip.message}</p>
+                  {tip.word_index !== null && result.words[tip.word_index] ? (
+                    <button type="button" className="btn small" onClick={() => showTip(tip)}>
+                      {t('results.tips.showIn', { word: result.words[tip.word_index].text })}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+            {moreTips.length > 2 ? (
+              <button type="button" className="btn small" aria-expanded={allTips} onClick={() => setAllTips((v) => !v)}>
+                {allTips ? t('results.tips.fewer') : t('results.tips.all', { count: moreTips.length })}
+              </button>
+            ) : null}
+          </>
+        ) : null}
 
-      {tips.length > 0 ? (
-        <>
-          <h2>{t('results.tips.title', { count: tips.length })}</h2>
-          <ol className={styles.tips}>
-            {shownTips.map((tip, i) => (
-              <li key={i} className="card" data-severity={tip.severity}>
-                <span className={`badge ${tip.severity === 'major' ? 'v-close' : 'v-unsure'}`}>{SEVERITY_LABEL[tip.severity]}</span>
-                <p style={{ margin: '8px 0' }}>{tip.message}</p>
-                {tip.word_index !== null && result.words[tip.word_index] ? (
-                  <button type="button" className="btn small" onClick={() => showTip(tip)}>
-                    {t('results.tips.showIn', { word: result.words[tip.word_index].text })}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-          {tips.length > 2 ? (
-            <button type="button" className="btn small" aria-expanded={allTips} onClick={() => setAllTips((v) => !v)}>
-              {allTips ? t('results.tips.fewer') : t('results.tips.all', { count: tips.length })}
-            </button>
-          ) : null}
-        </>
-      ) : null}
-
-      <h2 className="visually-hidden">{t('results.key')}</h2>
-      <ul className={styles.legend} aria-label={t('results.key')}>
-        {(['good', 'close', 'miss', 'missing', 'unsure'] as Verdict[]).map((v) => (
-          <li key={v} className={`badge v-${v}`}>
-            <VerdictIcon v={v} /> {VERDICT_META[v].label}
-          </li>
-        ))}
-      </ul>
-
-      <div className="actions">
-        <button type="button" className="btn" onClick={onTryAgain}>
-          {t('common.tryAgain')}
-        </button>
-        <button type="button" className="btn primary" onClick={onNext}>
-          {nextLabel ?? t('common.next')}
-        </button>
-      </div>
+        <h2>{t('results.key')}</h2>
+        <ul className={styles.legend} aria-label={t('results.key')}>
+          {(['good', 'close', 'miss', 'missing', 'unsure'] as Verdict[]).map((v) => (
+            <li key={v} className={`badge v-${v}`}>
+              <VerdictIcon v={v} /> {VERDICT_META[v].label}
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   );
 }

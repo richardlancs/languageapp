@@ -96,6 +96,30 @@ describe('headline rule', () => {
   });
 });
 
+describe('headline never contradicts the score (FIX-007)', () => {
+  const scored = (r: typeof ALL_NATIVE, score: number) => ({ ...r, overall_0_100: score });
+  it.each([58, 79])('every sound clear but score %i: not "Great!", not "Nice!", says to smooth it', (score) => {
+    const s = summarize(scored(ALL_NATIVE, score));
+    expect(s.headline).toBe('Your sounds were clear. Now let’s make the whole sentence smoother.');
+    expect(s.headline).not.toMatch(/Great|Nice/);
+  });
+  it('most sounds clear but score under 60: "Good effort", not "Nice!"', () => {
+    expect(summarize(scored(RESULT, 40)).headline).toBe('Good effort! Let’s work on a few sounds.');
+    expect(summarize(scored(RESULT, 52)).headline).not.toMatch(/Nice|Great/);
+  });
+  it('keeps "Nice!" for a decent score with most sounds clear', () => {
+    expect(summarize(scored(RESULT, 62)).headline).toBe('Nice! Most sounds were clear.');
+  });
+  it('says the sounds could not be judged when fewer than half were judged', () => {
+    let n = 0;
+    const mostlyUnjudged = { ...ALL_NATIVE, words: ALL_NATIVE.words.map((w) => ({ ...w, phones: w.phones.map((p) => (n++ < 5 ? { ...p, level: 'unjudged' as const } : p)) })) };
+    expect(summarize(scored(mostlyUnjudged, 70)).headline).toBe('Thanks! We could not judge these sounds clearly.');
+  });
+  it('"Great!" needs a good score', () => {
+    expect(summarize(scored(ALL_NATIVE, 90)).headline).toBe('Great! Every sound was clear.');
+  });
+});
+
 describe('utterance check', () => {
   it.each([
     ['matched', null],
