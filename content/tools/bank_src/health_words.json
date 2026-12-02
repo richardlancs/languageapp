@@ -1,0 +1,266 @@
+[
+ {
+  "skill": "phone:ER",
+  "word": "nurse",
+  "track": "healthcare/people",
+  "zipf": 4.7
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "patient",
+  "track": "healthcare/people",
+  "zipf": 5.0
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "doctor",
+  "track": "healthcare/people",
+  "zipf": 5.3
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "ambulance",
+  "track": "healthcare/places",
+  "zipf": 4.1
+ },
+ {
+  "skill": "phone:EY",
+  "word": "pain",
+  "track": "healthcare/symptoms",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:V",
+  "word": "fever",
+  "track": "healthcare/symptoms",
+  "zipf": 4.1
+ },
+ {
+  "skill": "phone:F",
+  "word": "cough",
+  "track": "healthcare/symptoms",
+  "zipf": 4.0
+ },
+ {
+  "skill": "phone:HH",
+  "word": "headache",
+  "track": "healthcare/symptoms",
+  "zipf": 3.9
+ },
+ {
+  "skill": "phone:IH",
+  "word": "dizzy",
+  "track": "healthcare/symptoms",
+  "zipf": 3.7
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "symptom",
+  "track": "healthcare/symptoms",
+  "zipf": 3.9
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "infection",
+  "track": "healthcare/symptoms",
+  "zipf": 4.2
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "allergy",
+  "track": "healthcare/symptoms",
+  "zipf": 3.7
+ },
+ {
+  "skill": "phone:TH",
+  "word": "breath",
+  "track": "healthcare/body",
+  "zipf": 4.4
+ },
+ {
+  "skill": "phone:DH",
+  "word": "breathe",
+  "track": "healthcare/body",
+  "zipf": 3.9
+ },
+ {
+  "skill": "phone:CH",
+  "word": "chest",
+  "track": "healthcare/body",
+  "zipf": 4.5
+ },
+ {
+  "skill": "phone:AH",
+  "word": "stomach",
+  "track": "healthcare/body",
+  "zipf": 4.3
+ },
+ {
+  "skill": "phone:TH",
+  "word": "throat",
+  "track": "healthcare/body",
+  "zipf": 4.1
+ },
+ {
+  "skill": "phone:SH",
+  "word": "shoulder",
+  "track": "healthcare/body",
+  "zipf": 4.4
+ },
+ {
+  "skill": "phone:NG",
+  "word": "ankle",
+  "track": "healthcare/body",
+  "zipf": 3.8
+ },
+ {
+  "skill": "phone:R@onset",
+  "word": "wrist",
+  "track": "healthcare/body",
+  "zipf": 3.7
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "blood",
+  "track": "healthcare/body",
+  "zipf": 4.8
+ },
+ {
+  "skill": "phone:S@coda",
+  "word": "pulse",
+  "track": "healthcare/body",
+  "zipf": 3.9
+ },
+ {
+  "skill": "phone:TH",
+  "word": "bathroom",
+  "track": "healthcare/places",
+  "zipf": 4.4
+ },
+ {
+  "skill": "phone:W",
+  "word": "ward",
+  "track": "healthcare/places",
+  "zipf": 3.9
+ },
+ {
+  "skill": "phone:W",
+  "word": "wheelchair",
+  "track": "healthcare/places",
+  "zipf": 3.5
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "tablet",
+  "track": "healthcare/medicine",
+  "zipf": 4.3
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "injection",
+  "track": "healthcare/medicine",
+  "zipf": 3.6
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "prescription",
+  "track": "healthcare/medicine",
+  "zipf": 4.0
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "emergency",
+  "track": "healthcare/places",
+  "zipf": 4.8
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "temperature",
+  "track": "healthcare/numbers",
+  "zipf": 4.7
+ },
+ {
+  "skill": "phone:T@coda",
+  "word": "weight",
+  "track": "healthcare/numbers",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:TH",
+  "word": "thirty",
+  "track": "healthcare/numbers",
+  "zipf": 5.0
+ },
+ {
+  "skill": "phone:L@onset",
+  "word": "liter",
+  "track": "healthcare/numbers",
+  "zipf": 3.9
+ },
+ {
+  "skill": "phone:G@coda",
+  "word": "colleague",
+  "track": "workplace/people",
+  "zipf": 4.3
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "manager",
+  "track": "workplace/people",
+  "zipf": 4.9
+ },
+ {
+  "skill": "phone:SH",
+  "word": "shift",
+  "track": "workplace/work",
+  "zipf": 4.4
+ },
+ {
+  "skill": "phone:S@cluster",
+  "word": "schedule",
+  "track": "workplace/work",
+  "zipf": 4.6
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "agenda",
+  "track": "workplace/work",
+  "zipf": 4.0
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "deadline",
+  "track": "workplace/work",
+  "zipf": 4.1
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "report",
+  "track": "workplace/work",
+  "zipf": 5.2
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "email",
+  "track": "workplace/work",
+  "zipf": 5.3
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "handover",
+  "track": "workplace/work",
+  "zipf": 3.0
+ },
+ {
+  "skill": "phone:K@coda",
+  "word": "task",
+  "track": "workplace/work",
+  "zipf": 4.7
+ },
+ {
+  "skill": "stress:lexical",
+  "word": "priority",
+  "track": "workplace/work",
+  "zipf": 4.4
+ }
+]

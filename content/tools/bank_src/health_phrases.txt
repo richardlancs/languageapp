@@ -1,0 +1,27 @@
+# Healthcare and workplace phrases (original text, FIX-020). DRAFT: needs native-speaker and clinician review.
+# Format: primary_skill[+extra_skill...] | track/theme | phrase. 2-6 words, every word in CMUdict.
+phone:TH | healthcare/body | a sore throat
+contrast:L-R | healthcare/body | your left arm
+contrast:L-R | healthcare/body | the right leg
+contrast:IY-IH | healthcare/body | a knee and a hip
+phone:K@coda | healthcare/body | your neck and back
+contrast:AE-AH | healthcare/body | your hand and stomach
+phone:S@cluster | healthcare/body | an upset stomach
+contrast:N-L | healthcare/body | your left knee
+phone:T@cluster | healthcare/body | pain in the chest
+phone:NG | healthcare/body | a swollen ankle
+contrast:V-W | healthcare/numbers | five weeks
+contrast:TH-S | healthcare/numbers | thirty-six degrees
+phone:S@coda | healthcare/numbers | write the units clearly
+contrast:IY-IH | healthcare/instructions | Breathe in, hold it.
+phone:TH | healthcare/instructions | Open your mouth, please.
+contrast:L-R | healthcare/instructions | Roll up your sleeve.
+phone:D@coda | healthcare/instructions | Please stay in bed.
+phone:P@coda | healthcare/empathy | I am here to help.
+phone:L@coda | healthcare/handover | Pain under control.
+phone:TH | workplace/meetings | Good point, thank you.
+phone:NG@coda | workplace/meetings | Can I add something?
+phone:P@coda | workplace/phone-calls | Speaking, how can I help?
+phone:D@coda | workplace/help | Could you give me a hand?
+phone:T@coda | workplace/small-talk | Nice to meet you.
+phone:L@coda | workplace/small-talk | I am well, thank you.

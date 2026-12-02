@@ -119,6 +119,11 @@
 }
 }
 },
+"admitted": {
+"us": "AH0 D M IH1 T IH0 D",
+"uk": "AH0 D M IH1 T IH0 D",
+"uk_needs_review": true
+},
 "adopt": {
 "us": "AH0 D AA1 P T",
 "uk": "AH0 D AA1 P T",
@@ -167,6 +172,11 @@
 "agency": {
 "us": "EY1 JH AH0 N S IY0",
 "uk": "EY1 JH AH0 N S IY0",
+"uk_needs_review": true
+},
+"agenda": {
+"us": "AH0 JH EH1 N D AH0",
+"uk": "AH0 JH EH1 N D AH0",
 "uk_needs_review": true
 },
 "agent": {
@@ -229,6 +239,11 @@
 "uk": "AO1 L",
 "uk_needs_review": true
 },
+"allergy": {
+"us": "AE1 L ER0 JH IY0",
+"uk": "AE1 L AH0 JH IY0",
+"uk_needs_review": true
+},
 "allow": {
 "us": "AH0 L AW1",
 "uk": "AH0 L AW1",
@@ -272,6 +287,11 @@
 "amazing": {
 "us": "AH0 M EY1 Z IH0 NG",
 "uk": "AH0 M EY1 Z IH0 NG",
+"uk_needs_review": true
+},
+"ambulance": {
+"us": "AE1 M B Y AH0 L AH0 N S",
+"uk": "AE1 M B Y AH0 L AH0 N S",
 "uk_needs_review": true
 },
 "america": {
@@ -447,6 +467,11 @@
 "areas": {
 "us": "EH1 R IY0 AH0 Z",
 "uk": "EH1 R IY0 AH0 Z",
+"uk_needs_review": true
+},
+"arm": {
+"us": "AA1 R M",
+"uk": "AA1 M",
 "uk_needs_review": true
 },
 "arms": {
@@ -794,6 +819,11 @@
 "uk": "B EY1 DH",
 "uk_needs_review": true
 },
+"bathroom": {
+"us": "B AE1 TH R UW2 M",
+"uk": "B AE1 TH R UW2 M",
+"uk_needs_review": true
+},
 "batter": {
 "us": "B AE1 T ER0",
 "uk": "B AE1 T AH0",
@@ -847,6 +877,11 @@
 "beat": {
 "us": "B IY1 T",
 "uk": "B IY1 T",
+"uk_needs_review": true
+},
+"beats": {
+"us": "B IY1 T S",
+"uk": "B IY1 T S",
 "uk_needs_review": true
 },
 "beautiful": {
@@ -1064,6 +1099,11 @@
 "uk": "B ER1 D Z",
 "uk_needs_review": true
 },
+"birth": {
+"us": "B ER1 TH",
+"uk": "B ER1 TH",
+"uk_needs_review": true
+},
 "birthday": {
 "us": "B ER1 TH D EY2",
 "uk": "B ER1 TH D EY2",
@@ -1102,6 +1142,11 @@
 "block": {
 "us": "B L AA1 K",
 "uk": "B L AA1 K",
+"uk_needs_review": true
+},
+"blood": {
+"us": "B L AH1 D",
+"uk": "B L AH1 D",
 "uk_needs_review": true
 },
 "blow": {
@@ -1284,9 +1329,19 @@
 "uk": "B R EH1 K F AH0 S T",
 "uk_needs_review": true
 },
+"breath": {
+"us": "B R EH1 TH",
+"uk": "B R EH1 TH",
+"uk_needs_review": true
+},
 "breathe": {
 "us": "B R IY1 DH",
 "uk": "B R IY1 DH",
+"uk_needs_review": true
+},
+"breathing": {
+"us": "B R IY1 DH IH0 NG",
+"uk": "B R IY1 DH IH0 NG",
 "uk_needs_review": true
 },
 "breed": {
@@ -1452,6 +1507,11 @@
 "butter": {
 "us": "B AH1 T ER0",
 "uk": "B AH1 T AH0",
+"uk_needs_review": true
+},
+"button": {
+"us": "B AH1 T AH0 N",
+"uk": "B AH1 T AH0 N",
 "uk_needs_review": true
 },
 "buy": {
@@ -1754,6 +1814,11 @@
 "uk": "CH AA1 L IY0",
 "uk_needs_review": true
 },
+"chart": {
+"us": "CH AA1 R T",
+"uk": "CH AA1 T",
+"uk_needs_review": true
+},
 "cheap": {
 "us": "CH IY1 P",
 "uk": "CH IY1 P",
@@ -1802,6 +1867,11 @@
 "cherry": {
 "us": "CH EH1 R IY0",
 "uk": "CH EH1 R IY0",
+"uk_needs_review": true
+},
+"chest": {
+"us": "CH EH1 S T",
+"uk": "CH EH1 S T",
 "uk_needs_review": true
 },
 "chew": {
@@ -2102,6 +2172,11 @@
 "collar": {
 "us": "K AA1 L ER0",
 "uk": "K AA1 L AH0",
+"uk_needs_review": true
+},
+"colleague": {
+"us": "K AA1 L IY0 G",
+"uk": "K AA1 L IY0 G",
 "uk_needs_review": true
 },
 "collect": {
@@ -2519,6 +2594,11 @@
 "uk": "K AA1 S T S",
 "uk_needs_review": true
 },
+"cough": {
+"us": "K AA1 F",
+"uk": "K AA1 F",
+"uk_needs_review": true
+},
 "could": {
 "us": "K UH1 D",
 "uk": "K UH1 D",
@@ -2572,6 +2652,11 @@
 "covered": {
 "us": "K AH1 V ER0 D",
 "uk": "K AH1 V AH0 D",
+"uk_needs_review": true
+},
+"covering": {
+"us": "K AH1 V ER0 IH0 NG",
+"uk": "K AH1 V AH0 IH0 NG",
 "uk_needs_review": true
 },
 "cows": {
@@ -2782,6 +2867,11 @@
 "days": {
 "us": "D EY1 Z",
 "uk": "D EY1 Z",
+"uk_needs_review": true
+},
+"deadline": {
+"us": "D EH1 D L AY2 N",
+"uk": "D EH1 D L AY2 N",
 "uk_needs_review": true
 },
 "deal": {
@@ -3130,6 +3220,11 @@
 "uk": "D IH0 S K AH1 V AH0 D",
 "uk_needs_review": true
 },
+"discuss": {
+"us": "D IH0 S K AH1 S",
+"uk": "D IH0 S K AH1 S",
+"uk_needs_review": true
+},
 "discussion": {
 "us": "D IH0 S K AH1 SH AH0 N",
 "uk": "D IH0 S K AH1 SH AH0 N",
@@ -3178,6 +3273,11 @@
 "division": {
 "us": "D IH0 V IH1 ZH AH0 N",
 "uk": "D IH0 V IH1 ZH AH0 N",
+"uk_needs_review": true
+},
+"dizzy": {
+"us": "D IH1 Z IY0",
+"uk": "D IH1 Z IY0",
 "uk_needs_review": true
 },
 "do": {
@@ -3510,6 +3610,11 @@
 "uk": "IY0 M EY1 L",
 "uk_needs_review": true
 },
+"emergency": {
+"us": "IH0 M ER1 JH AH0 N S IY0",
+"uk": "IH0 M ER1 JH AH0 N S IY0",
+"uk_needs_review": true
+},
 "employer": {
 "us": "EH0 M P L OY1 ER0",
 "uk": "EH0 M P L OY1 AH0",
@@ -3523,6 +3628,11 @@
 "ended": {
 "us": "EH1 N D AH0 D",
 "uk": "EH1 N D AH0 D",
+"uk_needs_review": true
+},
+"ends": {
+"us": "EH1 N D Z",
+"uk": "EH1 N D Z",
 "uk_needs_review": true
 },
 "energy": {
@@ -3970,6 +4080,11 @@
 "uk": "F EH1 N S",
 "uk_needs_review": true
 },
+"fever": {
+"us": "F IY1 V ER0",
+"uk": "F IY1 V AH0",
+"uk_needs_review": true
+},
 "few": {
 "us": "F Y UW1",
 "uk": "F Y UW1",
@@ -4153,6 +4268,11 @@
 "flowers": {
 "us": "F L AW1 ER0 Z",
 "uk": "F L AW1 AH0 Z",
+"uk_needs_review": true
+},
+"fluid": {
+"us": "F L UW1 AH0 D",
+"uk": "F L UW1 AH0 D",
 "uk_needs_review": true
 },
 "flush": {
@@ -4895,6 +5015,11 @@
 "uk": "HH AE1 N D AH0 L",
 "uk_needs_review": true
 },
+"handover": {
+"us": "HH AE1 N D OW0 V ER0",
+"uk": "HH AE1 N D OW0 V AH0",
+"uk_needs_review": true
+},
 "hands": {
 "us": "HH AE1 N Z",
 "uk": "HH AE1 N Z",
@@ -5078,6 +5203,11 @@
 "held": {
 "us": "HH EH1 L D",
 "uk": "HH EH1 L D",
+"uk_needs_review": true
+},
+"hello": {
+"us": "HH AH0 L OW1",
+"uk": "HH AH0 L OW1",
 "uk_needs_review": true
 },
 "help": {
@@ -5350,6 +5480,11 @@
 "uk": "HH ER1 IY0",
 "uk_needs_review": true
 },
+"hurt": {
+"us": "HH ER1 T",
+"uk": "HH ER1 T",
+"uk_needs_review": true
+},
 "hurts": {
 "us": "HH ER1 T S",
 "uk": "HH ER1 T S",
@@ -5521,6 +5656,11 @@
 "uk": "IH1 N D AH0 S T R IY0",
 "uk_needs_review": true
 },
+"infection": {
+"us": "IH2 N F EH1 K SH AH0 N",
+"uk": "IH2 N F EH1 K SH AH0 N",
+"uk_needs_review": true
+},
 "influence": {
 "us": "IH1 N F L UW0 AH0 N S",
 "uk": "IH1 N F L UW0 AH0 N S",
@@ -5529,6 +5669,11 @@
 "information": {
 "us": "IH2 N F ER0 M EY1 SH AH0 N",
 "uk": "IH2 N F AH0 M EY1 SH AH0 N",
+"uk_needs_review": true
+},
+"injection": {
+"us": "IH2 N JH EH1 K SH AH0 N",
+"uk": "IH2 N JH EH1 K SH AH0 N",
 "uk_needs_review": true
 },
 "injury": {
@@ -5597,6 +5742,11 @@
 "uk": "IH2 N SH UH1 R AH0 N S",
 "uk_needs_review": true
 },
+"intake": {
+"us": "IH1 N T EY2 K",
+"uk": "IH1 N T EY2 K",
+"uk_needs_review": true
+},
 "interview": {
 "us": "IH1 N T ER0 V Y UW2",
 "uk": "IH1 N T AH0 V Y UW2",
@@ -5635,6 +5785,11 @@
 "it's": {
 "us": "IH1 T S",
 "uk": "IH1 T S",
+"uk_needs_review": true
+},
+"itching": {
+"us": "IH1 CH IH0 NG",
+"uk": "IH1 CH IH0 NG",
 "uk_needs_review": true
 },
 "itself": {
@@ -5820,6 +5975,11 @@
 "kitchen": {
 "us": "K IH1 CH AH0 N",
 "uk": "K IH1 CH AH0 N",
+"uk_needs_review": true
+},
+"knee": {
+"us": "N IY1",
+"uk": "N IY1",
 "uk_needs_review": true
 },
 "knew": {
@@ -6360,6 +6520,11 @@
 "listen": {
 "us": "L IH1 S AH0 N",
 "uk": "L IH1 S AH0 N",
+"uk_needs_review": true
+},
+"liter": {
+"us": "L IY1 T ER0",
+"uk": "L IY1 T AH0",
 "uk_needs_review": true
 },
 "literature": {
@@ -7307,6 +7472,11 @@
 "uk": "N IY1 T",
 "uk_needs_review": true
 },
+"neck": {
+"us": "N EH1 K",
+"uk": "N EH1 K",
+"uk_needs_review": true
+},
 "need": {
 "us": "N IY1 D",
 "uk": "N IY1 D",
@@ -7702,6 +7872,11 @@
 "uk": "AO1 D AH0",
 "uk_needs_review": true
 },
+"ordered": {
+"us": "AO1 R D ER0 D",
+"uk": "AO1 D AH0 D",
+"uk_needs_review": true
+},
 "original": {
 "us": "ER0 IH1 JH AH0 N AH0 L",
 "uk": "AH0 IH1 JH AH0 N AH0 L",
@@ -7925,6 +8100,11 @@
 "path": {
 "us": "P AE1 TH",
 "uk": "P AA1 TH",
+"uk_needs_review": true
+},
+"patient": {
+"us": "P EY1 SH AH0 N T",
+"uk": "P EY1 SH AH0 N T",
 "uk_needs_review": true
 },
 "pause": {
@@ -8487,6 +8667,11 @@
 "uk": "P R IY0 P EH1 AH0 D",
 "uk_needs_review": true
 },
+"prescription": {
+"us": "P R AH0 S K R IH1 P SH AH0 N",
+"uk": "P R AH0 S K R IH1 P SH AH0 N",
+"uk_needs_review": true
+},
 "present": {
 "us": "P R EH1 Z AH0 N T",
 "uk": "P R EH1 Z AH0 N T",
@@ -8545,6 +8730,11 @@
 "prior": {
 "us": "P R AY1 ER0",
 "uk": "P R AY1 AH0",
+"uk_needs_review": true
+},
+"priority": {
+"us": "P R AY0 AO1 R AH0 T IY0",
+"uk": "P R AY0 AO1 R AH0 T IY0",
 "uk_needs_review": true
 },
 "prison": {
@@ -8750,6 +8940,11 @@
 "pulls": {
 "us": "P UH1 L Z",
 "uk": "P UH1 L Z",
+"uk_needs_review": true
+},
+"pulse": {
+"us": "P AH1 L S",
+"uk": "P AH1 L S",
 "uk_needs_review": true
 },
 "punch": {
@@ -9257,6 +9452,16 @@
 "uk": "R EH1 N T",
 "uk_needs_review": true
 },
+"repeat": {
+"us": "R IH0 P IY1 T",
+"uk": "R IH0 P IY1 T",
+"uk_needs_review": true
+},
+"reply": {
+"us": "R IH0 P L AY1",
+"uk": "R IH0 P L AY1",
+"uk_needs_review": true
+},
 "report": {
 "us": "R IY0 P AO1 R T",
 "uk": "R IY0 P AO1 T",
@@ -9448,6 +9653,11 @@
 "uk_needs_review": true
 },
 "role": {
+"us": "R OW1 L",
+"uk": "R OW1 L",
+"uk_needs_review": true
+},
+"roll": {
 "us": "R OW1 L",
 "uk": "R OW1 L",
 "uk_needs_review": true
@@ -9727,6 +9937,11 @@
 "uk": "S K EY1 L",
 "uk_needs_review": true
 },
+"scan": {
+"us": "S K AE1 N",
+"uk": "S K AE1 N",
+"uk_needs_review": true
+},
 "scar": {
 "us": "S K AA1 R",
 "uk": "S K AA1",
@@ -9740,6 +9955,11 @@
 "scene": {
 "us": "S IY1 N",
 "uk": "S IY1 N",
+"uk_needs_review": true
+},
+"schedule": {
+"us": "S K EH1 JH UH0 L",
+"uk": "S K EH1 JH UH0 L",
 "uk_needs_review": true
 },
 "school": {
@@ -10042,6 +10262,11 @@
 "uk": "SH EH1 AH0",
 "uk_needs_review": true
 },
+"sharp": {
+"us": "SH AA1 R P",
+"uk": "SH AA1 P",
+"uk_needs_review": true
+},
 "shave": {
 "us": "SH EY1 V",
 "uk": "SH EY1 V",
@@ -10120,6 +10345,11 @@
 "shift": {
 "us": "SH IH1 F T",
 "uk": "SH IH1 F T",
+"uk_needs_review": true
+},
+"shifts": {
+"us": "SH IH1 F T S",
+"uk": "SH IH1 F T S",
 "uk_needs_review": true
 },
 "shin": {
@@ -10207,6 +10437,11 @@
 "uk": "SH UH1 D",
 "uk_needs_review": true
 },
+"shoulder": {
+"us": "SH OW1 L D ER0",
+"uk": "SH OW1 L D AH0",
+"uk_needs_review": true
+},
 "show": {
 "us": "SH OW1",
 "uk": "SH OW1",
@@ -10252,6 +10487,11 @@
 "uk": "SH AY1",
 "uk_needs_review": true
 },
+"sick": {
+"us": "S IH1 K",
+"uk": "S IH1 K",
+"uk_needs_review": true
+},
 "sickness": {
 "us": "S IH1 K N AH0 S",
 "uk": "S IH1 K N AH0 S",
@@ -10285,6 +10525,11 @@
 "signed": {
 "us": "S AY1 N D",
 "uk": "S AY1 N D",
+"uk_needs_review": true
+},
+"signs": {
+"us": "S AY1 N Z",
+"uk": "S AY1 N Z",
 "uk_needs_review": true
 },
 "silver": {
@@ -10397,6 +10642,11 @@
 "uk": "S IH1 K S",
 "uk_needs_review": true
 },
+"sixty": {
+"us": "S IH1 K S T IY0",
+"uk": "S IH1 K S T IY0",
+"uk_needs_review": true
+},
 "size": {
 "us": "S AY1 Z",
 "uk": "S AY1 Z",
@@ -10437,6 +10687,11 @@
 "uk": "S L IY1 P IH0 NG",
 "uk_needs_review": true
 },
+"sleeve": {
+"us": "S L IY1 V",
+"uk": "S L IY1 V",
+"uk_needs_review": true
+},
 "slept": {
 "us": "S L EH1 P T",
 "uk": "S L EH1 P T",
@@ -10470,6 +10725,11 @@
 "slow": {
 "us": "S L OW1",
 "uk": "S L OW1",
+"uk_needs_review": true
+},
+"slower": {
+"us": "S L OW1 ER0",
+"uk": "S L OW1 AH0",
 "uk_needs_review": true
 },
 "slowly": {
@@ -11297,6 +11557,11 @@
 "uk": "S ER1 F AH0 S",
 "uk_needs_review": true
 },
+"surname": {
+"us": "S ER1 N EY2 M",
+"uk": "S ER1 N EY2 M",
+"uk_needs_review": true
+},
 "surprise": {
 "us": "S ER0 P R AY1 Z",
 "uk": "S AH0 P R AY1 Z",
@@ -11337,6 +11602,11 @@
 }
 }
 },
+"swap": {
+"us": "S W AA1 P",
+"uk": "S W AA1 P",
+"uk_needs_review": true
+},
 "sweater": {
 "us": "S W EH1 T ER0",
 "uk": "S W EH1 T AH0",
@@ -11352,6 +11622,11 @@
 "uk": "S W IY1 T",
 "uk_needs_review": true
 },
+"swelling": {
+"us": "S W EH1 L IH0 NG",
+"uk": "S W EH1 L IH0 NG",
+"uk_needs_review": true
+},
 "swim": {
 "us": "S W IH1 M",
 "uk": "S W IH1 M",
@@ -11362,9 +11637,19 @@
 "uk": "S W IH1 CH",
 "uk_needs_review": true
 },
+"swollen": {
+"us": "S W OW1 L AH0 N",
+"uk": "S W OW1 L AH0 N",
+"uk_needs_review": true
+},
 "symbol": {
 "us": "S IH1 M B AH0 L",
 "uk": "S IH1 M B AH0 L",
+"uk_needs_review": true
+},
+"symptom": {
+"us": "S IH1 M P T AH0 M",
+"uk": "S IH1 M P T AH0 M",
 "uk_needs_review": true
 },
 "sync": {
@@ -11390,6 +11675,11 @@
 "table": {
 "us": "T EY1 B AH0 L",
 "uk": "T EY1 B AH0 L",
+"uk_needs_review": true
+},
+"tablet": {
+"us": "T AE1 B L AH0 T",
+"uk": "T AE1 B L AH0 T",
 "uk_needs_review": true
 },
 "tack": {
@@ -11480,6 +11770,11 @@
 "tapped": {
 "us": "T AE1 P T",
 "uk": "T AE1 P T",
+"uk_needs_review": true
+},
+"task": {
+"us": "T AE1 S K",
+"uk": "T AA1 S K",
 "uk_needs_review": true
 },
 "taste": {
@@ -11575,6 +11870,11 @@
 "telling": {
 "us": "T EH1 L IH0 NG",
 "uk": "T EH1 L IH0 NG",
+"uk_needs_review": true
+},
+"temperature": {
+"us": "T EH1 M P R AH0 CH ER0",
+"uk": "T EH1 M P R AH0 CH AH0",
 "uk_needs_review": true
 },
 "ten": {
@@ -11865,6 +12165,16 @@
 "thrill": {
 "us": "TH R IH1 L",
 "uk": "TH R IH1 L",
+"uk_needs_review": true
+},
+"throat": {
+"us": "TH R OW1 T",
+"uk": "TH R OW1 T",
+"uk_needs_review": true
+},
+"throbbing": {
+"us": "TH R AA1 B IH0 NG",
+"uk": "TH R AA1 B IH0 NG",
 "uk_needs_review": true
 },
 "through": {
@@ -12447,9 +12757,19 @@
 "uk": "Y UW0 N IY1 K",
 "uk_needs_review": true
 },
+"unit": {
+"us": "Y UW1 N AH0 T",
+"uk": "Y UW1 N AH0 T",
+"uk_needs_review": true
+},
 "united": {
 "us": "Y UW0 N AY1 T IH0 D",
 "uk": "Y UW0 N AY1 T IH0 D",
+"uk_needs_review": true
+},
+"units": {
+"us": "Y UW1 N AH0 T S",
+"uk": "Y UW1 N AH0 T S",
 "uk_needs_review": true
 },
 "universe": {
@@ -12470,6 +12790,11 @@
 "until": {
 "us": "AH0 N T IH1 L",
 "uk": "AH0 N T IH1 L",
+"uk_needs_review": true
+},
+"unwell": {
+"us": "AH0 N W EH1 L",
+"uk": "AH0 N W EH1 L",
 "uk_needs_review": true
 },
 "up": {
@@ -12767,6 +13092,11 @@
 "uk": "V IH1 Z IH0 T IH0 NG",
 "uk_needs_review": true
 },
+"visits": {
+"us": "V IH1 Z IH0 T S",
+"uk": "V IH1 Z IH0 T S",
+"uk_needs_review": true
+},
 "visor": {
 "us": "V AY1 Z ER0",
 "uk": "V AY1 Z AH0",
@@ -12805,6 +13135,11 @@
 "volunteers": {
 "us": "V AA2 L AH0 N T IH1 R Z",
 "uk": "V AA2 L AH0 N T IH1 AH0 Z",
+"uk_needs_review": true
+},
+"vomiting": {
+"us": "V AA1 M AH0 T IH0 NG",
+"uk": "V AA1 M AH0 T IH0 NG",
 "uk_needs_review": true
 },
 "vote": {
@@ -12920,6 +13255,11 @@
 "wants": {
 "us": "W AA1 N T S",
 "uk": "W AA1 N T S",
+"uk_needs_review": true
+},
+"ward": {
+"us": "W AO1 R D",
+"uk": "W AO1 D",
 "uk_needs_review": true
 },
 "warm": {
@@ -13130,6 +13470,11 @@
 "wheel": {
 "us": "W IY1 L",
 "uk": "W IY1 L",
+"uk_needs_review": true
+},
+"wheelchair": {
+"us": "W IY1 L CH EH2 R",
+"uk": "W IY1 L CH EH2 AH0",
 "uk_needs_review": true
 },
 "when": {
@@ -13417,6 +13762,11 @@
 "uk": "W ER1 M",
 "uk_needs_review": true
 },
+"worried": {
+"us": "W ER1 IY0 D",
+"uk": "W ER1 IY0 D",
+"uk_needs_review": true
+},
 "worry": {
 "us": "W ER1 IY0",
 "uk": "W ER1 IY0",
@@ -13480,6 +13830,11 @@
 "wreck": {
 "us": "R EH1 K",
 "uk": "R EH1 K",
+"uk_needs_review": true
+},
+"wrist": {
+"us": "R IH1 S T",
+"uk": "R IH1 S T",
 "uk_needs_review": true
 },
 "write": {
