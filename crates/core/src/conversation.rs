@@ -726,7 +726,10 @@ impl Core {
             }
         }
         let scenario = self.scenario(&c.scenario_id)?;
-        let text = if focus.is_empty() {
+        let text = if learner_turns == 0 {
+            // Ended before the learner said anything: no praise, nothing to review.
+            "You stopped before saying anything, so there is nothing to review yet.".to_owned()
+        } else if focus.is_empty() {
             "Well done: you kept the conversation going. Try a harder scenario next.".to_owned()
         } else {
             let quoted: Vec<String> = focus.iter().map(|w| format!("\"{w}\"")).collect();
