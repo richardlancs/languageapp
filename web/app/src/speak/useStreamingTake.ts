@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, call } from '../api/client';
 import type { FeedbackTip, FreeSpeechResult, FreeSpeechTask } from '../api/types';
 import type { RealtimeSender } from '../attempts/realtime';
+import { quotaOf, type QuotaDetail } from '../billing/QuotaWall';
 import { pickMimeType } from '../recorder/mime';
 import { browserRecorderDeps } from '../recorder/recorder';
 import { useRecorder } from '../recorder/useRecorder';
@@ -14,7 +15,7 @@ export type TakePhase =
   | { kind: 'recording' }
   | { kind: 'finishing' }
   | { kind: 'done'; result: FreeSpeechResult; feedback: FeedbackTip[]; attemptId: string }
-  | { kind: 'error'; code: string; detail: string | null; /** Failed attempts to use the live socket in a row. */ failures?: number };
+  | { kind: 'error'; code: string; detail: string | null; /** Daily-limit data of a `quota_exceeded` error. */ quota?: QuotaDetail | null; /** Failed attempts to use the live socket in a row. */ failures?: number };
 
 /** Offline when the browser says so; otherwise the live socket itself is the problem. */
 export function socketFailureCode(): 'network' | 'realtime_unavailable' {
@@ -84,7 +85,7 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
       try {
         attemptId = target.attemptId ? await target.attemptId() : null;
       } catch (e) {
-        setPhase({ kind: 'error', code: (e as { code?: string }).code ?? 'internal', detail: null });
+        setPhase({ kind: 'error', code: (e as { code?: string }).code ?? 'internal', detail: null, quota: quotaOf(e) });
         return;
       }
       const MR = deps.MediaRecorder;

@@ -118,7 +118,7 @@ export function FreeSpeechPage() {
           </div>
           {recording || phase.kind === 'finishing' ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
           {phase.kind === 'finishing' ? <StatusLine label={t('speak.finishing')} /> : null}
-          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} canRetry={take.canRetry} onRetry={begin} /> : null}
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} quota={phase.quota} canRetry={take.canRetry} onRetry={begin} /> : null}
         </>
       )}
     </section>

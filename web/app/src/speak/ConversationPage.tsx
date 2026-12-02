@@ -5,6 +5,7 @@ import type { Conversation, ConversationStatus, ConversationSummary, Conversatio
 import { useRealtime } from '../attempts/realtime';
 import { FocusHeader } from '../components/FocusHeader';
 import { FocusNotFound, isMissing } from '../components/FocusNotFound';
+import { quotaOf, type QuotaDetail } from '../billing/QuotaWall';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatNumber } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
@@ -112,6 +113,7 @@ export function ConversationPage() {
   const [conv, setConv] = useState<Conversation | null>(null);
   const [status, setStatus] = useState<ConversationStatus>('active');
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<QuotaDetail | null>(null);
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const [ending, setEnding] = useState(false);
@@ -193,6 +195,7 @@ export function ConversationPage() {
       setStatus('ended');
     } catch (e) {
       setError(toApiError(e).code);
+      setQuota(quotaOf(e));
     } finally {
       setEnding(false);
     }
@@ -327,8 +330,8 @@ export function ConversationPage() {
             </div>
           ) : null}
           {recording ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
-          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} canRetry={take.canRetry} onRetry={begin} /> : null}
-          {error ? <ErrorNotice code={error} /> : null}
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} quota={phase.quota} canRetry={take.canRetry} onRetry={begin} /> : null}
+          {error ? <ErrorNotice code={error} quota={quota} /> : null}
           {left === 0 ? (
             <div className="actions">
               <button type="button" className="btn primary" onClick={() => void end()} disabled={ending || recording}>
