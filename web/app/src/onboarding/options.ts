@@ -20,27 +20,27 @@ export const LAUNCH_L1S: L1Option[] = [
   { code: 'hi', native: 'हिन्दी', get english() { return t('l1.hi'); }, lang: 'hi' },
 ];
 
-/** "Other": ISO 639 codes so the value still matches the L1Code pattern. */
-export const OTHER_L1S: { code: string; english: string }[] = [
-  { code: 'ar', get english() { return t('l1.ar'); } },
-  { code: 'bn', get english() { return t('l1.bn'); } },
-  { code: 'my', get english() { return t('l1.my'); } },
-  { code: 'fr', get english() { return t('l1.fr'); } },
-  { code: 'de', get english() { return t('l1.de'); } },
-  { code: 'id', get english() { return t('l1.id'); } },
-  { code: 'km', get english() { return t('l1.km'); } },
-  { code: 'ms', get english() { return t('l1.ms'); } },
-  { code: 'ne', get english() { return t('l1.ne'); } },
-  { code: 'fa', get english() { return t('l1.fa'); } },
-  { code: 'pt', get english() { return t('l1.pt'); } },
-  { code: 'ru', get english() { return t('l1.ru'); } },
-  { code: 'es', get english() { return t('l1.es'); } },
-  { code: 'tl', get english() { return t('l1.tl'); } },
-  { code: 'ta', get english() { return t('l1.ta'); } },
-  { code: 'te', get english() { return t('l1.te'); } },
-  { code: 'th', get english() { return t('l1.th'); } },
-  { code: 'tr', get english() { return t('l1.tr'); } },
-  { code: 'ur', get english() { return t('l1.ur'); } },
+/** "Other": ISO 639 codes so the value still matches the L1Code pattern. `native` is the name in its own language. */
+export const OTHER_L1S: { code: string; native: string; english: string }[] = [
+  { code: 'ar', native: 'العربية', get english() { return t('l1.ar'); } },
+  { code: 'bn', native: 'বাংলা', get english() { return t('l1.bn'); } },
+  { code: 'my', native: 'မြန်မာဘာသာ', get english() { return t('l1.my'); } },
+  { code: 'fr', native: 'Français', get english() { return t('l1.fr'); } },
+  { code: 'de', native: 'Deutsch', get english() { return t('l1.de'); } },
+  { code: 'id', native: 'Bahasa Indonesia', get english() { return t('l1.id'); } },
+  { code: 'km', native: 'ភាសាខ្មែរ', get english() { return t('l1.km'); } },
+  { code: 'ms', native: 'Bahasa Melayu', get english() { return t('l1.ms'); } },
+  { code: 'ne', native: 'नेपाली', get english() { return t('l1.ne'); } },
+  { code: 'fa', native: 'فارسی', get english() { return t('l1.fa'); } },
+  { code: 'pt', native: 'Português', get english() { return t('l1.pt'); } },
+  { code: 'ru', native: 'Русский', get english() { return t('l1.ru'); } },
+  { code: 'es', native: 'Español', get english() { return t('l1.es'); } },
+  { code: 'tl', native: 'Tagalog', get english() { return t('l1.tl'); } },
+  { code: 'ta', native: 'தமிழ்', get english() { return t('l1.ta'); } },
+  { code: 'te', native: 'తెలుగు', get english() { return t('l1.te'); } },
+  { code: 'th', native: 'ไทย', get english() { return t('l1.th'); } },
+  { code: 'tr', native: 'Türkçe', get english() { return t('l1.tr'); } },
+  { code: 'ur', native: 'اردو', get english() { return t('l1.ur'); } },
 ];
 
 export const GOALS = [
@@ -107,3 +107,10 @@ export const CONSENTS: ConsentCopy[] = [
 ];
 
 export type OptionalConsent = 'audio_storage' | 'model_training' | 'analytics';
+
+/** A language as the learner should see it: in its own script first, then in the app language when that differs. */
+export function l1Display(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const l = LAUNCH_L1S.find((x) => x.code === code) ?? OTHER_L1S.find((x) => x.code === code);
+  return l ? l.native : code;
+}

@@ -1,0 +1,37 @@
+/* Account page controls: 44 px tap targets, tokens only. */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+}
+
+/* Strictness radios (StrictnessPicker is not in this folder): the whole row is the target, via the label. */
+.strict fieldset > div {
+  position: relative;
+  min-height: var(--size-tap-min);
+  padding: var(--space-2) 0;
+  align-items: flex-start;
+  border-radius: var(--radius-sm);
+}
+.strict fieldset > div:has(input:checked) {
+  background: var(--color-primary-50);
+}
+.strict fieldset > div:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.strict input[type='radio'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0 var(--space-1);
+  accent-color: var(--color-primary);
+}
+.strict label {
+  cursor: pointer;
+}
+.strict label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}

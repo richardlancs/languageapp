@@ -181,10 +181,16 @@ export function SkillRow({
   );
 }
 
-/** The last 28 days; practiced days carry a check mark as well as a fill. */
+/**
+ * The last 28 days (7 for a new learner, whose history is all inside the last week, so the grid is
+ * not mostly empty); practiced days carry a check mark as well as a fill.
+ */
 export function StreakCalendar({ activity, now, tz }: { activity: Activity; now: Date; tz: string }) {
   const byDay = new Map(activity.days.map((d) => [d.date, d]));
-  const days = lastDays(28, now, tz);
+  const week = lastDays(7, now, tz);
+  const isNew = activity.streak.best_days < 7 && activity.days.every((d) => week.includes(d.date));
+  const span = isNew ? 7 : 28;
+  const days = isNew ? week : lastDays(28, now, tz);
   const today = days[days.length - 1];
   const s = activity.streak;
   return (
@@ -202,7 +208,7 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
           {n}
         </p>
       ))}
-      <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: 28 })}>
+      <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: span })}>
         {days.map((d) => {
           const a = byDay.get(d);
           return (
@@ -238,6 +244,7 @@ export function Progress() {
   const [reload, setReload] = useState(0);
   const [starting, setStarting] = useState(false);
   const [now] = useState(() => Date.now());
+  const [showAll, setShowAll] = useState(false);
   const tz = timezone();
 
   useEffect(() => {
@@ -280,6 +287,10 @@ export function Progress() {
 
   const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id)).filter((s): s is SkillProgress => !!s);
   const others = skills.filter((s) => !summary.focus_skills.includes(s.skill_id));
+  // A new learner has 14 skill bars; show the top 5 (focus sounds first) and keep the rest one tap away.
+  const TOP = 5;
+  const shownOthers = showAll ? others : others.slice(0, Math.max(0, TOP - focus.length));
+  const hiddenCount = others.length - shownOthers.length;
 
   return (
     <section aria-labelledby="prog-h">
@@ -294,8 +305,9 @@ export function Progress() {
           <dd>{t('summary.duration.m', { m: summary.minutes_last_7_days })}</dd>
         </div>
         <div className="card">
-          <dt>{t('summary.average')}</dt>
+          <dt>{t('progress.average')}</dt>
           <dd>{summary.average_overall_0_100 ?? '–'}</dd>
+          <dd className={styles.avgNote}>{t('progress.averageNote')}</dd>
         </div>
         <div className="card">
           <dt>{t('progress.due')}</dt>
@@ -323,11 +335,18 @@ export function Progress() {
       {others.length ? (
         <>
           <h2>{t('progress.others.title')}</h2>
-          <ul className={styles.skills} aria-label={t('progress.others.label')}>
-            {others.map((s) => (
-              <SkillRow key={s.skill_id} skill={s} now={now} />
-            ))}
-          </ul>
+          {shownOthers.length ? (
+            <ul className={styles.skills} aria-label={t('progress.others.label')}>
+              {shownOthers.map((s) => (
+                <SkillRow key={s.skill_id} skill={s} now={now} />
+              ))}
+            </ul>
+          ) : null}
+          {hiddenCount > 0 ? (
+            <button type="button" className={`btn ${styles.showAll}`} onClick={() => setShowAll(true)}>
+              {t('progress.showAll', { count: others.length + focus.length })}
+            </button>
+          ) : null}
         </>
       ) : null}
       <p className="muted" style={{ fontSize: 'var(--font-size-xs)' }}>

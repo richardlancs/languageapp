@@ -143,8 +143,9 @@
   aspect-ratio: 1;
   min-width: 22px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  /* Empty days: the surface-alt tone (surface-2 in tokens.json) with a border that stays visible. */
+  border: 1px solid var(--color-neutral-400);
+  background: var(--color-surface-2);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }
@@ -154,8 +155,17 @@
   color: var(--color-on-secondary);
 }
 .day[data-today] {
-  outline: 2px solid var(--color-text);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.avgNote.avgNote {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular, 400);
+  color: var(--color-text-muted);
+}
+.showAll {
+  margin-top: var(--space-3);
 }
 .calLegend {
   display: flex;

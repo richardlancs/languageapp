@@ -3,11 +3,14 @@ import { RadioCards, Steps } from '../components/ui';
 import { useOnboarding } from './OnboardingContext';
 import { ACCENTS, GOALS, type Goal } from './options';
 import { useT } from '../i18n/useT';
+import { useResumeGuard } from './useResume';
 
 export function GoalStep() {
   const { draft, update } = useOnboarding();
   const { t } = useT();
   const nav = useNavigate();
+  const lost = useResumeGuard('/onboarding/goal');
+  if (lost) return null;
   return (
     <section aria-labelledby="goal-h">
       <Steps current={2} total={4} />
