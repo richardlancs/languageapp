@@ -1,0 +1,12 @@
+{
+  "allow": {
+    "shell.brand": "*",
+    "billing.plan.plus": "*",
+    "prosody.contour.hz": "*",
+    "privacy.size": "*",
+    "landing.phone.word": "*",
+    "account.email": ["vi"],
+    "auth.field.email": ["vi"]
+  },
+  "ignoreKeyPrefixes": ["_meta"]
+}

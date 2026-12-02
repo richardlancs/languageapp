@@ -562,7 +562,9 @@ export interface paths {
          *     placement is a session of kind `placement`: `placement_id` is that session's ID, so
          *     create attempts for placement items with `session_id = placement_id`. After each
          *     attempt is scored, submit it with `POST /v1/placement/{placement_id}/answers` to get
-         *     the next step. Starting again abandons an unfinished placement. Works without `Me.l1`
+         *     the next step. Starting while a placement is still open resumes it (`200`, same
+         *     `placement_id`, pending probe and answers so far) instead of starting over; starting
+         *     after a finished one begins a new check (a retake). Works without `Me.l1`
          *     (generic priors), but is far shorter with it.
          */
         post: operations["startPlacement"];
@@ -3403,6 +3405,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description An open placement, resumed where it left off. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStep"];
+                };
+            };
             /** @description The first step. */
             201: {
                 headers: {

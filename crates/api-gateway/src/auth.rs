@@ -105,7 +105,9 @@ impl FromRequestParts<AppState> for AuthedAllowPending {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        authenticate(parts, state, true).await.map(AuthedAllowPending)
+        authenticate(parts, state, true)
+            .await
+            .map(AuthedAllowPending)
     }
 }
 
