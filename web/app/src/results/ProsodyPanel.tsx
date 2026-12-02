@@ -1,7 +1,7 @@
-import { useEffect, useId, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { ApiError, api, call } from '../api/client';
 import type { ProsodyDetail, ScoringResult, WordScore } from '../api/types';
-import { contourPath, contourSummary, pitchRange, stressSentence, stressWords, wordPitch, type StressVerdict, type StressWord } from './prosody';
+import { contourPath, contourSummary, layoutAxisLabels, pitchRange, stressSentence, stressWords, wordPitch, type StressVerdict, type StressWord } from './prosody';
 import styles from './Prosody.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
@@ -103,6 +103,23 @@ export function SentenceStress({ words, expected, detected }: { words: WordScore
   );
 }
 
+/** Width in px of an element, kept up to date; `fallback` before it is measured (and in tests). */
+function useWidth<T extends HTMLElement>(fallback: number) {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setWidth(el.getBoundingClientRect().width || fallback);
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fallback]);
+  return [ref, width] as const;
+}
+
 const W = 600;
 const H = 170;
 const PAD = { l: 44, r: 8, t: 10, b: 10 };
@@ -112,6 +129,7 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
   useT();
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
+  const [plotRef, plotPx] = useWidth<HTMLDivElement>(W);
   const n = detail.learner_f0_hz.length;
   const range = pitchRange(detail.learner_f0_hz, detail.reference_f0_hz);
   if (!range || n < 2) return null;
@@ -120,12 +138,18 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
   const x = (i: number) => PAD.l + (i / (n - 1)) * (W - PAD.l - PAD.r);
   const y = (hz: number) => PAD.t + (1 - (hz - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
   const xMs = (ms: number) => x(Math.min(n - 1, ms / detail.frame_ms));
-  const pct = (px: number) => `${(px / W) * 100}%`;
   const ticks = [lo, Math.round((lo + hi) / 2), hi];
   const summary = contourSummary(detail);
   const yoursByWord = wordPitch(words, detail.frame_ms, detail.learner_f0_hz);
   const refByWord = wordPitch(words, detail.frame_ms, detail.reference_f0_hz);
   const hasRef = !!detail.reference_f0_hz;
+  // Word labels sit under the middle of their segment; crowded ones drop to a second or third row.
+  const axis = layoutAxisLabels(
+    words.map((w) => w.text),
+    words.map((w) => [xMs(w.start_ms) / W, xMs(w.end_ms) / W]),
+    plotPx,
+  );
+  const axisRows = axis.reduce((m, l) => Math.max(m, l.row + 1), 1);
 
   function onMove(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
@@ -149,7 +173,7 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
           </li>
         ) : null}
       </ul>
-      <div className={styles.plot}>
+      <div className={styles.plot} ref={plotRef}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
@@ -173,9 +197,9 @@ export function PitchContour({ detail, words }: { detail: ProsodyDetail; words: 
           <path d={contourPath(detail.learner_f0_hz, x, y)} className={styles.you} />
           {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} className={styles.cross} /> : null}
         </svg>
-        <div className={styles.wordAxis} aria-hidden="true" lang="en">
+        <div className={styles.wordAxis} aria-hidden="true" lang="en" style={{ height: axisRows * 18 }}>
           {words.map((w, i) => (
-            <span key={i} style={{ left: pct(xMs(w.start_ms)), width: pct(xMs(w.end_ms) - xMs(w.start_ms)) }}>
+            <span key={i} style={{ left: `${axis[i].centre * 100}%`, top: axis[i].row * 18 }}>
               {w.text}
             </span>
           ))}

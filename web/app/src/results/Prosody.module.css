@@ -34,21 +34,23 @@
 }
 
 /* Stress dots */
+/* FIX-031: each word's tile fills the column, with an inset surface instead of a border (brand rule 5). */
 .stressList {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .stressWord {
-  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
   border-radius: var(--radius-md);
   padding: var(--space-3);
   display: grid;
   gap: var(--space-2);
   justify-items: start;
+  width: 100%;
   max-width: 100%;
 }
 .stressTitle {
@@ -155,7 +157,6 @@
 }
 .plot {
   position: relative;
-  padding-bottom: 22px;
 }
 .svg {
   display: block;
@@ -193,21 +194,18 @@
   stroke: var(--color-text-muted);
   stroke-width: 1;
 }
+/* Labels are centred under their segment and never truncated; crowded ones use further rows (FIX-030). */
 .wordAxis {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 20px;
+  position: relative;
+  margin-top: 2px;
 }
 .wordAxis span {
   position: absolute;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  transform: translateX(-50%);
   white-space: nowrap;
   font-size: var(--font-size-xs);
+  line-height: 16px;
   color: var(--color-text-muted);
-  padding-left: 2px;
 }
 .readout {
   font-size: var(--font-size-xs);

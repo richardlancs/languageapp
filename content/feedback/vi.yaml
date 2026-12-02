@@ -29,6 +29,7 @@ strings:
     perfect: "Rất tốt. Nghe rõ ràng và dễ hiểu."
     good: "Nhìn chung bạn làm tốt. Lời nói của bạn dễ theo dõi."
     try_again: "Tôi chưa nghe rõ âm nào đủ để đưa ra lời khuyên. Bạn hãy thử lại, chậm hơn một chút."
+    keep_going: "Không có âm nào bị sai rõ rệt, nhưng lần này chưa thật trôi chảy. Hãy nghe câu mẫu rồi thử lại một lần nữa."
   hint:
     place: "phát âm bằng {place}"
     manner: "{manner}"

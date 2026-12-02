@@ -44,6 +44,7 @@ const REQUIRED: &[&str] = &[
     "positive.perfect",
     "positive.good",
     "positive.try_again",
+    "positive.keep_going",
     "hint.place",
     "hint.manner",
     "hint.voicing",

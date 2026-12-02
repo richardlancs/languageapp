@@ -109,6 +109,20 @@ impl Core {
             .acquire()
             .await
             .map_err(CoreError::internal)?;
+        // The learner's saved UI language decides the language of the coach text (FIX-006); the
+        // server-wide default only applies when there is no profile. When it differs from the
+        // language the tips were composed in, compose them again so the template fallback and
+        // the finding hints match.
+        let ui_lang = repo::users::get_profile(&self.pool, user_id)
+            .await?
+            .map(|p| p.ui_locale)
+            .filter(|l| !l.trim().is_empty())
+            .unwrap_or_else(|| self.cfg.ui_lang.clone());
+        let feedback = if ui_lang == self.cfg.ui_lang {
+            feedback
+        } else {
+            self.feedback.compose(&result, l1.as_deref(), &ui_lang)
+        };
         let found = findings(&result, &feedback);
         let state = self.learner_state(user_id).await?;
         let mut history: Vec<CoachSkillHistory> = Vec::new();
@@ -129,7 +143,7 @@ impl Core {
             attempt_id,
             l1,
             level,
-            ui_lang: self.cfg.ui_lang.clone(),
+            ui_lang,
             item_text,
             words: result.words.iter().map(|w| w.text.clone()).collect(),
             overall_0_100: result.overall_0_100,

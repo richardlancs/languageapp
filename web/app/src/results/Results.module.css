@@ -1,8 +1,9 @@
 .results h1:focus {
   outline: none;
 }
+/* The heading takes focus from code (to announce the result), not from the keyboard: no ring on it. */
 .results h1:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: none;
 }
 .score {
   flex: none;
@@ -171,4 +172,78 @@
   font-family: var(--font-sans);
   font-size: var(--font-size-lg);
   line-height: 1.1;
+}
+
+/* FIX-025: the main actions come right after the advice and stay reachable. On phones the bar sticks
+   above the bottom tabs (when there are any) and the safe area; it is in the page flow, so it never
+   covers content. */
+.actionBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin: var(--space-4) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-2) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  box-shadow: 0 -1px 0 var(--color-border);
+}
+.actionBar :global(.actions) {
+  margin-top: 0;
+  flex-wrap: nowrap;
+}
+.actionBar :global(.actions) > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 899px) {
+  :global(.shell:not(.no-nav)) .actionBar {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: var(--space-2);
+  }
+}
+@media (min-width: 900px) {
+  .actionBar {
+    position: static;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .actionBar :global(.actions) {
+    justify-content: flex-start;
+  }
+  .actionBar :global(.actions) > * {
+    flex: 0 1 auto;
+  }
+}
+
+/* Technical panels, tips beyond the first and the legend wait behind one disclosure. */
+.details {
+  margin-top: var(--space-5);
+}
+.details > summary {
+  cursor: pointer;
+  min-height: var(--size-tap-min);
+  display: flex;
+  align-items: center;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-strong);
+  gap: var(--space-2);
+}
+.details > summary::before {
+  content: '▸';
+}
+.details[open] > summary::before {
+  content: '▾';
+}
+
+/* FIX-026: the sentence the learner was meant to say. */
+.target {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.targetText {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
 }
