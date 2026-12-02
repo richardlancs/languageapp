@@ -216,6 +216,13 @@
   line-height: 1.2;
   letter-spacing: 0;
 }
+.sub {
+  margin: var(--space-3) auto 0;
+  max-width: 28em;
+  font-size: var(--font-size-md, 1.0625rem);
+  line-height: 1.45;
+  text-wrap: balance;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -413,7 +420,7 @@
 .reveal {
   animation: hero-rise var(--motion-celebrate) var(--motion-ease) both;
 }
-.copy > .reveal:nth-child(2) {
+.copy > .actions.reveal {
   animation-delay: calc(var(--motion-base) * 0.6);
 }
 .figure.reveal {

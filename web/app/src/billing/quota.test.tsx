@@ -6,6 +6,7 @@ import type { Problem } from '../api/types';
 import { formatDate } from '../i18n/i18n';
 import { weekStartLabel } from '../reports/ReportsPage';
 import { nothingSaved, SummaryView } from '../session/SessionSummaryPage';
+import { ErrorNotice } from '../components/ui';
 import { QuotaWall, quotaOf, type QuotaDetail } from './QuotaWall';
 
 const QUOTA: QuotaDetail = { kind: 'attempts', used: 30, limit: 30, resets_at: '2026-12-03T00:00:00Z' };
@@ -38,6 +39,20 @@ describe('quota wall', () => {
     expect(quotaOf(new ApiError(402, 'quota_exceeded', problem))).toEqual(QUOTA);
     expect(quotaOf(new ApiError(500, 'internal', null))).toBeNull();
     expect(quotaOf(new Error('x'))).toBeNull();
+  });
+});
+
+describe('ErrorNotice with quota_exceeded', () => {
+  it('shows the localised wall and never the server detail', () => {
+    render(
+      <MemoryRouter>
+        <ErrorNotice code="quota_exceeded" detail="Daily limit reached (server English)" quota={QUOTA} />
+      </MemoryRouter>,
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent("You've used all 30 free recordings for today.");
+    expect(alert.textContent).not.toMatch(/server English/);
+    expect(screen.getByRole('link', { name: /plans/i })).toHaveAttribute('href', '/pricing');
   });
 });
 

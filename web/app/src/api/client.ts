@@ -73,7 +73,10 @@ export async function call<T>(p: Promise<{ data?: T; error?: unknown; response: 
   if (r.response.ok) return r.data as T;
   const retry = Number(r.response.headers.get('Retry-After'));
   const problem = isProblem(r.error) ? r.error : null;
-  const code: AnyErrorCode = problem?.code ?? (r.response.status === 401 ? 'unauthenticated' : 'internal');
+  let code: AnyErrorCode = problem?.code ?? (r.response.status === 401 ? 'unauthenticated' : 'internal');
+  // A malformed id in the path ("/courses/nope") is a 400 from the server, but to the learner it is a
+  // link to something that does not exist. Form-validation 400s (`validation_failed`) are untouched.
+  if (r.response.status === 400 && code === 'bad_request' && /^path parameter/i.test(problem?.detail ?? '')) code = 'not_found';
   throw new ApiError(r.response.status, code, problem, Number.isFinite(retry) && retry > 0 ? retry : null);
 }
 

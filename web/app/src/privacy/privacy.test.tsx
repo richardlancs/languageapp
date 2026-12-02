@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '../api/types';
 import { Legal } from '../components/Legal';
@@ -88,6 +88,17 @@ describe('data export (FIX-001)', () => {
     expect(logout).toHaveBeenCalled();
   });
 
+  it('keeps Delete my account disabled until the confirmation is ticked', async () => {
+    page();
+    const del = screen.getByRole('heading', { name: 'Delete your account' }).nextElementSibling as HTMLElement;
+    const button = within(del).getByRole('button', { name: 'Delete my account' });
+    expect(button).toBeDisabled();
+    await userEvent.click(within(del).getByRole('checkbox'));
+    expect(button).toBeEnabled();
+    await userEvent.click(within(del).getByRole('checkbox'));
+    expect(button).toBeDisabled();
+  });
+
   it('shows a wrong delete password next to the delete button', async () => {
     post.mockImplementation(() => problem(403, 'reauth_required'));
     page();
@@ -128,8 +139,10 @@ describe('deletion pending screen (FIX-002)', () => {
 describe('legal pages (FIX-003)', () => {
   it('says it is a draft and links to Your data when signed in', () => {
     render(
-      <MemoryRouter>
-        <Legal />
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="legal/:doc" element={<Legal />} />
+        </Routes>
       </MemoryRouter>,
     );
     expect(screen.getByRole('note')).toHaveTextContent(/draft/i);
@@ -139,11 +152,25 @@ describe('legal pages (FIX-003)', () => {
   it('does not link a guest to a page they cannot open', () => {
     signedIn = false;
     render(
-      <MemoryRouter>
-        <Legal />
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="legal/:doc" element={<Legal />} />
+        </Routes>
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: 'Account, Your data' })).toBeNull();
     expect(screen.getByText(/After you sign in/)).toBeInTheDocument();
+  });
+
+  it('shows not found for an unknown legal page instead of the Terms', () => {
+    render(
+      <MemoryRouter initialEntries={['/legal/foo']}>
+        <Routes>
+          <Route path="legal/:doc" element={<Legal />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

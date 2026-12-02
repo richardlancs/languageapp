@@ -26,7 +26,7 @@ const photo = {
 } as const;
 
 export function LandingHero() {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section aria-labelledby="landing-hero-h" className={s.hero}>
       <div className={s.scene} aria-hidden="true">
@@ -42,6 +42,7 @@ export function LandingHero() {
           <h1 id="landing-hero-h" className={`${s.title} ${s.reveal}`}>
             {t('landing.hero.title')}
           </h1>
+          <p className={`${s.sub} ${s.reveal}`}>{t('landing.hero.sub')}</p>
           <div className={`${s.actions} ${s.reveal}`}>
             <StartLink to="/signup">{t('landing.hero.cta')}</StartLink>
             <span className={s.login}>
@@ -66,7 +67,7 @@ export function LandingHero() {
               <span className={s.contact} />
             </div>
           </div>
-          <figcaption className="visually-hidden">{t('landing.phone.label')}</figcaption>
+          <figcaption className="visually-hidden">{t(locale === 'ja' ? 'landing.phone.label' : 'landing.phone.labelTh')}</figcaption>
         </figure>
       </div>
 

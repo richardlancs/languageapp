@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, api, call } from '../api/client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ApiError, api, call, readCookie } from '../api/client';
 import type { Me, RegisterRequest } from '../api/types';
 import type { components } from '../api/schema';
 
@@ -50,7 +50,9 @@ async function withTimeZone(m: Me): Promise<Me> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  // The server sets the readable `cs_csrf` cookie with the session cookie, for the same lifetime,
+  // and clears both on logout. Without it there is no session, so don't ask (and don't cause a 401).
+  const [me, setMe] = useState<Me | null | undefined>(() => (readCookie('cs_csrf') === null ? null : undefined));
 
   const refresh = useCallback(async () => {
     try {
@@ -67,12 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // The first load runs once even where React re-runs the effect (StrictMode in dev).
+  const firstLoad = useRef<Promise<Me | null> | null>(null);
   useEffect(() => {
     let cancelled = false;
-    call(api.GET('/v1/me'))
+    if (readCookie('cs_csrf') === null) return;
+    firstLoad.current ??= call(api.GET('/v1/me'))
       .then(withTimeZone)
-      .then((m) => !cancelled && setMe(m))
-      .catch(() => !cancelled && setMe(null));
+      .catch(() => null);
+    void firstLoad.current.then((m) => !cancelled && setMe(m));
     return () => {
       cancelled = true;
     };

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorCopy, micFixSteps } from '../api/errorCopy';
+import { QuotaWall, type QuotaDetail } from '../billing/QuotaWall';
 import { useT } from '../i18n/useT';
 
 export function Steps({ current, total }: { current: number; total: number }) {
@@ -142,9 +143,12 @@ export function ErrorNotice({
   onRetry,
   retryLabel,
   headingLevel = 2,
+  quota,
 }: {
   code: string;
   detail?: string | null;
+  /** The structured limit of a `quota_exceeded` problem (`quotaOf(e)`), for the reset time. */
+  quota?: QuotaDetail | null;
   onRetry?: () => void;
   retryLabel?: string;
   headingLevel?: 2 | 3;
@@ -153,6 +157,8 @@ export function ErrorNotice({
   const copy = errorCopy(code);
   const H = headingLevel === 2 ? 'h2' : 'h3';
   const action = copy.action;
+  // One daily-limit wall on every screen: localised, never the server's English sentence.
+  if (code === 'quota_exceeded') return <QuotaWall quota={quota ?? null} headingLevel={headingLevel} />;
   return (
     <div className="notice error" role="alert" data-error-code={code}>
       <H>{copy.title}</H>
