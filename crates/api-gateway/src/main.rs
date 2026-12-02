@@ -376,21 +376,39 @@ fn phase3_deps(
         }
         None => tracing::warn!("LLM_PROVIDER off: conversation partner is the scripted fake"),
     }
-    // TTS: Kokoro needs the `kokoro` build feature; the fake otherwise.
+    // TTS: Kokoro needs the `kokoro` build feature and its model files. Without them the
+    // partner's replies are text only. The fake is a test tone, so it runs only when asked
+    // for by name: learners must never hear it in place of a voice.
     d.tts = match env(clearspeak_tts::ENV_TTS_PROVIDER).as_deref() {
         Some("off") | Some("none") => None,
-        Some("fake") => Some(Arc::new(clearspeak_tts::FakeTts)),
+        Some("fake") => {
+            tracing::warn!("TTS_PROVIDER=fake: partner replies are a test tone, not speech");
+            Some(Arc::new(clearspeak_tts::FakeTts))
+        }
         Some("kokoro") => Some(real_tts()?),
-        // Unset: Kokoro when this binary has it and the files exist, else the fake.
+        // Unset: Kokoro when this binary has it and the files exist, else text only.
         _ if cfg!(feature = "kokoro") => match real_tts() {
             Ok(t) => Some(t),
             Err(e) => {
-                tracing::warn!(error = %e, "Kokoro unavailable: using the fake TTS");
-                Some(Arc::new(clearspeak_tts::FakeTts))
+                tracing::warn!(error = %e, "Kokoro unavailable: partner replies are text only");
+                None
             }
         },
-        _ => Some(Arc::new(clearspeak_tts::FakeTts)),
+        _ => {
+            tracing::warn!(
+                "built without the `kokoro` feature: partner replies are text only \
+                 (build with --features kokoro for a spoken partner)"
+            );
+            None
+        }
     };
+    if let Some(t) = &d.tts {
+        tracing::info!(
+            provider = t.name(),
+            model = t.model_version(),
+            "partner voice"
+        );
+    }
     tracing::info!(
         scenarios = d.scenarios.all().count(),
         "conversation scenarios"

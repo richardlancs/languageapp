@@ -27,14 +27,14 @@ start_bg() { # name, command...
   echo "  $name started (pid $!), log: .dev/logs/$name.log"
 }
 
-start_rust() { # name, package, binary
-  local name="$1" pkg="$2" bin="$3"
+start_rust() { # name, package, binary, [cargo features]
+  local name="$1" pkg="$2" bin="$3" feats="${4:-}"
   if [ ! -f "$ROOT/crates/${pkg#clearspeak-}/src/main.rs" ]; then
     warn "$name: crates/${pkg#clearspeak-} has no main.rs yet, skipping"; return
   fi
   need cargo "Install Rust (rustup) and add ~/.cargo/bin to PATH."
-  log "building $pkg"
-  if ! (cd "$ROOT" && cargo build -p "$pkg" --bin "$bin" 2>&1 | tail -5); then
+  log "building $pkg${feats:+ (features: $feats)}"
+  if ! (cd "$ROOT" && cargo build -p "$pkg" --bin "$bin" ${feats:+--features "$feats"} 2>&1 | tail -5); then
     warn "$name: build failed, skipping"; return
   fi
   [ -x "$ROOT/target/debug/$bin" ] || { warn "$name: binary target/debug/$bin missing, skipping"; return; }
@@ -62,7 +62,16 @@ cmd_up() {
   apply_migrations
   log "starting native services"
   start_rust scoring clearspeak-scoring scoring
-  start_rust api-gateway clearspeak-api-gateway api-gateway
+  # The conversation partner speaks with Kokoro when its files are here; otherwise its
+  # replies are text only.
+  local gw_feats="" kokoro_model="${KOKORO_MODEL:-$HOME/clearspeak-models/kokoro/kokoro-v1.0.onnx}"
+  local kokoro_voices="${KOKORO_VOICES:-$HOME/clearspeak-models/kokoro/voices-v1.0.bin}"
+  if [ "${TTS_PROVIDER:-}" != "off" ] && [ -f "$kokoro_model" ] && [ -f "$kokoro_voices" ] && [ -n "${LEXICON_PATH:-}" ]; then
+    gw_feats="kokoro"
+  elif [ "${TTS_PROVIDER:-}" != "off" ]; then
+    warn "Kokoro files or LEXICON_PATH missing: the conversation partner will reply in text only (see docs/runbook-local.md)"
+  fi
+  start_rust api-gateway clearspeak-api-gateway api-gateway "$gw_feats"
   start_web
   echo
   cmd_status
