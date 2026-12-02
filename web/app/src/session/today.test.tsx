@@ -61,10 +61,32 @@ function view(data: TodayData) {
 const primaries = () => [...document.querySelectorAll('.btn.primary')].map((e) => e.textContent);
 
 describe('Today', () => {
-  it('chooses the layout from course history', () => {
-    expect(todayLayout(null)).toBe('new');
-    expect(todayLayout([course({}), forYou()])).toBe('new');
-    expect(todayLayout([course({ lessons_completed: 1 }), forYou()])).toBe('returning');
+  it('chooses the layout from course history, recordings and streak', () => {
+    const streak = (best: number) => ({ current_days: best, best_days: best, practiced_today: true, timezone: 'UTC' });
+    expect(todayLayout(null, summary())).toBe('new');
+    expect(todayLayout([course({}), forYou()], summary())).toBe('new');
+    expect(todayLayout([course({ lessons_completed: 1 }), forYou()], summary())).toBe('returning');
+    // Just the 3-minute check (its recordings, one day of practice): still new.
+    expect(todayLayout([course({})], summary({ placement_done: true, attempts_total: 8, streak: streak(1) }))).toBe('new');
+    // Recordings without the check: they have practiced, so not new, even with no lesson finished.
+    expect(todayLayout([course({})], summary({ attempts_total: 42 }))).toBe('returning');
+    expect(todayLayout(null, summary({ attempts_total: 42 }))).toBe('returning');
+    // Practice on more than one day: not new.
+    expect(todayLayout([course({})], summary({ placement_done: true, attempts_total: 8, streak: { ...streak(1), best_days: 2 } }))).toBe('returning');
+  });
+
+  it('a learner with recordings and a streak but no lesson finished gets the returning page, not the welcome', () => {
+    view({
+      summary: summary({ attempts_total: 42, minutes_last_7_days: 21, streak: { current_days: 2, best_days: 9, practiced_today: false, timezone: 'UTC' } }),
+      courses: [course({}), forYou()],
+      words: [],
+      activity: null,
+    });
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Welcome to Clearspeak');
+    expect(screen.queryByTestId('first-steps')).toBeNull();
+    // The check is offered once (the side notice), not as a hero card and a checklist step as well.
+    expect(screen.queryByRole('heading', { name: 'The 3-minute check' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Start the 3-minute check' })).toHaveLength(1);
   });
 
   it('new learner, no data: the 3-minute check is the one primary; no zero tiles, empty cards or weak sounds; other courses behind "All courses"', () => {
@@ -84,21 +106,22 @@ describe('Today', () => {
     expect(screen.queryAllByTestId('home-lesson')).toHaveLength(0);
     expect(screen.queryByRole('heading', { name: 'Lessons for you' })).toBeNull();
     expect(screen.getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
-    // "Your first steps": nothing done yet, the check is the next step and the only action in the list.
+    // "Your first steps": nothing done yet, the check is the next step. The hero card is its one action, so the list has none.
     const steps = within(screen.getByRole('region', { name: 'Your first steps' }));
     expect(steps.getByText('0 of 3 done')).toBeInTheDocument();
     expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByTestId('step-check')).toHaveTextContent('(next step)');
-    expect(steps.getByRole('link', { name: 'Take the check' })).toHaveAttribute('href', '/placement');
+    expect(steps.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.getAllByRole('link', { name: 'Start the 3-minute check' })).toHaveLength(1);
     expect(screen.getByTestId('step-lesson')).toHaveTextContent('(not started)');
     expect(screen.getByTestId('step-streak')).toHaveTextContent('0 of 3 days so far.');
     expect(steps.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByRole('heading', { name: 'How a lesson works' })).toBeNull();
   });
 
-  it('new learner without courses: first steps still point at the check, and at all courses once it is done', () => {
+  it('new learner without courses: the check is the next step, then all courses once it is done', () => {
     const { unmount } = view({ summary: summary(), courses: null, words: null, activity: null });
-    expect(within(screen.getByTestId('first-steps')).getByRole('link', { name: 'Take the check' })).toBeInTheDocument();
+    expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     unmount();
     view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
     expect(screen.getByTestId('step-lesson')).toHaveAttribute('aria-current', 'step');
@@ -119,12 +142,12 @@ describe('Today', () => {
     expect(screen.getByRole('button', { name: "Start today's session (10 min)" })).toBeInTheDocument();
   });
 
-  it('new learner after placement with a streak: first steps count the check and the streak days', () => {
+  it('new learner after placement: first steps count the check and today\'s practice', () => {
     const onStartLesson = vi.fn();
     render(
       <MemoryRouter>
         <TodayView
-          data={{ summary: summary({ placement_done: true, attempts_total: 5, streak: { current_days: 2, best_days: 2, practiced_today: true, timezone: 'UTC' } }), courses: [course({}), forYou()], words: [], activity: null }}
+          data={{ summary: summary({ placement_done: true, attempts_total: 5, streak: { current_days: 1, best_days: 1, practiced_today: true, timezone: 'UTC' } }), courses: [course({}), forYou()], words: [], activity: null }}
           onStartSession={() => undefined}
           starting={false}
           onStartLesson={onStartLesson}
@@ -136,7 +159,7 @@ describe('Today', () => {
     expect(screen.getByTestId('step-check')).toHaveTextContent('(done)');
     expect(screen.getByTestId('step-check')).not.toHaveAttribute('aria-current');
     expect(screen.queryByRole('link', { name: 'Take the check' })).toBeNull();
-    expect(screen.getByTestId('step-streak')).toHaveTextContent('2 of 3 days so far.');
+    expect(screen.getByTestId('step-streak')).toHaveTextContent('1 of 3 days so far.');
     const lesson = within(screen.getByTestId('step-lesson'));
     lesson.getByRole('button', { name: /^Start R\sand\sL$/ }).click();
     expect(onStartLesson).toHaveBeenCalledWith('r-and-l-1', expect.objectContaining({ id: 'r-and-l' }));
