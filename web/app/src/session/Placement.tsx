@@ -205,7 +205,7 @@ export function Placement() {
         {phase.note}
       </div>
       <Prompt item={item} accent={accent} onAccent={setAccent} headingId="placement-prompt" focusOnMount />
-      <TakeRecorder key={phase.key} item={item} sessionId={step.placement_id} realtime={realtime} onScored={(id) => void onScored(id)} />
+      <TakeRecorder key={phase.key} item={item} sessionId={step.placement_id} realtime={realtime} countsQuota={false} onScored={(id) => void onScored(id)} />
     </section>
   );
 }

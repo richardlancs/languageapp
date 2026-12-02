@@ -93,6 +93,17 @@ export function GoalForm({ initial, onSaved }: { initial: WeeklyGoal | null; onS
   );
 }
 
+/**
+ * The Monday a report week starts on, as the learner's own calendar date. `week_start` carries the
+ * UTC offset of the learner's zone, so its date part is already the local Monday; formatting the
+ * instant in the browser's zone would show the Sunday before when the two differ.
+ */
+export function weekStartLabel(weekStart: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(weekStart);
+  if (!m) return formatDate(weekStart, { dateStyle: 'medium' });
+  return formatDate(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])), { dateStyle: 'medium', timeZone: 'UTC' });
+}
+
 export function ReportView({ report }: { report: WeeklyReport }) {
   const { t: tt } = useT();
   const stats: [string, string][] = [
@@ -104,7 +115,7 @@ export function ReportView({ report }: { report: WeeklyReport }) {
   ];
   return (
     <article className="stack" aria-labelledby={`rep-${report.week}`}>
-      <h2 id={`rep-${report.week}`}>{tt('report.weekOf', { date: formatDate(report.week_start, { dateStyle: 'medium' }) })}</h2>
+      <h2 id={`rep-${report.week}`}>{tt('report.weekOf', { date: weekStartLabel(report.week_start) })}</h2>
       <p>{report.narrative}</p>
       <dl className={styles.stats}>
         {stats.map(([k, v]) => (

@@ -5,6 +5,7 @@ import type { AttemptStatus, Item } from '../api/types';
 import type { RealtimeLike } from '../attempts/realtime';
 import { getAttempt, uploadAttempt } from '../attempts/submit';
 import { AttemptFailedError, waitForResult, type AttemptOutcome } from '../attempts/watch';
+import { QuotaWall, TakesLeft, quotaOf, type QuotaDetail } from '../billing/QuotaWall';
 import { ErrorNotice } from '../components/ui';
 import { StageProgress } from './StageProgress';
 import { uploadTypeFor } from '../recorder/mime';
@@ -17,7 +18,7 @@ type Submit =
   | { kind: 'idle' }
   | { kind: 'uploading' }
   | { kind: 'scoring'; status: AttemptStatus | null }
-  | { kind: 'error'; code: string; detail: string | null };
+  | { kind: 'error'; code: string; quota: QuotaDetail | null };
 
 export interface TakeRecorderProps {
   item: Item;
@@ -28,17 +29,20 @@ export interface TakeRecorderProps {
   onScored: (attemptId: string, outcome: AttemptOutcome, recording: Blob) => void;
   /** Hint under the button. */
   hint?: string;
+  /** False where takes do not use the daily allowance (placement): no "takes left" line. */
+  countsQuota?: boolean;
 }
 
 /**
  * Record button, level waveform, upload and scoring wait for one item. A finished take is sent
  * straight away; Space toggles recording when focus is not on another control.
  */
-export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint }: TakeRecorderProps) {
+export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint, countsQuota = true }: TakeRecorderProps) {
   const { t } = useT();
   const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
   const { recorder, state } = useRecorder();
   const abort = useRef<AbortController | null>(null);
+  const [takes, setTakes] = useState(0);
   const [lastTake, setLastTake] = useState<{ blob: Blob; mimeType: string } | null>(null);
   const itemId = item.id;
 
@@ -54,7 +58,7 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
       try {
         const type = uploadTypeFor(mimeType);
         if (!type) {
-          setSubmit({ kind: 'error', code: 'unsupported_media_type', detail: null });
+          setSubmit({ kind: 'error', code: 'unsupported_media_type', quota: null });
           return;
         }
         const created = await uploadAttempt(itemId, blob, type, { sessionId });
@@ -67,12 +71,15 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
           onStatus: (status) => setSubmit((s) => (s.kind === 'scoring' ? { kind: 'scoring', status } : s)),
         });
         setSubmit({ kind: 'idle' });
+        setTakes((n) => n + 1);
         onScored(created.attempt_id, outcome, blob);
       } catch (e) {
         if (ac.signal.aborted) return;
-        if (e instanceof AttemptFailedError) setSubmit({ kind: 'error', code: e.failure.code, detail: e.failure.detail });
-        else if (e instanceof ApiError) setSubmit({ kind: 'error', code: e.code, detail: e.problem?.detail ?? null });
-        else setSubmit({ kind: 'error', code: 'audio_undecodable', detail: null });
+        setTakes((n) => n + 1);
+        // The wording always comes from the catalog; the server's English detail is not shown.
+        if (e instanceof AttemptFailedError) setSubmit({ kind: 'error', code: e.failure.code, quota: null });
+        else if (e instanceof ApiError) setSubmit({ kind: 'error', code: e.code, quota: quotaOf(e) });
+        else setSubmit({ kind: 'error', code: 'audio_undecodable', quota: null });
       }
     },
     [itemId, sessionId, realtime, onScored],
@@ -122,6 +129,7 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
       <RecordButton state={state} busy={busy} onStart={start} onStop={stop} />
       <Waveform analyser={recorder.analyser} active={state.kind === 'recording'} />
       <p className="muted center">{hint ?? t('practice.take.hint', { max: 30 })}</p>
+      {countsQuota ? <TakesLeft refreshKey={takes} /> : null}
 
       <div aria-live="polite">
         {busy ? (
@@ -137,10 +145,11 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint 
           </div>
         ) : null}
       </div>
-      {errorCode ? (
+      {errorCode === 'quota_exceeded' ? (
+        <QuotaWall quota={submit.kind === 'error' ? submit.quota : null} />
+      ) : errorCode ? (
         <ErrorNotice
           code={errorCode}
-          detail={submit.kind === 'error' ? submit.detail : null}
           onRetry={resend ? () => void send(resend.blob, resend.mimeType) : start}
           retryLabel={resend ? t('practice.take.sendAgain') : t('common.recordAgain')}
         />
