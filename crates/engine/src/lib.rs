@@ -304,6 +304,9 @@ impl FeedbackComposer {
                 (true, false) => Some("positive.perfect"),
                 (true, true) if only_accented => Some("positive.close"),
                 (true, true) => Some("positive.good"),
+                // Nothing was wrong but the score is below "good": only say "could not hear"
+                // when the scorer really judged (almost) nothing (FIX-007).
+                (false, false) if mostly_judged(result) => Some("positive.keep_going"),
                 (false, false) => Some("positive.try_again"),
                 (false, true) => None,
             };
@@ -607,6 +610,19 @@ impl FeedbackComposer {
         out.truncate(2);
         out
     }
+}
+
+/// At least half of the phones got a confident verdict. When true, "I could not hear any
+/// single sound" would be false, so the composer must not say it.
+fn mostly_judged(result: &ScoringResult) -> bool {
+    let (mut total, mut judged) = (0usize, 0usize);
+    for p in result.words.iter().flat_map(|w| w.phones.iter()) {
+        total += 1;
+        if p.level != Some(PhoneLevel::Unjudged) && p.confidence >= MIN_CONFIDENCE {
+            judged += 1;
+        }
+    }
+    total > 0 && judged * 2 >= total
 }
 
 fn skill_phone(s: &SkillId) -> Option<Phoneme> {

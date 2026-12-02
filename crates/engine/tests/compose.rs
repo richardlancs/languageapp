@@ -235,6 +235,34 @@ fn low_confidence_and_weak_overall_asks_to_retry() {
     insta::assert_yaml_snapshot!(tips);
 }
 
+/// FIX-007: a mid score with every sound judged and nothing wrong must never say "could not hear".
+#[test]
+fn judged_take_without_errors_never_says_could_not_hear() {
+    let words = vec![word("think", vec![ok(Th), ok(Ih), ok(Ng), ok(K)])];
+    for overall in [58u8, 79] {
+        let tips = composer().compose(&result(words.clone(), overall), None, "en");
+        assert_eq!(tips.len(), 1, "{tips:?}");
+        assert!(!tips[0].message.contains("could not hear"), "{tips:?}");
+        assert!(tips[0].message.starts_with("No single sound"), "{tips:?}");
+        assert_eq!(tips[0].severity, TipSeverity::Info);
+    }
+}
+
+/// The same take in every other UI language is localised, not English.
+#[test]
+fn keep_going_tip_is_translated() {
+    let words = vec![word("think", vec![ok(Th), ok(Ih), ok(Ng), ok(K)])];
+    let en = composer().compose(&result(words.clone(), 60), None, "en")[0]
+        .message
+        .clone();
+    for lang in ["ja", "ko", "zh-Hans", "zh-Hant", "vi", "hi"] {
+        let m = composer().compose(&result(words.clone(), 60), None, lang)[0]
+            .message
+            .clone();
+        assert_ne!(m, en, "{lang} fell back to English");
+    }
+}
+
 #[test]
 fn repeated_errors_of_one_skill_merge() {
     let words = vec![
