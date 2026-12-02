@@ -27,9 +27,18 @@ export function streakText(s: Streak): string {
 
 export type TodayLayout = 'new' | 'returning';
 
-/** New learner (no lesson finished yet) or returning. Without course data, the welcome layout. */
-export function todayLayout(courses: Pick<CourseSummary, 'lessons_completed'>[] | null): TodayLayout {
-  return courses && !isNewLearner(courses) ? 'returning' : 'new';
+/**
+ * New learner or returning. Returning as soon as any lesson is finished, or the learner has
+ * practiced outside the 3-minute check (recordings without placement), or on more than one day.
+ * Without course data, recordings and streak still decide, so a practiced learner never gets the welcome.
+ */
+export function todayLayout(
+  courses: Pick<CourseSummary, 'lessons_completed'>[] | null,
+  summary: Pick<ProgressSummary, 'attempts_total' | 'placement_done' | 'streak'>,
+): TodayLayout {
+  if (courses && !isNewLearner(courses)) return 'returning';
+  const practicedBeyondCheck = summary.attempts_total > 0 && !summary.placement_done;
+  return practicedBeyondCheck || summary.streak.best_days > 1 ? 'returning' : 'new';
 }
 
 /** Days with practice among the last 7 (today included), from GET /v1/progress/activity. */
@@ -173,7 +182,8 @@ function FirstSteps({
       title: t('home.steps.check.title'),
       body: t('home.steps.check.body'),
       done: placementDone,
-      action: <Link to="/placement">{t('home.steps.check.go')}</Link>,
+      // The hero card above is the check's one call to action; the list only shows where it stands.
+      action: null,
     },
     { id: 'lesson', icon: 'path', title: t('home.steps.lesson.title'), body: t('home.steps.lesson.body'), done: lessonsDone > 0, action: lessonAction },
     {
@@ -296,7 +306,7 @@ export function TodayView({
 }) {
   useT();
   const { summary, courses, words, activity } = data;
-  const layout = todayLayout(courses);
+  const layout = todayLayout(courses, summary);
   const minutes = Math.round(SESSION_BUDGET_S / 60);
   const ordered = courses ? orderCourses(courses) : [];
   const lessonsDone = ordered.reduce((n, c) => n + c.lessons_completed, 0);
