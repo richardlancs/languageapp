@@ -289,6 +289,7 @@
   "landing.trust.text": "We analyse each recording to score it, then delete it unless you choose to keep it. You can download or delete your data at any time.",
   "landing.trust.link": "Privacy and your data",
   "legal.draft": "This page is a draft. The full text is still being reviewed and is not final yet (policy version {version}).",
+  "legal.englishOnly": "Available in English only for now.",
   "legal.privacy": "Privacy policy",
   "legal.terms": "Terms of service",
   "legal.yourData.intro": "In the meantime, you can download or delete your data at any time:",
