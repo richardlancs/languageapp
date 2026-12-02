@@ -40,6 +40,9 @@
   color: var(--color-text);
 }
 .cardTitle a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
   color: inherit;
   text-decoration: none;
 }
