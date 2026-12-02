@@ -120,7 +120,8 @@ export function ConversationPage() {
   const [ending, setEnding] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const played = useRef(new Set<number>());
-  const take = useStreamingTake(realtime, TURN_MAX_MS);
+  // The mic stays open between turns so each answer is recorded from the tap; released at the end.
+  const take = useStreamingTake(realtime, TURN_MAX_MS, { keepMicOpen: true });
   const { phase, state, partial } = take;
 
   const play = useCallback((turn: ConversationTurn) => {
@@ -187,9 +188,17 @@ export function ConversationPage() {
     }
   }, [phase.kind, status, take]);
 
+  // The conversation is over: release the mic kept open between turns.
+  const over = !!summary || status === 'ended' || status === 'abandoned';
+  const { closeMic } = take;
+  useEffect(() => {
+    if (over) closeMic();
+  }, [over, closeMic]);
+
   const end = useCallback(async () => {
     setEnding(true);
     take.cancel();
+    take.closeMic();
     try {
       const s = await call(api.POST('/v1/conversations/{conversation_id}/end', { params: { path: { conversation_id: conversationId } } }));
       setSummary(s);
@@ -324,7 +333,7 @@ export function ConversationPage() {
           </div>
           {canSpeak || recording ? (
             <div className={styles.center}>
-              <RecordButton state={state} busy={phase.kind === 'connecting' || phase.kind === 'finishing'} onStart={begin} onStop={take.stop} maxMs={TURN_MAX_MS} />
+              <RecordButton state={state} busy={(phase.kind === 'connecting' || phase.kind === 'finishing') && !recording} onStart={begin} onStop={take.stop} maxMs={TURN_MAX_MS} />
               <Waveform analyser={take.recorder.analyser} active={recording} />
             </div>
           ) : null}

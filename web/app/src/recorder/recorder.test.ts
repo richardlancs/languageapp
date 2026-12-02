@@ -148,6 +148,53 @@ describe('recorder state machine', () => {
     expect(r.getState()).toEqual({ kind: 'idle' });
   });
 
+  it('keepMicOpen: the next take reuses the open mic; closeMic and dispose release it', async () => {
+    const live = { readyState: 'live', stop: vi.fn(() => void (live.readyState = 'ended')) };
+    const gum = vi.fn().mockResolvedValue({ getTracks: () => [live] } as unknown as MediaStream);
+    const r = new Recorder(deps({ getUserMedia: gum, keepMicOpen: true }));
+    await r.start();
+    await advance(600);
+    r.stop();
+    expect(r.getState().kind).toBe('recorded');
+    r.reset();
+    expect(live.stop).not.toHaveBeenCalled();
+    // The second take starts at once, without asking for the mic again.
+    void r.start();
+    expect(r.getState().kind).toBe('recording');
+    expect(gum).toHaveBeenCalledTimes(1);
+    await advance(600);
+    r.stop();
+    r.closeMic();
+    expect(live.stop).toHaveBeenCalledTimes(1);
+    // After release the next take asks for the mic again; dispose releases it for good.
+    live.readyState = 'live';
+    await r.start();
+    expect(gum).toHaveBeenCalledTimes(2);
+    r.dispose();
+    expect(live.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('closeMic does nothing during a take', async () => {
+    const live = { readyState: 'live', stop: vi.fn() };
+    const r = new Recorder(deps({ getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [live] }), keepMicOpen: true }));
+    await r.start();
+    r.closeMic();
+    expect(live.stop).not.toHaveBeenCalled();
+    expect(r.getState().kind).toBe('recording');
+  });
+
+  it('without keepMicOpen every take opens and releases the mic', async () => {
+    const gum = vi.fn().mockResolvedValue(stream);
+    const r = new Recorder(deps({ getUserMedia: gum }));
+    await r.start();
+    await advance(600);
+    r.stop();
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    r.reset();
+    await r.start();
+    expect(gum).toHaveBeenCalledTimes(2);
+  });
+
   it('ignores invalid transitions', () => {
     const idle: RecorderState = { kind: 'idle' };
     expect(recorderReducer(idle, { type: 'STOP', reason: 'user' })).toBe(idle);
