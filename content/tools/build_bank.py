@@ -27,7 +27,7 @@ import p2_items  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONTENT = os.path.dirname(HERE)
 SRC = os.path.join(HERE, "bank_src")
-OUT = os.path.join(CONTENT, "bank")
+OUT = os.environ.get("BANK_OUT") or os.path.join(CONTENT, "bank")  # BANK_OUT: build somewhere else (see content/bank/README.md, healthcare track)
 # Namespace for stable item IDs: uuid5(NS, content_id). Never change it, or every item gets a new ID.
 NS = uuid.uuid5(uuid.NAMESPACE_DNS, "bank.content.clearspeak.invalid")
 MIN_CELL = 20  # every (phone, L1) cell needs at least this many items
@@ -49,6 +49,9 @@ def main():
     skills = {s["id"]: s for s in skills_doc["skills"]}
     zipf = json.load(open(os.path.join(SRC, "zipf.json")))
     zipf.update(json.load(open(os.path.join(SRC, "zipf_p2.json"))))
+    hz = os.path.join(SRC, "zipf_health.json")
+    if os.path.exists(hz):  # estimates for the healthcare/workplace track (wordfreq was not available)
+        zipf.update({k: v for k, v in json.load(open(hz)).items() if k not in zipf})
     ov_path = os.path.join(SRC, "pron_overrides.json")
     overrides = json.load(open(ov_path)) if os.path.exists(ov_path) else {}
 
@@ -277,15 +280,16 @@ def main():
     s2, ph2 = bld.sentences_and_phrases(seen)
     rh2 = bld.rhythm(seen)
     cs2 = bld.connected(seen)
+    hw, hph, hs = bld.health(seen | {r["content_id"] for r in w_rows + w2})
     cs_sent = [r for r in cs2 if r["kind"] == "sentence"]
     cs_phr = [r for r in cs2 if r["kind"] == "phrase"]
     if bld.errors:
         sys.exit("\n".join(bld.errors))
     pc_rows = bld.perception(mp_rows + mp2, PERCEPTION_CAP)
     mp_all = mp_rows + mp2 + sp2
-    w_all = w_rows + w2
-    s_all = s_rows + s2 + rh2 + cs_sent
-    ph_all = ph2 + cs_phr
+    w_all = w_rows + w2 + hw
+    s_all = s_rows + s2 + rh2 + cs_sent + hs
+    ph_all = ph2 + cs_phr + hph
     ids = [r["content_id"] for r in mp_all + w_all + s_all + ph_all + pc_rows]
     dup = [k for k, v in Counter(ids).items() if v > 1]
     if dup:

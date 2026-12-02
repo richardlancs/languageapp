@@ -220,6 +220,29 @@
           ],
           "description": "Phase 2 items start as pending: a person must review before release."
         },
+        "track": {
+          "enum": [
+            "healthcare",
+            "workplace"
+          ],
+          "description": "Goal track the item was written for (FIX-020). Courses `english-for-healthcare` and `workplace-english` draw on these."
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^[a-z-]+$",
+          "description": "Theme inside the track, for example `symptoms` or `handover`."
+        },
+        "needs_review": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "native_speaker",
+              "clinician"
+            ]
+          },
+          "description": "Who must review the text before release. Healthcare items need a clinician as well as a native speaker."
+        },
         "sentence_stress": {
           "type": "array",
           "items": {

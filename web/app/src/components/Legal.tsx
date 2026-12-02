@@ -1,6 +1,9 @@
 import { Link, useParams } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { useT } from '../i18n/useT';
+import { LEGAL_DOCS } from '../legal/docs';
+import { Markdown } from '../legal/Markdown';
+import styles from '../legal/legal.module.css';
 
 function LegalNotFound() {
   const { t } = useT();
@@ -14,20 +17,21 @@ function LegalNotFound() {
   );
 }
 
-/** /legal/privacy and /legal/terms. The reviewed text is not published yet: say so, and point to the real controls. */
+/**
+ * /legal/privacy and /legal/terms: the full draft text from docs/legal, in English.
+ * The draft banner comes from the document itself. Other UI languages get a one-line notice.
+ */
 export function Legal() {
   const { doc } = useParams();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { me } = useAuth();
   if (doc !== 'privacy' && doc !== 'terms') return <LegalNotFound />;
   const title = doc === 'privacy' ? t('legal.privacy') : t('legal.terms');
   return (
     <section>
       <h1>{title}</h1>
-      <p className="lead" role="note">
-        {t('legal.draft', { version: '2026-11-01' })}
-      </p>
-      <p>
+      {locale !== 'en' ? <p className={`muted ${styles.english}`}>{t('legal.englishOnly')}</p> : null}
+      <p className="lead">
         {me ? (
           <>
             {t('legal.yourData.intro')} <Link to="/account/privacy">{t('legal.yourData.link')}</Link>
@@ -36,6 +40,9 @@ export function Legal() {
           t('legal.yourData.guest')
         )}
       </p>
+      <div className={styles.doc} lang="en">
+        <Markdown source={LEGAL_DOCS[doc]} />
+      </div>
     </section>
   );
 }

@@ -833,7 +833,7 @@ h2 {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--color-secondary), var(--color-secondary-400));
+  background: linear-gradient(90deg, var(--color-secondary), var(--color-secondary-light));
   transform-origin: left center;
   /* moving in place: 300 ms ease-in-out, grows from its last value */
   transition: transform calc(var(--motion-base) * 1.5) var(--motion-ease-in-out);
@@ -1017,7 +1017,7 @@ h2 {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  background: var(--color-primary-50);
+  background: var(--color-tint);
   color: var(--color-primary-strong);
 }
 .how-num {
@@ -1081,7 +1081,7 @@ h2 {
   height: 26px;
   padding: 3px;
   border-radius: 50%;
-  background: var(--color-primary-50);
+  background: var(--color-tint);
   color: var(--color-primary-strong);
   vertical-align: 0;
 }
@@ -1164,7 +1164,7 @@ h2 {
   gap: var(--space-1);
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--color-accent-100);
+  background: var(--color-lime-tint);
   box-shadow: inset 0 0 0 1px var(--color-accent-strong);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -1194,7 +1194,7 @@ h2 {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-neutral-400);
+  background: var(--color-outline);
 }
 .stress-shape > span[data-stressed] {
   width: 14px !important;

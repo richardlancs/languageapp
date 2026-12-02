@@ -3,6 +3,9 @@
    reflection of that window. Sizes come from the parent: --phone-w (outer width). The home screen
    is laid out at 330 px wide (real app sizes, a large phone) and scaled to fit. Tokens only. */
 .phone {
+  /* The device is a physical object: the same ink metal and white glare in both themes. */
+  --device-ink: var(--color-neutral-900);
+  --device-glass: var(--color-neutral-50);
   --rim: calc(var(--phone-w) * 0.016);
   --bezel: calc(var(--phone-w) * 0.03);
   --frame-r: calc(var(--phone-w) * 0.155);
@@ -14,17 +17,17 @@
   /* A rounded metal side: bright where it faces the window, a dark core, a faint rim light. */
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--color-neutral-300) 80%, var(--color-text)) 0%,
-    color-mix(in srgb, var(--color-neutral-500) 70%, var(--color-text)) 1.4%,
+    color-mix(in srgb, var(--color-neutral-300) 80%, var(--device-ink)) 0%,
+    color-mix(in srgb, var(--color-neutral-500) 70%, var(--device-ink)) 1.4%,
     var(--color-neutral-700) 4%,
     var(--color-neutral-800) 50%,
-    var(--color-text) 96%,
-    color-mix(in srgb, var(--color-neutral-600) 60%, var(--color-text)) 100%
+    var(--device-ink) 96%,
+    color-mix(in srgb, var(--color-neutral-600) 60%, var(--device-ink)) 100%
   );
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--color-neutral-300) 60%, transparent),
     inset 1px 0 0 color-mix(in srgb, var(--color-neutral-200) 70%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--color-text) 80%, transparent);
+    inset 0 -1px 0 color-mix(in srgb, var(--device-ink) 80%, transparent);
 }
 /* Side buttons on the lit (left) edge. */
 .buttonTop,
@@ -48,7 +51,7 @@
   height: 100%;
   overflow: hidden;
   /* Black glass around the display, then the display itself. */
-  border: var(--bezel) solid var(--color-text);
+  border: var(--bezel) solid var(--device-ink);
   border-radius: calc(var(--frame-r) - var(--rim));
   background: var(--color-bg);
   box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color-neutral-500) 50%, transparent);
@@ -64,11 +67,11 @@
   background:
     linear-gradient(
       128deg,
-      color-mix(in srgb, var(--color-surface) 6%, transparent) 0%,
-      color-mix(in srgb, var(--color-surface) 5%, transparent) 20%,
+      color-mix(in srgb, var(--device-glass) 6%, transparent) 0%,
+      color-mix(in srgb, var(--device-glass) 5%, transparent) 20%,
       transparent 33%
     ),
-    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--color-text) 4%, transparent));
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--device-ink) 4%, transparent));
 }
 .island {
   position: absolute;
@@ -78,7 +81,7 @@
   height: calc(var(--phone-w) * 0.075);
   transform: translateX(-50%);
   border-radius: var(--radius-pill);
-  background: var(--color-text);
+  background: var(--device-ink);
   z-index: 3;
 }
 /* The home screen at real app sizes, scaled to the screen. */

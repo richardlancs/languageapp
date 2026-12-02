@@ -1,0 +1,96 @@
+# Healthcare and workplace sentences (original text, FIX-020). DRAFT: every line needs native-speaker AND clinician review.
+# Format: primary_skill[+extra_skill...] | track/theme | sentence. track = healthcare or workplace. 4-12 words, every word in CMUdict.
+# Rules: generic wording only; no drug names, no doses, no medical advice. build_bank.py checks that every targeted phone occurs.
+# --- healthcare / greeting and identifying the patient
+rhythm:sentence | healthcare/greeting | Hello, I am your nurse for this shift.
+contrast:TH-S | healthcare/greeting | Can you tell me your surname and birth date?
+phone:D@coda | healthcare/greeting | Please check your name on this card.
+contrast:L-R | healthcare/greeting | Let me read your name on the card.
+contrast:V-W | healthcare/greeting | Welcome to the ward. I will take your vital signs.
+phone:S@cluster | healthcare/greeting | Please sit still while I check your pulse.
+rhythm:sentence | healthcare/greeting | Is this your correct address and phone number?
+# --- healthcare / pain and symptoms
+phone:ER | healthcare/symptoms | Where does it hurt the most?
+contrast:TH-F | healthcare/symptoms | Do you feel a sharp or throbbing pain?
+contrast:IY-IH | healthcare/symptoms | Does it feel better when you sit still?
+rhythm:sentence | healthcare/symptoms | How long have you had this pain?
+rhythm:sentence | healthcare/symptoms | On a scale of zero to ten, how bad is it?
+phone:K@coda | healthcare/symptoms | Do you feel sick or dizzy?
+contrast:EH-AE | healthcare/symptoms | Have you had a fever, a rash or a headache?
+contrast:L-R | healthcare/symptoms | Is the pain in your left or right leg?
+phone:NG@coda | healthcare/symptoms | Are you having any itching or swelling?
+contrast:V-B | healthcare/symptoms | Have you been vomiting since breakfast?
+contrast:CH-SH | healthcare/symptoms | Is the pain in your chest or your shoulder?
+# --- healthcare / simple instructions
+contrast:IY-IH | healthcare/instructions | Please breathe in and hold it.
+rhythm:sentence | healthcare/instructions | Please take a deep breath.
+contrast:UW-UH | healthcare/instructions | Please put your foot up on the stool.
+phone:L@coda | healthcare/instructions | Please call me if you feel unwell.
+rhythm:sentence | healthcare/instructions | Take one tablet twice a day with food.
+rhythm:sentence | healthcare/instructions | Take this medicine after meals.
+contrast:TH-S | healthcare/instructions | Do not eat or drink anything this morning.
+contrast:V-W | healthcare/instructions | Please wait here until the doctor visits you.
+phone:T@coda | healthcare/instructions | Please do not eat before the test.
+contrast:P-B | healthcare/instructions | Please press the button if you need help.
+# --- healthcare / numbers, times and units
+contrast:TH-S | healthcare/numbers | Your temperature is thirty-seven degrees.
+contrast:TH-F | healthcare/numbers | Please wait for thirty or forty minutes.
+phone:V@coda | healthcare/numbers | Please rest for five minutes.
+phone:T@coda | healthcare/numbers | Your next appointment is at eight thirty.
+contrast:S-Z | healthcare/numbers | Your pulse is sixty beats a minute.
+# --- healthcare / handover
+rhythm:sentence | healthcare/handover | This patient is stable and comfortable now.
+rhythm:sentence | healthcare/handover | He was admitted this morning with chest pain.
+rhythm:sentence | healthcare/handover | The doctor has seen her and ordered a scan.
+rhythm:sentence | healthcare/handover | I will hand over to the night nurse now.
+rhythm:sentence | healthcare/handover | Nothing else to report. Do you have any questions?
+contrast:V-W | healthcare/handover | The patient is very weak and needs a wheelchair.
+contrast:L-R | healthcare/handover | Please record his fluid intake in the chart.
+# --- healthcare / calling a doctor
+rhythm:sentence | healthcare/calling-doctor | Hello doctor, this is the nurse on ward three.
+rhythm:sentence | healthcare/calling-doctor | I am calling about the patient in bed six.
+rhythm:sentence | healthcare/calling-doctor | His breathing has become faster in the last hour.
+rhythm:sentence | healthcare/calling-doctor | His blood pressure is lower than this morning.
+rhythm:sentence | healthcare/calling-doctor | I am worried about him. Can you come and see him?
+rhythm:sentence | healthcare/calling-doctor | Could you please review her as soon as you can?
+phone:S@cluster | healthcare/calling-doctor | I think she is still in pain.
+# --- healthcare / empathy
+rhythm:sentence | healthcare/empathy | I am sorry you are in pain.
+rhythm:sentence | healthcare/empathy | Take your time. There is no rush.
+rhythm:sentence | healthcare/empathy | I understand this is hard for you.
+contrast:UW-UH | healthcare/empathy | You should feel better soon.
+# --- workplace / meetings
+rhythm:sentence | workplace/meetings | Let us start the meeting.
+rhythm:sentence | workplace/meetings | Could you repeat that, please?
+rhythm:sentence | workplace/meetings | I would like to add one point.
+rhythm:sentence | workplace/meetings | Sorry, I did not catch your last point.
+rhythm:sentence | workplace/meetings | Can we go through the agenda first?
+contrast:TH-S | workplace/meetings | I think we should send the plan this week.
+contrast:V-W | workplace/meetings | We will review the plan next week.
+phone:L@coda | workplace/meetings | Let me email the full file to all of you.
+contrast:L-R | workplace/meetings | Let me check the report and reply by Friday.
+phone:S@cluster | workplace/meetings | Let us discuss the next step in the project.
+rhythm:sentence | workplace/meetings | Does anyone have any questions?
+rhythm:sentence | workplace/meetings | Sorry, could you speak a little slower?
+# --- workplace / phone calls
+rhythm:sentence | workplace/phone-calls | Hello, this is the nurse unit. How can I help?
+rhythm:sentence | workplace/phone-calls | Could I speak to the manager, please?
+rhythm:sentence | workplace/phone-calls | Sorry, the line is not clear. Could you repeat that?
+rhythm:sentence | workplace/phone-calls | I will call you back in ten minutes.
+rhythm:sentence | workplace/phone-calls | Can you spell your last name, please?
+contrast:EH-AE | workplace/phone-calls | Can I ask you to send that again?
+# --- workplace / shifts and handover
+rhythm:sentence | workplace/shifts | My shift starts at seven and ends at three.
+rhythm:sentence | workplace/shifts | I am covering for a colleague today.
+contrast:TH-S | workplace/shifts | Can you swap shifts with me on Thursday?
+# --- workplace / asking for help
+rhythm:sentence | workplace/help | Excuse me, could you help me with this?
+rhythm:sentence | workplace/help | I am not sure how to do this. Can you show me?
+rhythm:sentence | workplace/help | Thank you so much for your help.
+contrast:V-W | workplace/help | Would you have a moment to walk me through it?
+# --- workplace / small talk with colleagues
+rhythm:sentence | workplace/small-talk | How was your weekend?
+rhythm:sentence | workplace/small-talk | I am new here, so I am still learning.
+rhythm:sentence | workplace/small-talk | The weather is lovely today, is it not?
+contrast:TH-F | workplace/small-talk | I have worked here for three months.
+contrast:L-R | workplace/small-talk | Are you ready for lunch?

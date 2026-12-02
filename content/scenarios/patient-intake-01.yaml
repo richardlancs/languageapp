@@ -1,0 +1,48 @@
+# DRAFT (FIX-020): needs native-speaker AND clinician review before release. The partner is the patient; the learner is the nurse.
+# Limits of the conversation guardrails (crates/conversation/src/guard.rs): a learner turn containing "date of birth",
+# "phone number", "medication", "prescription" or "diagnosis" counts as off topic, so this scenario avoids those words.
+id: patient-intake-01
+kind: healthcare
+title: Admitting a new patient
+description: >-
+  You are a nurse on a hospital ward and a new patient has just arrived. Greet
+  the patient, check their name, ask where it hurts and for how long, ask about
+  allergies, and explain what will happen next.
+level: B1
+partner_role: Patient arriving on the ward
+learner_role: Nurse admitting the patient
+goal: Check the patient's name, ask about pain and allergies, and explain the next step.
+opening_line: Hello, I think I am in the right place. Are you the nurse for my bed?
+target_words: [nurse, patient, pain, chest, throat, breathe, allergic, thirty, think, doctor, hurt, weight]
+target_skills: ["phone:TH", "contrast:L-R", "contrast:V-W", "stress:lexical", "phone:ER"]
+max_learner_turns: 8
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Tom
+  description: >-
+    A friendly man in his fifties who feels a little worried about a pain in
+    his chest. He answers in short, simple sentences, describes how he feels in
+    plain words, and asks the nurse what will happen next. He never gives
+    medical advice and never says what is wrong with him.
+setting: A hospital ward at the start of the morning shift; the patient is sitting on a chair beside an empty bed.
+goals:
+  - Greet the nurse and say you are here to be admitted.
+  - Say your name when the nurse asks, and check the nurse has it right.
+  - Say where it hurts and how long it has hurt, in simple words.
+  - Say you are allergic to one thing, for example nuts, when the nurse asks about allergies.
+  - Ask what will happen next, and say thank you.
+min_learner_turns: 4
+vocabulary:
+  a1: [nurse, doctor, name, pain, bed, help, please, thank, hurt, water]
+  a2: [patient, chest, head, three, days, sleep, breathe, tired, morning, hospital]
+  b1: [allergic, allergy, worried, symptoms, dizzy, ward, appointment, tablet, thirty, throat]
+  b2: [uncomfortable, temperature, comfortable, admitted, medicine, weight, breathing, pressure]
+topic_words: [nurse, patient, doctor, ward, bed, pain, hurt, hurts, ache, chest, throat, head, stomach, breathe, breathing, allergic, allergy, allergies, nuts, name, age, weight, temperature, blood, pressure, tablet, medicine, worried, dizzy, sick, fever, cough, test, wait, help, hospital, admitted, sleep, tired]
+fallback_lines:
+  - Sorry, nurse. Could you say that again, please?
+  - It hurts here, in my chest. Will the doctor come soon?
+  - I am a little worried, nurse. How long will I wait?
+  - I am allergic to nuts. Is that important for you to know?
+closing_line: Thank you, nurse. I feel better now that I know what happens next. I will wait here for the doctor.

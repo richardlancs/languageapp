@@ -47,6 +47,7 @@ export const GOALS = [
   { value: 'job_interviews', get label() { return t('onboarding.goal.job_interviews'); } },
   { value: 'exam', get label() { return t('onboarding.goal.exam'); } },
   { value: 'work_meetings', get label() { return t('onboarding.goal.work_meetings'); } },
+  { value: 'healthcare', get label() { return t('onboarding.goal.healthcare'); } },
   { value: 'travel', get label() { return t('onboarding.goal.travel'); } },
 ] as const;
 export type Goal = (typeof GOALS)[number]['value'];
