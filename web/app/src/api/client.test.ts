@@ -30,4 +30,19 @@ describe('api client', () => {
       retryAfterS: 3,
     });
   });
+
+  it('reads a 400 for a malformed path id as not found, but keeps other 400s', async () => {
+    const mk = (code: string, detail: string) => ({ code, status: 400, detail, errors: [] });
+    const res = () => new Response(null, { status: 400 });
+    await expect(call(Promise.resolve({ error: mk('bad_request', 'Path parameter must be a UUID.'), response: res() }))).rejects.toMatchObject({
+      status: 400,
+      code: 'not_found',
+    });
+    await expect(call(Promise.resolve({ error: mk('bad_request', 'Request body is not valid JSON.'), response: res() }))).rejects.toMatchObject({
+      code: 'bad_request',
+    });
+    await expect(call(Promise.resolve({ error: mk('validation_failed', 'Path parameter x'), response: res() }))).rejects.toMatchObject({
+      code: 'validation_failed',
+    });
+  });
 });

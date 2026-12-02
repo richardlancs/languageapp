@@ -162,6 +162,7 @@ pub async fn streak_inputs_around_session(
                    count(DISTINCT a.item_id) FILTER (WHERE a.session_id IS DISTINCT FROM $2)::int8 AS m
               FROM attempts a, z
              WHERE a.user_id = $1 AND a.status = 'scored'
+               AND EXISTS (SELECT 1 FROM attempt_results r WHERE r.attempt_id = a.id AND r.overall_score > 0)
              GROUP BY 1
          )
          SELECT z.tz, (now() AT TIME ZONE z.tz)::date,

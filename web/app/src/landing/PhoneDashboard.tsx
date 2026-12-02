@@ -11,42 +11,67 @@ import { StreakFlame } from '../streak';
 import s from './PhoneDashboard.module.css';
 
 /**
- * Seed data for the phone: a Japanese speaker five days into a streak, two lessons into the
- * six-lesson "R and L" course, with three words the engine would pick for them.
+ * Seed data for the phone: a learner five days into a streak, two lessons into a six-lesson
+ * course that follows the UI language (see COURSES), with three words the engine would pick.
  */
-const COURSE: CourseSummary = {
-  id: 'r-and-l',
-  title_key: 'course.r_and_l.title',
-  description_key: 'course.r_and_l.description',
+type Phone = PracticeWord['weak_phones'][number];
+const COURSE_BASE = {
   kind: 'authored',
-  skills: ['contrast:L-R', 'phone:R@onset', 'phone:L@onset', 'phone:L@coda'],
   lesson_count: 6,
   lessons_completed: 2,
   progress_0_1: 2 / 6,
-  next_lesson_id: 'r-and-l-3',
   locked: false,
   // Recommended goes on the For you course in the real Today, not on the one you continue.
   recommended: false,
   estimated_minutes: 24,
   status: 'in_progress',
   last_activity_at: '2026-11-27T08:10:00Z',
-} as CourseSummary;
+} as const;
+/** Japanese UI: the R and L course, whose first lessons are written for Japanese speakers. Every other language: TH sounds, hard for most learners. */
+const COURSES: Record<'ja' | 'other', { course: CourseSummary; words: readonly [string, string, string]; phones: readonly [Phone, Phone, Phone] }> = {
+  ja: {
+    course: {
+      ...COURSE_BASE,
+      id: 'r-and-l',
+      title_key: 'course.r_and_l.title',
+      description_key: 'course.r_and_l.description',
+      skills: ['contrast:L-R', 'phone:R@onset', 'phone:L@onset', 'phone:L@coda'],
+      next_lesson_id: 'r-and-l-3',
+    } as CourseSummary,
+    words: ['right', 'light', 'rice'],
+    phones: ['R', 'L', 'R'],
+  },
+  other: {
+    course: {
+      ...COURSE_BASE,
+      id: 'th-sounds',
+      title_key: 'course.th_sounds.title',
+      description_key: 'course.th_sounds.description',
+      skills: ['phone:TH', 'phone:DH', 'contrast:TH-S', 'contrast:DH-D'],
+      next_lesson_id: 'th-sounds-3',
+    } as CourseSummary,
+    words: ['think', 'brother', 'three'],
+    phones: ['TH', 'DH', 'TH'],
+  },
+};
 const STREAK: Streak = { current_days: 5, best_days: 9, practiced_today: true, timezone: 'Asia/Tokyo' } as Streak;
-const WORDS = (['right', 'light', 'rice'] as const).map(
-  (word, i): PracticeWord => ({
-    word,
-    item_id: `00000000-0000-4000-8000-00000000000${i + 1}`,
-    content_id: `landing-${word}`,
-    kind: 'word',
-    weakness_0_1: 0.7 - i * 0.1,
-    // Reasons with short, time-independent text, so each fits one line.
-    reason: i === 1 ? 'new_word' : 'recent_misses',
-    reasons: i === 1 ? ['new_word', 'weak_phones'] : ['recent_misses', 'weak_phones'],
-    last_practiced_at: '2026-11-27T08:10:00Z',
-    weak_phones: [word === 'light' ? 'L' : 'R'],
-    attempts: 3 - i,
-  }),
-);
+function seedWords(c: (typeof COURSES)['ja']): PracticeWord[] {
+  return c.words.map(
+    (word, i): PracticeWord => ({
+      word,
+      item_id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+      content_id: `landing-${word}`,
+      kind: 'word',
+      weakness_0_1: 0.7 - i * 0.1,
+      // Reasons with short, time-independent text, so each fits one line.
+      reason: i === 1 ? 'new_word' : 'recent_misses',
+      reasons: i === 1 ? ['new_word', 'weak_phones'] : ['recent_misses', 'weak_phones'],
+      last_practiced_at: '2026-11-27T08:10:00Z',
+      weak_phones: [c.phones[i]],
+      attempts: 3 - i,
+    }),
+  );
+}
 /** The app's bottom navigation on phones (App.tsx NAV), Today selected. */
 const NAV: { label: string; icon: IconName }[] = [
   { label: 'nav.today', icon: 'home' },
@@ -100,8 +125,11 @@ function useEndAboveTabs(page: RefObject<HTMLDivElement | null>, tabs: RefObject
 }
 
 export function PhoneDashboard() {
-  const { t } = useT();
-  const title = courseTitle(COURSE);
+  const { t, locale } = useT();
+  const seed = COURSES[locale === 'ja' ? 'ja' : 'other'];
+  const course = seed.course;
+  const words = seedWords(seed);
+  const title = courseTitle(course);
   const page = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   useEndAboveTabs(page, tabs);
@@ -130,11 +158,11 @@ export function PhoneDashboard() {
 
             <div className="card hero-card today-course">
               <p className="eyebrow">{t('home.back.continue')}</p>
-              <CourseBadge course={COURSE} />
+              <CourseBadge course={course} />
               <p className={s.courseTitle}>{title}</p>
-              <CourseMeter course={COURSE} label={t('courses.progressLabel', { course: title })} />
+              <CourseMeter course={course} label={t('courses.progressLabel', { course: title })} />
               <p className="today-meta">
-                <Icon name="path" /> {t('home.back.next', { n: 3, total: COURSE.lesson_count })}
+                <Icon name="path" /> {t('home.back.next', { n: 3, total: course.lesson_count })}
               </p>
               <div className={s.actions}>
                 <span className="btn">{t('home.link.courses')}</span>
@@ -149,7 +177,7 @@ export function PhoneDashboard() {
               </div>
             </div>
 
-            <WordsToPractice words={WORDS} limit={3} headingLevel={3} />
+            <WordsToPractice words={words} limit={3} headingLevel={3} />
           </div>
 
           <div className={s.tabs} ref={tabs}>
