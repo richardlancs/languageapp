@@ -17,7 +17,7 @@
   max-width: none;
   translate: -50% 0;
   scale: -1 1;
-  filter: blur(18px);
+  filter: blur(18px) var(--effect-photo-dim);
   opacity: 0.55;
   mask-image: linear-gradient(transparent, var(--color-text) 45%);
 }

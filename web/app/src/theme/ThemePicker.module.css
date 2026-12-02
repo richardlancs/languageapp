@@ -1,0 +1,40 @@
+/* Theme radios: the whole row is the target (via the label), like the strictness picker. Tokens only. */
+.picker {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.row {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: var(--size-tap-min);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-sm);
+}
+.row:has(input:checked) {
+  background: var(--color-tint);
+}
+.row:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.row input[type='radio'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0 var(--space-1);
+  accent-color: var(--color-primary);
+}
+.row label {
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+.row label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
