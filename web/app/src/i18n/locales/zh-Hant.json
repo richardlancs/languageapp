@@ -290,6 +290,7 @@
   "landing.trust.text": "我們會分析每段錄音來評分，之後會將其刪除，除非你選擇保留。你可以隨時下載或刪除你的資料。",
   "landing.trust.link": "隱私與你的資料",
   "legal.draft": "本頁為草稿。完整內容仍在審核中，尚未定稿（政策版本 {version}）。",
+  "legal.englishOnly": "目前僅提供英文版。",
   "legal.privacy": "隱私權政策",
   "legal.terms": "服務條款",
   "legal.yourData.intro": "在此期間，你可以隨時下載或刪除你的資料：",

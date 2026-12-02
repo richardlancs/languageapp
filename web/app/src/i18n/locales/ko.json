@@ -290,6 +290,7 @@
   "landing.trust.text": "녹음은 점수를 매기기 위해 분석하며, 직접 보관을 선택하지 않으면 그 후에 삭제해요. 데이터는 언제든지 내려받거나 삭제할 수 있어요.",
   "landing.trust.link": "개인정보와 내 데이터",
   "legal.draft": "이 페이지는 초안이에요. 전체 내용은 아직 검토 중이며 확정되지 않았어요(정책 버전 {version}).",
+  "legal.englishOnly": "현재는 영어로만 제공됩니다.",
   "legal.privacy": "개인정보 처리방침",
   "legal.terms": "이용약관",
   "legal.yourData.intro": "그동안에도 언제든지 데이터를 내려받거나 삭제할 수 있어요:",
