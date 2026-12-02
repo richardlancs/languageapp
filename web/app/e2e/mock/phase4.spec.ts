@@ -24,7 +24,7 @@ test('installable: manifest, icons and an active service worker', async ({ page 
   expect(cached).toBeGreaterThan(0);
 });
 
-test('offline drill -> queue -> reconnect -> server results', async ({ page, context }) => {
+test('offline drill -> queue -> reconnect -> server results', async ({ page, context, browserName }) => {
   await signUpAndOnboard(page);
   await swReady(page);
 
@@ -60,6 +60,9 @@ test('offline drill -> queue -> reconnect -> server results', async ({ page, con
   expect(await page.evaluate(() => indexedDB.databases().then((d) => d.some((x) => x.name === 'clearspeak-offline')))).toBe(true);
 
   await context.setOffline(false);
+  // Playwright's Firefox turns navigator.onLine back to true but fires no 'online' event, which a real
+  // browser does on reconnect and the app listens for (useOnline). Fire it as the browser would.
+  if (browserName === 'firefox') await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(queue.locator('li').first()).toHaveAttribute('data-status', 'scored', { timeout: 20_000 });
   await expect(queue.locator('li').first()).toContainText(/Score \d+/);
 

@@ -1,3 +1,6 @@
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 import { TAKE_WAV } from './e2e/real/fixture';
 
@@ -15,7 +18,15 @@ const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-medi
  */
 const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
 const phone = { width: 360, height: 780 };
-const firefoxMic = { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.volume_scale': '0.0' } };
+// Firefox creates ~/Library/Application Support/Firefox before it reads -profile. Where macOS privacy
+// protection denies that (seen on macOS 27 when run from an app's process tree) it exits with "Could not
+// find profile folder" and every Firefox test fails to launch. MOZ_APP_DATA moves that folder to temp.
+const firefoxAppData = join(tmpdir(), 'clearspeak-pw-firefox');
+mkdirSync(firefoxAppData, { recursive: true });
+const firefoxMic = {
+  firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.volume_scale': '0.0' },
+  env: { ...process.env, MOZ_APP_DATA: firefoxAppData },
+};
 // Firefox and WebKit run the same mock specs at desktop size and at 360 px. WebKit has no fake
 // microphone switch: e2e/mock/fixtures.ts stubs getUserMedia on every non-Chromium page.
 const engines: PlaywrightTestConfig['projects'] = [

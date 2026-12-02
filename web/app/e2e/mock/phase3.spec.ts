@@ -162,9 +162,27 @@ test('locale switch renders every locale without overflow', async ({ page }) => 
     await expect(page.getByRole('heading', { level: 1, name: c['account.title'] })).toBeVisible();
     await noHScroll(page);
   }
-  // the choice survives a reload
+  // The choice survives a reload. Prism is stateless (GET /v1/me always answers ui_locale "en", and
+  // LocaleSync applies that once /v1/me loads), so keep the saved ui_locale here as the server would.
+  // Wait for the save before reloading, and check after /v1/me has loaded, so timing cannot pass it.
+  let saved: string | null = null;
+  await page.route('**/v1/me', async (route) => {
+    const req = route.request();
+    if (req.method() === 'PATCH') {
+      const body = req.postDataJSON() as { ui_locale?: string };
+      if (body.ui_locale) saved = body.ui_locale;
+    }
+    const res = await route.fetch();
+    const me = (await res.json()) as Record<string, unknown>;
+    await route.fulfill({ response: res, json: saved ? { ...me, ui_locale: saved } : me });
+  });
+  const patched = page.waitForResponse((r) => r.url().endsWith('/v1/me') && r.request().method() === 'PATCH');
   await page.locator('header').getByTestId('locale-switcher').selectOption('ja');
+  await patched;
+  const meLoaded = page.waitForResponse((r) => r.url().endsWith('/v1/me') && r.request().method() === 'GET');
   await page.reload();
+  await meLoaded;
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.getByRole('heading', { level: 1, name: catalog('ja')['account.title'] })).toBeVisible();
   await page.locator('header').getByTestId('locale-switcher').selectOption('en');
 });
