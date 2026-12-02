@@ -83,6 +83,9 @@ export function Landing() {
                 <StartLink to="/signup" size="regular">
                   {t('landing.final.cta')}
                 </StartLink>
+                <p className={styles.trust}>
+                  {t('landing.trust.text')} <Link to="/legal/privacy">{t('landing.trust.link')}</Link>
+                </p>
               </div>
             </section>
           </main>

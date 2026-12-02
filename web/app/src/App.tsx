@@ -30,6 +30,7 @@ import { BillingPage, PricingPage } from './billing/Billing';
 import { LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
 import { Icon, type IconName } from './components/Icon';
+import { DeletionPending } from './privacy/DeletionPending';
 import { PrivacyPage } from './privacy/PrivacyPage';
 import { ReportsPage } from './reports/ReportsPage';
 import { ConversationPage } from './speak/ConversationPage';
@@ -161,6 +162,16 @@ function NotFound() {
 }
 
 export function App() {
+  const { me } = useAuth();
+  // Deletion scheduled (7-day grace period): nothing of the app but the cancel screen.
+  if (me?.deletion_scheduled_for) {
+    return (
+      <>
+        <LocaleSync />
+        <DeletionPending me={me} />
+      </>
+    );
+  }
   return (
     <>
     <LocaleSync />

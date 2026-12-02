@@ -123,7 +123,7 @@ test('privacy: export link and a scheduled, cancellable deletion', async ({ page
   await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/v1\/me\/dsar\/.+\/download$/);
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await expect(page.getByText('Please tick the box to confirm.')).toBeVisible();
-  await page.getByLabel('Password').fill('correct-horse-battery-staple');
+  await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery-staple');
   await page.getByLabel(/I understand that after 7 days/).check();
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await expect(page.getByTestId('delete-scheduled')).toContainText('Deletion scheduled');

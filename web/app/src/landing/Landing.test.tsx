@@ -32,6 +32,13 @@ describe('Landing', () => {
     for (const a of logins) expect(a).toHaveAttribute('href', '/login');
   });
 
+  it('states what happens to voice recordings and links to the privacy page', () => {
+    setup();
+    const main = within(screen.getByRole('main'));
+    expect(main.getByText(/then delete it unless you choose to keep it/)).toBeInTheDocument();
+    expect(main.getByRole('link', { name: 'Privacy and your data' })).toHaveAttribute('href', '/legal/privacy');
+  });
+
   it('shows how it works as an ordered list of three steps', () => {
     setup();
     const section = screen.getByRole('heading', { level: 2, name: 'How it works' }).closest('section')!;
