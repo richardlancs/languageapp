@@ -517,9 +517,14 @@ async fn login_during_deletion_grace_allows_only_cancel(pool: PgPool) {
     t.get("/v1/courses", &s2)
         .await
         .assert_problem(401, "unauthenticated");
-    t.json(Method::PATCH, "/v1/me", Some(&s2), json!({"display_name": "x"}))
-        .await
-        .assert_problem(401, "unauthenticated");
+    t.json(
+        Method::PATCH,
+        "/v1/me",
+        Some(&s2),
+        json!({"display_name": "x"}),
+    )
+    .await
+    .assert_problem(401, "unauthenticated");
     t.json(
         Method::POST,
         "/v1/me/dsar",

@@ -325,9 +325,8 @@ impl Core {
         if token.is_empty() || token.len() > 128 {
             return Ok(None);
         }
-        let row =
-            repo::auth_sessions::find_live_or_pending(&self.pool, &sha256(token.as_bytes()))
-                .await?;
+        let row = repo::auth_sessions::find_live_or_pending(&self.pool, &sha256(token.as_bytes()))
+            .await?;
         Ok(row.map(|r| Principal {
             user_id: r.user_id,
             session_id: r.id,

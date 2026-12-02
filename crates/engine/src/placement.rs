@@ -19,8 +19,8 @@
 use std::collections::BTreeSet;
 
 use clearspeak_domain::{
-    CefrLevel, ChoiceReason, EvidenceSource, Item, LearnerState, PlacementAnswer, PlacementNext,
-    ItemKind, PlacementResult, PlacementState, ScoringResult, SkillId,
+    CefrLevel, ChoiceReason, EvidenceSource, Item, ItemKind, LearnerState, PlacementAnswer,
+    PlacementNext, PlacementResult, PlacementState, ScoringResult, SkillId,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;

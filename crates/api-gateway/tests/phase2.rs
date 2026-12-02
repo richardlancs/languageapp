@@ -513,7 +513,10 @@ async fn placement_flow_initialises_model_once(pool: PgPool) {
     contract().assert_schema("PlacementStep", &p3.body);
     assert_eq!(p3.body["placement_id"], p2_id.as_str());
     assert_eq!(p3.body["items_answered"], 1);
-    assert_eq!(p3.body["choice"]["item_id"], answered.body["choice"]["item_id"]);
+    assert_eq!(
+        p3.body["choice"]["item_id"],
+        answered.body["choice"]["item_id"]
+    );
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
