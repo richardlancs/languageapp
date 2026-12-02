@@ -55,20 +55,20 @@ pub async fn take_state(
     .await?)
 }
 
-/// User linked to `(provider, subject)`.
+/// User linked to `(provider, subject)`, including an account whose deletion is scheduled:
+/// it signs in to a restricted session where it can cancel, as with a password. Erasing the
+/// account removes its identities, so none is left to match after the grace period.
 pub async fn find_identity(
     ex: impl PgExecutor<'_>,
     provider: &str,
     subject: &str,
 ) -> StoreResult<Option<Uuid>> {
-    let row: Option<(Uuid,)> = sqlx::query_as(
-        "SELECT i.user_id FROM oauth_identities i JOIN users u ON u.id = i.user_id
-         WHERE i.provider = $1 AND i.subject = $2 AND u.deleted_at IS NULL",
-    )
-    .bind(provider)
-    .bind(subject)
-    .fetch_optional(ex)
-    .await?;
+    let row: Option<(Uuid,)> =
+        sqlx::query_as("SELECT user_id FROM oauth_identities WHERE provider = $1 AND subject = $2")
+            .bind(provider)
+            .bind(subject)
+            .fetch_optional(ex)
+            .await?;
     Ok(row.map(|r| r.0))
 }
 

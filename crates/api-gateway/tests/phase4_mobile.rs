@@ -661,8 +661,15 @@ async fn practiced(pool: &PgPool, user_id: Uuid, when: &str) {
         &["ja"],
     )
     .await;
+    // A scored take has a result; the streak counts takes scored above 0.
     sqlx::query(
-        "INSERT INTO attempts (user_id, item_id, status, scored_at) VALUES ($1, $2, 'scored', $3)",
+        "WITH a AS (
+             INSERT INTO attempts (user_id, item_id, status, scored_at)
+             VALUES ($1, $2, 'scored', $3) RETURNING id
+         )
+         INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, utterance_status)
+         SELECT id, jsonb_build_object('attempt_id', id::text, 'overall_0_100', 70, 'model_version', 'm'), 70, 'm', 'matched'
+         FROM a",
     )
     .bind(user_id)
     .bind(item)
