@@ -7,7 +7,8 @@ import { skillLabel } from '../practice/kinds';
 import { progressApi, SESSION_BUDGET_S, sessionApi, timezone } from './api';
 import { streakNotes } from '../progress/streakNotes';
 import { lastDays } from '../progress/mastery';
-import { getLocale, t } from '../i18n/i18n';
+import { formatDay } from '../i18n/dates';
+import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon, type IconName } from '../components/Icon';
 import { coursesApi, planCourses, isNewLearner, lessonNumber, orderCourses, type CourseSummary, type PracticeWord } from '../courses/api';
@@ -37,11 +38,6 @@ export function weekDays(activity: Pick<Activity, 'days'>, now: Date, tz: string
   return lastDays(7, now, tz).map((date) => ({ date, practiced: have.has(date) }));
 }
 
-function weekdayInitial(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(getLocale(), { weekday: 'narrow', timeZone: 'UTC' });
-}
-
 /** Whether the flame should celebrate on this visit (the streak went up since the last one). */
 function useStreakCelebration(streak: Streak) {
   const tz = timezone();
@@ -64,7 +60,9 @@ function StatTiles({ summary, lessonsDone }: { summary: ProgressSummary; lessons
       <div className={`card ${hs.stat} ${hs.statStreak}`}>
         <dt>{t('home.stats.streak')}</dt>
         <dd>
-          <StreakFlame days={streak.current_days} from={fire.from} celebrate={fire.play} size="md" />
+          <span className={hs.statFlame}>
+            <StreakFlame days={streak.current_days} from={fire.from} celebrate={fire.play} size="md" />
+          </span>
           {streak.best_days > 0 ? <span className={hs.statNote}>{t('home.stats.best', { days: streak.best_days })}</span> : null}
         </dd>
       </div>
@@ -120,17 +118,18 @@ function WeekStrip({ activity, minutes }: { activity: Activity; minutes: number 
   return (
     <div className="week">
       <p className="week-summary">{t('home.week.summary', { days: count, minutes })}</p>
-      <ol className="week-days" aria-label={t('home.week.label')}>
+      <ol className="week-days">
         {days.map((d, i) => (
           <li key={d.date} data-practiced={d.practiced || undefined} data-today={i === days.length - 1 || undefined}>
             <span className="week-dot" aria-hidden="true">
               {d.practiced ? <Icon name="check" /> : null}
             </span>
             <span className="week-day" aria-hidden="true">
-              {weekdayInitial(d.date)}
+              {formatDay(d.date, 'narrow')}
             </span>
             <span className="visually-hidden">
-              {i === days.length - 1 ? t('progress.calendar.dayToday', { day: d.date }) : d.date}: {d.practiced ? t('progress.legend.practiced') : t('progress.calendar.none')}
+              {i === days.length - 1 ? t('progress.calendar.dayToday', { day: formatDay(d.date, 'long') }) : formatDay(d.date, 'long')}:{' '}
+              {d.practiced ? t('progress.legend.practiced') : t('progress.calendar.none')}
             </span>
           </li>
         ))}
@@ -222,6 +221,8 @@ export function TodayView({
   const minutes = Math.round(SESSION_BUDGET_S / 60);
   const ordered = courses ? orderCourses(courses) : [];
   const lessonsDone = ordered.reduce((n, c) => n + c.lessons_completed, 0);
+  // A brand-new learner has nothing to show yet: no zero tiles, no empty cards, no weak sounds.
+  const hasData = lessonsDone > 0 || summary.attempts_total > 0 || summary.minutes_last_7_days > 0 || summary.streak.current_days > 0;
   const textButton = (label: string, onClick: () => void, busy = false, testId?: string) => (
     <button type="button" className="link-btn" onClick={onClick} disabled={busy} data-testid={testId}>
       {label}
@@ -261,7 +262,7 @@ export function TodayView({
         <Icon name="repeat" /> <span>{t('today.due', { count: summary.due_reviews })}</span>
       </p>
     ) : null;
-  const focus = summary.focus_skills.length ? (
+  const focus = summary.placement_done && summary.focus_skills.length ? (
     <section aria-labelledby="focus-h">
       <h2 id="focus-h" className={hs.sideTitle}>
         {t('today.focus.title')}
@@ -280,7 +281,8 @@ export function TodayView({
   let heroCourse: CourseSummary | null = null;
   let rec: CourseSummary | null = null;
   if (layout === 'new') {
-    const first = ordered.find((c) => c.recommended) ?? ordered[0] ?? null;
+    // The same pick as the Courses page, so the two never recommend different first lessons.
+    const first = planCourses(ordered).primary;
     if (!summary.placement_done) {
       hero = (
         <div className="card hero-card">
@@ -361,13 +363,19 @@ export function TodayView({
         <p className="lead">{layout === 'new' ? t('home.new.lead') : t('home.back.lead')}</p>
       </header>
 
-      <StatTiles summary={summary} lessonsDone={lessonsDone} />
+      {hasData ? <StatTiles summary={summary} lessonsDone={lessonsDone} /> : null}
 
       <div className={hs.grid}>
         <div className={hs.main}>
           {hero}
           {resume}
-          <LessonList courses={others} recommendedId={rec?.id} lessonBusy={lessonBusy} onStartLesson={onStartLesson} />
+          {layout === 'new' ? (
+            <p className={hs.allCourses}>
+              <Link to="/courses">{t('home.link.courses')}</Link>
+            </p>
+          ) : (
+            <LessonList courses={others} recommendedId={rec?.id} lessonBusy={lessonBusy} onStartLesson={onStartLesson} />
+          )}
           {layout === 'new' ? (
             <section aria-labelledby="how-h">
               <h2 id="how-h">{t('home.how.title')}</h2>
@@ -387,9 +395,9 @@ export function TodayView({
         </div>
 
         <aside className={hs.side} aria-label={t('home.side.label')}>
-          <WeekCard streak={summary.streak} activity={activity} minutes={summary.minutes_last_7_days} intro={layout === 'new' ? t('home.streak.zeroTitle') : undefined} />
+          {hasData ? <WeekCard streak={summary.streak} activity={activity} minutes={summary.minutes_last_7_days} intro={layout === 'new' ? t('home.streak.zeroTitle') : undefined} /> : null}
           {due}
-          {words ? <WordsToPractice words={words} limit={4} /> : null}
+          {words && summary.attempts_total > 0 ? <WordsToPractice words={words} limit={4} /> : null}
           {layout === 'returning' && !summary.placement_done ? (
             <p className="notice info today-placement">
               <Icon name="compass" />

@@ -491,14 +491,29 @@ async fn placement_flow_initialises_model_once(pool: PgPool) {
     let summary = t.get("/v1/progress/summary", &s).await;
     assert_eq!(summary.body["placement_done"], true);
 
-    // An attempt for another placement or a stale one is 409; a new placement abandons nothing finished.
+    // After a finished one, Start begins a new check (a retake). Starting again while it is
+    // open resumes it: same placement, same pending probe, no restart from item 1.
     let p2 = t.send(post("/v1/placement", &s, None, None)).await;
+    assert_eq!(p2.status, StatusCode::CREATED);
+    assert_ne!(p2.body["placement_id"].as_str().unwrap(), pid);
     let p2_id = p2.body["placement_id"].as_str().unwrap().to_owned();
+    let item = p2.body["choice"]["item_id"].as_str().unwrap().to_owned();
+    let a = record(&t, &s, &item, &p2_id).await;
+    let answered = t
+        .send(post(
+            &format!("/v1/placement/{p2_id}/answers"),
+            &s,
+            Some(json!({"attempt_id": a})),
+            None,
+        ))
+        .await;
+    assert_eq!(answered.body["items_answered"], 1);
     let p3 = t.send(post("/v1/placement", &s, None, None)).await;
-    assert_eq!(p3.status, StatusCode::CREATED);
-    t.get(&format!("/v1/placement/{p2_id}"), &s)
-        .await
-        .assert_problem(404, "not_found");
+    assert_eq!(p3.status, StatusCode::OK, "{:#}", p3.body);
+    contract().assert_schema("PlacementStep", &p3.body);
+    assert_eq!(p3.body["placement_id"], p2_id.as_str());
+    assert_eq!(p3.body["items_answered"], 1);
+    assert_eq!(p3.body["choice"]["item_id"], answered.body["choice"]["item_id"]);
 }
 
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]

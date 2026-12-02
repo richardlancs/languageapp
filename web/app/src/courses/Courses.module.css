@@ -99,6 +99,8 @@
 }
 .featured .cardTitle {
   font-size: var(--font-size-xl);
+  /* Beats the CJK/Vietnamese :lang() line heights, which made this title about 1.6 tall. */
+  line-height: var(--line-height-tight);
 }
 .featuredActions {
   display: flex;
@@ -174,6 +176,11 @@
 .flat {
   margin-top: var(--space-6);
   font-size: var(--font-size-sm);
+}
+.flat a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
 }
 
 /* Course detail */
@@ -286,7 +293,8 @@
   color: var(--color-text-muted);
 }
 .stepSkills {
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
 }
 .step[data-state='current'] :global(.btn.primary) {
   margin-top: var(--space-2);

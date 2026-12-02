@@ -25,7 +25,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   await signUpAndOnboard(page);
 
   // Today, first run: placement is offered first.
-  await expect(page.getByRole('heading', { name: 'Find your focus sounds' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The 3-minute check' })).toBeVisible();
   await page.getByRole('link', { name: 'Start the 3-minute check' }).click();
   await expect(page).toHaveURL(/\/placement$/);
   await expect(page.getByText('About 3 minutes.')).toBeVisible();
@@ -33,7 +33,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
 
   // Placement items: every attempt carries session_id = placement_id and is submitted as an answer.
   for (let i = 1; i <= 4; i++) {
-    await expect(page.getByTestId('placement-progress')).toContainText(`${i} · up to 20`);
+    await expect(page.getByTestId('placement-progress')).toContainText(`${i} of up to 20`);
     await expect(page.getByText('This helps us find your focus sounds.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await noHScroll(page);

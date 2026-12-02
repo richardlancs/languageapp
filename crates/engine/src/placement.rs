@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 
 use clearspeak_domain::{
     CefrLevel, ChoiceReason, EvidenceSource, Item, LearnerState, PlacementAnswer, PlacementNext,
-    PlacementResult, PlacementState, ScoringResult, SkillId,
+    ItemKind, PlacementResult, PlacementState, ScoringResult, SkillId,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -41,6 +41,11 @@ pub const DONE_PROBE_WEIGHT: f32 = 0.3;
 pub const MAX_SAME_TARGET: usize = 2;
 /// Answers per probe skill after which it counts as converged.
 pub const MIN_PROBE_OBS: usize = 3;
+/// Noun/verb stress pairs ("compound (noun) / compound (verb)") are the hardest items for an
+/// intermediate learner; their information is scaled by this until [`STRESS_PAIR_AFTER`] answers.
+pub const STRESS_PAIR_EARLY_WEIGHT: f32 = 0.02;
+/// Answers after which noun/verb stress pairs compete at full weight.
+pub const STRESS_PAIR_AFTER: usize = 8;
 /// Expected evidence weight of one placement observation (typical confidence).
 const EXPECTED_WEIGHT: f32 = 0.9;
 
@@ -224,6 +229,12 @@ pub fn placement_next(
     }
 }
 
+/// A noun/verb word-stress pair ("address (noun) / address (verb)").
+fn is_stress_pair(item: &Item) -> bool {
+    item.kind == ItemKind::MinimalPair
+        && (item.content_id.starts_with("mp-stress-") || item.text.contains("(noun)"))
+}
+
 fn best_probe<'b>(
     state: &PlacementState,
     bank: &'b ItemBank,
@@ -271,6 +282,11 @@ fn best_probe<'b>(
                 weight * skills.priority(s, l1).max(0.05) * info_gain(&m, w)
             })
             .sum();
+        let info = if is_stress_pair(item) && state.answers.len() < STRESS_PAIR_AFTER {
+            info * STRESS_PAIR_EARLY_WEIGHT
+        } else {
+            info
+        };
         let better = match best {
             None => true,
             Some((b, bi)) => {

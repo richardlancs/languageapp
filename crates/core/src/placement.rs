@@ -9,6 +9,7 @@
 
 use clearspeak_domain::{
     ItemChoice, PlacementNext, PlacementResult, PlacementState, ScoringResult, SessionKind,
+    UtteranceStatus,
 };
 use clearspeak_events::{Event, MasteryUpdated, PlacementCompleted};
 use clearspeak_store::repo;
@@ -78,7 +79,7 @@ enum Step {
 }
 
 impl Core {
-    /// `POST /v1/placement`. Abandons an unfinished placement.
+    /// `POST /v1/placement`. Resumes an unfinished placement (200); otherwise starts a new one (201).
     pub async fn start_placement(
         &self,
         user_id: Uuid,
@@ -86,6 +87,18 @@ impl Core {
     ) -> CoreResult<(u16, PlacementStepView)> {
         let fp = sha256(b"placement|start");
         self.idempotent_json(user_id, idempotency_key, fp, |placement_id| async move {
+            // An open placement resumes where it left off (same probe, same answers) instead of
+            // restarting from item 1.
+            let open: Option<(Uuid,)> = sqlx::query_as(
+                "SELECT id FROM sessions WHERE user_id = $1 AND status = 'active' AND kind = 'placement'
+                 ORDER BY started_at DESC LIMIT 1",
+            )
+            .bind(user_id)
+            .fetch_optional(&self.pool)
+            .await?;
+            if let Some((open_id,)) = open {
+                return Ok((200, self.get_placement(user_id, open_id).await?));
+            }
             let now = OffsetDateTime::now_utc();
             let learner = self.learner_state(user_id).await?;
             let mut state = self.engine.placement_start(learner, placement_id, now);
@@ -184,6 +197,19 @@ impl Core {
             let (result, _): (ScoringResult, _) = repo::attempts::get_result(&mut *tx, attempt.id)
                 .await?
                 .ok_or_else(|| CoreError::internal("scored attempt without result"))?;
+            // Same accept rule as drills and sessions: a take that did not match the target
+            // (only part of it, something else, or silence) is not an answer. Without this a
+            // one-word take of a sound pair ("bathe / bade") counted as answered here while
+            // the same take is asked again everywhere else.
+            if result
+                .utterance_check
+                .as_ref()
+                .is_some_and(|c| c.status != UtteranceStatus::Matched)
+            {
+                return Err(invalid(
+                    "The recording did not match the words on screen; record it again.",
+                ));
+            }
             let item = repo::items::get(&mut *tx, attempt.item_id)
                 .await?
                 .as_ref()

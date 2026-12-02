@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
-import { coursesApi, type CourseDetail, type Lesson } from './api';
+import { coursesApi, isCourseId, type CourseDetail, type Lesson } from './api';
 import { CourseBadge, CourseMeter } from './CourseParts';
 import { courseDescription, courseTitle, friendlySkills, lessonTitle } from './courseText';
 import { useStartLesson } from './useStartLesson';
@@ -61,16 +61,33 @@ export function CourseDetailPage() {
   const lesson = useStartLesson();
 
   useEffect(() => {
-    let cancelled = false;
+    if (!isCourseId(courseId)) return;
+    // Aborting on cleanup keeps a re-run of the effect (React StrictMode in dev) from leaving two live requests.
+    const ctl = new AbortController();
     coursesApi
-      .get(courseId)
-      .then((c) => !cancelled && setCourse(c))
-      .catch((e) => !cancelled && setError(toApiError(e).code));
-    return () => {
-      cancelled = true;
-    };
+      .get(courseId, ctl.signal)
+      .then((c) => setCourse(c))
+      .catch((e) => {
+        if (ctl.signal.aborted) return;
+        const err = toApiError(e);
+        // A malformed id is a 400 from the server; to the learner it is the same as a missing course.
+        setError(err.status === 400 ? 'not_found' : err.code);
+      });
+    return () => ctl.abort();
   }, [courseId, reload]);
 
+  if (!isCourseId(courseId) || error === 'not_found')
+    return (
+      <section aria-labelledby="course-missing-h">
+        <h1 id="course-missing-h">{t('courses.notFound.title')}</h1>
+        <p className="muted">{t('courses.notFound.body')}</p>
+        <p className={styles.back}>
+          <Link to="/courses">
+            <Icon name="back" /> {t('courses.all')}
+          </Link>
+        </p>
+      </section>
+    );
   if (error)
     return (
       <ErrorNotice
@@ -130,7 +147,7 @@ export function CourseDetailPage() {
                 </p>
                 <h3 className={styles.stepTitle}>{lessonTitle(l)}</h3>
                 <p className={styles.stepMeta}>
-                  {skills ? (
+                  {skills && state === 'current' ? (
                     <span className={styles.stepSkills}>
                       {skills}
                     </span>
