@@ -139,7 +139,9 @@ fn prompts_load_and_validate() {
             .filter(|i| i.extra_meta.as_ref().is_some_and(|m| m["task"] == t))
             .count()
     };
-    assert_eq!(task("interview_answer"), 40);
+    // The speak fix re-labelled the 40 text questions: 15 real interview questions, 25 open questions.
+    assert_eq!(task("interview_answer"), 15);
+    assert_eq!(task("open_question"), 25);
     assert_eq!(task("picture_description"), 40);
     assert!(
         items
