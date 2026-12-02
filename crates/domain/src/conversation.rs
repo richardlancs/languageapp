@@ -31,6 +31,8 @@ pub enum ScenarioKind {
     Travel,
     /// Academic (seminar, office hours).
     Academic,
+    /// Healthcare work: admitting a patient, handover, care instructions.
+    Healthcare,
 }
 
 /// A role-play scenario (`content/scenarios/<id>.yaml`).

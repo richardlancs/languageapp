@@ -688,3 +688,67 @@ async fn lesson_with_no_progress_is_not_done_and_gives_no_streak(pool: PgPool) {
     assert_eq!(lesson(&after.body, "test-th-2")["status"], "locked");
     assert_eq!(after.body["next_lesson_id"], "test-th-1");
 }
+
+/// FIX-020: a learner whose goal is `healthcare` gets the goal course recommended and its words first.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn goal_course_is_recommended_and_its_words_come_first(pool: PgPool) {
+    let mut y = String::from("courses:\n");
+    y.push_str(&course_yaml("test-th", "phone:TH", "t"));
+    y.push_str(&course_yaml("test-care", "phone:IH", "z").replacen(
+        "    skills:",
+        "    goals: [healthcare]\n    skills:",
+        1,
+    ));
+    let cat = CourseCatalog::parse(&[&y]).expect("test catalog");
+    for l in 1..=LESSONS {
+        for i in 1..=PER_LESSON {
+            seed_item(
+                &pool,
+                &format!("w-z{l}-{i}"),
+                "word",
+                "sit",
+                &["phone:IH"],
+                &["ja"],
+            )
+            .await;
+        }
+    }
+    let (t, s, _) = setup_with(&pool, cat).await;
+
+    // No goal: the usual skill-based pick, and the words are not the course's.
+    let first = |body: &Value| body["words"][0]["content_id"].as_str().unwrap().to_owned();
+    let plain = t.get("/v1/me/practice-words?limit=5", &s).await;
+    assert_eq!(plain.status, StatusCode::OK, "{:#}", plain.body);
+    assert!(!first(&plain.body).starts_with("w-z1-"), "{:#}", plain.body);
+
+    sqlx::query("UPDATE user_profiles SET goals = ARRAY['healthcare'] WHERE user_id = $1")
+        .bind(s.user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let list = t.get("/v1/courses", &s).await;
+    assert_eq!(list.status, StatusCode::OK, "{:#}", list.body);
+    contract().assert_schema("CourseList", &list.body);
+    let rec: Vec<&str> = list.body["courses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["recommended"] == true)
+        .map(|c| c["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(rec, ["test-care"]);
+
+    // Day-1 words: the course's own words, in lesson order.
+    let words = t.get("/v1/me/practice-words?limit=6", &s).await;
+    assert_eq!(words.status, StatusCode::OK, "{:#}", words.body);
+    let ids: Vec<&str> = words.body["words"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["content_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        ["w-z1-1", "w-z1-2", "w-z1-3", "w-z1-4", "w-z1-5", "w-z1-6"]
+    );
+}

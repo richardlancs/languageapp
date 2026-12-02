@@ -397,3 +397,216 @@ courses:
           - cs-1a7703bb  # phrase A1: I'll see you tomorrow.
           - cs-52c02038  # sentence A1: I used to live in London.
           - s-688eba53  # sentence A1: I would like to understand the question.
+  # --- Healthcare and workplace track (FIX-020). DRAFT: every item needs native-speaker review; healthcare items also a clinician.
+  # `goals` ties a course to onboarding goals: a learner with that goal gets it recommended first (crates/engine/src/courses.rs, crates/core/src/courses.rs).
+  - id: healthcare-english
+    title_key: course.healthcare_english.title
+    description_key: course.healthcare_english.description
+    goals: [healthcare]
+    skills: ["stress:lexical", "rhythm:sentence", "contrast:TH-S", "contrast:V-W", "phone:TH"]
+    lessons:
+      - id: healthcare-english-1
+        title_key: course.healthcare_english.l1.title
+        estimated_minutes: 5
+        skills: ["stress:lexical", "contrast:V-W"]
+        items:
+          - w-nurse  # word B1: nurse
+          - w-patient  # word A1: patient
+          - w-doctor  # word A2: doctor
+          - w-ward  # word B2: ward
+          - r-4871ea0b  # sentence B1: Hello, I am your nurse for this shift.
+          - s-41d0a5a4  # sentence B2: Welcome to the ward. I will take your vital signs.
+          - s-33b7a7a8  # sentence A1: Let me read your name on the card.
+          - s-8426fd40  # sentence A1: Please check your name on this card.
+          - r-11dab36e  # sentence A2: Is this your correct address and phone number?
+          - s-34c35a12  # sentence C1: Can you tell me your surname and birth date?
+      - id: healthcare-english-2
+        title_key: course.healthcare_english.l2.title
+        estimated_minutes: 5
+        skills: ["phone:K@coda", "contrast:IY-IH"]
+        items:
+          - w-pain  # word A1: pain
+          - w-fever  # word B1: fever
+          - w-cough  # word B2: cough
+          - w-headache  # word B2: headache
+          - w-dizzy  # word B2: dizzy
+          - s-0cd12a3f  # sentence A2: Where does it hurt the most?
+          - r-19df66e7  # sentence A1: How long have you had this pain?
+          - s-d7e53f1d  # sentence A2: Does it feel better when you sit still?
+          - s-c06a8303  # sentence B2: Do you feel sick or dizzy?
+          - s-879c4afa  # sentence C1: Have you had a fever, a rash or a headache?
+      - id: healthcare-english-3
+        title_key: course.healthcare_english.l3.title
+        estimated_minutes: 5
+        skills: ["phone:TH", "contrast:CH-SH"]
+        items:
+          - w-chest  # word B1: chest
+          - w-throat  # word B1: throat
+          - w-shoulder  # word B1: shoulder
+          - w-ankle  # word B2: ankle
+          - w-wrist  # word B2: wrist
+          - ph-b42adb68  # phrase B2: a sore throat
+          - ph-f6e52a17  # phrase A2: your left arm
+          - ph-8ba1f378  # phrase A2: the right leg
+          - ph-6858b3e7  # phrase B1: your neck and back
+          - s-a3faf167  # sentence B1: Is the pain in your chest or your shoulder?
+      - id: healthcare-english-4
+        title_key: course.healthcare_english.l4.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence", "contrast:IY-IH"]
+        items:
+          - ph-3e8bc4ae  # phrase B1: Breathe in, hold it.
+          - ph-deabe615  # phrase A2: Open your mouth, please.
+          - ph-62481321  # phrase B2: Roll up your sleeve.
+          - ph-fd0ac7b5  # phrase A1: Please stay in bed.
+          - r-e5f2c999  # sentence B1: Please take a deep breath.
+          - s-a814f3eb  # sentence B1: Please breathe in and hold it.
+          - r-4e9d8bd0  # sentence B1: Take one tablet twice a day with food.
+          - r-135acf03  # sentence B1: Take this medicine after meals.
+          - s-0f1d2437  # sentence A2: Do not eat or drink anything this morning.
+          - s-f9288135  # sentence B1: Please press the button if you need help.
+      - id: healthcare-english-5
+        title_key: course.healthcare_english.l5.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-F", "phone:V@coda"]
+        items:
+          - pc-free-three  # perception A1: free
+          - w-thirty  # word B1: thirty
+          - w-temperature  # word A2: temperature
+          - w-weight  # word A1: weight
+          - mp-three-free  # minimal_pair A1: three / free
+          - ph-252f587e  # phrase B1: thirty-six degrees
+          - ph-8e1dd6ee  # phrase A1: five weeks
+          - s-441b4003  # sentence B1: Your temperature is thirty-seven degrees.
+          - s-1bf68965  # sentence B1: Please wait for thirty or forty minutes.
+          - s-a3560631  # sentence A1: Please rest for five minutes.
+      - id: healthcare-english-6
+        title_key: course.healthcare_english.l6.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence", "contrast:V-W"]
+        items:
+          - w-handover  # word C1: handover
+          - w-emergency  # word A2: emergency
+          - ph-6a434b12  # phrase A1: Pain under control.
+          - r-f343b2c5  # sentence B1: This patient is stable and comfortable now.
+          - r-1c77b9e4  # sentence B1: He was admitted this morning with chest pain.
+          - r-f5b103ad  # sentence B2: The doctor has seen her and ordered a scan.
+          - r-63a35b63  # sentence B1: I will hand over to the night nurse now.
+          - r-74a77bcb  # sentence A2: Nothing else to report. Do you have any questions?
+          - s-4012bbb4  # sentence C1: The patient is very weak and needs a wheelchair.
+          - s-442d4fd3  # sentence C1: Please record his fluid intake in the chart.
+      - id: healthcare-english-7
+        title_key: course.healthcare_english.l7.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence", "phone:S@cluster"]
+        items:
+          - w-pressure  # word A1: pressure
+          - w-review  # word A1: review
+          - w-symptom  # word B2: symptom
+          - r-747e71ba  # sentence B2: Hello doctor, this is the nurse on ward three.
+          - r-b1ec5417  # sentence A2: I am calling about the patient in bed six.
+          - r-936feca9  # sentence B1: His breathing has become faster in the last hour.
+          - r-2628f0ec  # sentence A2: His blood pressure is lower than this morning.
+          - r-e52d117c  # sentence B1: I am worried about him. Can you come and see him?
+          - r-332ebab6  # sentence A2: Could you please review her as soon as you can?
+          - s-c0e9dc80  # sentence A1: I think she is still in pain.
+      - id: healthcare-english-8
+        title_key: course.healthcare_english.l8.title
+        estimated_minutes: 5
+        skills: ["phone:TH", "contrast:UW-UH"]
+        items:
+          - w-breath  # word B1: breath
+          - w-breathe  # word B1: breathe
+          - w-health  # word A1: health
+          - ph-8dc13333  # phrase A1: I am here to help.
+          - r-a4fb6240  # sentence A1: I am sorry you are in pain.
+          - r-710db34b  # sentence B1: Take your time. There is no rush.
+          - r-d957fb31  # sentence A1: I understand this is hard for you.
+          - s-2c42e6a4  # sentence A1: You should feel better soon.
+          - s-0a46706e  # sentence C1: Please call me if you feel unwell.
+  - id: workplace-english
+    title_key: course.workplace_english.title
+    description_key: course.workplace_english.description
+    goals: [healthcare, work_meetings]
+    skills: ["rhythm:sentence", "stress:lexical", "contrast:V-W", "contrast:TH-S"]
+    lessons:
+      - id: workplace-english-1
+        title_key: course.workplace_english.l1.title
+        estimated_minutes: 5
+        skills: ["stress:lexical", "phone:S@cluster"]
+        items:
+          - w-meeting  # word A1: meeting
+          - w-agenda  # word B2: agenda
+          - w-schedule  # word A2: schedule
+          - w-report  # word A1: report
+          - r-17213dac  # sentence A1: Let us start the meeting.
+          - r-d40552bd  # sentence B2: Can we go through the agenda first?
+          - r-3e9bcee8  # sentence A1: Does anyone have any questions?
+          - s-c3464880  # sentence A2: Let us discuss the next step in the project.
+          - ph-ae5fc43f  # phrase A1: Good point, thank you.
+      - id: workplace-english-2
+        title_key: course.workplace_english.l2.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-S", "contrast:V-W"]
+        items:
+          - w-deadline  # word B1: deadline
+          - w-priority  # word B1: priority
+          - w-review  # word A1: review
+          - ph-9e4fec85  # phrase A1: Can I add something?
+          - r-707cf5e5  # sentence A1: I would like to add one point.
+          - s-7a0a1f00  # sentence A2: I think we should send the plan this week.
+          - s-67333d73  # sentence A1: We will review the plan next week.
+          - r-10f0463a  # sentence A2: Sorry, I did not catch your last point.
+          - r-34061763  # sentence B1: Could you repeat that, please?
+          - r-a313b014  # sentence B2: Sorry, could you speak a little slower?
+      - id: workplace-english-3
+        title_key: course.workplace_english.l3.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence", "contrast:EH-AE"]
+        items:
+          - w-email  # word A2: email
+          - w-manager  # word A2: manager
+          - ph-308fc368  # phrase A2: Speaking, how can I help?
+          - r-f5e6e3ad  # sentence B1: Hello, this is the nurse unit. How can I help?
+          - r-83ffc112  # sentence A2: Could I speak to the manager, please?
+          - r-f35d9fd2  # sentence B1: Sorry, the line is not clear. Could you repeat that?
+          - r-bcd3019a  # sentence A1: I will call you back in ten minutes.
+          - r-74c3eb5e  # sentence B1: Can you spell your last name, please?
+          - s-d8c29f78  # sentence A1: Can I ask you to send that again?
+          - s-dbd670dc  # sentence B1: Let me check the report and reply by Friday.
+      - id: workplace-english-4
+        title_key: course.workplace_english.l4.title
+        estimated_minutes: 5
+        skills: ["phone:SH", "phone:G@coda"]
+        items:
+          - w-shift  # word B1: shift
+          - w-colleague  # word B1: colleague
+          - w-task  # word A2: task
+          - w-handover  # word C1: handover
+          - r-8f75a33d  # sentence B1: My shift starts at seven and ends at three.
+          - r-601c23d6  # sentence B1: I am covering for a colleague today.
+          - s-1a652607  # sentence B2: Can you swap shifts with me on Thursday?
+          - r-63a35b63  # sentence B1: I will hand over to the night nurse now.
+      - id: workplace-english-5
+        title_key: course.workplace_english.l5.title
+        estimated_minutes: 5
+        skills: ["rhythm:sentence", "contrast:V-W"]
+        items:
+          - w-update  # word A2: update
+          - ph-4ab34dc7  # phrase A1: Could you give me a hand?
+          - r-73d5f779  # sentence B1: Excuse me, could you help me with this?
+          - r-2044b5ce  # sentence B1: I am not sure how to do this. Can you show me?
+          - s-7d2fc3ca  # sentence A2: Would you have a moment to walk me through it?
+          - r-1ebecdf9  # sentence A1: Thank you so much for your help.
+      - id: workplace-english-6
+        title_key: course.workplace_english.l6.title
+        estimated_minutes: 5
+        skills: ["contrast:TH-F", "contrast:L-R"]
+        items:
+          - ph-64753c6f  # phrase A1: Nice to meet you.
+          - ph-3e52ee40  # phrase A1: I am well, thank you.
+          - r-d505fc6d  # sentence A2: How was your weekend?
+          - r-0ca82dac  # sentence A2: I am new here, so I am still learning.
+          - r-f22fd884  # sentence A2: The weather is lovely today, is it not?
+          - s-e7672ad8  # sentence A1: I have worked here for three months.
+          - s-da675e93  # sentence A2: Are you ready for lunch?

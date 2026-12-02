@@ -3636,7 +3636,7 @@ components:
 
     ScenarioKind:
       type: string
-      enum: [job_interview, small_talk, presentation_qa, ordering_food, workplace, travel, academic]
+      enum: [job_interview, small_talk, presentation_qa, ordering_food, workplace, travel, academic, healthcare]
     Scenario:
       type: object
       required: [id, kind, title, description, level, partner_role, learner_role, goal, opening_line, target_words, target_skills, max_learner_turns, l1_tags]

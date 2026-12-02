@@ -4,8 +4,8 @@
     BANK_OUT=/tmp/bank python3 build_bank.py      # builds the whole bank somewhere else (needs CMUDICT, pyyaml)
     python3 append_health.py /tmp/bank            # appends the new rows, new lexicon words and the coverage report
 
-Why not just rebuild in place: a few committed rows were patched by hand after the build (for example the practise -> practice
-spelling fix kept its content ID), so a full rebuild would change IDs. Re-running this script is idempotent.
+Why not just rebuild in place: a few committed rows were patched by hand after the build (for example the US spelling fix
+in one sentence kept its content ID), so a full rebuild would change IDs. Re-running this script is idempotent.
 """
 import json
 import os

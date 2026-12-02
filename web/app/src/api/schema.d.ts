@@ -2282,7 +2282,7 @@ export interface components {
             is_partial: boolean;
         };
         /** @enum {string} */
-        ScenarioKind: "job_interview" | "small_talk" | "presentation_qa" | "ordering_food" | "workplace" | "travel" | "academic";
+        ScenarioKind: "job_interview" | "small_talk" | "presentation_qa" | "ordering_food" | "workplace" | "travel" | "academic" | "healthcare";
         Scenario: {
             id: string;
             kind: components["schemas"]["ScenarioKind"];
