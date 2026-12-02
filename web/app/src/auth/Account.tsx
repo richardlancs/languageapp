@@ -121,17 +121,13 @@ export function Account() {
         <ul className={styles.navList}>
           {MORE_LINKS.map((l, i) => (
             <li key={l.to}>
-              <Link
-                to={l.to}
-                className={styles.navRow}
-                aria-labelledby={`${uid}-t${i}`}
-                aria-describedby={`${uid}-d${i}`}
-              >
+              <Link to={l.to} className={styles.navRow} aria-describedby={`${uid}-d${i}`}>
                 <span className={styles.navText}>
-                  <span className={styles.navTitle} id={`${uid}-t${i}`}>
-                    {t(l.title)}
-                  </span>
-                  <span className={styles.navDesc} id={`${uid}-d${i}`}>
+                  <span className={styles.navTitle}>{t(l.title)}</span>
+                  {/* The name is the title, from the content, so it matches the visible label (WCAG 2.5.3;
+                      aria-labelledby made axe report label-content-name-mismatch). The line below is
+                      the description: hidden from the name, still read through aria-describedby. */}
+                  <span className={styles.navDesc} id={`${uid}-d${i}`} aria-hidden="true">
                     {t(l.desc)}
                   </span>
                 </span>
