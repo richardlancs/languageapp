@@ -2,7 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RealtimeSender } from '../attempts/realtime';
-import { noSpeechYet, type RecorderState } from '../recorder/recorder';
+import { noSpeechYet, type MediaRecorderLike, type RecorderDeps, type RecorderState } from '../recorder/recorder';
 import { RecordButton } from '../recorder/RecordButton';
 import { StreamError } from './StreamError';
 import { AudioStream } from './stream';
@@ -110,5 +110,123 @@ describe('no-speech hint (FIX-011)', () => {
     rerender(<RecordButton state={rec(5_500, false)} busy={false} onStart={() => undefined} onStop={() => undefined} />);
     expect(screen.getByTestId('no-speech-hint').textContent).toContain("can't hear you yet");
     expect(screen.getByRole('button', { name: 'Stop recording' })).toBeTruthy();
+  });
+});
+
+describe('the first words are recorded (real-voice test, 2026-12-02)', () => {
+  /** MediaRecorder fake whose chunks the test emits by hand. */
+  class ChunkRecorder implements MediaRecorderLike {
+    static last: ChunkRecorder | null = null;
+    static isTypeSupported = (t: string) => t === 'audio/webm;codecs=opus';
+    state = 'inactive';
+    readonly mimeType = 'audio/webm;codecs=opus';
+    private l: Record<string, ((e: { data: Blob }) => void)[]> = {};
+    constructor() {
+      ChunkRecorder.last = this;
+    }
+    addEventListener(type: string, fn: (e: { data: Blob }) => void) {
+      (this.l[type] ??= []).push(fn);
+    }
+    start() {
+      this.state = 'recording';
+    }
+    emit(text: string) {
+      this.l.dataavailable?.forEach((f) => f({ data: new Blob([text]) }));
+    }
+    stop() {
+      this.state = 'inactive';
+      this.emit('end');
+      this.l.stop?.forEach((f) => f({ data: new Blob() }));
+    }
+  }
+
+  let clock = 0;
+  const track = { readyState: 'live', stop: vi.fn() };
+  const gum = vi.fn();
+  const mic = (): RecorderDeps => ({
+    getUserMedia: gum,
+    MediaRecorder: ChunkRecorder,
+    createAnalyser: () => null,
+    now: () => clock,
+    setInterval: () => 0,
+    clearInterval: () => undefined,
+  });
+
+  /** A socket that opens when the test says so, recording what is sent. */
+  function slowSocket() {
+    let opened: (v: boolean) => void = () => undefined;
+    const sent: string[] = [];
+    const frames: string[] = [];
+    const rt = {
+      isOpen: true,
+      subscribe: () => () => undefined,
+      recent: () => [],
+      send: (type: string) => (sent.push(type), `m${sent.length}`),
+      sendBinary: (b: ArrayBuffer) => (frames.push(new TextDecoder().decode(new Uint8Array(b).subarray(4))), true),
+      whenOpen: () => new Promise<boolean>((r) => (opened = r)),
+    } as unknown as RealtimeSender;
+    return { rt, open: (v = true) => opened(v), sent, frames };
+  }
+
+  const target = { task: 'conversation_turn' as const, itemId: null, conversationId: 'c1', attemptId: async () => 'att-1' };
+
+  async function tapRecord(sock: ReturnType<typeof slowSocket>) {
+    clock = 1000;
+    track.stop.mockClear();
+    gum.mockReset().mockResolvedValue({ getTracks: () => [track] });
+    const hook = renderHook(() => useStreamingTake(() => sock.rt, 60_000, { recorderDeps: mic() }));
+    let started: Promise<void> = Promise.resolve();
+    act(() => {
+      started = hook.result.current.start(target);
+    });
+    // The mic is open and recording before the socket is ready.
+    await vi.waitFor(() => expect(hook.result.current.state.kind).toBe('recording'));
+    expect(hook.result.current.phase.kind).toBe('connecting');
+    return { ...hook, started };
+  }
+
+  it('records from the tap and sends what was said while connecting first, in order', async () => {
+    const sock = slowSocket();
+    const { result, started } = await tapRecord(sock);
+    ChunkRecorder.last?.emit('To ');
+    ChunkRecorder.last?.emit('manage ');
+    await act(async () => {
+      sock.open();
+      await started;
+    });
+    expect(result.current.phase.kind).toBe('recording');
+    ChunkRecorder.last?.emit('this');
+    await vi.waitFor(() => expect(sock.frames).toEqual(['To ', 'manage ', 'this']));
+    expect(sock.sent[0]).toBe('stream.start');
+  });
+
+  it('a Stop pressed before the stream is ready still sends the whole answer', async () => {
+    const sock = slowSocket();
+    const { result, started } = await tapRecord(sock);
+    ChunkRecorder.last?.emit('Short answer ');
+    clock += 1500;
+    act(() => result.current.stop());
+    expect(result.current.phase.kind).toBe('connecting');
+    await act(async () => {
+      sock.open();
+      await started;
+    });
+    await vi.waitFor(() => expect(sock.sent).toEqual(['stream.start', 'stream.end']));
+    expect(sock.frames).toEqual(['Short answer ', 'end']);
+    expect(result.current.phase.kind).toBe('finishing');
+  });
+
+  it('drops the audio and releases the mic when the socket never opens', async () => {
+    const sock = slowSocket();
+    const { result, started } = await tapRecord(sock);
+    ChunkRecorder.last?.emit('lost ');
+    await act(async () => {
+      sock.open(false);
+      await started;
+    });
+    expect(result.current.phase).toMatchObject({ kind: 'error', code: 'realtime_unavailable' });
+    expect(result.current.state.kind).toBe('idle');
+    expect(track.stop).toHaveBeenCalled();
+    expect(sock.frames).toEqual([]);
   });
 });

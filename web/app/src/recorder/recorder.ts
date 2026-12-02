@@ -113,6 +113,11 @@ export interface RecorderDeps {
   timesliceMs?: number;
   /** Called with each encoded chunk as it is produced (streaming upload). */
   onChunk?: (chunk: Blob, mimeType: string) => void;
+  /**
+   * Keep the microphone open between takes (a conversation), so the next take records from the
+   * tap instead of waiting for the mic to start. `closeMic()` or `dispose()` releases it.
+   */
+  keepMicOpen?: boolean;
 }
 
 export function browserRecorderDeps(): RecorderDeps {
@@ -188,16 +193,22 @@ export class Recorder {
       return;
     }
     let stream: MediaStream;
-    try {
-      stream = await getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
-    } catch (e) {
-      this.dispatch({ type: 'DENIED', code: micErrorCode(e) });
-      return;
-    }
-    // reset() may have run while the permission prompt was open
-    if (this.getState().kind !== 'requesting') {
-      stream.getTracks().forEach((t) => t.stop());
-      return;
+    const warm = this.stream && this.stream.getTracks().some((t) => t.readyState === 'live') ? this.stream : null;
+    if (warm) {
+      stream = warm;
+    } else {
+      this.release();
+      try {
+        stream = await getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+      } catch (e) {
+        this.dispatch({ type: 'DENIED', code: micErrorCode(e) });
+        return;
+      }
+      // reset() may have run while the permission prompt was open
+      if (this.getState().kind !== 'requesting') {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
     }
     this.stream = stream;
     const mimeType = pickMimeType((t) => MR.isTypeSupported(t));
@@ -220,7 +231,7 @@ export class Recorder {
     mr.addEventListener('stop', () => {
       const type = mr.mimeType || mimeType || chunks[0]?.type || 'audio/webm';
       const at = this.deps.now();
-      this.release();
+      this.release(this.deps.keepMicOpen === true);
       this.dispatch({ type: 'DATA_READY', blob: new Blob(chunks, { type }), mimeType: type, at });
     });
     mr.addEventListener('error', () => {
@@ -263,8 +274,9 @@ export class Recorder {
     }
   }
 
+  /** Back to idle; a mic kept open between takes (`keepMicOpen`) stays open. */
   reset(): void {
-    this.dispose();
+    this.dispose(this.deps.keepMicOpen === true);
     this.dispatch({ type: 'RESET' });
   }
 
@@ -275,19 +287,29 @@ export class Recorder {
     }
   }
 
-  private release() {
+  /** Stops the meter and, unless `keepMic`, the microphone. */
+  private release(keepMic = false) {
     this.stopTimer();
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
+    if (!keepMic) {
+      this.stream?.getTracks().forEach((t) => t.stop());
+      this.stream = null;
+    }
     this.meter?.close();
     this.meter = null;
     this.buf = null;
   }
 
-  dispose(): void {
+  /** Releases a microphone kept open between takes (`keepMicOpen`). No effect during a take. */
+  closeMic(): void {
+    if (this.state.kind === 'requesting' || this.state.kind === 'recording' || this.state.kind === 'stopping') return;
+    this.release();
+  }
+
+  /** Stops any take and releases the mic (unless `keepMic`). */
+  dispose(keepMic = false): void {
     const mr = this.mr;
     this.mr = null;
-    this.release();
+    this.release(keepMic);
     try {
       if (mr && mr.state !== 'inactive') mr.stop();
     } catch {
