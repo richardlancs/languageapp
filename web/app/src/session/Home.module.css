@@ -170,10 +170,103 @@
   }
 }
 
-/* ---------- How a lesson works (new learners), side by side when there is room ---------- */
-@container (min-width: 640px) {
-  .how {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* ---------- Your first steps (new learners): a short checklist with progress ---------- */
+.steps {
+  padding: var(--space-5);
+}
+.stepsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.stepsHead h2 {
+  margin: 0;
+}
+.stepsCount {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.stepsMeter {
+  height: 8px;
+  margin: var(--space-3) 0 var(--space-4);
+}
+.stepList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.step[data-state='next'] {
+  background: var(--color-tint);
+}
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.step[data-state='next'] .stepMark {
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 0 0 2px var(--color-primary-strong);
+}
+.step[data-state='done'] .stepMark {
+  background: var(--color-verdict-good-bg);
+  color: var(--color-verdict-good);
+  box-shadow: none;
+}
+.stepText {
+  display: grid;
+  gap: 2px;
+}
+.stepTitle,
+.stepBody {
+  margin: 0;
+}
+.stepTitle {
+  font-weight: var(--font-weight-bold);
+}
+.step[data-state='done'] .stepTitle {
+  color: var(--color-text-muted);
+}
+.stepBody {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.stepAction a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+  font-weight: var(--font-weight-medium);
+}
+@media (max-width: 479px) {
+  .steps {
+    padding: var(--space-4);
+  }
+  .step {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .stepAction {
+    grid-column: 2;
   }
 }
 

@@ -138,11 +138,90 @@ function WeekStrip({ activity, minutes }: { activity: Activity; minutes: number 
   );
 }
 
-const HOW: { icon: IconName; key: string }[] = [
-  { icon: 'play', key: 'home.how.step1' },
-  { icon: 'mic', key: 'home.how.step2' },
-  { icon: 'check', key: 'home.how.step3' },
-];
+const STREAK_GOAL = 3;
+
+/**
+ * "Your first steps" (new learners): the check, the first lesson and a short streak, with how far
+ * along they are. Only the next step gets an action, so the hero stays the one primary.
+ */
+function FirstSteps({
+  placementDone,
+  lessonsDone,
+  streakDays,
+  first,
+  lessonBusy,
+  onStartLesson,
+}: {
+  placementDone: boolean;
+  lessonsDone: number;
+  streakDays: number;
+  first: CourseSummary | null;
+  lessonBusy: string | null;
+  onStartLesson: (lessonId: string, course: CourseSummary) => void;
+}) {
+  const lessonAction = first?.next_lesson_id ? (
+    <button type="button" className="link-btn" disabled={lessonBusy !== null} onClick={() => onStartLesson(first.next_lesson_id!, first)}>
+      {lessonBusy === first.next_lesson_id ? t('lesson.starting') : t('home.steps.lesson.go', { course: courseTitle(first) })}
+    </button>
+  ) : (
+    <Link to="/courses">{t('home.link.courses')}</Link>
+  );
+  const steps: { id: string; icon: IconName; title: string; body: string; done: boolean; action: ReactNode }[] = [
+    {
+      id: 'check',
+      icon: 'compass',
+      title: t('home.steps.check.title'),
+      body: t('home.steps.check.body'),
+      done: placementDone,
+      action: <Link to="/placement">{t('home.steps.check.go')}</Link>,
+    },
+    { id: 'lesson', icon: 'path', title: t('home.steps.lesson.title'), body: t('home.steps.lesson.body'), done: lessonsDone > 0, action: lessonAction },
+    {
+      id: 'streak',
+      icon: 'streak',
+      title: t('home.steps.streak.title', { goal: STREAK_GOAL }),
+      body: t('home.steps.streak.body', { days: Math.min(streakDays, STREAK_GOAL), goal: STREAK_GOAL }),
+      done: streakDays >= STREAK_GOAL,
+      action: null,
+    },
+  ];
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done)?.id;
+  return (
+    <section className={`card ${hs.steps}`} aria-labelledby="steps-h" data-testid="first-steps">
+      <div className={hs.stepsHead}>
+        <h2 id="steps-h">{t('home.steps.title')}</h2>
+        <p className={hs.stepsCount}>{t('home.steps.count', { done, total: steps.length })}</p>
+      </div>
+      <div className={`meter ${hs.stepsMeter}`} aria-hidden="true">
+        <i style={{ width: `${(done / steps.length) * 100}%` }} />
+      </div>
+      <ol className={hs.stepList}>
+        {steps.map((s, i) => {
+          const state = s.done ? 'done' : s.id === next ? 'next' : 'later';
+          return (
+            <li key={s.id} className={hs.step} data-state={state} data-testid={`step-${s.id}`} aria-current={state === 'next' ? 'step' : undefined}>
+              <span className={hs.stepMark} aria-hidden="true">
+                {s.done ? <Icon name="check" /> : state === 'next' ? <Icon name={s.icon} /> : i + 1}
+              </span>
+              <div className={hs.stepText}>
+                <p className={hs.stepTitle}>
+                  {s.title}
+                  <span className="visually-hidden">
+                    {' '}
+                    ({s.done ? t('home.steps.done') : state === 'next' ? t('home.steps.next') : t('home.steps.later')})
+                  </span>
+                </p>
+                <p className={hs.stepBody}>{s.body}</p>
+              </div>
+              {state === 'next' && s.action ? <div className={hs.stepAction}>{s.action}</div> : null}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 /** "Lessons for you": every open course with its progress and a one-tap start for its next lesson. */
 function LessonList({
@@ -200,7 +279,7 @@ export interface TodayData {
 /**
  * Today, the home page: stats across the top, the next lesson as the one primary action, every
  * other open course one tap away below it, and the week and words to practice beside them.
- * A new learner gets a welcome, the placement check first, and how a lesson works.
+ * A new learner gets a welcome, the placement check first, and their first steps with progress.
  */
 export function TodayView({
   data,
@@ -377,20 +456,14 @@ export function TodayView({
             <LessonList courses={others} recommendedId={rec?.id} lessonBusy={lessonBusy} onStartLesson={onStartLesson} />
           )}
           {layout === 'new' ? (
-            <section aria-labelledby="how-h">
-              <h2 id="how-h">{t('home.how.title')}</h2>
-              <ol className={`how-list ${hs.how}`}>
-                {HOW.map((h) => (
-                  <li key={h.key}>
-                    <span className="how-num" aria-hidden="true">
-                      <Icon name={h.icon} />
-                    </span>
-                    <span>{t(h.key)}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="muted">{t('home.how.note')}</p>
-            </section>
+            <FirstSteps
+              placementDone={summary.placement_done}
+              lessonsDone={lessonsDone}
+              streakDays={summary.streak.current_days}
+              first={heroCourse}
+              lessonBusy={lessonBusy}
+              onStartLesson={onStartLesson}
+            />
           ) : null}
         </div>
 
