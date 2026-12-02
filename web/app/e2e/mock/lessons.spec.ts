@@ -10,13 +10,13 @@ test('start lesson -> steps -> lesson complete -> next lesson', async ({ page })
   await setScenario(page, 'scored');
   await signUpAndOnboard(page);
 
-  // Courses: recommended first, For you labelled as made for this learner.
+  // Courses: recommended first, the personal course is named Your words.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
   await expect(page.getByRole('heading', { name: 'Courses', level: 1 })).toBeVisible();
   const featured = page.locator('article').first();
   await expect(featured).toContainText('Recommended');
   await expect(featured.getByRole('heading', { level: 2 })).toHaveText('R and L');
-  await expect(page.getByRole('link', { name: /For you/ })).toContainText('Made for you');
+  await expect(page.getByRole('link', { name: /^Your words/ })).toContainText('Built from your words to practice');
   await noHScroll(page);
 
   // Course path: lesson 1 is current, lesson 2 up next, the rest locked.
@@ -99,7 +99,7 @@ test('lesson complete under reduced motion shows the final state at once', async
   await expect(dialog.getByRole('status')).toHaveText(/Your streak is now \d+ days?\./);
 });
 
-test('returning learner: continue the course worked on last; For you is recommended next', async ({ page }) => {
+test('returning learner: continue the course worked on last; Your words is recommended next', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill('ann@example.com');
   await page.getByLabel('Password').fill('correct-horse-battery-staple');
@@ -109,16 +109,16 @@ test('returning learner: continue the course worked on last; For you is recommen
   await expect(hero).toContainText('Continue your course');
   await expect(hero.getByRole('heading', { level: 2 })).toHaveText('R and L');
   await expect(page.locator('.btn.primary:visible')).toHaveText(['Continue with lesson 3']);
-  await expect(page.getByTestId('recommended-next')).toContainText('For you');
+  await expect(page.getByTestId('recommended-next')).toContainText('Your words');
   await noHScroll(page);
 
-  // Courses agrees with Today: R and L first, For you as Recommended next, TH sounds (nothing
+  // Courses agrees with Today: R and L first, Your words as Recommended next, TH sounds (nothing
   // finished yet) under More courses, not In progress.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
   const featured = page.locator('article').first();
   await expect(featured.getByRole('heading', { level: 2 })).toHaveText('R and L');
   await expect(featured.getByRole('button', { name: 'Continue with lesson 3' })).toHaveClass(/primary/);
-  await expect(page.getByTestId('courses-recommended-next')).toContainText('For you');
+  await expect(page.getByTestId('courses-recommended-next')).toContainText('Your words');
   await expect(page.getByTestId('courses-recommended-next').locator('.btn.primary')).toHaveCount(0);
   const more = page.locator('ul', { has: page.getByText('TH sounds') });
   await expect(page.getByRole('heading', { name: 'More courses' })).toBeVisible();

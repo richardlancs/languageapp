@@ -116,16 +116,30 @@ test('pricing -> checkout redirect -> plan shows Plus', async ({ page }) => {
 test('privacy: export link and a scheduled, cancellable deletion', async ({ page }) => {
   await signUpAndOnboard(page);
   await page.goto('/account/privacy');
+  const exportForm = page.locator('form', { has: page.getByRole('button', { name: 'Request my data' }) });
+
+  // Export needs the password: none and a wrong one are explained inline, with no "Log in" link.
+  await page.getByRole('button', { name: 'Request my data' }).click();
+  await expect(exportForm.getByRole('alert')).toContainText('Enter your password to continue');
+  await expect(page.getByRole('link', { name: 'Log in' })).toHaveCount(0);
+  await exportForm.getByLabel('Password to confirm').fill('not-the-password');
+  await page.getByRole('button', { name: 'Request my data' }).click();
+  await expect(exportForm.getByRole('alert')).toContainText('That password is not correct');
+  await exportForm.getByLabel('Password to confirm').fill('correct-horse-battery-staple');
   await page.getByRole('button', { name: 'Request my data' }).click();
   await expect(page.locator('li[data-kind="export"]')).toContainText('Waiting');
   await page.waitForTimeout(1200);
   await page.reload();
   await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', /\/v1\/me\/dsar\/.+\/download$/);
-  await page.getByRole('button', { name: 'Delete my account' }).click();
-  await expect(page.getByText('Please tick the box to confirm.')).toBeVisible();
+
+  // Delete stays disabled until the box is ticked; then it needs the password too.
+  const del = page.getByRole('button', { name: 'Delete my account' });
+  await expect(del).toBeDisabled();
   await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery-staple');
+  await expect(del).toBeDisabled();
   await page.getByLabel(/I understand that after 7 days/).check();
-  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(del).toBeEnabled();
+  await del.click();
   await expect(page.getByTestId('delete-scheduled')).toContainText('Deletion scheduled');
   await noHScroll(page);
 });
