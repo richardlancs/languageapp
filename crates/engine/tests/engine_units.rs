@@ -630,3 +630,34 @@ fn placement_is_deterministic_and_idempotent() {
     };
     assert_eq!(run(), run());
 }
+
+#[test]
+fn placement_serves_noun_verb_stress_pairs_late() {
+    let c = support::shared();
+    let cfg = EngineConfig::default();
+    for l1 in support::L1S {
+        let st = LearnerState::new(Uuid::nil(), Some(l1.into()), None, day(0));
+        let mut ps = placement::placement_start(st, Uuid::from_u128(7), day(0), &c.skills, &cfg);
+        for k in 0..8u128 {
+            let clearspeak_domain::PlacementNext::Item { choice } =
+                placement::placement_next(&mut ps, &c.bank, &c.skills, &cfg, "en")
+            else {
+                break;
+            };
+            let it = c.bank.get(choice.item_id).unwrap();
+            assert!(
+                !(it.content_id.starts_with("mp-stress-") || it.text.contains("(noun)")),
+                "{l1}: stress pair {:?} served as probe {}",
+                it.text,
+                k + 1
+            );
+            let ph = it
+                .phones
+                .split_whitespace()
+                .filter_map(|t| t.parse::<clearspeak_domain::PhoneToken>().ok())
+                .map(|t| phone(t.phoneme, 60, false, 0.9))
+                .collect();
+            placement::placement_answer(&mut ps, it, &result(ph, 200 + k), day(0), &c.skills, &cfg);
+        }
+    }
+}

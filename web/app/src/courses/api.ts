@@ -15,7 +15,7 @@ export type PracticeReason = S['PracticeReason'];
 /** API 1.4: courses, lessons (run as sessions) and the practice-words engine. */
 export const coursesApi = {
   list: () => call(api.GET('/v1/courses')).then((r) => r.courses),
-  get: (id: string) => call(api.GET('/v1/courses/{course_id}', { params: { path: { course_id: id } } })),
+  get: (id: string, signal?: AbortSignal) => call(api.GET('/v1/courses/{course_id}', { params: { path: { course_id: id } }, signal })),
   startLesson: (id: string) =>
     call(
       api.POST('/v1/lessons/{lesson_id}/start', {
@@ -84,4 +84,9 @@ export function isNewLearner(courses: Pick<CourseSummary, 'lessons_completed'>[]
 export function lessonNumber(lessonId: string): number {
   const m = /-(\d+)$/.exec(lessonId);
   return m ? Number(m[1]) : 1;
+}
+
+/** Course ids are short slugs (`r-and-l`). Anything else cannot exist: treat it as not found without asking the server. */
+export function isCourseId(id: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id);
 }

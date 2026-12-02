@@ -4,18 +4,16 @@ import type { CourseSummary } from './api';
 import { percent } from './progressMath';
 import styles from './Courses.module.css';
 
-/** "Recommended" or "Made for you": icon plus word, never colour alone. */
+/**
+ * "Recommended": icon plus word, never colour alone. Your words (the generated course) is named
+ * by its title, so it gets no second badge.
+ */
 export function CourseBadge({ course }: { course: Pick<CourseSummary, 'recommended' | 'kind'> }) {
   return (
     <span className={styles.badges}>
       {course.recommended ? (
         <span className={`${styles.badge} ${styles.badgeRec}`}>
           <Icon name="target" /> {t('courses.badge.recommended')}
-        </span>
-      ) : null}
-      {course.kind === 'generated' ? (
-        <span className={`${styles.badge} ${styles.badgeForYou}`}>
-          <Icon name="sparkle" /> {t('courses.badge.forYou')}
         </span>
       ) : null}
     </span>
