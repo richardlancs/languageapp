@@ -648,7 +648,7 @@
   "session.reason.explore.text": "Let's see how you do with {skill}.",
   "session.reason.focus": "Focus sound",
   "session.reason.focus.text": "{skill} is one of your top sounds to improve.",
-  "session.reason.placement": "Finding your level",
+  "session.reason.placement": "3-minute check",
   "session.reason.placement.text": "This helps us find your focus sounds.",
   "session.reason.progression": "Next step",
   "session.reason.progression.text": "Moving on to {skill}.",

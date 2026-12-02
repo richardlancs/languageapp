@@ -161,7 +161,7 @@ function NotFound() {
     <section>
       <h1>{t('notFound.title')}</h1>
       <p className="lead">
-        <a href="/">{t('notFound.link')}</a>
+        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{t('notFound.link')}</a>
       </p>
     </section>
   );

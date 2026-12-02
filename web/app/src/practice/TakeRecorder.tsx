@@ -13,6 +13,7 @@ import { RecordButton } from '../recorder/RecordButton';
 import { useRecorder } from '../recorder/useRecorder';
 import { Waveform } from '../recorder/Waveform';
 import { useT } from '../i18n/useT';
+import { useRetryWhenOnline } from '../offline/useRetryWhenOnline';
 
 type Submit =
   | { kind: 'idle' }
@@ -123,6 +124,8 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint,
   const errorCode = state.kind === 'error' ? state.code : submit.kind === 'error' ? submit.code : null;
   // Server-side hiccups can resend the same take; audio problems need a new recording.
   const resend = submit.kind === 'error' && errorCopy(submit.code).action === 'retry' ? lastTake : null;
+  // A take stopped by a lost connection goes out by itself when the browser is back online.
+  useRetryWhenOnline(!!resend && submit.kind === 'error' && submit.code === 'network', () => resend && void send(resend.blob, resend.mimeType));
 
   return (
     <>
