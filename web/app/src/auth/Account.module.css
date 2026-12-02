@@ -1,8 +1,113 @@
 /* Account page controls: 44 px tap targets, tokens only. */
-.links a {
-  display: inline-flex;
+/* "Your choices": one card, the Switch rows as a divided settings list (Switch's own card is reset). */
+.settingsList.settingsList {
+  padding-block: 0;
+}
+.settingsList :global(.consent-row) {
+  margin: 0;
+  padding: var(--space-3) 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.settingsList :global(.consent-row) + :global(.consent-row) {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Plan, reports and data: a navigation list, each whole row the target. */
+/* Doubled class: outranks the global .card padding whatever order the stylesheets load in. */
+.navCard.navCard {
+  padding: 0;
+  overflow: hidden;
+}
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.navList li + li {
+  border-top: 1px solid var(--color-border);
+}
+.navRow {
+  display: flex;
   align-items: center;
+  gap: var(--space-3);
   min-height: var(--size-tap-min);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.navRow:hover {
+  background: var(--color-surface-2);
+}
+.navRow:hover .navTitle {
+  color: var(--color-primary-strong);
+}
+/* Inset ring: the card clips anything drawn outside the row. */
+.navRow:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.navText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.navTitle {
+  font-weight: var(--font-weight-medium);
+}
+.navDesc {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.chevron {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+
+/* Bottom actions: utilities on the left, Log out set apart on the right; stacked on phones. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+.utility {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.actions :global(.btn) {
+  padding: var(--space-2) var(--space-5);
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+.actions .logout {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.actions .logout:hover {
+  background: var(--color-verdict-miss-bg);
+}
+.actions .logout:focus-visible {
+  outline-color: var(--color-danger);
+}
+@media (max-width: 599px) {
+  .actions,
+  .utility {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions :global(.btn) {
+    width: 100%;
+    white-space: normal;
+  }
 }
 
 /* Strictness radios (StrictnessPicker is not in this folder): the whole row is the target, via the label. */
