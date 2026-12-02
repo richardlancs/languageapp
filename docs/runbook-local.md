@@ -55,6 +55,11 @@ rejects requests above 8 MiB and, for `audio_key` requests, keys that are not `a
 `audio_storage` deletes the user's stored recordings immediately, and failed deletions are retried by the sweeper.
 Scoring also needs `LEXICON_PATH` (CMUdict) besides `MODEL_PATH`.
 
+The conversation partner speaks with Kokoro (`crates/tts`, cargo feature `kokoro`). `scripts/dev.sh up` builds
+the gateway with that feature when `KOKORO_MODEL` and `KOKORO_VOICES` (default `~/clearspeak-models/kokoro/`) and
+`LEXICON_PATH` exist; without them the partner's replies are text only. `TTS_PROVIDER=fake` is a test tone for
+automated tests, not speech, and never runs unless set by name.
+
 ### Pointing at the model
 
 Set these in `.env` (absolute paths):
