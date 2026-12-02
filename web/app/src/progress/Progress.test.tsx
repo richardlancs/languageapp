@@ -32,16 +32,16 @@ describe('SkillRow', () => {
       </ul>,
     );
     const row = screen.getByRole('listitem');
-    expect(row).toHaveTextContent('L vs R');
+    expect(row).toHaveTextContent('L and R (light / right)');
     expect(row).toHaveTextContent('needs review');
     expect(row).toHaveTextContent('About 42% (likely 32–52%)');
     expect(row).toHaveTextContent('improving');
-    const btn = screen.getByRole('button', { name: 'Show trend for L vs R' });
+    const btn = screen.getByRole('button', { name: 'Show trend for L and R (light / right)' });
     expect(btn).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(btn);
     expect(history).toHaveBeenCalledWith('contrast:L-R');
     expect(await screen.findByRole('img', { name: /^Mastery over time\. From 35% on Wed 25 Nov to 42% on Thu 26 Nov\.$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide trend for L vs R' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Hide trend for L and R (light / right)' })).toHaveAttribute('aria-expanded', 'true');
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(3);
   });
@@ -70,7 +70,7 @@ describe('StreakCalendar', () => {
     expect(screen.getByText('days in a row', { exact: false })).toHaveTextContent('2 days in a row · best 9');
     const days = within(screen.getByRole('list', { name: 'Practice in the last 28 days' })).getAllByRole('listitem');
     expect(days).toHaveLength(28);
-    expect(days[27]).toHaveTextContent('Fri 27 Nov (today): 3 takes, 2 min');
+    expect(days[27]).toHaveTextContent('Fri 27 Nov (today): 3 recordings, 2 min');
     expect(days[27].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'check');
     expect(days[25]).toHaveTextContent('no practice');
   });

@@ -41,11 +41,11 @@ describe('ResultsView', () => {
     const group = screen.getByRole('group', { name: 'Sounds in think' });
     const chips = within(group).getAllByRole('button');
     expect(chips.map((c) => c.dataset.verdict)).toEqual(['miss', 'good', 'good', 'missing']);
-    expect(chips[0]).toHaveTextContent('th said S');
+    expect(chips[0]).toHaveTextContent('th said /s/');
     expect(chips[1]).toHaveTextContent('i clear');
     expect(chips[3]).toHaveTextContent('k not heard');
     expect(chips.map((c) => c.querySelector('svg[data-icon]')?.getAttribute('data-icon'))).toEqual(['cross', 'check', 'check', 'dash']);
-    expect(chips[0]).toHaveAccessibleName('th said S. TH: different sound, you said S. Play your TH');
+    expect(chips[0]).toHaveAccessibleName('th said /s/. /θ/: different sound, you said /s/. Play your /θ/');
     for (const c of chips) expect(c.className).toMatch(/v-(good|miss|missing|close|unsure)/);
   });
 
@@ -68,7 +68,7 @@ describe('ResultsView', () => {
 
   it('tapping a phone plays that slice of the learner recording', async () => {
     const { player } = setup();
-    await userEvent.click(screen.getByRole('button', { name: /^i .*IH: clear/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^i .*\/ɪ\/: clear/ }));
     expect(player.playBlob).toHaveBeenCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 1);
     await userEvent.click(screen.getByRole('button', { name: /Yours, slow/ }));
     expect(player.playBlob).toHaveBeenLastCalledWith(expect.any(Blob), { startMs: 230, endMs: 340 }, 0.75);
@@ -76,7 +76,7 @@ describe('ResultsView', () => {
 
   it('explains when the recording is no longer available', async () => {
     setup(null);
-    expect(screen.getByRole('button', { name: /^Your take/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Your recording/ })).toBeDisabled();
     expect(screen.getByText(/Recordings are not saved unless you turn that on/)).toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe('ResultsView', () => {
     setup();
     await userEvent.click(screen.getByText(/^Details/));
     await userEvent.click(screen.getByRole('button', { name: 'Show me in “sink”' }));
-    expect(screen.getByRole('button', { name: /^i .*IH: understandable, but not quite the English sound/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^i .*\/ɪ\/: understandable, but not quite the English sound/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('record again', async () => {
@@ -162,7 +162,7 @@ describe('ResultsView', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good effort');
     });
 
-    it('says all clear only for a fully clear take', () => {
+    it('says all clear only for a fully clear recording', () => {
       renderResult(ALL_NATIVE);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every sound was clear');
     });

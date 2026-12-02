@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Activity, ProgressSummary, Streak } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
-import { skillLabel } from '../practice/kinds';
+import { skillName } from '../i18n/skillName';
 import { progressApi, SESSION_BUDGET_S, sessionApi, timezone } from './api';
 import { streakNotes } from '../progress/streakNotes';
 import { lastDays } from '../progress/mastery';
@@ -269,8 +269,8 @@ export function TodayView({
       </h2>
       <ul className="row" style={{ listStyle: 'none', padding: 0 }} aria-label={t('today.focus.label')}>
         {summary.focus_skills.map((s) => (
-          <li key={s} className="badge v-unsure" lang="en">
-            {skillLabel(s)}
+          <li key={s} className="badge v-unsure">
+            {skillName(s)}
           </li>
         ))}
       </ul>

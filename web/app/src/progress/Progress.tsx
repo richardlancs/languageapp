@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Activity, ProgressSummary, SkillHistory, SkillProgress } from '../api/types';
 import { ErrorNotice, PageSkeleton, StatusLine } from '../components/ui';
-import { skillLabel } from '../practice/kinds';
+import { skillName } from '../i18n/skillName';
 import { progressApi, sessionApi, timezone } from '../session/api';
 import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
 import styles from './Progress.module.css';
@@ -128,7 +128,7 @@ export function SkillRow({
   const [error, setError] = useState<string | null>(null);
   const status = masteryStatus(skill, now);
   const trend = skill.trend ? TREND[skill.trend] : null;
-  const name = skill.display_name || skillLabel(skill.skill_id) || skill.skill_id;
+  const name = skillName(skill.skill_id);
 
   function toggle() {
     const next = !open;
@@ -144,7 +144,7 @@ export function SkillRow({
   return (
     <li className={`card ${styles.skill}`} data-status={status}>
       <div className={styles.skillHead}>
-        <h3 className={styles.skillName} lang="en">
+        <h3 className={styles.skillName}>
           {name}
         </h3>
         <span className={`badge ${status === 'due' ? 'v-close' : status === 'strong' ? 'v-good' : 'v-unsure'}`}>{STATUS_LABEL[status]}</span>
@@ -234,6 +234,18 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
   );
 }
 
+const NO_DATA = (skill_id: string): SkillProgress => ({
+  skill_id,
+  display_name: '',
+  p_mastery: null,
+  uncertainty: null,
+  trend: null,
+  attempts: 0,
+  last_practiced_at: null,
+  stability_days: null,
+  due_at: null,
+});
+
 export function Progress() {
   useT();
   const nav = useNavigate();
@@ -285,7 +297,9 @@ export function Progress() {
     );
   if (!summary || !skills || !activity) return <PageSkeleton label={t('progress.loading')} />;
 
-  const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id)).filter((s): s is SkillProgress => !!s);
+  // A focus sound with no practice yet still gets its row (and the same name), so placement's
+  // three sounds are always in the list.
+  const focus = summary.focus_skills.map((id) => skills.find((s) => s.skill_id === id) ?? NO_DATA(id));
   const others = skills.filter((s) => !summary.focus_skills.includes(s.skill_id));
   // A new learner has 14 skill bars; show the top 5 (focus sounds first) and keep the rest one tap away.
   const TOP = 5;
@@ -297,10 +311,6 @@ export function Progress() {
       <h1 id="prog-h">{t('progress.title')}</h1>
       <dl className="stat-tiles">
         <div className="card">
-          <dt>{t('summary.streak')}</dt>
-          <dd>{t('summary.days', { count: summary.streak.current_days })}</dd>
-        </div>
-        <div className="card">
           <dt>{t('progress.week')}</dt>
           <dd>{t('summary.duration.m', { m: summary.minutes_last_7_days })}</dd>
         </div>
@@ -309,10 +319,12 @@ export function Progress() {
           <dd>{summary.average_overall_0_100 ?? '–'}</dd>
           <dd className={styles.avgNote}>{t('progress.averageNote')}</dd>
         </div>
-        <div className="card">
-          <dt>{t('progress.due')}</dt>
-          <dd>{summary.due_reviews}</dd>
-        </div>
+        {summary.due_reviews > 0 ? (
+          <div className="card">
+            <dt>{t('progress.due')}</dt>
+            <dd>{summary.due_reviews}</dd>
+          </div>
+        ) : null}
       </dl>
 
       <h2>{t('summary.streak')}</h2>

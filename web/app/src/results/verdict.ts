@@ -1,6 +1,7 @@
 import { config } from '../config';
 import type { FeedbackTip, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { t } from '../i18n/i18n';
+import { phoneIpa } from '../i18n/phones';
 import type { IconName } from '../components/Icon';
 
 /**
@@ -55,7 +56,7 @@ export function phoneVerdict(p: PhoneScore, threshold: number = config.confidenc
 
 /** Short text under the phone symbol, for example "said S". */
 export function phoneDetail(p: PhoneScore, v: Verdict = phoneVerdict(p)): string {
-  if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('verdict.said', { phone: p.recognized });
+  if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('verdict.said', { phone: phoneIpa(p.recognized) });
   if (v === 'miss' && p.error === 'insertion') return t('verdict.extra');
   if (v === 'unsure') return t('verdict.unsureShort');
   return VERDICT_META[v].label;

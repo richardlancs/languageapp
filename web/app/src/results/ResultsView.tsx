@@ -1,5 +1,6 @@
 import { alignGraphemes } from './graphemes';
 import { soundName } from '../courses/wordReason';
+import { phoneIpa } from '../i18n/phones';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { FeedbackTip, Item, PhoneScore, ScoringResult, WordScore } from '../api/types';
 import { ClipPlayer } from './playback';
@@ -42,29 +43,30 @@ function VerdictIcon({ v }: { v: Verdict }) {
 }
 
 function phoneAria(p: PhoneScore, v: Verdict): string {
-  if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('results.phoneAria.said', { expected: p.expected, recognized: p.recognized });
-  return t('results.phoneAria.verdict', { expected: p.expected, verdict: v === 'close' ? t('verdict.closeLong') : VERDICT_META[v].label });
+  if (v === 'miss' && p.error === 'substitution' && p.recognized) return t('results.phoneAria.said', { expected: phoneIpa(p.expected), recognized: phoneIpa(p.recognized) });
+  return t('results.phoneAria.verdict', { expected: phoneIpa(p.expected), verdict: v === 'close' ? t('verdict.closeLong') : VERDICT_META[v].label });
 }
 
 function correctionText(p: PhoneScore, v: Verdict): string {
   switch (v) {
     case 'miss':
       return p.error === 'substitution' && p.recognized
-        ? t('results.correction.said', { recognized: p.recognized, expected: p.expected })
-        : t('results.correction.extra', { expected: p.expected });
+        ? t('results.correction.said', { recognized: phoneIpa(p.recognized), expected: phoneIpa(p.expected) })
+        : t('results.correction.extra', { expected: phoneIpa(p.expected) });
     case 'missing':
-      return t('results.correction.missing', { expected: p.expected });
+      return t('results.correction.missing', { expected: phoneIpa(p.expected) });
     case 'close':
-      return t('results.correction.close', { expected: p.expected });
+      return t('results.correction.close', { expected: phoneIpa(p.expected) });
     case 'unsure':
-      return t('results.correction.unsure', { expected: p.expected });
+      return t('results.correction.unsure', { expected: phoneIpa(p.expected) });
     case 'good':
-      return t('results.correction.good', { expected: p.expected });
+      return t('results.correction.good', { expected: phoneIpa(p.expected) });
   }
 }
 
-function retryKey(k: RetryKind): 'offTarget' | 'partial' | 'noSpeech' {
-  return k === 'off_target' ? 'offTarget' : k === 'no_speech' ? 'noSpeech' : 'partial';
+/** A one-word recording of a sound pair is "partial" too, but the fix is to say both words. */
+function retryKey(k: RetryKind, pair: boolean): 'offTarget' | 'partial' | 'partialPair' | 'noSpeech' {
+  return k === 'off_target' ? 'offTarget' : k === 'no_speech' ? 'noSpeech' : pair ? 'partialPair' : 'partial';
 }
 
 const SEVERITY_LABEL: Record<FeedbackTip['severity'], string> = {
@@ -110,11 +112,11 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
     performance.mark?.('cs:results-shown');
     headingRef.current?.focus();
     const timer = setTimeout(
-      () => setAnnounce(retry ? t(`results.retry.${retryKey(retry)}.title`) : t('results.announce', { score: result.overall_0_100, lead: summary.lead })),
+      () => setAnnounce(retry ? t(`results.retry.${retryKey(retry, item?.type === 'minimal_pair')}.title`) : t('results.announce', { score: result.overall_0_100, lead: summary.lead })),
       50,
     );
     return () => clearTimeout(timer);
-  }, [result, summary.lead, retry]);
+  }, [result, summary.lead, retry, item?.type]);
 
   const word: WordScore | undefined = result.words[wordIdx];
   const [showCodes, setShowCodes] = useState(false);
@@ -185,7 +187,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
   if (retry) {
     // The recording did not match the sentence: no score, no word chips. Show the target, let the
     // learner hear it, and offer a way forward (FIX-026).
-    const k = retryKey(retry);
+    const k = retryKey(retry, item?.type === 'minimal_pair');
     const heard = result.utterance_check?.recognised_text?.trim();
     return (
       <section aria-labelledby="res-h" className={styles.results} data-utterance={retry}>
@@ -199,7 +201,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
         {item ? (
           <div className={`card ${styles.target}`}>
             <p className="muted" style={{ margin: 0 }}>
-              {t('results.retry.sentence')}
+              {item.type === 'minimal_pair' ? t('results.retry.words') : t('results.retry.sentence')}
             </p>
             <p className={styles.targetText} lang="en" data-testid="retry-target">
               {item.text}
@@ -303,7 +305,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             {word.phones.map((p, i) => {
               const v = phoneVerdict(p);
               // Letters from the word by default; ARPAbet codes behind "Show sounds".
-              const sym = showCodes ? p.expected : (letters?.[i] || soundName(p.expected));
+              const sym = showCodes ? phoneIpa(p.expected) : (letters?.[i] || soundName(p.expected));
               const moved = change(previous?.verdicts[wordIdx]?.[i], v);
               return (
                 <button
@@ -317,7 +319,7 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
                   aria-pressed={i === phoneIdx}
                   // Accessible name starts with the visible text (WCAG 2.5.3 label-in-name).
                   aria-label={
-                    t('results.chipAria', { aria: `${sym} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: p.expected }) +
+                    t('results.chipAria', { aria: `${sym} ${phoneDetail(p, v)}. ${phoneAria(p, v)}`, expected: phoneIpa(p.expected) }) +
                     (moved ? `. ${moved === 'better' ? t('results.changed.better') : t('results.changed.worse')}` : '')
                   }
                   onClick={() => selectPhone(i)}

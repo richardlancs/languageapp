@@ -1,5 +1,6 @@
 import type { SkillProgress } from '../api/types';
-import { getLocale, t } from '../i18n/i18n';
+import { formatDay } from '../i18n/dates';
+import { t } from '../i18n/i18n';
 import type { IconName } from '../components/Icon';
 
 export type MasteryStatus = 'no_data' | 'due' | 'measuring' | 'strong' | 'getting_there' | 'working';
@@ -61,8 +62,7 @@ export function lastDays(n: number, now: Date, tz: string): string[] {
   return [...new Set(out)];
 }
 
+/** A calendar day in the learner's language ("Wed 25 Nov"), never as an ISO date. */
 export function dayLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const loc = getLocale();
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(loc === 'en' ? 'en-GB' : loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return formatDay(iso, 'short');
 }

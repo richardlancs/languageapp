@@ -12,6 +12,7 @@ import { useT } from '../i18n/useT';
 import { RecordButton } from '../recorder/RecordButton';
 import { Waveform } from '../recorder/Waveform';
 import { LiveTranscript } from './FreeSpeechPage';
+import { scenarioText } from './scenarioText';
 import styles from './Speak.module.css';
 import { StreamError } from './StreamError';
 import { useStreamingTake } from './useStreamingTake';
@@ -254,26 +255,24 @@ export function ConversationPage() {
   return (
     <section aria-labelledby="conv-h">
       {header}
-      <h1 id="conv-h" lang="en">
-        {sc.title}
-      </h1>
+      <h1 id="conv-h">{scenarioText(sc, 'title')}</h1>
       <ul className={styles.meta} aria-label={t('conv.meta.label')}>
         <li>
-          {t('conv.meta.you')} <span lang="en">{sc.learner_role}</span>
+          {t('conv.meta.you')} {scenarioText(sc, 'learner_role')}
         </li>
         <li>
-          {t('conv.meta.partner')} <span lang="en">{sc.partner_role}</span>
+          {t('conv.meta.partner')} {scenarioText(sc, 'partner_role')}
         </li>
         <li>{t('conv.meta.levelTurns', { level: sc.level, turns: sc.max_learner_turns })}</li>
       </ul>
       <p>
-        <strong>{t('conv.goal')}</strong> <span lang="en">{sc.goal}</span>
+        <strong>{t('conv.goal')}</strong> {scenarioText(sc, 'goal')}
       </p>
 
       <ol className={styles.chat} aria-label={t('conv.turns')} data-testid="turns">
         {conv.turns.map((turn) => (
           <li key={turn.index} className={`${styles.turn} ${turn.role === 'partner' ? styles.partner : styles.learner}`} data-role={turn.role}>
-            <span className={styles.who}>{turn.role === 'partner' ? sc.partner_role : t('conv.you')}</span>
+            <span className={styles.who}>{turn.role === 'partner' ? scenarioText(sc, 'partner_role') : t('conv.you')}</span>
             <span lang="en">
               {turn.role === 'partner' ? (
                 <RecastText text={turn.text} recasts={turn.recasts} label={t('conv.recastLabel')} />
@@ -315,7 +314,7 @@ export function ConversationPage() {
                 <span aria-hidden="true" />
                 <span aria-hidden="true" />
                 <span aria-hidden="true" />
-                {t('conv.partnerThinking', { partner: sc.partner_role })}
+                {t('conv.partnerThinking', { partner: scenarioText(sc, 'partner_role') })}
               </span>
             ) : canSpeak ? (
               t('conv.yourTurn', { left })

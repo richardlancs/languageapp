@@ -24,6 +24,7 @@ import type { LessonNavState } from '../courses/useStartLesson';
 import { LessonWhy, secondsLeft, SessionProgress, WhyChip } from './parts';
 import { hasPerceptionChoices, PerceptionCheck } from '../practice/PerceptionCheck';
 import { Icon } from '../components/Icon';
+import { usePageTitleKey } from '../components/RouteA11y';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 
@@ -57,6 +58,7 @@ export function SessionPage() {
   // A lesson session: known from the navigation (instant, for the view transition) or from GET.
   const navState = useLocation().state as LessonNavState | null;
   const [lesson, setLesson] = useState<SessionLesson | null>(navState?.lesson ?? null);
+  usePageTitleKey(lesson ? 'title.lesson' : null);
   const [courseName, setCourseName] = useState<string | null>(navState?.courseTitle ?? null);
   /** Items answered in this lesson; only grows, so the bar never moves back between items. */
   const [lessonDone, setLessonDone] = useState(0);

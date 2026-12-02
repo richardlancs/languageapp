@@ -55,7 +55,7 @@ describe('ProsodyPanel', () => {
     const list = await screen.findByRole('list', { name: 'Word stress per word' });
     expect(within(list).getByText(/the stress belongs on the first of 2 syllables\. You stressed it there too\./)).toBeInTheDocument();
     expect(within(list).getByText('Stress in the right place')).toBeInTheDocument();
-    expect(within(list).getByText('K AO')).toBeInTheDocument();
+    expect(within(list).getByText('k ɔ')).toBeInTheDocument();
 
     // Sentence stress
     expect(screen.getByRole('heading', { name: 'Sentence stress' })).toBeInTheDocument();
