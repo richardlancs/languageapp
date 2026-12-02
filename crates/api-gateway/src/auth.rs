@@ -89,24 +89,55 @@ impl FromRequestParts<AppState> for Authed {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let unauth = || ApiError(CoreError::new(ErrorCode::Unauthenticated));
-        let (token, source) = token(&parts.headers).ok_or_else(unauth)?;
-        let principal = state.core.authenticate(&token).await?.ok_or_else(unauth)?;
-        if source == TokenSource::Cookie
-            && is_unsafe(&parts.method)
-            && !csrf_ok(&parts.headers, &principal)
-        {
-            return Err(ApiError::new(
-                ErrorCode::Forbidden,
-                "Missing or invalid CSRF token.",
-            ));
-        }
-        Ok(Authed {
-            principal,
-            source,
-            token,
-        })
+        authenticate(parts, state, false).await
     }
+}
+
+/// Like [`Authed`], but also accepts an account whose deletion is scheduled (grace period).
+/// Only for `GET /v1/me`, listing and cancelling deletion requests.
+#[derive(Debug, Clone)]
+pub struct AuthedAllowPending(pub Authed);
+
+impl FromRequestParts<AppState> for AuthedAllowPending {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        authenticate(parts, state, true)
+            .await
+            .map(AuthedAllowPending)
+    }
+}
+
+async fn authenticate(
+    parts: &Parts,
+    state: &AppState,
+    allow_pending: bool,
+) -> Result<Authed, ApiError> {
+    let unauth = || ApiError(CoreError::new(ErrorCode::Unauthenticated));
+    let (token, source) = token(&parts.headers).ok_or_else(unauth)?;
+    let principal = if allow_pending {
+        state.core.authenticate_allow_pending(&token).await?
+    } else {
+        state.core.authenticate(&token).await?
+    }
+    .ok_or_else(unauth)?;
+    if source == TokenSource::Cookie
+        && is_unsafe(&parts.method)
+        && !csrf_ok(&parts.headers, &principal)
+    {
+        return Err(ApiError::new(
+            ErrorCode::Forbidden,
+            "Missing or invalid CSRF token.",
+        ));
+    }
+    Ok(Authed {
+        principal,
+        source,
+        token,
+    })
 }
 
 /// An IP network (`10.0.0.0/8`, `fd00::/8`; a bare address is a /32 or /128).

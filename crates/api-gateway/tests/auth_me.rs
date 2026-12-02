@@ -445,3 +445,178 @@ async fn scoring_strictness_defaults_to_clear_and_patches(pool: PgPool) {
     .await
     .assert_problem(422, "validation_failed");
 }
+
+const PW: &str = "correct-horse-battery-staple";
+
+async fn login(t: &common::TestApp, email: &str, password: &str) -> common::Resp {
+    t.json(
+        Method::POST,
+        "/v1/auth/login",
+        None,
+        json!({ "email": email, "password": password }),
+    )
+    .await
+}
+
+fn session_of(r: &common::Resp) -> common::Session {
+    common::Session {
+        token: r.body["token"].as_str().unwrap().to_owned(),
+        csrf: r.cookie("cs_csrf").unwrap(),
+        user_id: uuid::Uuid::parse_str(r.body["user"]["id"].as_str().unwrap()).unwrap(),
+    }
+}
+
+/// FIX-002: a learner whose deletion is scheduled can sign in, sees the deletion date,
+/// can do nothing else, and cancelling restores normal use.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn login_during_deletion_grace_allows_only_cancel(pool: PgPool) {
+    let t = app(pool.clone(), Opts::default());
+    let s = t.register("grace@example.com").await;
+    let del = t
+        .json(
+            Method::POST,
+            "/v1/me/dsar",
+            Some(&s),
+            json!({ "kind": "delete", "password": PW }),
+        )
+        .await;
+    assert_eq!(del.status, StatusCode::ACCEPTED, "{:#}", del.body);
+    let job = del.body["id"].as_str().unwrap().to_owned();
+    let when = del.body["scheduled_for"].as_str().unwrap().to_owned();
+    // The old session was revoked.
+    t.get("/v1/me", &s)
+        .await
+        .assert_problem(401, "unauthenticated");
+
+    // Wrong password and unknown email fail exactly the same way as before.
+    login(&t, "grace@example.com", "wrong-password")
+        .await
+        .assert_problem(401, "invalid_credentials");
+    login(&t, "nobody@example.com", PW)
+        .await
+        .assert_problem(401, "invalid_credentials");
+
+    // The right password signs in, and the session says when deletion will run.
+    let r = login(&t, "grace@example.com", PW).await;
+    assert_eq!(r.status, StatusCode::OK, "{:#}", r.body);
+    assert!(r.body["user"]["deletion_scheduled_for"].is_string());
+    let s2 = session_of(&r);
+    let me = t.get("/v1/me", &s2).await;
+    assert_eq!(me.status, StatusCode::OK);
+    contract().assert_schema("Me", &me.body);
+    let shown = OffsetDateTime::parse(
+        me.body["deletion_scheduled_for"].as_str().unwrap(),
+        &time::format_description::well_known::Rfc3339,
+    )
+    .unwrap();
+    let expected =
+        OffsetDateTime::parse(&when, &time::format_description::well_known::Rfc3339).unwrap();
+    assert!((shown - expected).whole_seconds().abs() < 2);
+
+    // Nothing else of the app works: not the profile, not a new request, not the export.
+    t.get("/v1/courses", &s2)
+        .await
+        .assert_problem(401, "unauthenticated");
+    t.json(
+        Method::PATCH,
+        "/v1/me",
+        Some(&s2),
+        json!({"display_name": "x"}),
+    )
+    .await
+    .assert_problem(401, "unauthenticated");
+    t.json(
+        Method::POST,
+        "/v1/me/dsar",
+        Some(&s2),
+        json!({ "kind": "export", "password": PW }),
+    )
+    .await
+    .assert_problem(401, "unauthenticated");
+
+    // The jobs list shows the scheduled deletion; cancel it.
+    let list = t.get("/v1/me/dsar", &s2).await;
+    assert_eq!(list.status, StatusCode::OK);
+    assert_eq!(list.body["jobs"][0]["id"], job);
+    let c = t
+        .json(
+            Method::POST,
+            &format!("/v1/me/dsar/{job}/cancel"),
+            Some(&s2),
+            json!({}),
+        )
+        .await;
+    assert_eq!(c.status, StatusCode::OK, "{:#}", c.body);
+    assert_eq!(c.body["status"], "cancelled");
+
+    // Back to normal: the same session works everywhere, a fresh login has no flag.
+    let me = t.get("/v1/me", &s2).await;
+    assert!(me.body.get("deletion_scheduled_for").is_none());
+    assert_eq!(t.get("/v1/courses", &s2).await.status, StatusCode::OK);
+    let r = login(&t, "grace@example.com", PW).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert!(r.body["user"].get("deletion_scheduled_for").is_none());
+    // The purge no longer has anything to do.
+    let report = t
+        .state
+        .core
+        .dsar()
+        .run_once(OffsetDateTime::now_utc() + time::Duration::days(30))
+        .await
+        .unwrap();
+    assert_eq!(report.deletes_completed, 0, "{report:?}");
+    let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM users WHERE deleted_at IS NULL")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+/// FIX-002: if the learner signs in during the grace period but does not cancel, the purge
+/// still runs on day 7 and the account is gone.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn purge_runs_after_grace_when_not_cancelled(pool: PgPool) {
+    let t = app(pool.clone(), Opts::default());
+    let s = t.register("purge@example.com").await;
+    t.json(
+        Method::POST,
+        "/v1/me/dsar",
+        Some(&s),
+        json!({ "kind": "delete", "password": PW }),
+    )
+    .await;
+    // Signing in (and looking around) does not postpone or cancel anything.
+    let r = login(&t, "purge@example.com", PW).await;
+    assert_eq!(r.status, StatusCode::OK);
+    let s2 = session_of(&r);
+    assert_eq!(t.get("/v1/me", &s2).await.status, StatusCode::OK);
+    // Before the date: nothing happens.
+    let early = t
+        .state
+        .core
+        .dsar()
+        .run_once(OffsetDateTime::now_utc() + time::Duration::days(3))
+        .await
+        .unwrap();
+    assert_eq!(early.deletes_completed, 0, "{early:?}");
+    // After it: the account is erased and can no longer sign in.
+    let late = t
+        .state
+        .core
+        .dsar()
+        .run_once(OffsetDateTime::now_utc() + time::Duration::days(8))
+        .await
+        .unwrap();
+    assert_eq!(late.deletes_completed, 1, "{late:?}");
+    let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM users")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+    login(&t, "purge@example.com", PW)
+        .await
+        .assert_problem(401, "invalid_credentials");
+    t.get("/v1/me", &s2)
+        .await
+        .assert_problem(401, "unauthenticated");
+}

@@ -494,3 +494,80 @@ async fn phone_levels_feed_native_counts_and_accented_history(pool: PgPool) {
     assert_eq!(h[0].accented, ["S"], "only the confident accented phone");
     assert!(h[0].errors.is_empty());
 }
+
+/// A scored take with this score, `ago` days back (to make separate practice days).
+async fn scored_take(pool: &PgPool, user: Uuid, item: Uuid, score: i16, ago_days: i32) {
+    let id = Uuid::new_v4();
+    attempts::insert(
+        pool,
+        &NewAttempt {
+            id,
+            user_id: user,
+            item_id: item,
+            session_id: None,
+            audio_key: &format!("audio/{user}/{id}/"),
+            audio_mime: "audio/webm",
+            audio_retain_until: OffsetDateTime::now_utc(),
+            task: None,
+        },
+    )
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE attempts SET status = 'scored', scored_at = now() - make_interval(days => $2) WHERE id = $1",
+    )
+    .bind(id)
+    .bind(ago_days)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO attempt_results (attempt_id, result, overall_score, model_version, utterance_status)
+         VALUES ($1, jsonb_build_object('attempt_id', $1::text, 'overall_0_100', $2::int, 'model_version', 'm'), $2, 'm', 'matched')",
+    )
+    .bind(id)
+    .bind(score)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// A take scored 0 is not practice: Progress, Today, reminders and the lesson summary all
+/// see the same days, the same rule as completing a lesson.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn zero_score_takes_do_not_count_as_practice(pool: PgPool) {
+    use clearspeak_store::repo::{activity, lessons};
+    let u = user(&pool, "streak@example.com").await;
+    let i = item(&pool).await;
+    // Today: only a 0-score take. Yesterday: a real take. Two days ago: a 0 and a 40.
+    scored_take(&pool, u, i, 0, 0).await;
+    scored_take(&pool, u, i, 55, 1).await;
+    scored_take(&pool, u, i, 0, 2).await;
+    scored_take(&pool, u, i, 40, 2).await;
+
+    let days = activity::practice_days(&pool, u, "UTC").await.unwrap();
+    assert_eq!(days.len(), 2, "{days:?}");
+    let (today, d, n) = activity::streak_inputs(&pool, u, "UTC").await.unwrap();
+    assert_eq!(d, days);
+    assert_eq!(n, vec![1, 1]);
+    assert!(
+        !d.contains(&today),
+        "a 0-score take today is not a practice day"
+    );
+
+    let (_, today2, d2, n2, d3, _) =
+        lessons::streak_inputs_around_session(&pool, u, Uuid::new_v4())
+            .await
+            .unwrap();
+    assert_eq!((today2, d2.clone(), n2), (today, days, vec![1, 1]));
+    assert_eq!(d3, d2);
+
+    // The per-day activity (Progress week strip) agrees.
+    let per_day = activity::days(&pool, u, "UTC", 7).await.unwrap();
+    assert_eq!(per_day.len(), 2, "{per_day:?}");
+    assert!(per_day.iter().all(|(_, n, _)| *n == 1));
+
+    // The weekly average score leaves out 0-score takes: (55 + 40) / 2, not (0+55+0+40) / 4.
+    let (_, _, avg) = activity::week_numbers(&pool, u, "UTC").await.unwrap();
+    assert_eq!(avg, Some(47.5));
+}

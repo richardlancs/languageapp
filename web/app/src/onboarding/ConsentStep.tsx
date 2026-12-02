@@ -4,23 +4,30 @@ import { toApiError } from '../api/client';
 import type { ConsentDecision } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, Steps, Switch } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { config } from '../config';
 import { useOnboarding } from './OnboardingContext';
 import { useT } from '../i18n/useT';
 import { CONSENTS, type OptionalConsent } from './options';
+import { useResumeGuard } from './useResume';
+import styles from './Onboarding.module.css';
 
 export function ConsentStep() {
   const { me, register, updateMe } = useAuth();
   const { t } = useT();
   const { draft, update, password, clear, setFinishing } = useOnboarding();
   const nav = useNavigate();
-  const [adult, setAdult] = useState(false);
+  const adult = draft.adult;
+  const setAdult = (v: boolean) => update({ adult: v });
   const [ageError, setAgeError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
 
   const signingUp = !me;
-  if (signingUp && (!draft.email || !password)) return <Navigate to="/signup" replace />;
+  // Reload on this step: the answers are restored, but the password is not stored, so ask for it again.
+  const lostPassword = useResumeGuard('/onboarding/consent');
+  if (lostPassword) return null;
+  if (signingUp && !draft.email) return <Navigate to="/signup" replace />;
   if (!draft.l1 && !me?.l1) return <Navigate to="/onboarding/language" replace />;
 
   const decisions = (): ConsentDecision[] =>
@@ -88,25 +95,28 @@ export function ConsentStep() {
       <p className="lead">{t('onboarding.consent.lead')}</p>
       <form onSubmit={submit} noValidate>
         <h2>{t('onboarding.consent.required')}</h2>
-        {CONSENTS.filter((c) => c.required).map((c) => (
-          <Switch
-            key={c.type}
-            checked
-            locked
-            label={c.title}
-            description={
-              <>
-                {c.body}{' '}
-                {c.link ? (
-                  <a href={c.link.href} target="_blank" rel="noreferrer">
-                    {c.link.text}
-                  </a>
-                ) : null}
-              </>
-            }
-          />
-        ))}
+        <ul className={styles.required}>
+          {CONSENTS.filter((c) => c.required).map((c) => (
+            <li key={c.type} className={`card ${styles.requiredRow}`}>
+              <span className={styles.mark} aria-hidden="true">
+                <Icon name="check" />
+              </span>
+              <div>
+                <strong>{c.title}</strong> <span className={styles.requiredTag}>{t('ui.switch.required')}</span>
+                <div className="muted">
+                  {c.body}{' '}
+                  {c.link ? (
+                    <a className={styles.link} href={c.link.href} target="_blank" rel="noreferrer">
+                      {c.link.text}
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
         <h2>{t('onboarding.consent.optional')}</h2>
+        <div className={styles.switches}>
         {CONSENTS.filter((c) => !c.required).map((c) => (
           <Switch
             key={c.type}
@@ -116,6 +126,7 @@ export function ConsentStep() {
             description={c.body}
           />
         ))}
+        </div>
         <h2>{t('onboarding.consent.age')}</h2>
         {me?.age_confirmed ? (
           <p className="muted">{t('onboarding.consent.ageConfirmed')}</p>

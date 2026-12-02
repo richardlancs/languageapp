@@ -498,6 +498,22 @@ impl Core {
         self.delete_audio(attempt).await;
     }
 
+    /// Give back what a free-speech attempt was charged when it was created, because it
+    /// failed before it was scored (no speech, too short, undecodable, scoring error).
+    /// Called only for the caller that won the `-> failed` transition (see
+    /// `fail_attempt`), so it happens at most once per attempt. Streams and uploads of
+    /// open prompts charge one `free_speech_seconds` up front (the rest of the duration is
+    /// recorded only after scoring); a conversation turn charges one `conversation_turns`
+    /// when it is created. A take that fails costs the learner nothing, as for drills.
+    pub(crate) async fn refund_free_speech_attempt(&self, attempt: &AttemptRow) {
+        let kind = match attempt.task.as_deref().and_then(parse_task) {
+            Some(FreeSpeechTask::ConversationTurn) => UsageKind::ConversationTurns,
+            Some(_) => UsageKind::FreeSpeechSeconds,
+            None => return,
+        };
+        self.refund_usage(attempt.user_id, kind, 1).await;
+    }
+
     /// Score an uploaded free-speech answer (`ScoreFreeSpeech`).
     pub(crate) async fn run_free_speech_upload(self: Arc<Self>, job: ScoringJob) {
         let id = job.attempt.id;
@@ -597,9 +613,11 @@ impl Core {
         validate_free_speech(&result, attempt.id).map_err(CoreError::internal)?;
         let task = result.task;
         let scoring = result.to_scoring_result();
-        let feedback = self
-            .feedback
-            .compose(&scoring, gate.l1.as_deref(), &self.cfg.ui_lang);
+        let feedback = self.feedback.compose(
+            &scoring,
+            gate.l1.as_deref(),
+            gate.ui_lang(&self.cfg.ui_lang),
+        );
         let item_skills = item.map(|i| i.skills.clone()).unwrap_or_default();
         let phones = phone_rows(&scoring, &item_skills);
         lifecycle::check(AttemptStatus::Scoring, AttemptStatus::Scored)?;

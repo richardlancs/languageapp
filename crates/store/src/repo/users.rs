@@ -97,6 +97,35 @@ pub async fn find_live_by_email(
     Ok(sqlx::query_as(&sql).bind(email).fetch_optional(ex).await?)
 }
 
+/// The account a sign-in may use: the live account for this email, else (so a learner can
+/// cancel it) the one whose deletion is still in its grace period. Case-insensitive.
+pub async fn find_for_login_by_email(
+    ex: impl PgExecutor<'_>,
+    email: &str,
+) -> StoreResult<Option<UserRow>> {
+    let sql = format!(
+        "SELECT {USER_COLS} FROM users WHERE lower(email) = lower($1)
+         ORDER BY (deleted_at IS NOT NULL), deleted_at DESC LIMIT 1"
+    );
+    Ok(sqlx::query_as(&sql).bind(email).fetch_optional(ex).await?)
+}
+
+/// When this user's `scheduled` deletion will run, if one is waiting out its grace period.
+pub async fn pending_deletion_date(
+    ex: impl PgExecutor<'_>,
+    id: Uuid,
+) -> StoreResult<Option<OffsetDateTime>> {
+    let row: Option<(Option<OffsetDateTime>,)> = sqlx::query_as(
+        "SELECT scheduled_for FROM dsar_jobs
+         WHERE user_id = $1 AND kind = 'delete' AND status = 'scheduled'
+         ORDER BY requested_at DESC LIMIT 1",
+    )
+    .bind(id)
+    .fetch_optional(ex)
+    .await?;
+    Ok(row.and_then(|r| r.0))
+}
+
 /// User by ID (including deleted ones; callers check `deleted_at`).
 pub async fn find_by_id(ex: impl PgExecutor<'_>, id: Uuid) -> StoreResult<Option<UserRow>> {
     let sql = format!("SELECT {USER_COLS} FROM users WHERE id = $1");

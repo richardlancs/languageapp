@@ -101,10 +101,17 @@ SCENES = [
     ("B2", "A harbour at dawn", "Fishermen unload crates of fish onto the dock. Seagulls circle overhead. A buyer with a notebook checks the catch while the sun rises."),
 ]
 
+# Numbers (1-based, within INTERVIEW) of the questions that sound like a real job or school interview.
+# Every other question is an everyday open question (`open_question`), so the Speak screen does not
+# label "What is your favourite food?" as an "Interview question" (FIX-019).
+INTERVIEW_STYLE = {11, 12, 16, 18, 19, 22, 25, 26, 27, 29, 32, 33, 37, 38, 39}
+
+
 def rows():
     for i, (lvl, q, secs) in enumerate(INTERVIEW, 1):
+        task = "interview_answer" if i in INTERVIEW_STYLE else "open_question"
         yield {"content_id": f"pr-int-{i:03d}", "text": q, "level": lvl,
-               "meta": {"task": "interview_answer", "expected_seconds": secs, "review_status": "pending"}}
+               "meta": {"task": task, "expected_seconds": secs, "review_status": "pending"}}
     for i, (lvl, title, desc) in enumerate(SCENES, 1):
         yield {"content_id": f"pr-pic-{i:03d}", "text": f"Describe this scene: {title}.", "level": lvl,
                "meta": {"task": "picture_description", "scene": desc, "image_url": None, "image_alt": desc,

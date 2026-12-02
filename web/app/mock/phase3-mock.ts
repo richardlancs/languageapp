@@ -14,6 +14,7 @@ type S = components['schemas'];
 type Send = (frame: unknown) => void;
 
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
+const MOCK_PASSWORD = 'correct-horse-battery-staple';
 
 function send(res: ServerResponse, status: number, body: unknown) {
   res.statusCode = status;
@@ -549,8 +550,9 @@ export function createPhase3Mock() {
         problem(res, 409, 'invalid_state', 'A request of this kind is already open');
         return true;
       }
-      if (kind === 'delete' && !body.password) {
-        problem(res, 403, 'reauth_required', 'Confirm your password');
+      // Both export and deletion re-check the password (the mock account is a password account).
+      if (body.password !== MOCK_PASSWORD) {
+        problem(res, 403, 'reauth_required', body.password ? 'Wrong password' : 'Confirm your password');
         return true;
       }
       const job: S['DsarJob'] = {

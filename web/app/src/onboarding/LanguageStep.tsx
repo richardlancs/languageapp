@@ -4,7 +4,8 @@ import { RadioCards, Steps } from '../components/ui';
 import { useOnboarding } from './OnboardingContext';
 import { LAUNCH_L1S, OTHER_L1S } from './options';
 import { useT } from '../i18n/useT';
-import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
+import { useResumeGuard, useResumeJump } from './useResume';
+import styles from './Onboarding.module.css';
 
 export function LanguageStep() {
   const { draft, update } = useOnboarding();
@@ -14,6 +15,9 @@ export function LanguageStep() {
   const [choice, setChoice] = useState<string | null>(draft.l1 ? (isLaunch(draft.l1) ? draft.l1 : 'other') : null);
   const [other, setOther] = useState<string>(draft.l1 && !isLaunch(draft.l1) ? draft.l1 : '');
   const [error, setError] = useState<string | null>(null);
+  useResumeJump();
+  const lost = useResumeGuard('/onboarding/language');
+  if (lost) return null;
 
   const options = [
     ...LAUNCH_L1S.map((l) => ({ value: l.code, label: l.native, sub: l.english, lang: l.lang })),
@@ -39,22 +43,23 @@ export function LanguageStep() {
       {choice === 'other' ? (
         <div className="field" style={{ marginTop: 16 }}>
           <label htmlFor="l1-other">{t('onboarding.language.otherLabel')}</label>
-          <select id="l1-other" value={other} onChange={(e) => { setOther(e.target.value); setError(null); }}>
-            <option value="">{t('onboarding.language.choose')}</option>
+          <select
+            id="l1-other"
+            className={styles.otherList}
+            size={6}
+            value={other}
+            onChange={(e) => { setOther(e.target.value); setError(null); }}
+          >
             {OTHER_L1S.map((l) => (
               <option key={l.code} value={l.code}>
-                {l.english}
+                {l.native === l.english ? l.native : `${l.native} (${l.english})`}
               </option>
             ))}
           </select>
           <span className="hint">{t('onboarding.language.otherHint')}</span>
         </div>
       ) : null}
-      <h2>{t('onboarding.language.appLanguage')}</h2>
-      <div className="card">
-        <LocaleSwitcher />
-        <p className="muted">{t('onboarding.language.appLanguageHint')}</p>
-      </div>
+      <p className="muted">{t('onboarding.language.appLanguageHint')}</p>
       {error ? (
         <p className="field-error" role="alert" style={{ color: 'var(--color-verdict-miss)' }}>
           {error}

@@ -15,12 +15,15 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::Core;
-use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::error::{CoreError, CoreResult, ErrorCode, QuotaDetail};
 
 fn quota_error(e: QuotaError) -> CoreError {
     match e {
         QuotaError::QuotaExceeded {
-            kind, resets_at, ..
+            kind,
+            used,
+            limit,
+            resets_at,
         } => {
             let what = match kind {
                 UsageKind::Attempts => "today's practice attempts",
@@ -30,10 +33,18 @@ fn quota_error(e: QuotaError) -> CoreError {
             let at = resets_at
                 .format(&time::format_description::well_known::Rfc3339)
                 .unwrap_or_default();
-            CoreError::with_detail(
-                ErrorCode::QuotaExceeded,
-                format!("You have used {what}. They reset at {at}."),
-            )
+            CoreError {
+                quota: Some(QuotaDetail {
+                    kind: clearspeak_billing::repo::kind_str(kind).to_owned(),
+                    used,
+                    limit,
+                    resets_at,
+                }),
+                ..CoreError::with_detail(
+                    ErrorCode::QuotaExceeded,
+                    format!("You have used {what}. They reset at {at}."),
+                )
+            }
         }
         QuotaError::PlanRequired { .. } => {
             CoreError::with_detail(ErrorCode::PlanRequired, "This feature is not in your plan.")
@@ -85,6 +96,31 @@ impl Core {
             .await
             .map(|_| ())
             .map_err(quota_error)
+    }
+
+    /// Give back one charged unit that never reached scoring. Failures are logged,
+    /// never raised: the learner's answer to their own failure must not fail again.
+    pub(crate) async fn refund_usage(&self, user_id: Uuid, kind: UsageKind, amount: u32) {
+        let tz = match self.user_tz(user_id).await {
+            Ok(tz) => tz,
+            Err(e) => {
+                tracing::warn!(%user_id, error = %e, "usage refund skipped");
+                return;
+            }
+        };
+        if let Err(e) = self
+            .billing
+            .refund(
+                user_id,
+                tz.as_deref(),
+                kind,
+                amount,
+                OffsetDateTime::now_utc(),
+            )
+            .await
+        {
+            tracing::warn!(%user_id, ?kind, error = %e.code(), "usage refund failed");
+        }
     }
 
     /// Record usage that already happened (free-speech seconds after scoring). Over the

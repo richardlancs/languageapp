@@ -49,7 +49,7 @@ test('every main screen has at most one primary action', async ({ page }) => {
   await expect(page).toHaveURL(/\/result\//, { timeout: 15_000 });
   await expect(page.getByRole('img', { name: /Overall score/ })).toBeVisible();
   const p = await primaries(page);
-  expect(p, 'results').toEqual(['Next']);
+  expect(p, 'results').toEqual(['Next sentence']);
 });
 
 test('Today: the next step is visible without scrolling on a small phone', async ({ page }) => {

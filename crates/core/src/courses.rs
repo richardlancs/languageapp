@@ -837,8 +837,11 @@ impl Core {
                 .iter()
                 .any(|s| s.item_id == id && (s.attempt_id.is_some() || s.skipped))
         };
+        // A take that scored 0 means nothing of the phrase was recognised: it is a failed
+        // take, not progress. At least one spoken item must have scored above 0.
+        let any_spoken_progress = scores.iter().any(|s| *s > 0);
         let completed = was_active
-            && score.is_some()
+            && any_spoken_progress
             && !lp.queue.is_empty()
             && lp.queue.iter().all(|c| answered(c.item_id));
         if was_active {

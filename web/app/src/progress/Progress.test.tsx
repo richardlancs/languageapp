@@ -75,6 +75,16 @@ describe('StreakCalendar', () => {
     expect(days[25]).toHaveTextContent('no practice');
   });
 
+  it('shows 7 days, not a mostly empty 28-day grid, for a new learner', () => {
+    const activity: Activity = {
+      days: [{ date: '2026-11-27', attempts: 2, minutes: 1 }],
+      streak: { current_days: 1, best_days: 1, practiced_today: true, timezone: 'UTC' },
+    };
+    render(<StreakCalendar activity={activity} now={new Date('2026-11-27T12:00:00Z')} tz="UTC" />);
+    const days = within(screen.getByRole('list', { name: 'Practice in the last 7 days' })).getAllByRole('listitem');
+    expect(days).toHaveLength(7);
+  });
+
   it('says when a freeze covered yesterday and when today is still open', () => {
     const activity: Activity = {
       days: [{ date: '2026-11-25', attempts: 2, minutes: 1 }],

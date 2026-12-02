@@ -562,7 +562,9 @@ export interface paths {
          *     placement is a session of kind `placement`: `placement_id` is that session's ID, so
          *     create attempts for placement items with `session_id = placement_id`. After each
          *     attempt is scored, submit it with `POST /v1/placement/{placement_id}/answers` to get
-         *     the next step. Starting again abandons an unfinished placement. Works without `Me.l1`
+         *     the next step. Starting while a placement is still open resumes it (`200`, same
+         *     `placement_id`, pending probe and answers so far) instead of starting over; starting
+         *     after a finished one begins a new check (a retake). Works without `Me.l1`
          *     (generic priors), but is far shorter with it.
          */
         post: operations["startPlacement"];
@@ -1314,6 +1316,14 @@ export interface components {
             instance: string | null;
             /** @description Field-level errors (empty unless `code` is `validation_failed`). */
             errors: components["schemas"]["FieldError"][];
+            /** @description Present only when `code` is `quota_exceeded`, so clients can word the limit and the reset time themselves. */
+            quota?: components["schemas"]["QuotaDetail"];
+        };
+        QuotaDetail: {
+            kind: components["schemas"]["UsageKind"];
+            used: number;
+            limit: number;
+            resets_at: components["schemas"]["Timestamp"];
         };
         FieldError: {
             /** @description JSON Pointer (RFC 6901) into the request body, for example `/consents/0/type`. */
@@ -1424,6 +1434,12 @@ export interface components {
             scoring_strictness?: components["schemas"]["Strictness"];
             /** @description Phase 3. Effective plan (details at `GET /v1/billing/entitlements`). */
             plan_id?: components["schemas"]["PlanId"];
+            /**
+             * @description Present only while the account's deletion is scheduled (7-day grace period): when it
+             *     will run. Such an account can sign in, but only `GET /v1/me`, `GET /v1/me/dsar` and
+             *     `POST /v1/me/dsar/{job_id}/cancel` work; every other call is `401 unauthenticated`.
+             */
+            deletion_scheduled_for?: components["schemas"]["Timestamp"];
         };
         MePatch: {
             display_name?: string | null;
@@ -3389,6 +3405,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description An open placement, resumed where it left off. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementStep"];
+                };
+            };
             /** @description The first step. */
             201: {
                 headers: {

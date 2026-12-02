@@ -44,15 +44,35 @@ pub struct RecordingGate {
     pub strictness: Option<clearspeak_domain::Strictness>,
     /// Whether `audio_storage` is active (longer retention, keep after scoring).
     pub keep_audio: bool,
+    /// The learner's saved UI language; empty when unset (use the server default).
+    pub ui_locale: String,
+}
+
+impl RecordingGate {
+    /// The language feedback is composed in: the learner's UI language, else `default`.
+    pub fn ui_lang<'a>(&'a self, default: &'a str) -> &'a str {
+        if self.ui_locale.trim().is_empty() {
+            default
+        } else {
+            &self.ui_locale
+        }
+    }
 }
 
 impl Core {
     /// The `Me` view of a user.
     pub async fn me(&self, user_id: Uuid) -> CoreResult<MeView> {
+        // An account in its deletion grace period is still served, flagged with the date, so
+        // the app can show the cancel screen. Handlers other than `GET /v1/me` never reach
+        // it with such an account (they authenticate strictly).
         let user = repo::users::find_by_id(&self.pool, user_id)
             .await?
-            .filter(|u| u.deleted_at.is_none())
             .ok_or_else(|| CoreError::new(ErrorCode::Unauthenticated))?;
+        let deletion_scheduled_for = if user.deleted_at.is_some() {
+            repo::users::pending_deletion_date(&self.pool, user_id).await?
+        } else {
+            None
+        };
         let profile = repo::users::get_profile(&self.pool, user_id)
             .await?
             .ok_or_else(|| CoreError::internal("user without profile"))?;
@@ -97,6 +117,7 @@ impl Core {
             },
             scoring_strictness: profile.scoring_strictness,
             plan_id: self.plan_of(user_id).await?.0,
+            deletion_scheduled_for,
         })
     }
 
@@ -375,6 +396,30 @@ impl Core {
             target_accent: profile.target_accent,
             strictness: parse_strictness(&profile.scoring_strictness),
             keep_audio,
+            ui_locale: profile.ui_locale,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RecordingGate;
+
+    fn gate(ui_locale: &str) -> RecordingGate {
+        RecordingGate {
+            l1: Some("vi".into()),
+            target_accent: "us".into(),
+            strictness: None,
+            keep_audio: false,
+            ui_locale: ui_locale.into(),
+        }
+    }
+
+    #[test]
+    fn feedback_uses_the_learners_ui_language_else_the_server_default() {
+        assert_eq!(gate("vi").ui_lang("en"), "vi");
+        assert_eq!(gate("zh-Hans").ui_lang("en"), "zh-Hans");
+        assert_eq!(gate("").ui_lang("en"), "en");
+        assert_eq!(gate("  ").ui_lang("en"), "en");
     }
 }

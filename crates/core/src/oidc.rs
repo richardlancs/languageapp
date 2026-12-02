@@ -500,17 +500,8 @@ impl Core {
 
     async fn oidc_user(&self, provider: &str, c: &IdClaims) -> CoreResult<uuid::Uuid> {
         if let Some(id) = repo::oauth::find_identity(&self.pool, provider, &c.subject).await? {
-            // An account pending deletion is blocked: say so instead of failing on the
-            // identity row (security review F-17).
-            if repo::users::find_by_id(&self.pool, id)
-                .await?
-                .is_some_and(|u| u.deleted_at.is_some())
-            {
-                return Err(CoreError::with_detail(
-                    ErrorCode::Forbidden,
-                    "This account is scheduled for deletion and is locked until then.",
-                ));
-            }
+            // An account pending deletion signs in too: `issue_session` gives it the restricted
+            // session of a password login (only the cancel screen), see `Principal::deletion_pending`.
             return Ok(id);
         }
         let email = c

@@ -5,6 +5,9 @@ mod common;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
+use clearspeak_core::fakes::sample_result;
+use clearspeak_core::ports::{ScoreInput, Scorer, ScoringFailure};
+use clearspeak_domain::ScoringResult;
 use clearspeak_engine::courses::CourseCatalog;
 use common::{Opts, Session, TestApp, app, contract, grant_plus, seed_item};
 use serde_json::{Value, json};
@@ -637,4 +640,51 @@ async fn completing_a_course_suggests_the_next_one(pool: PgPool) {
         .send(post(&format!("/v1/sessions/{sid}/end"), &s, None))
         .await;
     assert_eq!(end.body["lesson"]["next_course_id"], Value::Null);
+}
+
+/// Scores every take 0: nothing of the phrase was recognised.
+struct ZeroScorer;
+
+#[async_trait::async_trait]
+impl Scorer for ZeroScorer {
+    async fn score(&self, input: ScoreInput) -> Result<ScoringResult, ScoringFailure> {
+        let mut r = sample_result(input.attempt_id, &input.target_text);
+        r.overall_0_100 = 0;
+        Ok(r)
+    }
+}
+
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn lesson_with_no_progress_is_not_done_and_gives_no_streak(pool: PgPool) {
+    let t = app(
+        pool.clone(),
+        Opts {
+            courses: Some(catalog()),
+            scorer: std::sync::Arc::new(ZeroScorer),
+            ..Opts::default()
+        },
+    );
+    seed_bank(&pool).await;
+    t.state.core.reload_item_bank().await;
+    let s = t.register("zero@example.com").await;
+    grant_plus(&pool, s.user_id).await;
+    let r = t.send(post("/v1/lessons/test-th-1/start", &s, None)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:#}", r.body);
+    let sid = r.body["session_id"].as_str().unwrap().to_owned();
+    play(&t, &s, &sid, false).await;
+    let end = t
+        .send(post(&format!("/v1/sessions/{sid}/end"), &s, None))
+        .await;
+    assert_eq!(end.status, StatusCode::OK, "{:#}", end.body);
+    contract().assert_schema("SessionSummary", &end.body);
+    assert_eq!(end.body["lesson"]["completed"], false);
+    assert_eq!(end.body["lesson"]["score_0_100"], 0);
+    assert_eq!(
+        end.body["streak"],
+        json!({"before_days": 0, "after_days": 0, "increased": false})
+    );
+    let after = t.get("/v1/courses/test-th", &s).await;
+    assert_ne!(lesson(&after.body, "test-th-1")["status"], "completed");
+    assert_eq!(lesson(&after.body, "test-th-2")["status"], "locked");
+    assert_eq!(after.body["next_lesson_id"], "test-th-1");
 }

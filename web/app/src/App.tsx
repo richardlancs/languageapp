@@ -30,6 +30,7 @@ import { BillingPage, PricingPage } from './billing/Billing';
 import { LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
 import { Icon, type IconName } from './components/Icon';
+import { DeletionPending } from './privacy/DeletionPending';
 import { PrivacyPage } from './privacy/PrivacyPage';
 import { ReportsPage } from './reports/ReportsPage';
 import { ConversationPage } from './speak/ConversationPage';
@@ -47,7 +48,11 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/progress', label: 'nav.progress', icon: 'trend-up' },
 ];
 
-function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
+/**
+ * `focus`: a screen to concentrate on (no language switch, no nav). `bare`: also no app bar, because
+ * the screen has its own FocusHeader with the one way out (drill, lesson, free speech, conversation).
+ */
+function Shell({ nav, focus, bare }: { nav: boolean; focus?: boolean; bare?: boolean }) {
   const { t } = useT();
   const online = useOnline();
   // Today is a dashboard: it gets the full width beside the nav.
@@ -57,6 +62,7 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
       <a className="skip-link" href="#main">
         {t('shell.skip')}
       </a>
+      {bare ? null : (
       <header className={`topbar ${appHeader.bar}${nav ? ` ${appHeader.withNav}` : ''}`}>
         <div className={appHeader.inner}>
           <a className="brand" href="/">
@@ -76,6 +82,7 @@ function Shell({ nav, focus }: { nav: boolean; focus?: boolean }) {
           </div>
         </div>
       </header>
+      )}
       {!online ? (
         <p className="offline-banner" role="status">
           {t('offline.banner')} <a href="/offline">{t('offline.link')}</a>
@@ -154,13 +161,23 @@ function NotFound() {
     <section>
       <h1>{t('notFound.title')}</h1>
       <p className="lead">
-        <a href="/">{t('notFound.link')}</a>
+        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{t('notFound.link')}</a>
       </p>
     </section>
   );
 }
 
 export function App() {
+  const { me } = useAuth();
+  // Deletion scheduled (7-day grace period): nothing of the app but the cancel screen.
+  if (me?.deletion_scheduled_for) {
+    return (
+      <>
+        <LocaleSync />
+        <DeletionPending me={me} />
+      </>
+    );
+  }
   return (
     <>
     <LocaleSync />
@@ -187,11 +204,15 @@ export function App() {
       </Route>
       <Route element={<Shell nav={false} focus />}>
         <Route path="offline/:itemId" element={<OfflineDrill />} />
-        <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
-        <Route path="practice/:itemId/result/:attemptId" element={<RequireReady><Results /></RequireReady>} />
+        {/* Placement keeps the app bar until it adopts components/FocusHeader (then move it to the bare group). */}
         <Route path="placement" element={<RequireReady><Placement /></RequireReady>} />
-        <Route path="session/:sessionId" element={<RequireReady><SessionPage /></RequireReady>} />
+        <Route path="practice/:itemId/result/:attemptId" element={<RequireReady><Results /></RequireReady>} />
         <Route path="session/:sessionId/summary" element={<RequireReady><SessionSummaryPage /></RequireReady>} />
+      </Route>
+      {/* These have their own FocusHeader (close button, Escape): no app bar, so one exit only. */}
+      <Route element={<Shell nav={false} focus bare />}>
+        <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
+        <Route path="session/:sessionId" element={<RequireReady><SessionPage /></RequireReady>} />
         <Route path="speak/free/:itemId" element={<RequireReady><FreeSpeechPage /></RequireReady>} />
         <Route path="speak/conversation/:conversationId" element={<RequireReady><ConversationPage /></RequireReady>} />
       </Route>

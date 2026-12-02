@@ -1,8 +1,11 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Conversation, ConversationStatus, ConversationSummary, ConversationTurn, Recast } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
+import { FocusHeader } from '../components/FocusHeader';
+import { FocusNotFound, isMissing } from '../components/FocusNotFound';
+import { quotaOf, type QuotaDetail } from '../billing/QuotaWall';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatNumber } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
@@ -10,6 +13,7 @@ import { RecordButton } from '../recorder/RecordButton';
 import { Waveform } from '../recorder/Waveform';
 import { LiveTranscript } from './FreeSpeechPage';
 import styles from './Speak.module.css';
+import { StreamError } from './StreamError';
 import { useStreamingTake } from './useStreamingTake';
 
 /** One learner turn may run 60 s; most are 5-15 s. */
@@ -43,6 +47,14 @@ export function upsertTurn(turns: ConversationTurn[], turn: ConversationTurn): C
 
 export function SummaryView({ summary }: { summary: ConversationSummary }) {
   const { t } = useT();
+  if (summary.learner_turns === 0)
+    // Ended before the learner spoke: no stats, no praise.
+    return (
+      <div className="stack" data-testid="conversation-summary">
+        <h2>{t('conv.summary.stoppedTitle')}</h2>
+        <p>{t('conv.summary.stoppedLead')}</p>
+      </div>
+    );
   return (
     <div className="stack" data-testid="conversation-summary">
       <h2>{t('conv.summary.title')}</h2>
@@ -84,16 +96,12 @@ export function SummaryView({ summary }: { summary: ConversationSummary }) {
 export function PlayTurnButton({ n, playing, onPlay }: { n: number; playing: boolean; onPlay: () => void }) {
   const { t } = useT();
   return (
-    <button
-      type="button"
-      className="btn small"
-      style={{ marginTop: 8 }}
-      onClick={onPlay}
-      aria-label={t(playing ? 'conv.playingAria' : 'conv.playAria', { n })}
-      aria-pressed={playing}
-    >
-      {playing ? t('conv.playing') : t('conv.play')}
-    </button>
+    // Its own row under the text, so the button never stretches the first line of the message.
+    <div className={styles.turnActions}>
+      <button type="button" className="btn small" onClick={onPlay} aria-label={t(playing ? 'conv.playingAria' : 'conv.playAria', { n })} aria-pressed={playing}>
+        {playing ? t('conv.playing') : t('conv.play')}
+      </button>
+    </div>
   );
 }
 
@@ -101,9 +109,11 @@ export function ConversationPage() {
   const { conversationId = '' } = useParams();
   const { t } = useT();
   const realtime = useRealtime();
+  const nav = useNavigate();
   const [conv, setConv] = useState<Conversation | null>(null);
   const [status, setStatus] = useState<ConversationStatus>('active');
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<QuotaDetail | null>(null);
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const [ending, setEnding] = useState(false);
@@ -132,7 +142,11 @@ export function ConversationPage() {
         setStatus(c.status);
         for (const tr of c.turns) if (tr.role === 'partner' && tr.index > 0) played.current.add(tr.index);
       })
-      .catch((e) => !off && setError(toApiError(e).code));
+      .catch((e) => {
+        if (off) return;
+        const err = toApiError(e);
+        setError(isMissing(err) ? 'not_found' : err.code);
+      });
     return () => {
       off = true;
       audio.current?.pause();
@@ -181,15 +195,41 @@ export function ConversationPage() {
       setStatus('ended');
     } catch (e) {
       setError(toApiError(e).code);
+      setQuota(quotaOf(e));
     } finally {
       setEnding(false);
     }
   }, [conversationId, take]);
 
-  if (error && !conv) return <ErrorNotice code={error} />;
-  if (!conv) return <PageSkeleton label={t('shell.loading')} />;
+  const learnerTurns = conv ? conv.turns.filter((x) => x.role === 'learner').length : 0;
+  // Leave: ends a conversation in progress (summary on this page); after the summary it just goes back.
+  const leave = () => {
+    if (summary || status === 'ended') nav('/speak');
+    else void end();
+  };
+  const header = (
+    <FocusHeader
+      onLeave={leave}
+      busy={ending}
+      confirm={!summary && status !== 'ended' && (learnerTurns > 0 || state.kind === 'recording') ? t('conv.leave.confirm') : null}
+    />
+  );
+  if (error === 'not_found' && !conv) return <FocusNotFound title={t('conv.notFound.title')} linkLabel={t('conv.notFound.link')} to="/speak" />;
+  if (error && !conv)
+    return (
+      <>
+        {header}
+        <ErrorNotice code={error} />
+      </>
+    );
+  if (!conv)
+    return (
+      <>
+        {header}
+        <PageSkeleton label={t('shell.loading')} />
+      </>
+    );
   const sc = conv.scenario;
-  const learnerTurns = conv.turns.filter((x) => x.role === 'learner').length;
   const left = Math.max(0, sc.max_learner_turns - learnerTurns);
   const recording = state.kind === 'recording';
   const partnerTurn = status === 'partner_turn' || phase.kind === 'finishing';
@@ -213,12 +253,19 @@ export function ConversationPage() {
 
   return (
     <section aria-labelledby="conv-h">
+      {header}
       <h1 id="conv-h" lang="en">
         {sc.title}
       </h1>
-      <p className="muted">
-        {t('speak.hub.roles', { you: sc.learner_role, partner: sc.partner_role, level: sc.level, turns: sc.max_learner_turns })}
-      </p>
+      <ul className={styles.meta} aria-label={t('conv.meta.label')}>
+        <li>
+          {t('conv.meta.you')} <span lang="en">{sc.learner_role}</span>
+        </li>
+        <li>
+          {t('conv.meta.partner')} <span lang="en">{sc.partner_role}</span>
+        </li>
+        <li>{t('conv.meta.levelTurns', { level: sc.level, turns: sc.max_learner_turns })}</li>
+      </ul>
       <p>
         <strong>{t('conv.goal')}</strong> <span lang="en">{sc.goal}</span>
       </p>
@@ -283,13 +330,15 @@ export function ConversationPage() {
             </div>
           ) : null}
           {recording ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
-          {phase.kind === 'error' ? <ErrorNotice code={phase.code} detail={phase.detail} onRetry={begin} /> : null}
-          {error ? <ErrorNotice code={error} /> : null}
-          <div className="actions">
-            <button type="button" className="btn" onClick={() => void end()} disabled={ending || recording}>
-              {ending ? t('conv.ending') : t('conv.end')}
-            </button>
-          </div>
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} quota={phase.quota} canRetry={take.canRetry} onRetry={begin} /> : null}
+          {error ? <ErrorNotice code={error} quota={quota} /> : null}
+          {left === 0 ? (
+            <div className="actions">
+              <button type="button" className="btn primary" onClick={() => void end()} disabled={ending || recording}>
+                {ending ? t('conv.ending') : t('conv.end')}
+              </button>
+            </div>
+          ) : null}
         </>
       )}
     </section>

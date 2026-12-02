@@ -29,7 +29,8 @@ pub async fn today(ex: impl PgExecutor<'_>, tz: &str) -> StoreResult<Date> {
     Ok(d)
 }
 
-/// Every local day (in `tz`) with at least one scored attempt, oldest first.
+/// Every local day (in `tz`) with at least one scored attempt that scored above 0, oldest
+/// first. A take scored 0 does not count as practice, the same rule as completing a lesson.
 pub async fn practice_days(
     ex: impl PgExecutor<'_>,
     user_id: Uuid,
@@ -37,7 +38,9 @@ pub async fn practice_days(
 ) -> StoreResult<Vec<Date>> {
     let rows: Vec<(Date,)> = sqlx::query_as(
         "SELECT DISTINCT (scored_at AT TIME ZONE $2)::date AS d FROM attempts
-         WHERE user_id = $1 AND status = 'scored' ORDER BY d",
+         WHERE user_id = $1 AND status = 'scored'
+           AND EXISTS (SELECT 1 FROM attempt_results r WHERE r.attempt_id = attempts.id AND r.overall_score > 0)
+         ORDER BY d",
     )
     .bind(user_id)
     .bind(tz)
@@ -58,6 +61,7 @@ pub async fn streak_inputs(
             SELECT (scored_at AT TIME ZONE $2)::date AS d, count(DISTINCT item_id)::int8 AS n
               FROM attempts
              WHERE user_id = $1 AND status = 'scored'
+               AND EXISTS (SELECT 1 FROM attempt_results r WHERE r.attempt_id = attempts.id AND r.overall_score > 0)
              GROUP BY 1
          )
          SELECT (now() AT TIME ZONE $2)::date,
@@ -85,6 +89,7 @@ pub async fn days(
                   EXTRACT(EPOCH FROM scored_at - lag(scored_at) OVER (ORDER BY scored_at)) AS gap
            FROM attempts
            WHERE user_id = $1 AND status = 'scored'
+             AND EXISTS (SELECT 1 FROM attempt_results r WHERE r.attempt_id = attempts.id AND r.overall_score > 0)
              AND scored_at >= ((now() AT TIME ZONE $2)::date - $3)::timestamp AT TIME ZONE $2
          )
          SELECT d, count(*),
@@ -100,7 +105,7 @@ pub async fn days(
 }
 
 /// `(attempts in total, attempts in the last 7 local days, mean overall score of the
-/// scored ones in those 7 days)`.
+/// takes scored above 0 in those 7 days)`. A 0 score is not practice (same rule as streaks).
 pub async fn week_numbers(
     ex: impl PgExecutor<'_>,
     user_id: Uuid,
@@ -110,7 +115,8 @@ pub async fn week_numbers(
         "SELECT count(*),
                 count(*) FILTER (WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2),
                 (avg(r.overall_score) FILTER (
-                    WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2))::float8
+                    WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2
+                      AND a.status = 'scored' AND r.overall_score > 0))::float8
          FROM attempts a LEFT JOIN attempt_results r ON r.attempt_id = a.id
          WHERE a.user_id = $1",
     )

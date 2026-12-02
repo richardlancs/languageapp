@@ -14,6 +14,11 @@ async function advanceClock(page: Page, seconds: number) {
 }
 
 /** Record the current session item and wait until its results are on screen. */
+/** Prosody (pitch, stress) lives under the collapsed "Details" at the end of the results. */
+async function openDetails(page: Page) {
+  await page.getByText('Details: more tips, stress and pitch').click();
+}
+
 async function takeAndScore(page: Page) {
   await speak(page);
   await expect(page.getByRole('img', { name: /^Overall score \d+ out of 100$/ })).toBeVisible({ timeout: 15_000 });
@@ -25,7 +30,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   await signUpAndOnboard(page);
 
   // Today, first run: placement is offered first.
-  await expect(page.getByRole('heading', { name: 'Find your focus sounds' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The 3-minute check' })).toBeVisible();
   await page.getByRole('link', { name: 'Start the 3-minute check' }).click();
   await expect(page).toHaveURL(/\/placement$/);
   await expect(page.getByText('About 3 minutes.')).toBeVisible();
@@ -33,7 +38,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
 
   // Placement items: every attempt carries session_id = placement_id and is submitted as an answer.
   for (let i = 1; i <= 4; i++) {
-    await expect(page.getByTestId('placement-progress')).toContainText(`${i} · up to 20`);
+    await expect(page.getByTestId('placement-progress')).toContainText(`${i} of up to 20`);
     await expect(page.getByText('This helps us find your focus sounds.')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await noHScroll(page);
@@ -61,7 +66,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // 1: light / right. "Why this", progress, results, coach after the scores, pitch contour.
   await expect(page.getByTestId('session-progress')).toHaveText('1 of 20 · about 10 minutes left');
   await expect(page.getByRole('progressbar', { name: 'Session progress' })).toHaveAttribute('aria-valuetext', '1 of 20 · about 10 minutes left');
-  await expect(page.locator('.why-chip')).toContainText('is one of your focus sounds today.');
+  await expect(page.locator('.why-chip')).toHaveText(/^\s*Focus sound:?\s*L vs R is one of your top sounds to improve\.\s*$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('light / right');
   await noHScroll(page);
   await takeAndScore(page);
@@ -71,6 +76,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   await expect(coach).toHaveAttribute('data-state', 'done', { timeout: 10_000 });
   await expect(page.getByTestId('coach-text')).toContainText('Nice, clear');
   await expect(page.getByRole('status').filter({ hasText: /^Coach: / })).toBeAttached();
+  await openDetails(page);
   const contour = page.getByRole('figure', { name: 'Pitch: yours vs. the example' });
   await expect(contour).toBeVisible();
   await expect(contour.getByRole('img')).toHaveAttribute('aria-label', /pitch/i);
@@ -84,6 +90,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('photograph');
   await expect(page.getByTestId('session-progress')).toContainText('2 of 20');
   await takeAndScore(page);
+  await openDetails(page);
   const stress = page.getByRole('list', { name: 'Word stress per word' });
   await expect(stress).toContainText('the stress belongs on the first of 3 syllables');
   await expect(stress.locator('.badge')).toHaveText(/Stress in the right place|Stress on a different syllable/);
@@ -93,6 +100,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // 3: a sentence with nuclear (sentence) stress.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("I'd like a coffee, please.");
   await takeAndScore(page);
+  await openDetails(page);
   await expect(page.getByRole('heading', { name: 'Sentence stress' })).toBeVisible();
   await expect(page.getByText(/main stress (belongs on|on) “coffee”/)).toBeVisible();
   await noHScroll(page);

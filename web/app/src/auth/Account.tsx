@@ -4,7 +4,9 @@ import { toApiError } from '../api/client';
 import type { ConsentType } from '../api/types';
 import { ErrorNotice, Switch } from '../components/ui';
 import { config } from '../config';
-import { CONSENTS, LAUNCH_L1S, OTHER_L1S } from '../onboarding/options';
+import { CONSENTS, l1Display } from '../onboarding/options';
+import onboarding from '../onboarding/Onboarding.module.css';
+import styles from './Account.module.css';
 import { useAuth } from './AuthContext';
 import { ReminderSettings } from '../reminders/ReminderSettings';
 import { StrictnessPicker } from '../results/StrictnessPicker';
@@ -35,7 +37,8 @@ export function Account() {
 
   if (!me) return null;
 
-  const l1Name = LAUNCH_L1S.find((l) => l.code === me.l1)?.english ?? OTHER_L1S.find((l) => l.code === me.l1)?.english ?? me.l1 ?? t('account.notSet');
+  // The first language is shown in its own script, as it was when the learner picked it.
+  const l1Name = l1Display(me.l1) ?? t('account.notSet');
   const granted = (t: ConsentType) => me.consents.find((c) => c.type === t)?.granted ?? false;
 
   async function toggle(type: ConsentType, value: boolean) {
@@ -75,13 +78,13 @@ export function Account() {
         <LocaleSwitcher />
       </div>
       <h2>{t('strictness.title')}</h2>
-      <div className="card">
+      <div className={`card ${styles.strict}`}>
         <StrictnessPicker value={serverStrictness} onSave={(s) => updateMe({ scoring_strictness: s })} />
       </div>
       <h2>{t('reminders.title')}</h2>
       <ReminderSettings />
       <h2>{t('account.more')}</h2>
-      <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      <ul className={`stack ${styles.links}`} style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         <li>
           <Link to="/offline">{t('offline.link')}</Link>
         </li>
@@ -102,6 +105,7 @@ export function Account() {
       <p className="muted">
         {t('account.choicesHint')}
       </p>
+      <div className={onboarding.switches}>
       {CONSENTS.map((c) => (
         <Switch
           key={c.type}
@@ -112,10 +116,14 @@ export function Account() {
           description={c.body}
         />
       ))}
+      </div>
       {error ? <ErrorNotice code={error} /> : null}
       <div className="actions">
         <Link className="btn" to="/onboarding/mic">
           {t('account.checkMic')}
+        </Link>
+        <Link className="btn" to="/placement">
+          {t('placement.retake')}
         </Link>
         <button type="button" className="btn" onClick={signOut}>
           {t('account.logOut')}

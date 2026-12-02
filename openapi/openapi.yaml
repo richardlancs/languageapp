@@ -878,11 +878,18 @@ paths:
         placement is a session of kind `placement`: `placement_id` is that session's ID, so
         create attempts for placement items with `session_id = placement_id`. After each
         attempt is scored, submit it with `POST /v1/placement/{placement_id}/answers` to get
-        the next step. Starting again abandons an unfinished placement. Works without `Me.l1`
+        the next step. Starting while a placement is still open resumes it (`200`, same
+        `placement_id`, pending probe and answers so far) instead of starting over; starting
+        after a finished one begins a new check (a retake). Works without `Me.l1`
         (generic priors), but is far shorter with it.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
+        '200':
+          description: An open placement, resumed where it left off.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacementStep' }
         '201':
           description: The first step.
           content:
@@ -2232,6 +2239,17 @@ components:
           type: array
           description: Field-level errors (empty unless `code` is `validation_failed`).
           items: { $ref: '#/components/schemas/FieldError' }
+        quota:
+          description: Present only when `code` is `quota_exceeded`, so clients can word the limit and the reset time themselves.
+          allOf: [{ $ref: '#/components/schemas/QuotaDetail' }]
+    QuotaDetail:
+      type: object
+      required: [kind, used, limit, resets_at]
+      properties:
+        kind: { $ref: '#/components/schemas/UsageKind' }
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 0 }
+        resets_at: { $ref: '#/components/schemas/Timestamp' }
     FieldError:
       type: object
       required: [pointer, code, detail]
@@ -2410,6 +2428,12 @@ components:
         plan_id:
           description: Phase 3. Effective plan (details at `GET /v1/billing/entitlements`).
           allOf: [{ $ref: '#/components/schemas/PlanId' }]
+        deletion_scheduled_for:
+          description: |
+            Present only while the account's deletion is scheduled (7-day grace period): when it
+            will run. Such an account can sign in, but only `GET /v1/me`, `GET /v1/me/dsar` and
+            `POST /v1/me/dsar/{job_id}/cancel` work; every other call is `401 unauthenticated`.
+          allOf: [{ $ref: '#/components/schemas/Timestamp' }]
     MePatch:
       type: object
       additionalProperties: false

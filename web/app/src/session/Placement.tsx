@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Accent, PlacementResult, PlacementStep } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
+import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { Prompt } from '../practice/Drill';
 import { skillLabel } from '../practice/kinds';
+import { retryKind } from '../results/verdict';
 import { TakeRecorder } from '../practice/TakeRecorder';
 import { placementApi, sessionApi } from './api';
 import { ProgressBar, WhyChip } from './parts';
@@ -62,16 +64,20 @@ export function PlacementResultView({ result, onStart, starting }: { result: Pla
       {result.level_estimate ? (
         <p>
           {t('placement.result.level')} <strong>{result.level_estimate}</strong>
-          <span className="muted"> · {t('placement.result.from', { count: result.items_answered })}</span>
+          <span className="muted"> · {t('placement.result.levelHelp', { count: result.items_answered })}</span>
         </p>
       ) : null}
+      <p>{t('placement.result.next')}</p>
       <div className="actions">
-        <Link className="btn" to="/progress">
-          {t('today.link.progress')}
-        </Link>
         <button type="button" className="btn primary" onClick={onStart} disabled={starting}>
           {starting ? t('today.starting') : t('placement.result.start')}
         </button>
+        <Link className="btn" to="/today">
+          {t('placement.result.today')}
+        </Link>
+        <Link className="btn" to="/progress">
+          {t('today.link.progress')}
+        </Link>
       </div>
     </section>
   );
@@ -120,9 +126,15 @@ export function Placement() {
   );
 
   const onScored = useCallback(
-    async (attemptId: string) => {
+    async (attemptId: string, outcome: AttemptOutcome) => {
       if (phase.k !== 'step') return;
       const id = phase.step.placement_id;
+      // Same accept rule as drills and lessons: a take that did not match the words (only part of
+      // them, something else, or silence) is not an answer. Ask for it again, same item.
+      if (retryKind(outcome.result)) {
+        setPhase({ k: 'step', step: phase.step, note: t('placement.again'), key: ++keyRef.current });
+        return;
+      }
       try {
         show(await placementApi.answer(id, attemptId), t('placement.gotIt'));
       } catch (e) {
@@ -171,13 +183,9 @@ export function Placement() {
           <Link className="btn" to="/today">
             {t('placement.intro.notNow')}
           </Link>
-          {phase.resumeId ? (
-            <button type="button" className="btn" onClick={() => void begin(phase.resumeId)}>
-              {t('placement.intro.continue')}
-            </button>
-          ) : null}
-          <button type="button" className="btn primary" onClick={() => void begin(null)}>
-            {t('placement.intro.start')}
+          {/* An open check resumes where it left off (the server hands the same one back), so one button. */}
+          <button type="button" className="btn primary" onClick={() => void begin(phase.resumeId)}>
+            {phase.resumeId ? t('placement.intro.continue') : t('placement.intro.start')}
           </button>
         </div>
       </section>
@@ -205,7 +213,7 @@ export function Placement() {
         {phase.note}
       </div>
       <Prompt item={item} accent={accent} onAccent={setAccent} headingId="placement-prompt" focusOnMount />
-      <TakeRecorder key={phase.key} item={item} sessionId={step.placement_id} realtime={realtime} onScored={(id) => void onScored(id)} />
+      <TakeRecorder key={phase.key} item={item} sessionId={step.placement_id} realtime={realtime} countsQuota={false} onScored={(id, outcome) => void onScored(id, outcome)} />
     </section>
   );
 }

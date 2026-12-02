@@ -45,6 +45,8 @@ const ACTIONS: Record<AnyErrorCode, ErrorAction> = {
   tts_unavailable: 'none',
   reauth_required: 'sign_in',
   network: 'retry',
+  // Pages that stream show their own Try again (once) and a way back to Speak.
+  realtime_unavailable: 'none',
   mic_denied: 'fix_mic',
   mic_unavailable: 'fix_mic',
   mic_not_supported: 'none',

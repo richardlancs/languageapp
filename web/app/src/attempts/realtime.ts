@@ -17,6 +17,8 @@ export interface RealtimeSender extends RealtimeLike {
   sendBinary(data: ArrayBuffer): boolean;
   /** Resolves true once open (false after `timeoutMs`). */
   whenOpen(timeoutMs?: number): Promise<boolean>;
+  /** Skip the reconnect backoff and try to connect now (no-op when open). */
+  reconnect?(): void;
 }
 
 export function wsUrl(loc: Pick<Location, 'protocol' | 'host'> = location): string {
@@ -117,6 +119,13 @@ export class Realtime implements RealtimeSender {
         }
       }, 50);
     });
+  }
+
+  reconnect() {
+    if (this.closed || this.ws) return;
+    if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.connect();
   }
 
   subscribe(fn: Handler): () => void {

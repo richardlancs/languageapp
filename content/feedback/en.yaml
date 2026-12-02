@@ -30,6 +30,7 @@ strings:
     good: "Nice work overall. Your speech is easy to follow."
     close: "You are easy to understand. A few sounds were close, so the tips above show the difference."
     try_again: "I could not hear any single sound clearly enough to give advice. Try again, a little slower."
+    keep_going: "No single sound stood out as wrong, but this take was not yet smooth. Listen to the example, then try once more."
   hint:
     place: "make it with {place}"
     manner: "{manner}"

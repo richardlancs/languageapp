@@ -195,7 +195,14 @@ export function BillingPage() {
     }
   }
 
-  if (!state) return error ? <ErrorNotice code={error} /> : <PageSkeleton label={tt('shell.loading')} />;
+  // Keep the page heading while loading or failing, so the page always has an h1.
+  if (!state)
+    return (
+      <section aria-labelledby="bill-h">
+        <h1 id="bill-h">{tt('billing.account.title')}</h1>
+        {error ? <ErrorNotice code={error} /> : <PageSkeleton label={tt('shell.loading')} />}
+      </section>
+    );
   const sub = state.subscription;
   return (
     <section aria-labelledby="bill-h">

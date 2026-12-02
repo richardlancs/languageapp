@@ -174,7 +174,10 @@ export class AudioStream {
         }
         return;
       case 'error':
-        if (m.payload.in_reply_to && m.payload.in_reply_to === this.startMsgId) {
+        // Errors for this stream answer `stream.start` (in_reply_to set), or arrive unprompted while it
+        // is live (in_reply_to null, e.g. `audio_silent` after `stream.end`). Errors that answer some
+        // other message are not ours.
+        if (!m.payload.in_reply_to || m.payload.in_reply_to === this.startMsgId) {
           this.h.onError?.(m.payload.code, m.payload.detail);
           this.close();
         }

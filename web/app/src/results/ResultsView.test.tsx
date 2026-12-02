@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_NATIVE, RESULT, STRONG_ACCENT, TIPS, withCheck } from '../test/fixtures';
@@ -77,7 +77,7 @@ describe('ResultsView', () => {
   it('explains when the recording is no longer available', async () => {
     setup(null);
     expect(screen.getByRole('button', { name: /^Your take/ })).toBeDisabled();
-    expect(screen.getByText(/kept only while this page is open/)).toBeInTheDocument();
+    expect(screen.getByText(/Recordings are not saved unless you turn that on/)).toBeInTheDocument();
   });
 
   it('shows the overall score and announces the result in a live region', async () => {
@@ -90,17 +90,54 @@ describe('ResultsView', () => {
     vi.useRealTimers();
   });
 
-  it('lists at most two tips, major first, and can show all', async () => {
+  it('shows one piece of advice (the top tip) above the actions, and the other tips under Details', async () => {
     setup();
-    let items = screen.getAllByRole('listitem').filter((li) => li.dataset.severity);
-    expect(items.map((li) => li.dataset.severity)).toEqual(['major', 'minor']);
-    await userEvent.click(screen.getByRole('button', { name: 'Show all 3 tips' }));
-    items = screen.getAllByRole('listitem').filter((li) => li.dataset.severity);
-    expect(items).toHaveLength(3);
+    const advice = screen.getByTestId('advice-text');
+    expect(advice).toHaveTextContent('Put the tip of your tongue between your teeth for "th".');
+    // The top tip is not repeated anywhere else.
+    expect(screen.getAllByText('Put the tip of your tongue between your teeth for "th".')).toHaveLength(1);
+    const actions = screen.getByRole('button', { name: 'Try again' });
+    expect(advice.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const details = document.querySelector('details') as HTMLElement;
+    expect(within(details).queryByText('Put the tip of your tongue between your teeth for "th".')).toBeNull();
+    const items = within(details).getAllByRole('listitem').filter((li) => li.dataset.severity);
+    expect(items.map((li) => li.dataset.severity)).toEqual(['minor', 'info']);
+    expect(details).not.toHaveAttribute('open');
+  });
+
+  it('does not repeat tips the coach text already says', async () => {
+    const { CoachText } = await import('./CoachText');
+    const player = { playBlob: vi.fn(), playUrl: vi.fn(), stop: vi.fn(), close: vi.fn() };
+    const text = `${TIPS[1].message} ${TIPS[0].message} ${TIPS[2].message}`;
+    render(
+      <ResultsView
+        result={RESULT}
+        feedback={TIPS}
+        recording={null}
+        item={null}
+        accent="us"
+        onTryAgain={vi.fn()}
+        onNext={vi.fn()}
+        player={player}
+        coach={<CoachText attemptId="a1" fetch={vi.fn().mockResolvedValue({ attempt_id: 'a1', text, source: 'template' })} pollIntervalMs={1} />}
+      />,
+    );
+    expect(await screen.findByTestId('coach-text')).toHaveTextContent(text);
+    // One card with the text; no tips list (all three are in the coach text).
+    expect(screen.getAllByText(TIPS[1].message, { exact: false }).filter((el) => !el.classList.contains('visually-hidden'))).toHaveLength(1);
+    await waitFor(() => expect(document.querySelector('details')?.querySelector('[data-severity]')).toBeNull());
+  });
+
+  it('puts the actions before the word details and the technical panels', () => {
+    setup();
+    const actions = screen.getByRole('button', { name: 'Try again' });
+    const words = screen.getByRole('group', { name: /Words/ });
+    expect(actions.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('"Show me" on a tip selects its word and phone', async () => {
     setup();
+    await userEvent.click(screen.getByText(/^Details/));
     await userEvent.click(screen.getByRole('button', { name: 'Show me in “sink”' }));
     expect(screen.getByRole('button', { name: /^i .*IH: understandable, but not quite the English sound/ })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -140,7 +177,20 @@ describe('ResultsView', () => {
       expect(screen.queryByRole('img', { name: /Overall score/ })).toBeNull();
       expect(screen.queryByRole('group', { name: /Sounds in/ })).toBeNull();
       expect(screen.queryByRole('group', { name: /Words/i })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Record again' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
+    });
+
+    it('a wrong-words result shows the target sentence, what was heard, and a Listen button (FIX-026)', async () => {
+      const playUrl = vi.fn().mockResolvedValue(undefined);
+      const base = withCheck(STRONG_ACCENT, 'off_target');
+      const result = { ...base, utterance_check: { ...base.utterance_check!, recognised_text: 'banana split' } };
+      const item = { id: 'i1', text: 'Think about the sink.', reference_audio: [{ accent: 'us', url: 'https://x/ref.mp3' }] } as unknown as Parameters<typeof ResultsView>[0]['item'];
+      render(<ResultsView result={result} feedback={[]} recording={null} item={item} accent="us" onTryAgain={vi.fn()} onNext={vi.fn()} player={{ playBlob: vi.fn(), playUrl, stop: vi.fn(), close: vi.fn() }} />);
+      expect(screen.getByTestId('retry-target')).toHaveTextContent('Think about the sink.');
+      expect(screen.getByText(/We heard/)).toHaveTextContent('banana split');
+      await userEvent.click(screen.getByRole('button', { name: /Listen to the example/ }));
+      expect(playUrl).toHaveBeenCalledWith('https://x/ref.mp3', 1);
     });
   });
 });

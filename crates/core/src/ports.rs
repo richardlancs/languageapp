@@ -61,6 +61,19 @@ pub trait AudioNormaliser: Send + Sync + 'static {
     ) -> Result<NormalisedAudio, AudioRejection> {
         self.normalise(bytes, content_type)
     }
+
+    /// Like [`AudioNormaliser::normalise_max`] with another minimum amount of speech: a
+    /// single word is short, so it needs less than a sentence (see
+    /// `validate::min_speech_ms`). The default ignores the minimum.
+    fn normalise_limits(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        max_duration_ms: u32,
+        _min_speech_ms: u32,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        self.normalise_max(bytes, content_type, max_duration_ms)
+    }
 }
 
 /// A blob-store failure (logged, surfaced as `internal`).

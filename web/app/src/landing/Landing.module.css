@@ -119,6 +119,12 @@
 .final p {
   margin-bottom: var(--space-4);
 }
+.final .trust {
+  margin: var(--space-4) 0 0;
+  max-width: 52ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
 
 /* Footer */
 .footer {

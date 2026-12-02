@@ -92,6 +92,8 @@ pub struct Principal {
     pub user_id: Uuid,
     /// Session.
     pub session_id: Uuid,
+    /// The account's deletion is scheduled (grace period): only cancel/log out/status apply.
+    pub deletion_pending: bool,
     csrf_hash: Vec<u8>,
 }
 
@@ -271,7 +273,10 @@ impl Core {
             ));
         }
 
-        let user = repo::users::find_live_by_email(&self.pool, req.email.trim()).await?;
+        // A learner whose deletion is in its 7-day grace period may sign in to cancel it
+        // (the session is restricted, see `Principal::deletion_pending`). Wrong email,
+        // wrong password and unknown email still look the same.
+        let user = repo::users::find_for_login_by_email(&self.pool, req.email.trim()).await?;
         let (hash, user_id) = match &user {
             Some(u) if u.password_hash.is_some() => {
                 (u.password_hash.clone().unwrap_or_default(), Some(u.id))
@@ -309,6 +314,23 @@ impl Core {
         Ok(row.map(|r| Principal {
             user_id: r.user_id,
             session_id: r.id,
+            deletion_pending: false,
+            csrf_hash: r.csrf_hash,
+        }))
+    }
+
+    /// Like [`Core::authenticate`], but also accepts a session of an account whose deletion
+    /// is scheduled (`deletion_pending`). Only for the endpoints that must work then.
+    pub async fn authenticate_allow_pending(&self, token: &str) -> CoreResult<Option<Principal>> {
+        if token.is_empty() || token.len() > 128 {
+            return Ok(None);
+        }
+        let row = repo::auth_sessions::find_live_or_pending(&self.pool, &sha256(token.as_bytes()))
+            .await?;
+        Ok(row.map(|r| Principal {
+            user_id: r.user_id,
+            session_id: r.id,
+            deletion_pending: r.user_deleted_at.is_some(),
             csrf_hash: r.csrf_hash,
         }))
     }

@@ -349,6 +349,21 @@ impl AudioNormaliser for AudioAdapter {
         };
         self.normalise_with(bytes, content_type, &limits)
     }
+
+    fn normalise_limits(
+        &self,
+        bytes: &[u8],
+        content_type: &str,
+        max_duration_ms: u32,
+        min_speech_ms: u32,
+    ) -> Result<NormalisedAudio, AudioRejection> {
+        let limits = clearspeak_audio::Limits {
+            max_duration_ms,
+            min_speech_ms,
+            ..self.limits.clone()
+        };
+        self.normalise_with(bytes, content_type, &limits)
+    }
 }
 
 impl AudioAdapter {

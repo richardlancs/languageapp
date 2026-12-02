@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toApiError } from '../api/client';
-import type { SessionSummary, Streak } from '../api/types';
+import type { Session, SessionSummary, Streak } from '../api/types';
+import { FocusNotFound, isMissing } from '../components/FocusNotFound';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillLabel } from '../practice/kinds';
 import { progressApi, sessionApi } from './api';
@@ -23,6 +24,28 @@ export function formatDuration(s: number): string {
   return r ? t('summary.duration.ms', { m, s: r }) : t('summary.duration.m', { m });
 }
 
+/**
+ * A lesson that ended with no spoken take scored above 0: it is not marked done, nothing counts
+ * toward the streak, and the learner is offered the lesson again. (A lesson stopped early with a
+ * real score is still an ordinary summary.)
+ */
+export function nothingSaved(summary: SessionSummary): boolean {
+  const l = summary.lesson;
+  return !!l && !l.completed && !(l.score_0_100 && l.score_0_100 > 0);
+}
+
+/**
+ * The session was left before it ran its course: a lesson that is not complete, or a session that
+ * stopped before its item target and before its time was up (or was replaced by another one).
+ * It gets an honest "You stopped early" summary: no gains, no "well done".
+ */
+export function stoppedEarly(summary: SessionSummary, session: Pick<Session, 'status' | 'target_items' | 'time_budget_s'> | null): boolean {
+  if (summary.lesson) return !summary.lesson.completed;
+  if (!session) return false;
+  if (session.status === 'abandoned') return true;
+  return summary.items_completed < session.target_items && summary.duration_s < session.time_budget_s;
+}
+
 const pct = (p: number) => Math.round(p * 100);
 
 export function SummaryView({
@@ -32,6 +55,8 @@ export function SummaryView({
   onNextLesson,
   streakPlayed = false,
   nextLabel,
+  onRetryLesson,
+  early = false,
 }: {
   summary: SessionSummary;
   streak: Streak | null;
@@ -42,14 +67,40 @@ export function SummaryView({
   /** The streak fire already played on the lesson-complete moment. */
   streakPlayed?: boolean;
   nextLabel?: string;
+  /** A lesson where nothing could be scored: "Try this lesson again". */
+  onRetryLesson?: (() => void) | null;
+  /** Left before the end (see `stoppedEarly`): say so, with no gain or praise. */
+  early?: boolean;
 }) {
   useT();
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!covered) h1.current?.focus();
   }, [covered]);
+  if (nothingSaved(summary)) {
+    return (
+      <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined} data-testid="nothing-saved">
+        <h1 id="sum-h" ref={h1} tabIndex={-1}>
+          {t('summary.nothingSaved.title')}
+        </h1>
+        <p className="lead">{t('summary.nothingSaved.lead')}</p>
+        {covered ? null : (
+          <div className="actions">
+            <Link className="btn" to="/today">
+              {t('lesson.complete.today')}
+            </Link>
+            {onRetryLesson ? (
+              <button type="button" className="btn primary" onClick={onRetryLesson}>
+                {t('summary.nothingSaved.retry')}
+              </button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    );
+  }
   const change = summary.streak ?? null;
-  const celebrate = !covered && !streakPlayed && streakIncreased(change);
+  const celebrate = !early && !covered && !streakPlayed && streakIncreased(change);
   const days = change?.after_days ?? streak?.current_days ?? null;
   const gains = summary.mastery_changes.filter((c) => c.p_after > c.p_before);
   // Peak-end rule (P5-UX-6): end on the single biggest step, named in one sentence.
@@ -58,16 +109,18 @@ export function SummaryView({
   return (
     <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined}>
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
-        {summary.items_completed > 0 ? t('summary.title.done') : t('summary.title.ended')}
+        {early ? t('summary.stopped.title') : summary.items_completed > 0 ? t('summary.title.done') : t('summary.title.ended')}
       </h1>
       <p className="lead">
-        {summary.items_completed > 0
-          ? gains.length
-            ? t('summary.lead.gains', { count: gains.length })
-            : t('summary.lead.noGains')
-          : t('summary.lead.none')}
+        {early
+          ? t('summary.stopped.lead', { count: summary.items_completed })
+          : summary.items_completed > 0
+            ? gains.length
+              ? t('summary.lead.gains', { count: gains.length })
+              : t('summary.lead.noGains')
+            : t('summary.lead.none')}
       </p>
-      {peak && peakPoints > 0 ? (
+      {!early && peak && peakPoints > 0 ? (
         <p className="peak card">
           <Icon name="trend-up" /> <span>{t('summary.peak', { skill: skillLabel(peak.skill_id), points: peakPoints })}</span>
         </p>
@@ -141,20 +194,43 @@ export function SummaryView({
   );
 }
 
-/** POST /v1/sessions/{id}/end is idempotent, so the summary survives a reload. */
+/**
+ * Loading the summary is read-only: GET the session first (an unknown or malformed id is "not
+ * found", and a session that is still active goes back to the session). Only then POST end, which
+ * for a session that already ended just returns the stored summary. Ending happens from the
+ * leave action, never from here.
+ */
 export function SessionSummaryPage() {
   const { sessionId = '' } = useParams();
+  const nav = useNavigate();
   const [summary, setSummary] = useState<SessionSummary | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     sessionApi
-      .end(sessionId)
-      .then((s) => !cancelled && setSummary(s))
-      .catch((e) => !cancelled && setError(toApiError(e).code));
+      .get(sessionId)
+      .then(async (s) => {
+        if (cancelled) return;
+        if (s.status === 'active') {
+          nav(`/session/${sessionId}`, { replace: true });
+          return;
+        }
+        const sum = await sessionApi.end(sessionId);
+        if (cancelled) return;
+        setSession(s);
+        setSummary(sum);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        const err = toApiError(e);
+        if (isMissing(err)) setMissing(true);
+        else setError(err.code);
+      });
     progressApi
       .summary()
       .then((p) => !cancelled && setStreak(p.streak))
@@ -162,8 +238,9 @@ export function SessionSummaryPage() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, attempt]);
+  }, [sessionId, attempt, nav]);
 
+  if (missing) return <FocusNotFound title={t('session.notFound.title')} linkLabel={t('session.notFound.link')} to="/today" />;
   if (error)
     return (
       <ErrorNotice
@@ -175,11 +252,11 @@ export function SessionSummaryPage() {
       />
     );
   if (!summary) return <PageSkeleton label={t('summary.loading')} />;
-  return <SummaryWithLesson summary={summary} streak={streak} />;
+  return <SummaryWithLesson summary={summary} streak={streak} early={stoppedEarly(summary, session)} />;
 }
 
 /** A completed lesson opens on the lesson-complete moment; "See the details" shows the summary. */
-function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; streak: Streak | null }) {
+function SummaryWithLesson({ summary, streak, early }: { summary: SessionSummary; streak: Streak | null; early: boolean }) {
   const nav = useNavigate();
   const outcome = summary.lesson?.completed ? summary.lesson : null;
   const [open, setOpen] = useState(!!outcome);
@@ -235,7 +312,15 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
   return (
     <>
       {open && outcome ? null : (
-        <SummaryView summary={summary} streak={streak} onNextLesson={outcome ? onNext : null} nextLabel={nextLabel} streakPlayed={!!outcome} />
+        <SummaryView
+          summary={summary}
+          streak={streak}
+          onNextLesson={outcome ? onNext : null}
+          nextLabel={nextLabel}
+          streakPlayed={!!outcome}
+          early={early}
+          onRetryLesson={summary.lesson ? () => void next.start(summary.lesson!.lesson_id) : null}
+        />
       )}
       {open && outcome && course ? (
         <LessonComplete

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Accent, Item } from '../api/types';
 import { attemptStore } from '../attempts/store';
@@ -8,10 +8,11 @@ import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { ClipPlayer } from '../results/playback';
-import { KIND_LABEL, phonesHint, skillLabel, stressShape } from './kinds';
+import { drillFocusLabel, KIND_LABEL, phonesHint, stressShape } from './kinds';
 import { TakeRecorder } from './TakeRecorder';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
+import { FocusHeader } from '../components/FocusHeader';
 import { cachedItem, loadItem } from './prefetch';
 
 export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent: Accent; onAccent: (a: Accent) => void }) {
@@ -63,13 +64,18 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
   );
 }
 
-/** The prompt: text, phonetic hint (toggle) and the example player. Shared by drill, session and placement. */
+/**
+ * The prompt: text, what to say for a pair, the example player and the phonetic hint (toggle).
+ * Shared by drill, session and placement. `recorder` sits directly under the sentence (and the
+ * pair instruction), above the secondary buttons, so Record is the first thing to press.
+ */
 export function Prompt({
   item,
   accent,
   onAccent,
   headingId,
   focusOnMount,
+  recorder,
 }: {
   item: Item;
   accent: Accent;
@@ -77,6 +83,8 @@ export function Prompt({
   headingId: string;
   /** Move focus to the prompt (a new item in a session replaces the previous screen). */
   focusOnMount?: boolean;
+  /** The record control, shown right under the sentence. */
+  recorder?: ReactNode;
 }) {
   const { t } = useT();
   // The ARPAbet spelling is detail for those who want it; the default is the word and its stress.
@@ -88,9 +96,14 @@ export function Prompt({
   }, [focusOnMount, item.id]);
   return (
     <>
-      <h1 id={headingId} ref={h1} tabIndex={focusOnMount ? -1 : undefined} lang="en" className="center prompt" style={{ fontSize: 'var(--font-size-prompt)', margin: '32px 0 8px', overflowWrap: 'anywhere' }}>
+      <h1 id={headingId} ref={h1} tabIndex={focusOnMount ? -1 : undefined} lang="en" className="center prompt" style={{ fontSize: 'var(--font-size-prompt)', margin: '16px 0 8px', overflowWrap: 'anywhere' }}>
         {item.text}
       </h1>
+      {item.type === 'minimal_pair' ? (
+        <p className="center muted pair-instruction" style={{ margin: '0 0 8px' }}>
+          {t('practice.prompt.sayBoth')}
+        </p>
+      ) : null}
       {shape ? (
         <p className="stress-shape" aria-label={t('practice.prompt.stressShape', { n: shape.stressed + 1, total: shape.syllables })}>
           {Array.from({ length: shape.syllables }, (_, i) => (
@@ -101,17 +114,18 @@ export function Prompt({
           </span>
         </p>
       ) : null}
-      {showSounds ? (
-        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: 0 }} aria-label={t('practice.prompt.soundsLabel', { sounds: phonesHint(item, accent) })}>
-          {phonesHint(item, accent)}
-        </p>
-      ) : null}
+      {recorder}
       <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
         <ReferencePlayer item={item} accent={accent} onAccent={onAccent} />
         <button type="button" className="btn" aria-pressed={showSounds} onClick={() => setShowSounds((v) => !v)}>
           {t('practice.prompt.showSounds')}
         </button>
       </div>
+      {showSounds ? (
+        <p className="center" style={{ fontFamily: 'var(--font-phonetic)', color: 'var(--color-text-muted)', margin: '8px 0 0' }} aria-label={t('practice.prompt.soundsLabel', { sounds: phonesHint(item, accent) })}>
+          {phonesHint(item, accent)}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -152,20 +166,22 @@ export function Drill() {
   if (loadError) return <ErrorNotice code={loadError} headingLevel={2} />;
   if (!item) return <PageSkeleton label={t('shell.loading')} />;
 
-  const focus = skillLabel(item.primary_skill);
+  const focus = drillFocusLabel(item);
   return (
     <section aria-labelledby="drill-prompt">
-      <div className="row spread">
-        <Link className="btn small" to="/practice" aria-label={t('practice.drill.close')}>
-          <Icon name="close" />
-        </Link>
+      <FocusHeader onLeave={() => nav('/practice')}>
         <span className="muted">
           {KIND_LABEL[item.type]}
           {focus ? ` · ${t('practice.focus', { skill: focus })}` : ''}
         </span>
-      </div>
-      <Prompt item={item} accent={accent} onAccent={setAccent} headingId="drill-prompt" />
-      <TakeRecorder key={item.id} item={item} realtime={realtime} onScored={onScored} />
+      </FocusHeader>
+      <Prompt
+        item={item}
+        accent={accent}
+        onAccent={setAccent}
+        headingId="drill-prompt"
+        recorder={<TakeRecorder key={item.id} item={item} realtime={realtime} onScored={onScored} />}
+      />
     </section>
   );
 }

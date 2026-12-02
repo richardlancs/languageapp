@@ -10,7 +10,7 @@ use axum::extract::Request;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use clearspeak_core::{CoreError, ErrorCode, FieldError};
+use clearspeak_core::{CoreError, ErrorCode, FieldError, QuotaDetail};
 use serde::Serialize;
 
 /// The request-ID header (set by `SetRequestIdLayer`).
@@ -34,6 +34,9 @@ pub struct Problem {
     pub instance: Option<String>,
     /// Field errors.
     pub errors: Vec<FieldError>,
+    /// Limit, usage and reset time (`quota_exceeded` only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quota: Option<QuotaDetail>,
 }
 
 /// An error returned from a handler.
@@ -73,6 +76,7 @@ impl IntoResponse for ApiError {
             detail,
             instance: None,
             errors: e.errors,
+            quota: e.quota,
         };
         let mut res = render(&problem);
         if let Some(secs) = e.retry_after_secs
@@ -139,6 +143,7 @@ fn bare(code: ErrorCode, status: u16, detail: &str) -> Problem {
         detail: Some(detail.to_owned()),
         instance: None,
         errors: Vec::new(),
+        quota: None,
     }
 }
 

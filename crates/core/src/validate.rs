@@ -87,6 +87,25 @@ pub fn is_return_path(s: &str) -> bool {
         && !s.chars().any(char::is_control)
 }
 
+/// The least speech (milliseconds, after the audio crate's voice-activity detection) a
+/// take of an item must contain. A single word is naturally short ("bathe" is about 0.3 s
+/// with its edges trimmed), so it needs less than a phrase or sentence; clicks and bumps
+/// are shorter than the detector's 60 ms floor and never count as speech at either limit.
+pub fn min_speech_ms(kind: &str, text: &str) -> u32 {
+    /// Words, and minimal pairs / perception items that are read as one word.
+    const SINGLE_WORD_MS: u32 = 150;
+    const PHRASE_MS: u32 = 300;
+    let words = text
+        .split(|c: char| c.is_whitespace() || c == '/')
+        .filter(|w| !w.is_empty())
+        .count();
+    if kind == "word" && words <= 1 {
+        SINGLE_WORD_MS
+    } else {
+        PHRASE_MS
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,5 +132,17 @@ mod tests {
                 && !is_return_path("https://evil.example")
                 && !is_return_path("/\\evil")
         );
+    }
+
+    #[test]
+    fn single_words_need_less_speech_than_phrases() {
+        assert_eq!(min_speech_ms("word", "bathe"), 150);
+        assert_eq!(min_speech_ms("word", " think "), 150);
+        assert_eq!(min_speech_ms("phrase", "thank you"), 300);
+        assert_eq!(min_speech_ms("sentence", "Please bring this."), 300);
+        assert_eq!(min_speech_ms("word", "ice cream"), 300);
+        assert_eq!(min_speech_ms("minimal_pair", "think / sink"), 300);
+        assert_eq!(min_speech_ms("prompt", "Tell me about your day."), 300);
+        assert_eq!(min_speech_ms("word", ""), 150);
     }
 }
