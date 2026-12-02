@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiError, api, call, readCookie } from '../api/client';
 import type { Me, RegisterRequest } from '../api/types';
 import type { components } from '../api/schema';
+import { clearOfflineData } from '../offline/clear';
 
 type MePatch = components['schemas']['MePatch'];
 
@@ -104,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Already signed out is fine; anything else still clears local state.
       if (!(e instanceof ApiError)) throw e;
     } finally {
+      // Leave no recordings of this learner on a shared device (offline mode keeps them in IndexedDB).
+      await clearOfflineData();
       setMe(null);
     }
   }, []);
