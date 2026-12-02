@@ -196,3 +196,67 @@ fn latency_4s_webm_opus() {
         assert!(med < 30.0, "median {med} ms exceeds the 30 ms budget");
     }
 }
+
+/// 16 kHz mono: `lead_ms` of faint room noise, `speech_ms` of a loud voiced-like tone with a
+/// natural rise and fall, then 200 ms of room noise.
+fn short_word(lead_ms: usize, speech_ms: usize) -> Vec<i16> {
+    let ms = |n: usize| n * 16;
+    let mut seed = 12345u32;
+    let mut noise = move || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        ((seed >> 16) as i32 % 40 - 20) as i16
+    };
+    let mut out: Vec<i16> = (0..ms(lead_ms)).map(|_| noise()).collect();
+    let n = ms(speech_ms);
+    for i in 0..n {
+        let env = (std::f32::consts::PI * i as f32 / n as f32).sin();
+        let t = i as f32 / 16_000.0;
+        let v = (t * 220.0 * std::f32::consts::TAU).sin()
+            + 0.5 * (t * 440.0 * std::f32::consts::TAU).sin();
+        out.push((v * env * 9000.0) as i16 + noise());
+    }
+    out.extend((0..ms(200)).map(|_| noise()));
+    out
+}
+
+#[test]
+fn a_real_short_word_needs_a_lower_minimum_than_a_sentence() {
+    let wav = wav_bytes(16_000, &short_word(300, 260));
+    // The spec default (0.3 s of speech) is for phrases and sentences.
+    let e = normalise(&wav, "audio/wav", &Limits::default()).unwrap_err();
+    assert!(matches!(e, AudioError::TooShort { min_ms: 300, .. }), "{e}");
+    // A single word is accepted with the lower minimum.
+    let l = Limits {
+        min_speech_ms: 150,
+        ..Limits::default()
+    };
+    let a = normalise(&wav, "audio/wav", &l).unwrap();
+    assert!(a.duration_ms >= 260, "{}", a.duration_ms);
+}
+
+#[test]
+fn clicks_and_empty_audio_stay_rejected_at_the_single_word_minimum() {
+    let l = Limits {
+        min_speech_ms: 150,
+        ..Limits::default()
+    };
+    // A 20 ms click in room noise.
+    let mut click = short_word(400, 0);
+    for (i, s) in click.iter_mut().enumerate().skip(4000).take(320) {
+        *s = if i % 2 == 0 { 20_000 } else { -20_000 };
+    }
+    let e = normalise(&wav_bytes(16_000, &click), "audio/wav", &l).unwrap_err();
+    assert!(
+        matches!(e.code(), "audio_silent" | "audio_too_short"),
+        "{e}"
+    );
+    // Digital silence.
+    let e = normalise(&wav_bytes(16_000, &vec![0i16; 16_000]), "audio/wav", &l).unwrap_err();
+    assert!(
+        matches!(e.code(), "audio_silent" | "audio_too_short"),
+        "{e}"
+    );
+    // 100 ms of tone is not a word.
+    let e = normalise(&wav_bytes(16_000, &short_word(300, 100)), "audio/wav", &l).unwrap_err();
+    assert_eq!(e.code(), "audio_too_short", "{e}");
+}

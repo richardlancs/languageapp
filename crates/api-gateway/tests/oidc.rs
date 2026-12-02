@@ -238,6 +238,66 @@ async fn google_login_creates_links_and_reuses_accounts(pool: PgPool) {
     assert_eq!(identities, 1);
 }
 
+/// FIX-002 follow-up: a Google account whose deletion is scheduled signs back in to the
+/// restricted session of a password login (cancel screen only), and cancelling restores it.
+#[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
+async fn google_account_in_deletion_grace_signs_in_to_cancel(pool: PgPool) {
+    let idp = start_idp().await;
+    let t = oidc_app(pool.clone(), &idp).await;
+    let cb = login(&t, &idp, "code-1", true).await;
+    let s = Session {
+        token: cb.cookie("cs_session").unwrap(),
+        csrf: cb.cookie("cs_csrf").unwrap(),
+        user_id: uuid::Uuid::nil(),
+    };
+    let del = t
+        .json(
+            Method::POST,
+            "/v1/me/dsar",
+            Some(&s),
+            json!({ "kind": "delete" }),
+        )
+        .await;
+    assert_eq!(del.status, StatusCode::ACCEPTED, "{:#}", del.body);
+    let job = del.body["id"].as_str().unwrap().to_owned();
+    t.get("/v1/me", &s)
+        .await
+        .assert_problem(401, "unauthenticated");
+
+    // Signing in with Google again gives a session, not an error or a new account.
+    let again = login(&t, &idp, "code-2", true).await;
+    assert_eq!(again.status, StatusCode::FOUND, "{:#}", again.body);
+    let s2 = Session {
+        token: again
+            .cookie("cs_session")
+            .expect("restricted session cookie"),
+        csrf: again.cookie("cs_csrf").unwrap(),
+        user_id: uuid::Uuid::nil(),
+    };
+    let me = t.get("/v1/me", &s2).await;
+    assert_eq!(me.status, StatusCode::OK, "{:#}", me.body);
+    assert!(me.body["deletion_scheduled_for"].is_string());
+    let (users,): (i64,) = sqlx::query_as("SELECT count(*) FROM users")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(users, 1);
+    // Nothing else of the app works; cancelling does.
+    t.get("/v1/courses", &s2)
+        .await
+        .assert_problem(401, "unauthenticated");
+    let c = t
+        .json(
+            Method::POST,
+            &format!("/v1/me/dsar/{job}/cancel"),
+            Some(&s2),
+            json!({}),
+        )
+        .await;
+    assert_eq!(c.status, StatusCode::OK, "{:#}", c.body);
+    assert_eq!(t.get("/v1/courses", &s2).await.status, StatusCode::OK);
+}
+
 #[sqlx::test(migrator = "clearspeak_store::MIGRATOR")]
 async fn oidc_rejects_forgery_replay_and_unverified_linking(pool: PgPool) {
     let idp = start_idp().await;

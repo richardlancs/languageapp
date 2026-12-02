@@ -609,13 +609,16 @@ impl Core {
         bytes: Bytes,
         mime: &str,
         max_ms: u32,
+        min_speech_ms: u32,
     ) -> CoreResult<NormalisedAudio> {
         let audio = self.audio.clone();
         let mime = mime.to_owned();
-        tokio::task::spawn_blocking(move || audio.normalise_max(&bytes, &mime, max_ms))
-            .await
-            .map_err(CoreError::internal)?
-            .map_err(|r| CoreError::with_detail(r.code, r.detail))
+        tokio::task::spawn_blocking(move || {
+            audio.normalise_limits(&bytes, &mime, max_ms, min_speech_ms)
+        })
+        .await
+        .map_err(CoreError::internal)?
+        .map_err(|r| CoreError::with_detail(r.code, r.detail))
     }
 
     /// [`Self::normalise`] plus the per-item length cap: a take far longer than the
@@ -627,7 +630,10 @@ impl Core {
         mime: &str,
         item: &ItemRow,
     ) -> CoreResult<NormalisedAudio> {
-        let audio = self.normalise(bytes, mime, max_audio_ms(item)).await?;
+        let min_speech = crate::validate::min_speech_ms(&item.kind, &item.text);
+        let audio = self
+            .normalise(bytes, mime, max_audio_ms(item), min_speech)
+            .await?;
         if audio.duration_ms > item_speech_cap_ms(item) {
             return Err(CoreError::with_detail(
                 ErrorCode::AudioTooLong,
@@ -908,10 +914,12 @@ impl Core {
 
     /// Give back the daily unit of an attempt that failed before it was scored. Runs
     /// only for the caller that won the `-> failed` transition, so it happens at most
-    /// once per attempt. Free-speech attempts and placement items were never charged
-    /// as read attempts (see `spends_quota`).
+    /// once per attempt. Free-speech attempts are refunded by
+    /// [`Core::refund_free_speech_attempt`]; placement items were never charged
+    /// (see `spends_quota`).
     async fn refund_failed_attempt(&self, attempt: &AttemptRow) {
         if attempt.task.is_some() {
+            self.refund_free_speech_attempt(attempt).await;
             return;
         }
         match self.spends_quota(attempt.session_id).await {

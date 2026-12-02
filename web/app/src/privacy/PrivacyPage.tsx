@@ -233,7 +233,7 @@ export function PrivacyPage() {
             {formError}
           </p>
         ) : null}
-        <button type="submit" className="btn" disabled={busy !== null}>
+        <button type="submit" className="btn" disabled={busy !== null || !confirm}>
           {busy === 'delete' ? t('privacy.delete.requesting') : t('privacy.delete.button')}
         </button>
         {deleteError ? <InlineError error={deleteError} /> : null}

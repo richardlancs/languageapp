@@ -10,7 +10,7 @@ import styles from './Landing.module.css';
 
 /** A small, faithful slice of the real result: one word, three sounds, one verdict each. */
 function SampleResult() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const sounds = [
     { symbol: '/r/', verdict: 'miss', icon: 'cross', text: t('verdict.said', { phone: 'L' }) },
     { symbol: '/aɪ/', verdict: 'good', icon: 'check', text: t('verdict.good') },
@@ -35,7 +35,7 @@ function SampleResult() {
       </ul>
       <div className={styles.tip}>
         <p className={styles.tipTitle}>
-          <Icon name="coach" /> {t('landing.hero.chip')}
+          <Icon name="coach" /> {t(locale === 'ja' ? 'landing.hero.chip' : 'landing.hero.chipAny')}
         </p>
         <p>{t('landing.feature.tip')}</p>
       </div>
