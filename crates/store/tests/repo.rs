@@ -566,4 +566,8 @@ async fn zero_score_takes_do_not_count_as_practice(pool: PgPool) {
     let per_day = activity::days(&pool, u, "UTC", 7).await.unwrap();
     assert_eq!(per_day.len(), 2, "{per_day:?}");
     assert!(per_day.iter().all(|(_, n, _)| *n == 1));
+
+    // The weekly average score leaves out 0-score takes: (55 + 40) / 2, not (0+55+0+40) / 4.
+    let (_, _, avg) = activity::week_numbers(&pool, u, "UTC").await.unwrap();
+    assert_eq!(avg, Some(47.5));
 }

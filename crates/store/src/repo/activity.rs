@@ -105,7 +105,7 @@ pub async fn days(
 }
 
 /// `(attempts in total, attempts in the last 7 local days, mean overall score of the
-/// scored ones in those 7 days)`.
+/// takes scored above 0 in those 7 days)`. A 0 score is not practice (same rule as streaks).
 pub async fn week_numbers(
     ex: impl PgExecutor<'_>,
     user_id: Uuid,
@@ -115,7 +115,8 @@ pub async fn week_numbers(
         "SELECT count(*),
                 count(*) FILTER (WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2),
                 (avg(r.overall_score) FILTER (
-                    WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2))::float8
+                    WHERE a.created_at >= ((now() AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2
+                      AND a.status = 'scored' AND r.overall_score > 0))::float8
          FROM attempts a LEFT JOIN attempt_results r ON r.attempt_id = a.id
          WHERE a.user_id = $1",
     )

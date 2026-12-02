@@ -335,6 +335,13 @@ export function Progress() {
           ) : null}
         </p>
       )}
+      {summary.placement_done ? (
+        <p>
+          <Link className={styles.textLink} to="/placement">
+            {t('placement.retake')}
+          </Link>
+        </p>
+      ) : null}
 
       {others.length ? (
         <>

@@ -122,6 +122,9 @@ export function Account() {
         <Link className="btn" to="/onboarding/mic">
           {t('account.checkMic')}
         </Link>
+        <Link className="btn" to="/placement">
+          {t('placement.retake')}
+        </Link>
         <button type="button" className="btn" onClick={signOut}>
           {t('account.logOut')}
         </button>
