@@ -144,7 +144,7 @@
   min-width: 22px;
   border-radius: var(--radius-sm);
   /* Empty days: the surface-alt tone (surface-2 in tokens.json) with a border that stays visible. */
-  border: 1px solid var(--color-neutral-400);
+  border: 1px solid var(--color-outline);
   background: var(--color-surface-2);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
