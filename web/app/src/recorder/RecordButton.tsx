@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { config } from '../config';
 import { useT } from '../i18n/useT';
-import type { RecorderState } from './recorder';
+import { noSpeechYet, type RecorderState } from './recorder';
 import styles from './RecordButton.module.css';
 import { Icon } from '../components/Icon';
 
@@ -56,6 +56,11 @@ export function RecordButton({
           ' '
         )}
       </p>
+      {noSpeechYet(state) ? (
+        <p className="muted" role="status" data-testid="no-speech-hint">
+          {t('recorder.noSpeechHint')}
+        </p>
+      ) : null}
     </div>
   );
 }

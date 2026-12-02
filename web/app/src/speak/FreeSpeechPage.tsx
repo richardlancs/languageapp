@@ -10,6 +10,7 @@ import { Waveform } from '../recorder/Waveform';
 import { FREE_SPEECH_MAX_MS, promptInfo } from './freeSpeech';
 import { FreeSpeechResultView, Transcript } from './FreeSpeechView';
 import styles from './Speak.module.css';
+import { StreamError } from './StreamError';
 import { useStreamingTake } from './useStreamingTake';
 
 /** Live partial transcript (polite live region; words only grow). */
@@ -86,7 +87,7 @@ export function FreeSpeechPage() {
           </div>
           {recording || phase.kind === 'finishing' ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
           {phase.kind === 'finishing' ? <StatusLine label={t('speak.finishing')} /> : null}
-          {phase.kind === 'error' ? <ErrorNotice code={phase.code} detail={phase.detail} onRetry={begin} /> : null}
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} canRetry={take.canRetry} onRetry={begin} /> : null}
         </>
       )}
     </section>

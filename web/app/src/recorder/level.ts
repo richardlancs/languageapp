@@ -20,6 +20,11 @@ export function meterLevel(r: number): number {
 
 /** RMS above this counts as speech (about -34 dBFS). */
 export const SPEECH_RMS = 0.02;
+/**
+ * Default: no speech energy this long after recording starts shows the "we can't hear you yet"
+ * hint (recording continues; it is never stopped for this).
+ */
+export const NO_SPEECH_HINT_MS = 5_000;
 /** Peaks at or above this count as clipping. */
 export const CLIP_PEAK = 0.99;
 

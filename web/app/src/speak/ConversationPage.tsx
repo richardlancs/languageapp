@@ -10,6 +10,7 @@ import { RecordButton } from '../recorder/RecordButton';
 import { Waveform } from '../recorder/Waveform';
 import { LiveTranscript } from './FreeSpeechPage';
 import styles from './Speak.module.css';
+import { StreamError } from './StreamError';
 import { useStreamingTake } from './useStreamingTake';
 
 /** One learner turn may run 60 s; most are 5-15 s. */
@@ -84,16 +85,12 @@ export function SummaryView({ summary }: { summary: ConversationSummary }) {
 export function PlayTurnButton({ n, playing, onPlay }: { n: number; playing: boolean; onPlay: () => void }) {
   const { t } = useT();
   return (
-    <button
-      type="button"
-      className="btn small"
-      style={{ marginTop: 8 }}
-      onClick={onPlay}
-      aria-label={t(playing ? 'conv.playingAria' : 'conv.playAria', { n })}
-      aria-pressed={playing}
-    >
-      {playing ? t('conv.playing') : t('conv.play')}
-    </button>
+    // Its own row under the text, so the button never stretches the first line of the message.
+    <div className={styles.turnActions}>
+      <button type="button" className="btn small" onClick={onPlay} aria-label={t(playing ? 'conv.playingAria' : 'conv.playAria', { n })} aria-pressed={playing}>
+        {playing ? t('conv.playing') : t('conv.play')}
+      </button>
+    </div>
   );
 }
 
@@ -216,9 +213,15 @@ export function ConversationPage() {
       <h1 id="conv-h" lang="en">
         {sc.title}
       </h1>
-      <p className="muted">
-        {t('speak.hub.roles', { you: sc.learner_role, partner: sc.partner_role, level: sc.level, turns: sc.max_learner_turns })}
-      </p>
+      <ul className={styles.meta} aria-label={t('conv.meta.label')}>
+        <li>
+          {t('conv.meta.you')} <span lang="en">{sc.learner_role}</span>
+        </li>
+        <li>
+          {t('conv.meta.partner')} <span lang="en">{sc.partner_role}</span>
+        </li>
+        <li>{t('conv.meta.levelTurns', { level: sc.level, turns: sc.max_learner_turns })}</li>
+      </ul>
       <p>
         <strong>{t('conv.goal')}</strong> <span lang="en">{sc.goal}</span>
       </p>
@@ -283,7 +286,7 @@ export function ConversationPage() {
             </div>
           ) : null}
           {recording ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
-          {phase.kind === 'error' ? <ErrorNotice code={phase.code} detail={phase.detail} onRetry={begin} /> : null}
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} canRetry={take.canRetry} onRetry={begin} /> : null}
           {error ? <ErrorNotice code={error} /> : null}
           <div className="actions">
             <button type="button" className="btn" onClick={() => void end()} disabled={ending || recording}>
