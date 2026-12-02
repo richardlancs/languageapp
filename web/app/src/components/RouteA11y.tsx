@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { matchPath, useLocation } from 'react-router';
 import { useT } from '../i18n/useT';
 
@@ -32,6 +32,22 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/account/privacy', 'privacy.title'],
 ];
 
+/** A page can name itself more precisely than its route does (a lesson runs on the session routes). */
+let override: string | null = null;
+const overrideListeners = new Set<() => void>();
+function setOverride(key: string | null) {
+  override = key;
+  overrideListeners.forEach((fn) => fn());
+}
+
+/** Use `key` as the page name (tab title) while the calling page is mounted. */
+export function usePageTitleKey(key: string | null): void {
+  useEffect(() => {
+    setOverride(key);
+    return () => setOverride(null);
+  }, [key]);
+}
+
 export function titleKeyFor(pathname: string): string {
   for (const [pattern, key] of ROUTE_TITLES) {
     const m = matchPath({ path: pattern, end: true }, pathname);
@@ -50,7 +66,14 @@ export function RouteA11y() {
   const prev = useRef<string | null>(null);
   const [announce, setAnnounce] = useState('');
 
-  const title = t('title.separator', { page: t(titleKeyFor(pathname)), brand: t('shell.brand') });
+  const pageKey = useSyncExternalStore(
+    (fn) => {
+      overrideListeners.add(fn);
+      return () => overrideListeners.delete(fn);
+    },
+    () => override,
+  );
+  const title = t('title.separator', { page: t(pageKey ?? titleKeyFor(pathname)), brand: t('shell.brand') });
 
   useEffect(() => {
     document.title = title;

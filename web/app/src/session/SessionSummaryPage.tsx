@@ -4,11 +4,12 @@ import { toApiError } from '../api/client';
 import type { Session, SessionSummary, Streak } from '../api/types';
 import { FocusNotFound, isMissing } from '../components/FocusNotFound';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
-import { skillLabel } from '../practice/kinds';
+import { skillName } from '../i18n/skillName';
 import { progressApi, sessionApi } from './api';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
+import { usePageTitleKey } from '../components/RouteA11y';
 import { coursesApi } from '../courses/api';
 import { courseTitle, humaniseId } from '../courses/courseText';
 import { LessonComplete } from '../courses/LessonComplete';
@@ -77,6 +78,7 @@ export function SummaryView({
   useEffect(() => {
     if (!covered) h1.current?.focus();
   }, [covered]);
+  const isLesson = !!summary.lesson;
   if (nothingSaved(summary)) {
     return (
       <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined} data-testid="nothing-saved">
@@ -99,6 +101,8 @@ export function SummaryView({
       </section>
     );
   }
+  // A lesson shows its own score everywhere (the lesson-complete card says the same number).
+  const averageScore = summary.lesson?.score_0_100 ?? summary.average_overall_0_100;
   const change = summary.streak ?? null;
   const celebrate = !early && !covered && !streakPlayed && streakIncreased(change);
   const days = change?.after_days ?? streak?.current_days ?? null;
@@ -109,7 +113,7 @@ export function SummaryView({
   return (
     <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined}>
       <h1 id="sum-h" ref={h1} tabIndex={-1}>
-        {early ? t('summary.stopped.title') : summary.items_completed > 0 ? t('summary.title.done') : t('summary.title.ended')}
+        {early ? t('summary.stopped.title') : summary.items_completed > 0 ? t(isLesson ? 'summary.title.lessonDone' : 'summary.title.done') : t('summary.title.ended')}
       </h1>
       <p className="lead">
         {early
@@ -122,7 +126,7 @@ export function SummaryView({
       </p>
       {!early && peak && peakPoints > 0 ? (
         <p className="peak card">
-          <Icon name="trend-up" /> <span>{t('summary.peak', { skill: skillLabel(peak.skill_id), points: peakPoints })}</span>
+          <Icon name="trend-up" /> <span>{t('summary.peak', { skill: skillName(peak.skill_id), points: peakPoints })}</span>
         </p>
       ) : null}
       <dl className="stat-tiles">
@@ -136,7 +140,7 @@ export function SummaryView({
         </div>
         <div className="card">
           <dt>{t('summary.average')}</dt>
-          <dd>{summary.average_overall_0_100 ?? '–'}</dd>
+          <dd>{averageScore ?? '–'}</dd>
         </div>
         {days !== null ? (
           <div className="card">
@@ -157,7 +161,7 @@ export function SummaryView({
               const word = d > 0 ? t('summary.up') : d < 0 ? t('summary.down') : t('summary.noChange');
               return (
                 <li key={c.skill_id} className="card row spread">
-                  <strong lang="en">{skillLabel(c.skill_id)}</strong>
+                  <strong>{skillName(c.skill_id)}</strong>
                   <span>
                     {pct(c.p_before)}% → {pct(c.p_after)}%{' '}
                     <span className={`badge ${d > 0 ? 'v-good' : 'v-unsure'}`}>
@@ -258,6 +262,7 @@ export function SessionSummaryPage() {
 /** A completed lesson opens on the lesson-complete moment; "See the details" shows the summary. */
 function SummaryWithLesson({ summary, streak, early }: { summary: SessionSummary; streak: Streak | null; early: boolean }) {
   const nav = useNavigate();
+  usePageTitleKey(summary.lesson ? 'title.lessonSummary' : null);
   const outcome = summary.lesson?.completed ? summary.lesson : null;
   const [open, setOpen] = useState(!!outcome);
   const [course, setCourse] = useState<{ title: string; index: number | null; lessons?: number; minutes?: number } | null>(null);
@@ -328,6 +333,7 @@ function SummaryWithLesson({ summary, streak, early }: { summary: SessionSummary
           streak={summary.streak}
           courseName={course.title}
           lessonIndex={course.index}
+          recordings={summary.items_completed}
           totals={course.lessons ? { lessons: course.lessons, minutes: course.minutes ?? 0 } : null}
           onNext={onNext}
           nextLabel={nextLabel}

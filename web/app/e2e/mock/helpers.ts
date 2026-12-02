@@ -95,9 +95,9 @@ export async function recordTake(page: Page) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Practice' }).click();
   await page.getByRole('link', { name: /think \/ sink/ }).first().click();
   await expect(page.getByRole('heading', { name: 'think / sink' })).toBeVisible();
-  // The ARPAbet spelling sits behind "Show sounds".
+  // The IPA spelling sits behind "Show sounds".
   await page.getByRole('button', { name: 'Show sounds' }).click();
-  await expect(page.getByText('TH IH NG K / S IH NG K')).toBeVisible();
+  await expect(page.getByText('θ ɪ ŋ k / s ɪ ŋ k')).toBeVisible();
   const record = page.getByRole('button', { name: 'Record' });
   await record.focus();
   await page.keyboard.press('Space');

@@ -75,24 +75,24 @@ describe('progress maths', () => {
 describe('words to practice: reason text', () => {
   it('names the weak sound in plain letters', () => {
     expect(soundName('R')).toBe('/r/');
-    expect(soundName('TH')).toBe('/th/');
-    expect(soundName('IY1')).toBe('/ee/');
+    expect(soundName('TH')).toBe('/θ/');
+    expect(soundName('IY1')).toBe('/i/');
     expect(wordReason(word({ reason: 'weak_phones', weak_phones: ['R'] }), NOW)).toBe('The /r/ sound');
     expect(wordReason(word({ reason: 'weak_phones', weak_phones: [] }), NOW)).toBe('Its sounds need some work');
   });
 
   it('adds why now to the sound, and names the sound whenever there is one', () => {
     const nosound = { weak_phones: [] as PracticeWord['weak_phones'] };
-    expect(wordReason(word({ reason: 'recent_misses' }), NOW)).toBe('Tricky in your last few tries · the /r/ sound');
-    expect(wordReason(word({ reason: 'recent_misses', ...nosound }), NOW)).toBe('Tricky in your last few tries');
+    expect(wordReason(word({ reason: 'recent_misses' }), NOW)).toBe('Tricky in your last few recordings · the /r/ sound');
+    expect(wordReason(word({ reason: 'recent_misses', ...nosound }), NOW)).toBe('Tricky in your last few recordings');
     expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-26T09:00:00Z', weak_phones: ['F'] }), NOW)).toBe('Last practiced 3 days ago · the /f/ sound');
     expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-28T09:00:00Z', ...nosound }), NOW)).toBe('Last practiced yesterday');
     expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: '2026-11-15T09:00:00Z', ...nosound }), NOW)).toBe('Not practiced this week');
     expect(wordReason(word({ reason: 'not_practiced_lately', last_practiced_at: null, ...nosound }), NOW)).toBe('Not practiced lately');
     // The strongest reason is the sound; the next one says why now.
-    expect(wordReason(word({ reason: 'weak_phones', reasons: ['weak_phones', 'recent_misses'] }), NOW)).toBe('Tricky in your last few tries · the /r/ sound');
+    expect(wordReason(word({ reason: 'weak_phones', reasons: ['weak_phones', 'recent_misses'] }), NOW)).toBe('Tricky in your last few recordings · the /r/ sound');
     expect(wordReason(word({ reason: 'l1_pattern', weak_phones: ['L'] }), NOW)).toBe('The /l/ sound, often tricky from your first language');
-    expect(wordReason(word({ reason: 'new_word', weak_phones: ['TH'] }), NOW)).toBe('New for you · the /th/ sound');
+    expect(wordReason(word({ reason: 'new_word', weak_phones: ['TH'] }), NOW)).toBe('New for you · the /θ/ sound');
     expect(daysSince('2026-11-29T11:00:00Z', NOW)).toBe(0);
   });
 });
@@ -172,6 +172,7 @@ describe('LessonComplete', () => {
           streak={{ before_days: 2, after_days: 3, increased: true }}
           courseName="R and L"
           lessonIndex={3}
+          recordings={7}
           onNext={onNext}
           nextBusy={false}
           onToday={() => undefined}
@@ -181,7 +182,7 @@ describe('LessonComplete', () => {
     );
     const dialog = screen.getByRole('dialog', { name: 'Lesson complete' });
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-    expect(dialog).toHaveTextContent('You moved R and L to 50%. Average score 77.');
+    expect(dialog).toHaveTextContent('You moved R and L to 50%. Average score 77 from 7 recordings.');
     expect(within(dialog).getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'From 33% to 50%');
     expect(dialog).toHaveTextContent('days in a row');
     within(dialog).getByRole('button', { name: /Next lesson/ }).click();
@@ -195,7 +196,7 @@ describe('lesson why line', () => {
     expect(onLessonTarget({ primary_skill: 'contrast:L-R', skills: [] }, ['phone:L@onset'])).toBe(true);
     expect(onLessonTarget({ primary_skill: 'stress:lexical', skills: ['stress:lexical'] }, ['phone:L@onset'])).toBe(false);
     const { container, rerender } = render(<LessonWhy item={{ primary_skill: 'contrast:L-R', skills: [] }} skills={['phone:L@onset']} />);
-    expect(container).toHaveTextContent('This lesson: L at the start of words');
+    expect(container).toHaveTextContent('This lesson: Initial L (as in light)');
     rerender(<LessonWhy item={{ primary_skill: 'stress:lexical', skills: [] }} skills={['phone:L@onset']} />);
     expect(container).toHaveTextContent('Practice word: One of your words to practice');
     expect(container).not.toHaveTextContent('focus');
@@ -211,6 +212,7 @@ describe('LessonComplete at the end of a course', () => {
           streak={null}
           courseName="R and L"
           lessonIndex={6}
+          recordings={7}
           onNext={() => undefined}
           nextLabel="Start TH sounds"
           nextBusy={false}
@@ -228,11 +230,11 @@ describe('LessonComplete at the end of a course', () => {
 describe('plain words', () => {
   it('names skills for learners and keeps short course names together', async () => {
     const { friendlySkill, keepTogether } = await import('./courseText');
-    expect(friendlySkill('phone:L@onset')).toBe('L at the start of words');
-    expect(friendlySkill('phone:R@coda')).toBe('R at the end of words');
-    expect(friendlySkill('contrast:L-R')).toBe('hearing and saying L and R apart');
-    expect(friendlySkill('contrast:IY-IH')).toBe('hearing and saying /ee/ and /i/ apart');
-    expect(friendlySkill('stress:lexical')).toBe('word stress');
+    expect(friendlySkill('phone:L@onset')).toBe('Initial L (as in light)');
+    expect(friendlySkill('phone:R@coda')).toBe('Final R (as in car)');
+    expect(friendlySkill('contrast:L-R')).toBe('L and R (light / right)');
+    expect(friendlySkill('contrast:IY-IH')).toBe('Sounds in sheep / ship');
+    expect(friendlySkill('stress:lexical')).toBe('Word stress');
     expect(keepTogether('R and L')).toBe('R and L');
     expect(keepTogether('Final consonants')).toBe('Final consonants');
   });
@@ -293,6 +295,7 @@ describe('round 4', () => {
           courseName="R and L"
           lessonIndex={6}
           totals={{ lessons: 6, minutes: 30 }}
+          recordings={7}
           onNext={() => undefined}
           nextLabel="Start TH sounds"
           nextBusy={false}

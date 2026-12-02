@@ -1,40 +1,10 @@
 import { t } from '../i18n/i18n';
+import { phoneIpa } from '../i18n/phones';
 import type { PracticeReason, PracticeWord } from './api';
 
-/**
- * Plain spellings for ARPAbet phones, so a reason reads "the /th/ sound" rather than "TH".
- * Learners see the same letters in the drill's phone hint.
- */
-const SOUND: Record<string, string> = {
-  TH: 'th',
-  DH: 'th',
-  R: 'r',
-  L: 'l',
-  V: 'v',
-  W: 'w',
-  F: 'f',
-  S: 's',
-  Z: 'z',
-  SH: 'sh',
-  ZH: 'zh',
-  CH: 'ch',
-  JH: 'j',
-  NG: 'ng',
-  IY: 'ee',
-  IH: 'i',
-  EH: 'e',
-  AE: 'a',
-  AH: 'uh',
-  AA: 'ah',
-  AO: 'aw',
-  UW: 'oo',
-  UH: 'u',
-  ER: 'er',
-};
-
+/** A phone as learners see it: its IPA symbol in slashes (`IY` -> "/i/"), never an ARPAbet code. */
 export function soundName(phone: string): string {
-  const p = phone.replace(/[0-2]$/, '').toUpperCase();
-  return `/${SOUND[p] ?? p.toLowerCase()}/`;
+  return phoneIpa(phone);
 }
 
 const DAY_MS = 86_400_000;

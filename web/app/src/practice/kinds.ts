@@ -1,5 +1,7 @@
 import type { Accent, Item, ItemKind } from '../api/types';
 import { t } from '../i18n/i18n';
+import { phonesIpa } from '../i18n/phones';
+import { skillName } from '../i18n/skillName';
 
 /** Kinds the Phase 1 drill can record. `prompt` and `perception` come later. */
 export const PRACTICE_KINDS: { value: ItemKind; label: string }[] = [
@@ -18,42 +20,23 @@ export const KIND_LABEL: Record<ItemKind, string> = {
   get perception() { return t('practice.kind.perception'); },
 };
 
-/** "contrast:TH-S" -> "TH vs S", "phone:L@onset" -> "L (onset)". */
-export function skillLabel(skill: string | null): string | null {
-  if (!skill) return null;
-  const [kind, rest = ''] = skill.split(':');
-  if (kind === 'contrast') {
-    const i = rest.indexOf('-');
-    return i < 0 ? rest : t('skill.contrast', { a: rest.slice(0, i), b: rest.slice(i + 1) });
-  }
-  if (kind === 'phone') {
-    const [p, ctx] = rest.split('@');
-    return ctx ? t('skill.phoneContext', { phone: p, context: ctx.replace(/_/g, ' ') }) : p;
-  }
-  if (kind === 'stress')
-    return rest === 'lexical' ? t('skill.stressLexical') : rest === 'sentence' ? t('skill.stressSentence') : t('skill.stressOther', { kind: rest.replace(/_/g, ' ') });
-  if (kind === 'rhythm') return t('skill.rhythm', { kind: rest.replace(/_/g, ' ') });
-  return rest.replace(/_/g, ' ');
-}
-
 /**
- * The focus skill in the drill header. A rhythm skill is named after the kind of item it is
- * trained on ("Rhythm (sentence)"), which the header's kind label already says: drop it there.
+ * The focus skill in the drill header. A rhythm skill is trained on sentences, which the header's
+ * kind label already says ("Sentence"), so it is not repeated there.
  */
 export function drillFocusLabel(item: Pick<Item, 'type' | 'primary_skill'>): string | null {
-  const label = skillLabel(item.primary_skill);
-  if (!label || !item.primary_skill) return label;
+  if (!item.primary_skill) return null;
   const [kind, rest = ''] = item.primary_skill.split(':');
-  if (kind === 'rhythm' && rest === item.type) return label.replace(/\s*[（(][^）)]*[）)]\s*$/, '');
-  return label;
+  if (kind === 'rhythm' && rest === item.type) return null;
+  return skillName(item.primary_skill) || null;
 }
 
 /**
- * Phonetic hint for the prompt in the learner's target accent: per word from `item.words`
- * ("TH IH NG K / S IH NG K" for a minimal pair, words joined by " · " otherwise).
+ * Phonetic hint for the prompt in the learner's target accent, as IPA: per word from `item.words`
+ * ("θ ɪ ŋ k / s ɪ ŋ k" for a minimal pair, words joined by " · " otherwise).
  */
 export function phonesHint(item: Item, accent: Accent): string {
-  const strip = (s: string) => s.replace(/([A-Z]+)[0-2]/g, '$1');
+  const strip = phonesIpa;
   if (item.words.length > 0) {
     const sep = item.type === 'minimal_pair' ? ' / ' : ' · ';
     return item.words.map((w) => strip((accent === 'uk' && w.uk.length ? w.uk : w.us).join(' '))).join(sep);

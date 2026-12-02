@@ -61,7 +61,7 @@ test('offline drill -> queue -> reconnect -> server results', async ({ page, con
 
   await context.setOffline(false);
   await expect(queue.locator('li').first()).toHaveAttribute('data-status', 'scored', { timeout: 20_000 });
-  await expect(queue.locator('li').first()).toContainText(/Checked: \d+ out of 100/);
+  await expect(queue.locator('li').first()).toContainText(/Score \d+/);
 
   const batches = await (await page.request.get('/__mock/batches')).json();
   expect(batches).toHaveLength(1);

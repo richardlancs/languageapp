@@ -7,7 +7,7 @@ import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { Prompt } from '../practice/Drill';
-import { skillLabel } from '../practice/kinds';
+import { skillName } from '../i18n/skillName';
 import { retryKind } from '../results/verdict';
 import { TakeRecorder } from '../practice/TakeRecorder';
 import { placementApi, sessionApi } from './api';
@@ -57,7 +57,7 @@ export function PlacementResultView({ result, onStart, starting }: { result: Pla
             <span className="focus-rank" aria-hidden="true">
               {i + 1}
             </span>
-            <strong lang="en">{skillLabel(s)}</strong>
+            <strong>{skillName(s)}</strong>
           </li>
         ))}
       </ol>

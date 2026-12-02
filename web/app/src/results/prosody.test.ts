@@ -44,7 +44,7 @@ describe('stressWords', () => {
   it('groups phones into syllables from the prosody detail and compares stress', () => {
     const [w] = stressWords(RESULT, DETAIL);
     expect(w.text).toBe('banana');
-    expect(w.syllables.map((s) => s.label)).toEqual(['B AH', 'N AE', 'N AH']);
+    expect(w.syllables.map((s) => s.label)).toEqual(['b ʌ', 'n æ', 'n ʌ']);
     expect(w.syllables.map((s) => s.expected)).toEqual([0, 1, 0]);
     expect(w.expectedIndex).toBe(1);
     expect(w.detectedIndex).toBe(0);

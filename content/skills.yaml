@@ -6,382 +6,382 @@
 version: 1.1.0
 skills:
   - id: "phone:AA"
-    display_name: "The AA sound"
+    display_name: "The sound in hot"
     phonemes: [AA]
     functional_load: 3
     prerequisites: []
   - id: "phone:AE"
-    display_name: "The AE sound"
+    display_name: "The sound in cat"
     phonemes: [AE]
     functional_load: 5
     prerequisites: []
   - id: "phone:AH"
-    display_name: "The AH sound"
+    display_name: "The sound in cup"
     phonemes: [AH]
     functional_load: 3
     prerequisites: []
   - id: "phone:AO"
-    display_name: "The AO sound"
+    display_name: "The sound in thought"
     phonemes: [AO]
     functional_load: 3
     prerequisites: []
   - id: "phone:AW"
-    display_name: "The AW sound"
+    display_name: "The sound in now"
     phonemes: [AW]
     functional_load: 3
     prerequisites: []
   - id: "phone:AY"
-    display_name: "The AY sound"
+    display_name: "The sound in time"
     phonemes: [AY]
     functional_load: 3
     prerequisites: []
   - id: "phone:B"
-    display_name: "The B sound"
+    display_name: "B (as in bat)"
     phonemes: [B]
     functional_load: 3
     prerequisites: []
   - id: "phone:CH"
-    display_name: "The CH sound"
+    display_name: "CH (as in chair)"
     phonemes: [CH]
     functional_load: 3
     prerequisites: []
   - id: "phone:D"
-    display_name: "The D sound"
+    display_name: "D (as in dog)"
     phonemes: [D]
     functional_load: 5
     prerequisites: []
   - id: "phone:DH"
-    display_name: "The DH sound"
+    display_name: "TH (as in this)"
     phonemes: [DH]
     functional_load: 2
     prerequisites: []
   - id: "phone:EH"
-    display_name: "The EH sound"
+    display_name: "The sound in bed"
     phonemes: [EH]
     functional_load: 5
     prerequisites: []
   - id: "phone:ER"
-    display_name: "The ER sound"
+    display_name: "The sound in bird"
     phonemes: [ER]
     functional_load: 3
     prerequisites: []
   - id: "phone:EY"
-    display_name: "The EY sound"
+    display_name: "The sound in face"
     phonemes: [EY]
     functional_load: 3
     prerequisites: []
   - id: "phone:F"
-    display_name: "The F sound"
+    display_name: "F (as in fan)"
     phonemes: [F]
     functional_load: 3
     prerequisites: []
   - id: "phone:G"
-    display_name: "The G sound"
+    display_name: "G (as in go)"
     phonemes: [G]
     functional_load: 3
     prerequisites: []
   - id: "phone:HH"
-    display_name: "The HH sound"
+    display_name: "H (as in hat)"
     phonemes: [HH]
     functional_load: 3
     prerequisites: []
   - id: "phone:IH"
-    display_name: "The IH sound"
+    display_name: "The sound in sit"
     phonemes: [IH]
     functional_load: 5
     prerequisites: []
   - id: "phone:IY"
-    display_name: "The IY sound"
+    display_name: "The sound in sheep"
     phonemes: [IY]
     functional_load: 5
     prerequisites: []
   - id: "phone:JH"
-    display_name: "The JH sound"
+    display_name: "J (as in jump)"
     phonemes: [JH]
     functional_load: 3
     prerequisites: []
   - id: "phone:K"
-    display_name: "The K sound"
+    display_name: "K (as in key)"
     phonemes: [K]
     functional_load: 3
     prerequisites: []
   - id: "phone:L"
-    display_name: "The L sound"
+    display_name: "L (as in light)"
     phonemes: [L]
     functional_load: 5
     prerequisites: []
   - id: "phone:M"
-    display_name: "The M sound"
+    display_name: "M (as in man)"
     phonemes: [M]
     functional_load: 3
     prerequisites: []
   - id: "phone:N"
-    display_name: "The N sound"
+    display_name: "N (as in night)"
     phonemes: [N]
     functional_load: 5
     prerequisites: []
   - id: "phone:NG"
-    display_name: "The NG sound"
+    display_name: "NG (as in sing)"
     phonemes: [NG]
     functional_load: 3
     prerequisites: []
   - id: "phone:OW"
-    display_name: "The OW sound"
+    display_name: "The sound in go"
     phonemes: [OW]
     functional_load: 3
     prerequisites: []
   - id: "phone:OY"
-    display_name: "The OY sound"
+    display_name: "The sound in boy"
     phonemes: [OY]
     functional_load: 2
     prerequisites: []
   - id: "phone:P"
-    display_name: "The P sound"
+    display_name: "P (as in pen)"
     phonemes: [P]
     functional_load: 3
     prerequisites: []
   - id: "phone:R"
-    display_name: "The R sound"
+    display_name: "R (as in red)"
     phonemes: [R]
     functional_load: 5
     prerequisites: []
   - id: "phone:S"
-    display_name: "The S sound"
+    display_name: "S (as in sun)"
     phonemes: [S]
     functional_load: 5
     prerequisites: []
   - id: "phone:SH"
-    display_name: "The SH sound"
+    display_name: "SH (as in ship)"
     phonemes: [SH]
     functional_load: 3
     prerequisites: []
   - id: "phone:T"
-    display_name: "The T sound"
+    display_name: "T (as in top)"
     phonemes: [T]
     functional_load: 5
     prerequisites: []
   - id: "phone:TH"
-    display_name: "The TH sound"
+    display_name: "TH (as in think)"
     phonemes: [TH]
     functional_load: 5
     prerequisites: []
   - id: "phone:UH"
-    display_name: "The UH sound"
+    display_name: "The sound in book"
     phonemes: [UH]
     functional_load: 2
     prerequisites: []
   - id: "phone:UW"
-    display_name: "The UW sound"
+    display_name: "The sound in food"
     phonemes: [UW]
     functional_load: 3
     prerequisites: []
   - id: "phone:V"
-    display_name: "The V sound"
+    display_name: "V (as in very)"
     phonemes: [V]
     functional_load: 5
     prerequisites: []
   - id: "phone:W"
-    display_name: "The W sound"
+    display_name: "W (as in wet)"
     phonemes: [W]
     functional_load: 5
     prerequisites: []
   - id: "phone:Y"
-    display_name: "The Y sound"
+    display_name: "Y (as in yes)"
     phonemes: [Y]
     functional_load: 3
     prerequisites: []
   - id: "phone:Z"
-    display_name: "The Z sound"
+    display_name: "Z (as in zoo)"
     phonemes: [Z]
     functional_load: 5
     prerequisites: []
   - id: "phone:ZH"
-    display_name: "The ZH sound"
+    display_name: "The sound in vision"
     phonemes: [ZH]
     functional_load: 2
     prerequisites: []
   - id: "phone:L@onset"
-    display_name: "L at the start of a syllable"
+    display_name: "Initial L (as in light)"
     phonemes: [L]
     functional_load: 3
     prerequisites: ["phone:L"]
   - id: "phone:L@coda"
-    display_name: "Dark L at the end of a syllable"
+    display_name: "Final L (as in feel)"
     phonemes: [L]
     functional_load: 4
     prerequisites: ["phone:L"]
   - id: "phone:R@onset"
-    display_name: "R at the start of a syllable"
+    display_name: "Initial R (as in red)"
     phonemes: [R]
     functional_load: 3
     prerequisites: ["phone:R"]
   - id: "phone:R@coda"
-    display_name: "R after a vowel (US)"
+    display_name: "Final R (as in car)"
     phonemes: [R]
     functional_load: 4
     prerequisites: ["phone:R"]
   - id: "phone:T@coda"
-    display_name: "T at the end of a word"
+    display_name: "Final T (as in cat)"
     phonemes: [T]
     functional_load: 4
     prerequisites: ["phone:T"]
   - id: "phone:D@coda"
-    display_name: "D at the end of a word"
+    display_name: "Final D (as in bed)"
     phonemes: [D]
     functional_load: 4
     prerequisites: ["phone:D"]
   - id: "phone:K@coda"
-    display_name: "K at the end of a word"
+    display_name: "Final K (as in back)"
     phonemes: [K]
     functional_load: 4
     prerequisites: ["phone:K"]
   - id: "phone:P@coda"
-    display_name: "P at the end of a word"
+    display_name: "Final P (as in cup)"
     phonemes: [P]
     functional_load: 4
     prerequisites: ["phone:P"]
   - id: "phone:G@coda"
-    display_name: "G at the end of a word"
+    display_name: "Final G (as in bag)"
     phonemes: [G]
     functional_load: 4
     prerequisites: ["phone:G"]
   - id: "phone:B@coda"
-    display_name: "B at the end of a word"
+    display_name: "Final B (as in cab)"
     phonemes: [B]
     functional_load: 4
     prerequisites: ["phone:B"]
   - id: "phone:S@coda"
-    display_name: "S at the end of a word (plurals)"
+    display_name: "Final S (as in bus)"
     phonemes: [S]
     functional_load: 4
     prerequisites: ["phone:S"]
   - id: "phone:Z@coda"
-    display_name: "Z at the end of a word (plurals)"
+    display_name: "Final Z (as in dogs)"
     phonemes: [Z]
     functional_load: 4
     prerequisites: ["phone:Z"]
   - id: "phone:N@coda"
-    display_name: "N at the end of a word"
+    display_name: "Final N (as in sun)"
     phonemes: [N]
     functional_load: 4
     prerequisites: ["phone:N"]
   - id: "phone:NG@coda"
-    display_name: "NG at the end of a word"
+    display_name: "Final NG (as in sing)"
     phonemes: [NG]
     functional_load: 4
     prerequisites: ["phone:NG"]
   - id: "phone:V@coda"
-    display_name: "V at the end of a word"
+    display_name: "Final V (as in love)"
     phonemes: [V]
     functional_load: 4
     prerequisites: ["phone:V"]
   - id: "phone:S@cluster"
-    display_name: "S in consonant clusters (street, desks)"
+    display_name: "S in a consonant group (as in stop)"
     phonemes: [S]
     functional_load: 4
     prerequisites: ["phone:S"]
   - id: "contrast:L-R"
-    display_name: "L versus R"
+    display_name: "L and R (light / right)"
     phonemes: [L, R]
     functional_load: 5
     prerequisites: ["phone:L", "phone:R"]
   - id: "contrast:TH-S"
-    display_name: "TH versus S"
+    display_name: "TH and S (think / sink)"
     phonemes: [TH, S]
     functional_load: 4
     prerequisites: ["phone:TH", "phone:S"]
   - id: "contrast:TH-T"
-    display_name: "TH versus T"
+    display_name: "TH and T (three / tree)"
     phonemes: [TH, T]
     functional_load: 4
     prerequisites: ["phone:TH", "phone:T"]
   - id: "contrast:TH-F"
-    display_name: "TH versus F"
+    display_name: "TH and F (three / free)"
     phonemes: [TH, F]
     functional_load: 3
     prerequisites: ["phone:TH", "phone:F"]
   - id: "contrast:DH-D"
-    display_name: "DH versus D"
+    display_name: "TH and D (they / day)"
     phonemes: [DH, D]
     functional_load: 4
     prerequisites: ["phone:DH", "phone:D"]
   - id: "contrast:DH-Z"
-    display_name: "DH versus Z"
+    display_name: "TH and Z (breathe / breeze)"
     phonemes: [DH, Z]
     functional_load: 3
     prerequisites: ["phone:DH", "phone:Z"]
   - id: "contrast:V-W"
-    display_name: "V versus W"
+    display_name: "V and W (vine / wine)"
     phonemes: [V, W]
     functional_load: 4
     prerequisites: ["phone:V", "phone:W"]
   - id: "contrast:V-B"
-    display_name: "V versus B"
+    display_name: "V and B (very / berry)"
     phonemes: [V, B]
     functional_load: 4
     prerequisites: ["phone:V", "phone:B"]
   - id: "contrast:F-P"
-    display_name: "F versus P"
+    display_name: "F and P (fan / pan)"
     phonemes: [F, P]
     functional_load: 3
     prerequisites: ["phone:F", "phone:P"]
   - id: "contrast:IY-IH"
-    display_name: "IY versus IH"
+    display_name: "Sounds in sheep / ship"
     phonemes: [IY, IH]
     functional_load: 5
     prerequisites: ["phone:IY", "phone:IH"]
   - id: "contrast:EH-AE"
-    display_name: "EH versus AE"
+    display_name: "Sounds in bed / bad"
     phonemes: [EH, AE]
     functional_load: 4
     prerequisites: ["phone:EH", "phone:AE"]
   - id: "contrast:AE-AH"
-    display_name: "AE versus AH"
+    display_name: "Sounds in cat / cut"
     phonemes: [AE, AH]
     functional_load: 3
     prerequisites: ["phone:AE", "phone:AH"]
   - id: "contrast:UW-UH"
-    display_name: "UW versus UH"
+    display_name: "Sounds in pool / pull"
     phonemes: [UW, UH]
     functional_load: 3
     prerequisites: ["phone:UW", "phone:UH"]
   - id: "contrast:AA-AH"
-    display_name: "AA versus AH"
+    display_name: "Sounds in hot / hut"
     phonemes: [AA, AH]
     functional_load: 3
     prerequisites: ["phone:AA", "phone:AH"]
   - id: "contrast:S-SH"
-    display_name: "S versus SH"
+    display_name: "S and SH (sea / she)"
     phonemes: [S, SH]
     functional_load: 4
     prerequisites: ["phone:S", "phone:SH"]
   - id: "contrast:Z-JH"
-    display_name: "Z versus JH"
+    display_name: "Z and J (raise / rage)"
     phonemes: [Z, JH]
     functional_load: 3
     prerequisites: ["phone:Z", "phone:JH"]
   - id: "contrast:N-L"
-    display_name: "N versus L"
+    display_name: "N and L (night / light)"
     phonemes: [N, L]
     functional_load: 4
     prerequisites: ["phone:N", "phone:L"]
   - id: "contrast:S-Z"
-    display_name: "S versus Z"
+    display_name: "S and Z (ice / eyes)"
     phonemes: [S, Z]
     functional_load: 3
     prerequisites: ["phone:S", "phone:Z"]
   - id: "contrast:CH-SH"
-    display_name: "CH versus SH"
+    display_name: "CH and SH (chip / ship)"
     phonemes: [CH, SH]
     functional_load: 3
     prerequisites: ["phone:CH", "phone:SH"]
   - id: "contrast:EY-EH"
-    display_name: "EY versus EH"
+    display_name: "Sounds in late / let"
     phonemes: [EY, EH]
     functional_load: 3
     prerequisites: ["phone:EY", "phone:EH"]
   - id: "contrast:OW-AO"
-    display_name: "OW versus AO"
+    display_name: "Sounds in boat / bought"
     phonemes: [OW, AO]
     functional_load: 3
     prerequisites: ["phone:OW", "phone:AO"]
@@ -391,57 +391,57 @@ skills:
     functional_load: 5
     prerequisites: []
   - id: "rhythm:sentence"
-    display_name: "Sentence rhythm and weak forms"
+    display_name: "Sentence rhythm"
     phonemes: []
     functional_load: 4
     prerequisites: ["stress:lexical"]
   - id: "phone:T@cluster"
-    display_name: "T in consonant clusters (best, next, walked)"
+    display_name: "T in a consonant group (as in street)"
     phonemes: [T]
     functional_load: 4
     prerequisites: ["phone:T"]
   - id: "phone:D@cluster"
-    display_name: "D in consonant clusters (hand, called)"
+    display_name: "D in a consonant group (as in friend)"
     phonemes: [D]
     functional_load: 4
     prerequisites: ["phone:D"]
   - id: "phone:AH@unstressed"
-    display_name: "Weak vowel schwa in unstressed syllables (about, banana)"
+    display_name: "Unstressed vowel (as in about)"
     phonemes: [AH]
     functional_load: 4
     prerequisites: ["phone:AH"]
   - id: "contrast:R-W"
-    display_name: "R versus W"
+    display_name: "R and W (red / wed)"
     phonemes: [R, W]
     functional_load: 3
     prerequisites: ["phone:R", "phone:W"]
   - id: "contrast:F-HH"
-    display_name: "F versus HH"
+    display_name: "F and H (fat / hat)"
     phonemes: [F, HH]
     functional_load: 3
     prerequisites: ["phone:F", "phone:HH"]
   - id: "contrast:P-B"
-    display_name: "P versus B"
+    display_name: "P and B (pack / back)"
     phonemes: [P, B]
     functional_load: 4
     prerequisites: ["phone:P", "phone:B"]
   - id: "contrast:ZH-JH"
-    display_name: "ZH versus JH"
+    display_name: "Sounds in beige / badge"
     phonemes: [ZH, JH]
     functional_load: 1
     prerequisites: ["phone:ZH", "phone:JH"]
   - id: "contrast:AA-AO"
-    display_name: "AA versus AO"
+    display_name: "Sounds in cot / caught"
     phonemes: [AA, AO]
     functional_load: 2
     prerequisites: ["phone:AA", "phone:AO"]
   - id: "contrast:AE-AA"
-    display_name: "AE versus AA"
+    display_name: "Sounds in cat / cot"
     phonemes: [AE, AA]
     functional_load: 3
     prerequisites: ["phone:AE", "phone:AA"]
   - id: "contrast:N-NG"
-    display_name: "N versus NG at the end of a syllable"
+    display_name: "N and NG (sin / sing)"
     phonemes: [N, NG]
     functional_load: 3
     prerequisites: ["phone:N", "phone:NG"]

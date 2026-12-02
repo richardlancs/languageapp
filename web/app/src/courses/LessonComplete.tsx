@@ -48,6 +48,7 @@ export function LessonComplete({
   courseName,
   lessonIndex,
   totals,
+  recordings,
   onNext,
   nextLabel,
   nextBusy,
@@ -60,6 +61,8 @@ export function LessonComplete({
   lessonIndex: number | null;
   /** The whole course, for the course-complete line ("6 lessons, about 30 minutes of practice"). */
   totals?: { lessons: number; minutes: number } | null;
+  /** Recordings made in this lesson: the same number the summary page shows. */
+  recordings: number;
   onNext: (() => void) | null;
   /** "Next lesson", or "Start TH sounds" when the course is finished. */
   nextLabel?: string;
@@ -160,7 +163,7 @@ export function LessonComplete({
           {outcome.score_0_100 !== null ? (
             <>
               {' '}
-              {t('lesson.complete.score', { score: outcome.score_0_100 })}
+              {t('lesson.complete.score', { score: outcome.score_0_100, count: recordings })}
             </>
           ) : null}
         </p>

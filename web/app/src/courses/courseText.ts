@@ -1,6 +1,5 @@
 import { getLocale, t } from '../i18n/i18n';
-import { skillLabel } from '../practice/kinds';
-import { soundName } from './wordReason';
+import { skillName } from '../i18n/skillName';
 import type { CourseSummary, Lesson } from './api';
 
 /**
@@ -22,9 +21,9 @@ export function humaniseId(id: string): string {
   return out.join(' ');
 }
 
-/** "L vs R, R (onset) and TH" from skill ids (first three). */
+/** Skill names joined for the locale, first three. */
 export function skillsLine(skills: string[]): string {
-  const names = [...new Set(skills.map((s) => skillLabel(s)).filter((s): s is string => !!s))].slice(0, 3);
+  const names = [...new Set(skills.map((s) => skillName(s)).filter((s): s is string => !!s))].slice(0, 3);
   return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
 }
 
@@ -41,37 +40,9 @@ export function lessonTitle(l: Pick<Lesson, 'title_key' | 'order'>): string {
   return tOr(l.title_key, t('lesson.fallbackTitle', { n: l.order }), { n: l.order });
 }
 
-const LETTER_PHONES = new Set(['R', 'L', 'V', 'W', 'F', 'S', 'Z', 'T', 'D', 'K', 'P', 'B', 'G', 'M', 'N', 'TH', 'DH', 'SH', 'CH', 'NG']);
-
-/** A phone as learners see it: consonants as letters (R, TH), vowels in plain spelling (/ee/). */
-function phoneWord(p: string): string {
-  const up = p.toUpperCase();
-  if (up === 'DH') return 'TH';
-  return LETTER_PHONES.has(up) ? up : soundName(up);
-}
-
-/**
- * Skill ids in plain words for learners: `phone:L@onset` -> "L at the start of words",
- * `contrast:L-R` -> "hearing and saying L and R apart", `stress:lexical` -> "word stress".
- */
+/** A skill id as its one learner-facing name ("Final D (as in bed)"); kept for course and lesson screens. */
 export function friendlySkill(skill: string): string {
-  const [kind, rest = ''] = skill.split(':');
-  if (kind === 'contrast') {
-    const [a, b = ''] = rest.split('@')[0].split('-');
-    return t('lesson.skill.contrast', { a: phoneWord(a), b: phoneWord(b) });
-  }
-  if (kind === 'phone') {
-    const [p, where] = rest.split('@');
-    const phone = phoneWord(p);
-    if (where === 'onset') return t('lesson.skill.onset', { phone });
-    if (where === 'coda') return t('lesson.skill.coda', { phone });
-    if (where === 'cluster') return t('lesson.skill.cluster', { phone });
-    if (where === 'unstressed') return t('lesson.skill.unstressed', { phone });
-    return t('lesson.skill.phone', { phone });
-  }
-  if (kind === 'stress') return rest === 'sentence' ? t('lesson.skill.sentenceStress') : t('lesson.skill.wordStress');
-  if (kind === 'rhythm') return t('lesson.skill.rhythm');
-  return skillLabel(skill) ?? skill;
+  return skillName(skill);
 }
 
 /** Several skills in plain words, joined for the locale ("L at the start of words and R at the end of words"). */

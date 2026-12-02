@@ -1,6 +1,6 @@
 import type { ChoiceReason, Item, ItemChoice } from '../api/types';
 import { friendlySkills } from '../courses/courseText';
-import { skillLabel } from '../practice/kinds';
+import { skillName } from '../i18n/skillName';
 import { t } from '../i18n/i18n';
 import { Icon, type IconName } from '../components/Icon';
 
@@ -20,7 +20,7 @@ const REASON: Record<ChoiceReason, { icon: IconName; readonly label: string }> =
 export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'skill_id'> }) {
   const reason: ChoiceReason = choice.reason in REASON ? choice.reason : 'explore';
   const r = REASON[reason];
-  const skill = skillLabel(choice.skill_id) ?? '';
+  const skill = skillName(choice.skill_id) ?? '';
   return (
     <p className="why-chip" data-reason={choice.reason}>
       <span className="why-reason">

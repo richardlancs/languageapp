@@ -45,7 +45,7 @@ describe('early summary', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('You stopped early');
-    expect(screen.getByText(/You recorded 5 takes before stopping/)).toBeInTheDocument();
+    expect(screen.getByText(/You made 5 recordings before stopping/)).toBeInTheDocument();
     expect(screen.queryByText(/stronger/)).toBeNull();
     expect(screen.queryByText(/complete/i)).toBeNull();
   });

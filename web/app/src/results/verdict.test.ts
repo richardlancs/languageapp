@@ -19,7 +19,7 @@ describe('phoneVerdict', () => {
     expect(phoneDetail(p)).toBe('extra sound');
   });
   it('says what was heard for substitutions', () => {
-    expect(phoneDetail(think.phones[0])).toBe('said S');
+    expect(phoneDetail(think.phones[0])).toBe('said /s/');
     expect(phoneDetail(think.phones[3])).toBe('not heard');
     expect(phoneDetail(sink.phones[2])).toBe('unsure');
   });

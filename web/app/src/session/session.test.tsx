@@ -19,8 +19,8 @@ describe('session parts', () => {
 
   it('shows the why-this chip with an icon and a text label', () => {
     render(<WhyChip choice={{ reason: 'review', skill_id: 'contrast:L-R' }} />);
-    const chip = screen.getByText('L vs R is due today.').closest('p')!;
-    expect(chip).toHaveTextContent('Review: L vs R is due today.');
+    const chip = screen.getByText('L and R (light / right) is due today.').closest('p')!;
+    expect(chip).toHaveTextContent('Review: L and R (light / right) is due today.');
   });
 
   it('exposes session progress as a labelled progressbar', () => {
@@ -50,7 +50,7 @@ describe('PlacementResultView', () => {
     );
     expect(screen.getByRole('heading', { name: 'Your top 3 focus sounds' })).toHaveFocus();
     const items = within(screen.getByRole('list', { name: 'Focus sounds, most important first' })).getAllByRole('listitem');
-    expect(items.map((i) => i.textContent)).toEqual(['1L vs R', '2TH', '3Word stress']);
+    expect(items.map((i) => i.textContent)).toEqual(['1L and R (light / right)', '2TH (as in think)', '3Word stress']);
     expect(screen.getByText('B1')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: "Start today's session" }));
     expect(onStart).toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe('PlacementResultView', () => {
 });
 
 describe('SummaryView', () => {
-  it('summarises takes, time, score, streak and mastery changes in words', () => {
+  it('summarises recordings, time, score, streak and mastery changes in words', () => {
     render(
       <MemoryRouter>
         <SummaryView
@@ -83,7 +83,7 @@ describe('SummaryView', () => {
     expect(formatDuration(604)).toBe('10 min 4 s');
     expect(screen.getByText('10 min 4 s')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Mastery changes' })).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('L vs R31% → 42% up 11');
+    expect(rows[0]).toHaveTextContent('L and R (light / right)31% → 42% up 11');
     expect(rows[0].querySelector('svg[data-icon]')).toHaveAttribute('data-icon', 'trend-up');
     expect(rows[1]).toHaveTextContent('no change');
   });

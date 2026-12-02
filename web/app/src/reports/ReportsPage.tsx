@@ -3,27 +3,15 @@ import { api, call, toApiError } from '../api/client';
 import type { GoalKind, WeeklyGoal, WeeklyReport } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { formatDate, formatNumber, t } from '../i18n/i18n';
+import { skillName } from '../i18n/skillName';
 import { useT } from '../i18n/useT';
 import { ProgressBar } from '../session/parts';
 import styles from '../speak/Speak.module.css';
 
-/** "phone:TH" -> "the TH sound", "contrast:L-R" -> "L vs R", other ids as they are. */
-export function skillLabel(id: string): string {
-  const [kind, rest = ''] = id.split(':');
-  if (kind === 'phone') return t('skill.phone', { phone: rest });
-  if (kind === 'contrast') {
-    const [a, b] = rest.split('-');
-    return t('skill.contrast', { a, b });
-  }
-  if (id === 'stress:lexical') return t('skill.stressLexical');
-  if (id === 'stress:sentence') return t('skill.stressSentence');
-  return id;
-}
-
 export const GOAL_KINDS: GoalKind[] = ['practice_minutes', 'active_days', 'intelligibility'];
 
 export function goalText(g: Pick<WeeklyGoal, 'kind' | 'target' | 'skill_id'>): string {
-  return t(`goal.kind.${g.kind}.text`, { target: g.target, skill: g.skill_id ? skillLabel(g.skill_id) : '' });
+  return t(`goal.kind.${g.kind}.text`, { target: g.target, skill: g.skill_id ? skillName(g.skill_id) : '' });
 }
 
 export function GoalCard({ goal }: { goal: WeeklyGoal }) {
@@ -134,7 +122,7 @@ export function ReportView({ report }: { report: WeeklyReport }) {
           <ul>
             {report.improved.map((s) => (
               <li key={s.skill_id}>
-                {tt('report.improvedRow', { skill: skillLabel(s.skill_id), from: Math.round((s.p_start ?? 0) * 100), to: Math.round(s.p_end * 100) })}
+                {tt('report.improvedRow', { skill: skillName(s.skill_id), from: Math.round((s.p_start ?? 0) * 100), to: Math.round(s.p_end * 100) })}
               </li>
             ))}
           </ul>
@@ -145,7 +133,7 @@ export function ReportView({ report }: { report: WeeklyReport }) {
           <h3 style={{ marginTop: 0 }}>{tt('report.focusNext')}</h3>
           <ul>
             {report.focus_next.map((s) => (
-              <li key={s}>{skillLabel(s)}</li>
+              <li key={s}>{skillName(s)}</li>
             ))}
           </ul>
         </div>

@@ -10,7 +10,7 @@ const catalog = (tag: string) => JSON.parse(readFileSync(resolve(process.cwd(), 
 
 async function goSpeak(page: Page) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Speak' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Speak freely' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Speak' })).toBeVisible();
 }
 
 /** Records with the fake microphone for `ms`, then stops with the keyboard. */
@@ -67,8 +67,8 @@ test('conversation: three turns with partner audio, recasts and a summary', asyn
   await goSpeak(page);
   const audio: string[] = [];
   page.on('request', (r) => /\/turns\/\d+\/audio$/.test(r.url()) && audio.push(r.url()));
-  await page.getByRole('button', { name: 'Start conversation: Software job interview' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Software job interview' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start conversation: Job interview for a software role' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Job interview for a software role' })).toBeVisible();
   const turns = page.getByTestId('turns').getByRole('listitem');
   await expect(turns).toHaveCount(1);
   await expect(turns.first()).toContainText('Thanks for coming in');

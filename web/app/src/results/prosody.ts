@@ -1,5 +1,6 @@
 import type { ProsodyDetail, ScoringResult, WordScore } from '../api/types';
 import { t } from '../i18n/i18n';
+import { ipaOf } from '../i18n/phones';
 
 /** Below this `StressScore.confidence` the client shows no verdict (OpenAPI). */
 export const STRESS_CONFIDENCE_MIN = 0.5;
@@ -37,7 +38,7 @@ function syllablesFromDetail(w: WordScore, wordIndex: number, detail: ProsodyDet
     syl.forEach((s, i) => {
       if (s.start_ms <= mid) k = i;
     });
-    groups[k].push(p.expected);
+    groups[k].push(ipaOf(p.expected));
   }
   return syl.map((s, i) => ({
     label: groups[i].length ? groups[i].join(' ') : String(i + 1),

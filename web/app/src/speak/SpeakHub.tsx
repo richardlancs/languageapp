@@ -7,6 +7,7 @@ import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { useT } from '../i18n/useT';
 import type { FreeSpeechTask } from '../api/types';
 import { promptInfo } from './freeSpeech';
+import { scenarioText } from './scenarioText';
 
 /** Prompt categories in the order the hub lists them (`speak.category.*`). */
 const CATEGORIES: FreeSpeechTask[] = ['open_question', 'picture_description', 'interview_answer'];
@@ -92,20 +93,16 @@ export function SpeakHub() {
         <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label={t('speak.hub.scenarios')}>
           {scenarios.map((s, i) => (
             <li key={s.id} className="card">
-              <h3 style={{ margin: 0 }} lang="en">
-                {s.title}
-              </h3>
-              <p style={{ margin: '4px 0' }} lang="en">
-                {s.description}
-              </p>
+              <h3 style={{ margin: 0 }}>{scenarioText(s, 'title')}</h3>
+              <p style={{ margin: '4px 0' }}>{scenarioText(s, 'description')}</p>
               <p className="muted" style={{ margin: '4px 0' }}>
-                {t('speak.hub.roles', { you: s.learner_role, partner: s.partner_role, level: s.level, turns: s.max_learner_turns })}
+                {t('speak.hub.roles', { you: scenarioText(s, 'learner_role'), partner: scenarioText(s, 'partner_role'), level: s.level, turns: s.max_learner_turns })}
               </p>
               <button
                 type="button"
                 // One primary action per screen (P5-UX-9): the first scenario is the suggested one.
                 className={i === 0 ? 'btn primary' : 'btn'}
-                disabled={starting !== null} onClick={() => void startConversation(s)} aria-label={t('speak.hub.startAria', { title: s.title })}>
+                disabled={starting !== null} onClick={() => void startConversation(s)} aria-label={t('speak.hub.startAria', { title: scenarioText(s, 'title') })}>
                 {starting === s.id ? t('speak.hub.starting') : t('speak.hub.start')}
               </button>
             </li>

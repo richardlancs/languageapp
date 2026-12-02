@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, ItemKind } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
-import { KIND_LABEL, PRACTICE_KINDS, skillLabel } from './kinds';
+import { skillName } from '../i18n/skillName';
+import { KIND_LABEL, PRACTICE_KINDS } from './kinds';
 import { useT } from '../i18n/useT';
 import { prefetchItem } from './prefetch';
 
@@ -90,7 +91,7 @@ export function PracticeList() {
                   <br />
                   <span className="muted">
                     {KIND_LABEL[it.type]} · {it.level}
-                    {skillLabel(it.primary_skill) ? ` · ${t('practice.focus', { skill: skillLabel(it.primary_skill) ?? '' })}` : ''}
+                    {it.primary_skill ? ` · ${t('practice.focus', { skill: skillName(it.primary_skill) })}` : ''}
                   </span>
                 </span>
                 <span aria-hidden="true">›</span>

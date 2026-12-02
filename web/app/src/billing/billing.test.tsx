@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DsarJob, Plan, WeeklyReport } from '../api/types';
 import { JobRow } from '../privacy/PrivacyPage';
-import { goalText, ReportView, skillLabel } from '../reports/ReportsPage';
+import { skillName } from '../i18n/skillName';
+import { goalText, ReportView } from '../reports/ReportsPage';
 import { limitText, navigation, PlanCard, priceFor, safeRedirect } from './Billing';
 
 const PLUS: Plan = {
@@ -49,8 +50,8 @@ describe('billing', () => {
 
 describe('reports and goals', () => {
   it('labels skills and goals', () => {
-    expect(skillLabel('phone:TH')).toBe('The TH sound');
-    expect(skillLabel('contrast:L-R')).toBe('L vs R');
+    expect(skillName('phone:TH')).toBe('TH (as in think)');
+    expect(skillName('contrast:L-R')).toBe('L and R (light / right)');
     expect(goalText({ kind: 'active_days', target: 1, skill_id: null })).toBe('Practice on 1 day this week');
     expect(goalText({ kind: 'practice_minutes', target: 60, skill_id: null })).toBe('Practice 60 minutes this week');
   });
@@ -76,7 +77,7 @@ describe('reports and goals', () => {
       generated_at: '2026-11-30T06:00:00Z',
     };
     render(<ReportView report={r} />);
-    expect(screen.getByText('The TH sound: 40% to 55%')).toBeInTheDocument();
+    expect(screen.getByText('TH (as in think): 40% to 55%')).toBeInTheDocument();
     expect(screen.getByText('4 of 7')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Goal progress' })).toHaveAttribute('aria-valuenow', '70');
   });
