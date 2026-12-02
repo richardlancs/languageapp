@@ -12,7 +12,7 @@ These terms are an agreement between you and [TO FILL: legal entity name] ("we",
 
 ## 2. What Clearspeak is
 
-Clearspeak is a practice aid. You record your voice, and we give you scores and tips about your English pronunciation and a way to practise.
+Clearspeak is a practice aid. You record your voice, and we give you scores and tips about your English pronunciation and a way to practice.
 
 - It is **not** a language test, a certificate or an official score. Do not use it as proof of your English level for school, work, immigration or any official purpose.
 - It is **not** medical, speech-therapy or clinical advice, and it does not diagnose anything.
@@ -29,7 +29,7 @@ Clearspeak is a practice aid. You record your voice, and we give you scores and 
 
 Do not:
 - break the law, or use Clearspeak to harm or harass anyone;
-- record or upload another person's voice without their permission, or upload anything that is not speech you are practising;
+- record or upload another person's voice without their permission, or upload anything that is not speech you are practicing;
 - try to break, overload, copy or reverse-engineer the service, or get around its limits;
 - use bots or scripts to use the service, or scrape it;
 - use Clearspeak to build or train a competing product or speech model;

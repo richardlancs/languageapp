@@ -8,7 +8,7 @@
 
 ## 1. Who we are
 
-Clearspeak is an English pronunciation coach. You record your voice, and we show you how clear your sounds are and what to practise.
+Clearspeak is an English pronunciation coach. You record your voice, and we show you how clear your sounds are and what to practice.
 
 The company behind Clearspeak is [TO FILL: legal entity name], at [TO FILL: postal address].
 
@@ -81,7 +81,7 @@ We use these kinds of services to run Clearspeak. Some are part of our own syste
 
 - **Storage and database.** Your recordings are stored in object storage, and your other data in a database. [TO FILL: provider names and where in the world they run.]
 - **Speech recognition and scoring.** These run on our own servers. Your recording is not sent to an outside speech service.
-- **AI coach and conversation partner.** By default these run on our own servers, using a model we run ourselves. They receive your scores, the words you were practising, your first language, your level and your app language. For a conversation they also receive the text of that conversation. They do not receive your audio, name or email. [TO FILL: confirm that no paid outside AI provider will be used. The software can be switched to one, in which case that provider would receive this text.]
+- **AI coach and conversation partner.** By default these run on our own servers, using a model we run ourselves. They receive your scores, the words you were practicing, your first language, your level and your app language. For a conversation they also receive the text of that conversation. They do not receive your audio, name or email. [TO FILL: confirm that no paid outside AI provider will be used. The software can be switched to one, in which case that provider would receive this text.]
 - **The AI partner's voice.** It is made on our own servers.
 - **Payments.** [TO FILL: payment provider, expected to be Stripe.] We send the provider only an internal account ID, the plan and the billing interval. The provider collects your payment details on its own page and has its own privacy policy.
 - **Sign-in.** If you use Google or Apple to sign in, they receive the normal sign-in request.
