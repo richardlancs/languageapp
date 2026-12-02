@@ -2232,6 +2232,17 @@ components:
           type: array
           description: Field-level errors (empty unless `code` is `validation_failed`).
           items: { $ref: '#/components/schemas/FieldError' }
+        quota:
+          description: Present only when `code` is `quota_exceeded`, so clients can word the limit and the reset time themselves.
+          allOf: [{ $ref: '#/components/schemas/QuotaDetail' }]
+    QuotaDetail:
+      type: object
+      required: [kind, used, limit, resets_at]
+      properties:
+        kind: { $ref: '#/components/schemas/UsageKind' }
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 0 }
+        resets_at: { $ref: '#/components/schemas/Timestamp' }
     FieldError:
       type: object
       required: [pointer, code, detail]

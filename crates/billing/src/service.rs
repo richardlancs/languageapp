@@ -229,7 +229,7 @@ impl BillingService {
     /// The gateway's check: atomically consume `amount` of `kind` for today, or
     /// refuse with a 402-mapped [`QuotaError`]. Call before creating an attempt,
     /// stream or conversation turn (for free-speech seconds, the expected duration;
-    /// refund is not supported, so prefer calling once per accepted unit).
+    /// use [`Self::refund`] when a charged unit never reached scoring).
     pub async fn check_and_consume(
         &self,
         user_id: Uuid,
@@ -266,6 +266,21 @@ impl BillingService {
                 })
             }
         }
+    }
+
+    /// Give back `amount` of today's `kind` (a charged unit that never reached
+    /// scoring). Never goes below zero; callers must refund each charge at most once.
+    pub async fn refund(
+        &self,
+        user_id: Uuid,
+        tz: Option<&str>,
+        kind: UsageKind,
+        amount: u32,
+        now: OffsetDateTime,
+    ) -> Result<(), QuotaError> {
+        let zone = self.zone(tz).await?;
+        repo::refund_usage(&self.pool, user_id, kind, amount, now, &zone).await?;
+        Ok(())
     }
 
     /// Verify and process one webhook delivery (`now` is the server clock).

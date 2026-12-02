@@ -99,6 +99,19 @@ pub fn max_audio_ms(item: &ItemRow) -> u32 {
     }
 }
 
+/// The longest speech (after trimming silence) that is plausible for a read item:
+/// 5 s plus 250 ms per character of the target text, between 8 s and the hard cap.
+/// A short word or sentence recorded for 20 s or more is not a take of that item.
+pub fn item_speech_cap_ms(item: &ItemRow) -> u32 {
+    if item.kind == "prompt" {
+        return max_audio_ms(item);
+    }
+    let chars = u32::try_from(item.text.chars().count()).unwrap_or(u32::MAX);
+    5_000u32
+        .saturating_add(chars.saturating_mul(250))
+        .clamp(8_000, max_audio_ms(item))
+}
+
 /// What one attempt on this item consumes: one read attempt, or (prompts) the first
 /// free-speech second; the rest of the duration is recorded when it is scored.
 pub fn usage_kind(item: &ItemRow) -> clearspeak_domain::UsageKind {
@@ -160,6 +173,15 @@ impl Core {
             ));
         }
         Ok((gate, item, mime))
+    }
+
+    /// Whether an attempt in `session_id` spends the daily allowance: placement items
+    /// do not count toward the free daily practice limit.
+    pub(crate) async fn spends_quota(&self, session_id: Option<Uuid>) -> CoreResult<bool> {
+        Ok(match session_id {
+            Some(s) => !repo::attempts::session_is_placement(&self.pool, s).await?,
+            None => true,
+        })
     }
 
     pub(crate) fn retain_until(&self, keep: bool) -> OffsetDateTime {
@@ -300,40 +322,52 @@ impl Core {
         );
         let task = prompt_task(&item).map(crate::freespeech::task_str);
         self.idempotent(user_id, idempotency_key, fp, |attempt_id| async move {
-            self.consume_usage(user_id, usage_kind(&item), 1).await?;
-            let prefix = format!("audio/{user_id}/{attempt_id}/");
-            let row = repo::attempts::insert(
-                &self.pool,
-                &repo::attempts::NewAttempt {
-                    id: attempt_id,
-                    user_id,
-                    item_id: req.item_id,
-                    session_id: req.session_id,
-                    audio_key: &prefix,
-                    audio_mime: mime,
-                    audio_retain_until: self.retain_until(gate.keep_audio),
-                    task,
-                },
-            )
-            .await?;
-            let put = self
-                .blobs
-                .presign_put(&original_key(&prefix), mime, size, self.cfg.upload_url_ttl)
-                .await
-                .map_err(CoreError::internal)?;
-            Ok(Created {
-                status: 201,
-                body: AttemptCreatedView {
-                    attempt_id: row.id,
-                    status: AttemptStatus::Created,
-                    upload: Some(UploadTarget {
-                        method: "PUT".to_owned(),
-                        url: put.url,
-                        headers: put.headers,
-                        expires_at: put.expires_at,
-                    }),
-                },
-            })
+            // Charged here; refunded when the attempt fails before it is scored
+            // (see `fail_attempt`) or if creating it fails below.
+            let charged = self.spends_quota(req.session_id).await?;
+            if charged {
+                self.consume_usage(user_id, usage_kind(&item), 1).await?;
+            }
+            let made = async {
+                let prefix = format!("audio/{user_id}/{attempt_id}/");
+                let row = repo::attempts::insert(
+                    &self.pool,
+                    &repo::attempts::NewAttempt {
+                        id: attempt_id,
+                        user_id,
+                        item_id: req.item_id,
+                        session_id: req.session_id,
+                        audio_key: &prefix,
+                        audio_mime: mime,
+                        audio_retain_until: self.retain_until(gate.keep_audio),
+                        task,
+                    },
+                )
+                .await?;
+                let put = self
+                    .blobs
+                    .presign_put(&original_key(&prefix), mime, size, self.cfg.upload_url_ttl)
+                    .await
+                    .map_err(CoreError::internal)?;
+                Ok(Created {
+                    status: 201,
+                    body: AttemptCreatedView {
+                        attempt_id: row.id,
+                        status: AttemptStatus::Created,
+                        upload: Some(UploadTarget {
+                            method: "PUT".to_owned(),
+                            url: put.url,
+                            headers: put.headers,
+                            expires_at: put.expires_at,
+                        }),
+                    },
+                })
+            }
+            .await;
+            if made.is_err() && charged {
+                self.refund_usage(user_id, usage_kind(&item), 1).await;
+            }
+            made
         })
         .await
     }
@@ -365,36 +399,49 @@ impl Core {
         );
         let task = prompt_task(&item).map(crate::freespeech::task_str);
         self.idempotent(user_id, idempotency_key, fp, |attempt_id| async move {
-            self.consume_usage(user_id, usage_kind(&item), 1).await?;
+            // Validate first: a take that never reaches scoring (silent, too short,
+            // undecodable, clipped, too long) is not charged.
             let audio = self
-                .normalise(req.bytes.clone(), mime, max_audio_ms(&item))
+                .normalise_for_item(req.bytes.clone(), mime, &item)
                 .await?;
-            let prefix = format!("audio/{user_id}/{attempt_id}/");
-            repo::attempts::insert(
-                &self.pool,
-                &repo::attempts::NewAttempt {
-                    id: attempt_id,
-                    user_id,
-                    item_id: req.item_id,
-                    session_id: req.session_id,
-                    audio_key: &prefix,
-                    audio_mime: mime,
-                    audio_retain_until: self.retain_until(gate.keep_audio),
-                    task,
-                },
-            )
-            .await?;
-            self.blobs
-                .put(&original_key(&prefix), req.bytes.clone(), mime)
-                .await
-                .map_err(CoreError::internal)?;
-            let row = self
-                .mark_uploaded(attempt_id, &prefix, &audio, AttemptStatus::Created)
+            let charged = self.spends_quota(req.session_id).await?;
+            if charged {
+                self.consume_usage(user_id, usage_kind(&item), 1).await?;
+            }
+            let made = async {
+                let prefix = format!("audio/{user_id}/{attempt_id}/");
+                repo::attempts::insert(
+                    &self.pool,
+                    &repo::attempts::NewAttempt {
+                        id: attempt_id,
+                        user_id,
+                        item_id: req.item_id,
+                        session_id: req.session_id,
+                        audio_key: &prefix,
+                        audio_mime: mime,
+                        audio_retain_until: self.retain_until(gate.keep_audio),
+                        task,
+                    },
+                )
                 .await?;
-            let Some(row) = row else {
-                return Err(CoreError::internal(
-                    "fresh attempt lost the uploaded transition",
-                ));
+                self.blobs
+                    .put(&original_key(&prefix), req.bytes.clone(), mime)
+                    .await
+                    .map_err(CoreError::internal)?;
+                let row = self
+                    .mark_uploaded(attempt_id, &prefix, &audio, AttemptStatus::Created)
+                    .await?;
+                row.ok_or_else(|| CoreError::internal("fresh attempt lost the uploaded transition"))
+            }
+            .await;
+            let row = match made {
+                Ok(r) => r,
+                Err(e) => {
+                    if charged {
+                        self.refund_usage(user_id, usage_kind(&item), 1).await;
+                    }
+                    return Err(e);
+                }
             };
             self.spawn_scoring(ScoringJob {
                 attempt: row,
@@ -482,7 +529,7 @@ impl Core {
                     "Recordings are limited to 2 MiB.",
                 ))
             } else {
-                self.normalise(bytes, &mime, max_audio_ms(&item)).await
+                self.normalise_for_item(bytes, &mime, &item).await
             }
         };
         let audio = match audio {
@@ -569,6 +616,25 @@ impl Core {
             .await
             .map_err(CoreError::internal)?
             .map_err(|r| CoreError::with_detail(r.code, r.detail))
+    }
+
+    /// [`Self::normalise`] plus the per-item length cap: a take far longer than the
+    /// phrase needs is `audio_too_long` (a re-record fixes it; resending cannot), instead
+    /// of a scoring deadline that every resend would hit again.
+    pub(crate) async fn normalise_for_item(
+        &self,
+        bytes: Bytes,
+        mime: &str,
+        item: &ItemRow,
+    ) -> CoreResult<NormalisedAudio> {
+        let audio = self.normalise(bytes, mime, max_audio_ms(item)).await?;
+        if audio.duration_ms > item_speech_cap_ms(item) {
+            return Err(CoreError::with_detail(
+                ErrorCode::AudioTooLong,
+                ErrorCode::AudioTooLong.learner_detail(),
+            ));
+        }
+        Ok(audio)
     }
 
     /// Store the normalised audio and move `from -> uploaded`. `None` if lost the race.
@@ -818,6 +884,7 @@ impl Core {
             .await
         {
             Ok(Transition::Applied(_)) => {
+                self.refund_failed_attempt(attempt).await;
                 clearspeak_telemetry::metrics::record_attempt("read", "failed");
                 clearspeak_telemetry::metrics::record_error(code.as_str());
                 self.notifier.notify(
@@ -832,6 +899,26 @@ impl Core {
             Ok(Transition::Lost) => {}
             Err(e) => {
                 tracing::error!(attempt_id = %attempt.id, error = %e, "could not mark attempt failed")
+            }
+        }
+    }
+
+    /// Give back the daily unit of an attempt that failed before it was scored. Runs
+    /// only for the caller that won the `-> failed` transition, so it happens at most
+    /// once per attempt. Free-speech attempts and placement items were never charged
+    /// as read attempts (see `spends_quota`).
+    async fn refund_failed_attempt(&self, attempt: &AttemptRow) {
+        if attempt.task.is_some() {
+            return;
+        }
+        match self.spends_quota(attempt.session_id).await {
+            Ok(true) => {
+                self.refund_usage(attempt.user_id, clearspeak_domain::UsageKind::Attempts, 1)
+                    .await;
+            }
+            Ok(false) => {}
+            Err(e) => {
+                tracing::warn!(attempt_id = %attempt.id, error = %e, "usage refund skipped");
             }
         }
     }

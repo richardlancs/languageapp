@@ -196,6 +196,21 @@ pub struct FieldError {
     pub detail: String,
 }
 
+/// Structured data of a `quota_exceeded` problem (`#/components/schemas/QuotaDetail`),
+/// so clients can format the limit and the reset time in the learner's language.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuotaDetail {
+    /// Which allowance ran out (`attempts`, `free_speech_seconds`, `conversation_turns`).
+    pub kind: String,
+    /// Units used today.
+    pub used: u32,
+    /// Units allowed per day.
+    pub limit: u32,
+    /// When the allowance resets (the next local midnight).
+    #[serde(with = "time::serde::rfc3339")]
+    pub resets_at: time::OffsetDateTime,
+}
+
 /// An error from a core operation, ready to become a problem+json response.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{code}: {}", detail.as_deref().unwrap_or(""))]
@@ -208,6 +223,8 @@ pub struct CoreError {
     pub errors: Vec<FieldError>,
     /// Seconds to wait (rate limits).
     pub retry_after_secs: Option<u64>,
+    /// Limit, usage and reset time (`quota_exceeded` only).
+    pub quota: Option<QuotaDetail>,
 }
 
 impl CoreError {
@@ -218,6 +235,7 @@ impl CoreError {
             detail: None,
             errors: Vec::new(),
             retry_after_secs: None,
+            quota: None,
         }
     }
 

@@ -358,6 +358,16 @@ pub async fn session_owned(
     Ok(row.is_some())
 }
 
+/// Whether `session_id` is a placement (placement items do not spend the daily quota).
+pub async fn session_is_placement(ex: impl PgExecutor<'_>, session_id: Uuid) -> StoreResult<bool> {
+    let row: Option<(i32,)> =
+        sqlx::query_as("SELECT 1 FROM sessions WHERE id = $1 AND kind = 'placement'")
+            .bind(session_id)
+            .fetch_optional(ex)
+            .await?;
+    Ok(row.is_some())
+}
+
 /// `(all attempts, attempts in the last 7 days)` for a user.
 pub async fn counts_for_user(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreResult<(i64, i64)> {
     Ok(sqlx::query_as(
