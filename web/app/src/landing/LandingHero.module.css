@@ -236,6 +236,9 @@
     margin: 0;
     font-size: clamp(3rem, min(1.4rem + 2.9vw, 7.2svh), 4.25rem);
   }
+  .sub {
+    margin-left: 0;
+  }
   .actions {
     justify-content: flex-start;
     margin-top: var(--space-6);
