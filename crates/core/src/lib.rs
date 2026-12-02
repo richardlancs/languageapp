@@ -57,7 +57,7 @@ use clearspeak_llm::Coach;
 use clearspeak_store::PgPool;
 use tokio::sync::{Notify, Semaphore};
 
-pub use error::{CoreError, CoreResult, ErrorCode, FieldError};
+pub use error::{CoreError, CoreResult, ErrorCode, FieldError, QuotaDetail};
 
 use engine::{BankCache, Engine};
 use ports::{

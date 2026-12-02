@@ -23,6 +23,16 @@ export function formatDuration(s: number): string {
   return r ? t('summary.duration.ms', { m, s: r }) : t('summary.duration.m', { m });
 }
 
+/**
+ * A lesson that ended with no spoken take scored above 0: it is not marked done, nothing counts
+ * toward the streak, and the learner is offered the lesson again. (A lesson stopped early with a
+ * real score is still an ordinary summary.)
+ */
+export function nothingSaved(summary: SessionSummary): boolean {
+  const l = summary.lesson;
+  return !!l && !l.completed && !(l.score_0_100 && l.score_0_100 > 0);
+}
+
 const pct = (p: number) => Math.round(p * 100);
 
 export function SummaryView({
@@ -32,6 +42,7 @@ export function SummaryView({
   onNextLesson,
   streakPlayed = false,
   nextLabel,
+  onRetryLesson,
 }: {
   summary: SessionSummary;
   streak: Streak | null;
@@ -42,12 +53,36 @@ export function SummaryView({
   /** The streak fire already played on the lesson-complete moment. */
   streakPlayed?: boolean;
   nextLabel?: string;
+  /** A lesson where nothing could be scored: "Try this lesson again". */
+  onRetryLesson?: (() => void) | null;
 }) {
   useT();
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!covered) h1.current?.focus();
   }, [covered]);
+  if (nothingSaved(summary)) {
+    return (
+      <section aria-labelledby="sum-h" inert={covered} aria-hidden={covered || undefined} data-testid="nothing-saved">
+        <h1 id="sum-h" ref={h1} tabIndex={-1}>
+          {t('summary.nothingSaved.title')}
+        </h1>
+        <p className="lead">{t('summary.nothingSaved.lead')}</p>
+        {covered ? null : (
+          <div className="actions">
+            <Link className="btn" to="/today">
+              {t('lesson.complete.today')}
+            </Link>
+            {onRetryLesson ? (
+              <button type="button" className="btn primary" onClick={onRetryLesson}>
+                {t('summary.nothingSaved.retry')}
+              </button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    );
+  }
   const change = summary.streak ?? null;
   const celebrate = !covered && !streakPlayed && streakIncreased(change);
   const days = change?.after_days ?? streak?.current_days ?? null;
@@ -235,7 +270,14 @@ function SummaryWithLesson({ summary, streak }: { summary: SessionSummary; strea
   return (
     <>
       {open && outcome ? null : (
-        <SummaryView summary={summary} streak={streak} onNextLesson={outcome ? onNext : null} nextLabel={nextLabel} streakPlayed={!!outcome} />
+        <SummaryView
+          summary={summary}
+          streak={streak}
+          onNextLesson={outcome ? onNext : null}
+          nextLabel={nextLabel}
+          streakPlayed={!!outcome}
+          onRetryLesson={summary.lesson ? () => void next.start(summary.lesson!.lesson_id) : null}
+        />
       )}
       {open && outcome && course ? (
         <LessonComplete

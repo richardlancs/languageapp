@@ -25,12 +25,36 @@ export function isOnboarded(me: Me): boolean {
   return !!me.l1 && me.age_confirmed && REQUIRED_CONSENTS.every((t) => granted.has(t));
 }
 
+/** The browser's IANA zone (for example `Asia/Tokyo`), or null where it cannot be read. */
+export function browserTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Streaks, daily limits and weekly reports follow the account's time zone. If the profile has
+ * none (a new account, or one made before this was sent), save the browser's. Best effort: a
+ * failure leaves the profile as it was and never blocks sign-in.
+ */
+async function withTimeZone(m: Me): Promise<Me> {
+  const zone = browserTimeZone();
+  if (m.time_zone !== null || !zone) return m;
+  try {
+    return await call(api.PATCH('/v1/me', { body: { time_zone: zone }, headers: { 'Content-Type': 'application/merge-patch+json' } }));
+  } catch {
+    return m;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     try {
-      const m = await call(api.GET('/v1/me'));
+      const m = await withTimeZone(await call(api.GET('/v1/me')));
       setMe(m);
       return m;
     } catch (e) {
@@ -46,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     call(api.GET('/v1/me'))
+      .then(withTimeZone)
       .then((m) => !cancelled && setMe(m))
       .catch(() => !cancelled && setMe(null));
     return () => {
@@ -55,14 +80,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const s = await call(api.POST('/v1/auth/login', { body: { email, password } }));
-    setMe(s.user);
-    return s.user;
+    const user = await withTimeZone(s.user);
+    setMe(user);
+    return user;
   }, []);
 
   const register = useCallback(async (req: RegisterRequest) => {
     const s = await call(api.POST('/v1/auth/register', { body: req }));
-    setMe(s.user);
-    return s.user;
+    const user = await withTimeZone(s.user);
+    setMe(user);
+    return user;
   }, []);
 
   const logout = useCallback(async () => {

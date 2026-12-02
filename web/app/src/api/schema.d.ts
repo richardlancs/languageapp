@@ -1314,6 +1314,14 @@ export interface components {
             instance: string | null;
             /** @description Field-level errors (empty unless `code` is `validation_failed`). */
             errors: components["schemas"]["FieldError"][];
+            /** @description Present only when `code` is `quota_exceeded`, so clients can word the limit and the reset time themselves. */
+            quota?: components["schemas"]["QuotaDetail"];
+        };
+        QuotaDetail: {
+            kind: components["schemas"]["UsageKind"];
+            used: number;
+            limit: number;
+            resets_at: components["schemas"]["Timestamp"];
         };
         FieldError: {
             /** @description JSON Pointer (RFC 6901) into the request body, for example `/consents/0/type`. */

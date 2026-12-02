@@ -262,6 +262,31 @@ pub async fn consume_usage<'e>(
     Ok(used.map(|u| u.max(0) as u32))
 }
 
+/// Give back `amount` of today's counter (never below zero). Used when a charged
+/// unit never reached scoring. "Today" is the date of `now` in IANA zone `tz`.
+pub async fn refund_usage<'e>(
+    ex: impl PgExecutor<'e>,
+    user_id: Uuid,
+    kind: UsageKind,
+    amount: u32,
+    now: OffsetDateTime,
+    tz: &str,
+) -> Result<(), BillingError> {
+    sqlx::query(
+        "UPDATE usage_daily SET used = GREATEST(used - $3, 0)
+          WHERE user_id = $1 AND kind = $2 AND day = ($4::timestamptz AT TIME ZONE $5)::date",
+    )
+    .bind(user_id)
+    .bind(kind_str(kind))
+    .bind(i32::try_from(amount).unwrap_or(i32::MAX))
+    .bind(now)
+    .bind(tz)
+    .execute(ex)
+    .await
+    .map_err(db)?;
+    Ok(())
+}
+
 /// Today's used amounts per kind (kinds with no row are absent) and the next
 /// local midnight in zone `tz` (must be known).
 pub async fn usage_today(

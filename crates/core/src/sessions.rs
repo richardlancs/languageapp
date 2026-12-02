@@ -385,10 +385,18 @@ impl Core {
         let mut summary = self.engine.summarize(&plan, &before, &after, now);
         summary.streak = self.streak_change(user_id, id).await;
         if let Some(lp) = &plan.lesson {
-            summary.lesson = Some(
-                self.finish_lesson(&mut tx, user_id, &plan, lp, was_active, now)
-                    .await?,
-            );
+            let outcome = self
+                .finish_lesson(&mut tx, user_id, &plan, lp, was_active, now)
+                .await?;
+            // Nothing was saved (no spoken take scored above 0): no streak credit.
+            if !outcome.completed
+                && outcome.score_0_100.is_none_or(|s| s == 0)
+                && let Some(st) = summary.streak.as_mut()
+            {
+                st.after_days = st.before_days;
+                st.increased = false;
+            }
+            summary.lesson = Some(outcome);
         }
         let status = if was_active {
             "completed"
