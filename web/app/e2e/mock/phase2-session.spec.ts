@@ -52,7 +52,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   }
   await expect(page.getByRole('heading', { name: 'Your top 3 focus sounds' })).toBeVisible({ timeout: 15_000 });
   const focus = page.getByRole('list', { name: 'Focus sounds, most important first' }).getByRole('listitem');
-  await expect(focus).toHaveText(['1L vs R', '2TH', '3Word stress']);
+  await expect(focus).toHaveText(['1L and R (light / right)', '2TH (as in think)', '3Word stress']);
   await noHScroll(page);
 
   // Guided session
@@ -66,7 +66,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // 1: light / right. "Why this", progress, results, coach after the scores, pitch contour.
   await expect(page.getByTestId('session-progress')).toHaveText('1 of 20 · about 10 minutes left');
   await expect(page.getByRole('progressbar', { name: 'Session progress' })).toHaveAttribute('aria-valuetext', '1 of 20 · about 10 minutes left');
-  await expect(page.locator('.why-chip')).toHaveText(/^\s*Focus sound:?\s*L vs R is one of your top sounds to improve\.\s*$/);
+  await expect(page.locator('.why-chip')).toHaveText(/^\s*Focus sound:?\s*L and R \(light \/ right\) is one of your top sounds to improve\.\s*$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('light / right');
   await noHScroll(page);
   await takeAndScore(page);
@@ -120,7 +120,7 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // Summary
   await expect(page).toHaveURL(/\/session\/[0-9a-f-]+\/summary$/);
   await expect(page.getByRole('heading', { name: 'Session complete. Nice work!' })).toBeFocused();
-  await expect(page.locator('.stat-tiles')).toContainText('Takes3');
+  await expect(page.locator('.stat-tiles')).toContainText('Recordings3');
   await expect(page.locator('.stat-tiles')).toContainText('Time10 min');
   await expect(page.getByRole('list', { name: 'Mastery changes' }).getByRole('listitem')).toHaveCount(3);
   await expect(page.locator('.stat-tiles')).toContainText(/Streak.*3 days/);
@@ -134,13 +134,13 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   const cal = page.getByRole('list', { name: 'Practice in the last 28 days' }).getByRole('listitem');
   await expect(cal).toHaveCount(28);
   await expect(cal.last()).toContainText('(today):');
-  await expect(cal.last()).toContainText('takes');
+  await expect(cal.last()).toContainText('recordings');
   const focusRows = page.getByRole('list', { name: 'Focus sounds' }).getByRole('listitem');
   await expect(focusRows).toHaveCount(3);
-  await expect(focusRows.first()).toContainText('L vs R');
+  await expect(focusRows.first()).toContainText('L and R (light / right)');
   await expect(focusRows.first()).toContainText(/About \d+% \(likely \d+–\d+%\)/);
-  await page.getByRole('button', { name: 'Show trend for L vs R' }).click();
-  await expect(page.getByRole('button', { name: 'Hide trend for L vs R' })).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Show trend for L and R (light / right)' }).click();
+  await expect(page.getByRole('button', { name: 'Hide trend for L and R (light / right)' })).toHaveAttribute('aria-expanded', 'true');
   await expect(focusRows.first().getByRole('img', { name: /^Mastery over time/ })).toBeVisible();
   await noHScroll(page);
 

@@ -22,7 +22,7 @@ test('register -> onboarding -> drill -> results (WebSocket result)', async ({ p
   const chips = page.getByRole('group', { name: 'Sounds in think' }).getByRole('button');
   await expect(chips).toHaveCount(4);
   await expect(chips.nth(0)).toHaveAttribute('data-verdict', 'miss');
-  await expect(chips.nth(0)).toContainText('said S');
+  await expect(chips.nth(0)).toContainText('said /s/');
   await expect(chips.nth(3)).toHaveAttribute('data-verdict', 'missing');
   await chips.nth(1).click();
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
