@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, Scenario } from '../api/types';
+import { quotaOf, type QuotaDetail } from '../billing/QuotaWall';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { useT } from '../i18n/useT';
 import type { FreeSpeechTask } from '../api/types';
@@ -47,6 +48,7 @@ export function SpeakHub() {
   const [prompts, setPrompts] = useState<Item[] | null>(null);
   const [scenarios, setScenarios] = useState<Scenario[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<QuotaDetail | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,11 +67,13 @@ export function SpeakHub() {
   async function startConversation(s: Scenario) {
     setStarting(s.id);
     setError(null);
+    setQuota(null);
     try {
       const c = await call(api.POST('/v1/conversations', { body: { scenario_id: s.id }, headers: { 'Idempotency-Key': crypto.randomUUID() } }));
       nav(`/speak/conversation/${c.id}`);
     } catch (e) {
       setError(toApiError(e).code);
+      setQuota(quotaOf(e));
       setStarting(null);
     }
   }
@@ -78,7 +82,7 @@ export function SpeakHub() {
     <section aria-labelledby="speak-h">
       <h1 id="speak-h">{t('speak.hub.title')}</h1>
       <p className="lead">{t('speak.hub.lead')}</p>
-      {error ? <ErrorNotice code={error} /> : null}
+      {error ? <ErrorNotice code={error} quota={quota} /> : null}
 
       <h2>{t('speak.hub.convTitle')}</h2>
       <p className="muted">{t('speak.hub.convLead')}</p>

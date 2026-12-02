@@ -2,11 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Accent, SessionNext } from '../api/types';
+import { getAttempt } from '../attempts/submit';
 import { useRealtime } from '../attempts/realtime';
 import type { AttemptOutcome } from '../attempts/watch';
 import { useAuth } from '../auth/AuthContext';
+import { FocusHeader } from '../components/FocusHeader';
+import { FocusNotFound, isMissing } from '../components/FocusNotFound';
 import { ErrorNotice, StatusLine } from '../components/ui';
 import { Prompt } from '../practice/Drill';
+import { loadItem } from '../practice/prefetch';
 import { KIND_LABEL } from '../practice/kinds';
 import { TakeRecorder } from '../practice/TakeRecorder';
 import { CoachText } from '../results/CoachText';
@@ -24,12 +28,13 @@ import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 
 type Ready = SessionNext & { item: NonNullable<SessionNext['item']>; choice: NonNullable<SessionNext['choice']> };
-type Scored = { attemptId: string; outcome: AttemptOutcome; recording: Blob };
+type Scored = { attemptId: string; outcome: AttemptOutcome; recording: Blob | null };
 type Phase =
   | { k: 'loading' }
   | { k: 'item'; next: Ready; extra: boolean }
   | { k: 'result'; next: Ready; scored: Scored }
   | { k: 'ending' }
+  | { k: 'missing' }
   | { k: 'error'; code: string; retry: 'finish' | 'next' | 'skip' | 'reload' };
 
 const isReady = (n: SessionNext): n is Ready => !n.done && !!n.item && !!n.choice;
@@ -56,15 +61,19 @@ export function SessionPage() {
   /** Items answered in this lesson; only grows, so the bar never moves back between items. */
   const [lessonDone, setLessonDone] = useState(0);
 
-  const finish = useCallback(async () => {
+  /** Ends the session, then shows its summary (or Today when there is nothing to summarise). */
+  const finish = useCallback(
+    async (to: 'summary' | 'today' = 'summary') => {
     setPhase({ k: 'ending' });
     try {
       await sessionApi.end(sessionId);
-      nav(`/session/${sessionId}/summary`, { replace: true });
+      nav(to === 'today' ? '/today' : `/session/${sessionId}/summary`, { replace: true });
     } catch (e) {
       setPhase({ k: 'error', code: toApiError(e).code, retry: 'finish' });
     }
-  }, [sessionId, nav]);
+    },
+    [sessionId, nav],
+  );
 
   const apply = useCallback(
     (n: SessionNext) => {
@@ -95,14 +104,48 @@ export function SessionPage() {
     let cancelled = false;
     sessionApi
       .get(sessionId)
-      .then((s) => {
+      .then(async (s) => {
         if (cancelled) return;
         setBudget(s.time_budget_s);
         if (s.lesson) setLesson(s.lesson);
-        if (s.status !== 'active') nav(`/session/${sessionId}/summary`, { replace: true });
-        else void load();
+        if (s.status !== 'active') {
+          nav(`/session/${sessionId}/summary`, { replace: true });
+          return;
+        }
+        // Reloaded on a result: show that result again instead of silently serving the next item.
+        const last = s.steps[s.steps.length - 1];
+        if (last?.attempt_id && !last.skipped) {
+          try {
+            const [attempt, item] = await Promise.all([getAttempt(last.attempt_id), loadItem(last.item_id)]);
+            if (cancelled) return;
+            if (attempt.status === 'scored' && attempt.result) {
+              const elapsed = Math.max(0, Math.round((Date.now() - Date.parse(s.started_at)) / 1000));
+              setClock({ elapsed, at: Date.now() });
+              setLessonDone((d) => Math.max(d, s.steps.length));
+              const next: Ready = {
+                session_id: s.session_id,
+                done: false,
+                item,
+                choice: { item_id: last.item_id, content_id: '', skill_id: last.skill_id, reason: last.reason, why: '', expected_success: 0.5, gain: 0 },
+                steps_done: s.steps.length - 1,
+                target_items: s.target_items,
+                elapsed_s: elapsed,
+              };
+              const outcome: AttemptOutcome = { result: attempt.result, feedback: attempt.feedback };
+              setPhase({ k: 'result', next, scored: { attemptId: last.attempt_id, outcome, recording: null } });
+              return;
+            }
+          } catch {
+            // No recap possible: carry on with the next item.
+          }
+        }
+        if (!cancelled) void load();
       })
-      .catch((e) => !cancelled && setPhase({ k: 'error', code: toApiError(e).code, retry: 'reload' }));
+      .catch((e) => {
+        if (cancelled) return;
+        const err = toApiError(e);
+        setPhase(isMissing(err) ? { k: 'missing' } : { k: 'error', code: err.code, retry: 'reload' });
+      });
     return () => {
       cancelled = true;
     };
@@ -147,8 +190,14 @@ export function SessionPage() {
 
   const left = clock.at ? secondsLeft(budget, clock.elapsed, clock.at, Math.max(now, clock.at)) : budget;
   const lessonTitle = lesson ? t('lesson.progress.title', { course: courseName ?? '', n: lesson.index, hasCourse: courseName ? 'yes' : 'no' }) : null;
+  const lessonDoneAny = lessonDone > 0;
+  const leave = () => void finish(lessonDoneAny ? 'summary' : 'today');
   const header = (next: Ready | null) => (
-    <div className={`session-head${lesson ? ' is-lesson' : ''}`}>
+    <FocusHeader
+      onLeave={leave}
+      busy={phase.k === 'ending'}
+      confirm={lessonDoneAny && phase.k !== 'ending' ? (lesson ? t('lesson.leave.confirm') : t('session.leave.confirm')) : null}
+    >
       {lesson ? (
         <LessonProgress
           stepsDone={phase.k === 'ending' ? lesson.item_count : lessonDone}
@@ -158,15 +207,11 @@ export function SessionPage() {
         />
       ) : next ? (
         <SessionProgress step={Math.min(next.steps_done + 1, next.target_items)} target={next.target_items} left={left} budget={budget} />
-      ) : (
-        <span />
-      )}
-      <button type="button" className="btn small" onClick={() => void finish()}>
-        {lesson ? t('lesson.end') : t('session.end')}
-      </button>
-    </div>
+      ) : null}
+    </FocusHeader>
   );
 
+  if (phase.k === 'missing') return <FocusNotFound title={t('session.notFound.title')} linkLabel={t('session.notFound.link')} to="/today" />;
   if (phase.k === 'error') {
     const retry = phase.retry;
     const onRetry = () => {
@@ -174,7 +219,12 @@ export function SessionPage() {
       else if (retry === 'reload') window.location.reload();
       else void load(retry);
     };
-    return <ErrorNotice code={phase.code} onRetry={onRetry} />;
+    return (
+      <>
+        {header(null)}
+        <ErrorNotice code={phase.code} onRetry={onRetry} />
+      </>
+    );
   }
   if (phase.k === 'loading' || phase.k === 'ending')
     return (
@@ -225,9 +275,17 @@ export function SessionPage() {
       <p className="muted center kind-label" style={{ margin: '16px 0 0' }}>
         <Icon name="mic" /> {next.item.type === 'perception' ? t('session.sayIt') : t('session.sayItKind', { kind: KIND_LABEL[next.item.type] })}
       </p>
-      <Prompt item={next.item} accent={accent} onAccent={setAccent} headingId="session-prompt" focusOnMount />
-      {/* An extra try of a scored item is practice only: it is not sent with the session ID. */}
-      <TakeRecorder key={`${next.item.id}-${phase.extra}`} item={next.item} sessionId={phase.extra ? null : sessionId} realtime={realtime} onScored={onScored} />
+      <Prompt
+        item={next.item}
+        accent={accent}
+        onAccent={setAccent}
+        headingId="session-prompt"
+        focusOnMount
+        recorder={
+          // An extra try of a scored item is practice only: it is not sent with the session ID.
+          <TakeRecorder key={`${next.item.id}-${phase.extra}`} item={next.item} sessionId={phase.extra ? null : sessionId} realtime={realtime} onScored={onScored} />
+        }
+      />
       {phase.extra ? (
         <>
           <p className="muted center">{t('session.extra')}</p>

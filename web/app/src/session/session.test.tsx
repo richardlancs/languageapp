@@ -18,9 +18,9 @@ describe('session parts', () => {
   });
 
   it('shows the why-this chip with an icon and a text label', () => {
-    render(<WhyChip choice={{ reason: 'review', why: 'A quick review of L vs R before it fades.' }} />);
-    const chip = screen.getByText('A quick review of L vs R before it fades.').closest('p')!;
-    expect(chip).toHaveTextContent('Review: A quick review of L vs R before it fades.');
+    render(<WhyChip choice={{ reason: 'review', skill_id: 'contrast:L-R' }} />);
+    const chip = screen.getByText('L vs R is due today.').closest('p')!;
+    expect(chip).toHaveTextContent('Review: L vs R is due today.');
   });
 
   it('exposes session progress as a labelled progressbar', () => {

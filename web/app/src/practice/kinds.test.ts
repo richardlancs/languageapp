@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../api/types';
-import { phonesHint, skillLabel } from './kinds';
+import { drillFocusLabel, phonesHint, skillLabel } from './kinds';
 
 const base = {
   id: 'x', content_id: 'c', text: 'think / sink', phones: 'TH IH1 NG K S IH1 NG K', phones_uk: '', skills: [], primary_skill: null,
@@ -29,5 +29,14 @@ describe('phonesHint', () => {
   it('labels skills', () => {
     expect(skillLabel('contrast:TH-S')).toBe('TH vs S');
     expect(skillLabel('phone:L@onset')).toBe('L (onset)');
+  });
+});
+
+describe('drillFocusLabel', () => {
+  it('drops the "(sentence)" the kind label already says', () => {
+    expect(drillFocusLabel({ type: 'sentence', primary_skill: 'rhythm:sentence' })).toBe('Rhythm');
+    expect(drillFocusLabel({ type: 'word', primary_skill: 'rhythm:sentence' })).toBe('Rhythm (sentence)');
+    expect(drillFocusLabel({ type: 'minimal_pair', primary_skill: 'contrast:TH-S' })).toBe('TH vs S');
+    expect(drillFocusLabel({ type: 'word', primary_skill: null })).toBeNull();
   });
 });

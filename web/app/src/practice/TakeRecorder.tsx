@@ -13,6 +13,7 @@ import { RecordButton } from '../recorder/RecordButton';
 import { useRecorder } from '../recorder/useRecorder';
 import { Waveform } from '../recorder/Waveform';
 import { useT } from '../i18n/useT';
+import { useRetryWhenOnline } from '../offline/useRetryWhenOnline';
 
 type Submit =
   | { kind: 'idle' }
@@ -123,12 +124,15 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint,
   const errorCode = state.kind === 'error' ? state.code : submit.kind === 'error' ? submit.code : null;
   // Server-side hiccups can resend the same take; audio problems need a new recording.
   const resend = submit.kind === 'error' && errorCopy(submit.code).action === 'retry' ? lastTake : null;
+  // A take stopped by a lost connection goes out by itself when the browser is back online.
+  useRetryWhenOnline(!!resend && submit.kind === 'error' && submit.code === 'network', () => resend && void send(resend.blob, resend.mimeType));
 
   return (
     <>
       <RecordButton state={state} busy={busy} onStart={start} onStop={stop} />
-      <Waveform analyser={recorder.analyser} active={state.kind === 'recording'} />
       <p className="muted center">{hint ?? t('practice.take.hint', { max: 30 })}</p>
+      {/* Only while recording: an idle, invisible waveform would leave a gap under the button. */}
+      {state.kind === 'recording' ? <Waveform analyser={recorder.analyser} active /> : null}
       {countsQuota ? <TakesLeft refreshKey={takes} /> : null}
 
       <div aria-live="polite">

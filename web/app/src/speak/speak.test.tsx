@@ -160,6 +160,19 @@ describe('conversation', () => {
     expect(screen.getByTestId('conversation-summary')).toHaveTextContent('18 seconds');
     expect(screen.getByText('Not enough to score')).toBeInTheDocument();
   });
+
+  it('is honest when the conversation ended before the learner spoke', () => {
+    render(
+      <SummaryView
+        summary={{ conversation_id: 'c', learner_turns: 0, speaking_s: 0, words_spoken: 0, average_intelligibility_0_100: null, focus_words: [], skills_practiced: [], text: 'x', source: 'template' }}
+      />,
+    );
+    const box = screen.getByTestId('conversation-summary');
+    expect(box).toHaveTextContent('You stopped early');
+    expect(box).toHaveTextContent('nothing to review yet');
+    expect(box).not.toHaveTextContent(/well done|good/i);
+    expect(screen.queryByText('Your turns')).toBeNull();
+  });
 });
 
 describe('every locale renders the result view', () => {

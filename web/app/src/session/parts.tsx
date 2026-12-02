@@ -1,5 +1,6 @@
 import type { ChoiceReason, Item, ItemChoice } from '../api/types';
 import { friendlySkills } from '../courses/courseText';
+import { skillLabel } from '../practice/kinds';
 import { t } from '../i18n/i18n';
 import { Icon, type IconName } from '../components/Icon';
 
@@ -12,16 +13,21 @@ const REASON: Record<ChoiceReason, { icon: IconName; readonly label: string }> =
   explore: { icon: 'explore', get label() { return t('session.reason.explore'); } },
 };
 
-/** "Why this exercise": the engine's reason (icon + label) and its one-sentence `why`. */
-export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'why'> }) {
-  const r = REASON[choice.reason] ?? REASON.explore;
+/**
+ * "Why this exercise": the engine's reason code as an icon and label, plus one sentence the client
+ * composes in the UI language from the reason and the skill (the engine's English `why` is not shown).
+ */
+export function WhyChip({ choice }: { choice: Pick<ItemChoice, 'reason' | 'skill_id'> }) {
+  const reason: ChoiceReason = choice.reason in REASON ? choice.reason : 'explore';
+  const r = REASON[reason];
+  const skill = skillLabel(choice.skill_id) ?? '';
   return (
     <p className="why-chip" data-reason={choice.reason}>
       <span className="why-reason">
         <Icon name={r.icon} /> {r.label}
         <span className="visually-hidden">:</span>
       </span>{' '}
-      <span>{choice.why}</span>
+      <span>{t(`session.reason.${reason}.text`, { skill })}</span>
     </p>
   );
 }

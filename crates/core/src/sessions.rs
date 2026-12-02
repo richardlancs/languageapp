@@ -235,6 +235,39 @@ impl Core {
         .await
     }
 
+    /// The learner's open session for this lesson, if there is one.
+    pub async fn open_lesson_session(
+        &self,
+        user_id: Uuid,
+        lesson_id: &str,
+    ) -> CoreResult<Option<SessionView>> {
+        let Some(id) = repo::sessions::active_id(&self.pool, user_id).await? else {
+            return Ok(None);
+        };
+        let row = self.session_row(user_id, id).await?;
+        let plan = plan_of(&row)?;
+        Ok(plan
+            .lesson
+            .as_ref()
+            .filter(|l| l.lesson.lesson_id == lesson_id)
+            .map(|_| SessionView::from(&plan)))
+    }
+
+    /// `POST /v1/lessons/{lesson_id}/start`, resuming (200) the learner's open session for the
+    /// same lesson instead of abandoning it for a new, empty one (201). Without an open session
+    /// for this lesson it is [`Core::start_lesson`].
+    pub async fn start_or_resume_lesson(
+        &self,
+        user_id: Uuid,
+        lesson_id: &str,
+        idempotency_key: Option<&str>,
+    ) -> CoreResult<(u16, SessionView)> {
+        if let Some(open) = self.open_lesson_session(user_id, lesson_id).await? {
+            return Ok((200, open));
+        }
+        self.start_lesson(user_id, lesson_id, idempotency_key).await
+    }
+
     async fn session_row(&self, user_id: Uuid, id: Uuid) -> CoreResult<SessionRow> {
         repo::sessions::get_owned(&self.pool, id, user_id)
             .await?

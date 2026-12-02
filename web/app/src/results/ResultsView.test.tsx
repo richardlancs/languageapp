@@ -77,7 +77,7 @@ describe('ResultsView', () => {
   it('explains when the recording is no longer available', async () => {
     setup(null);
     expect(screen.getByRole('button', { name: /^Your take/ })).toBeDisabled();
-    expect(screen.getByText(/kept only while this page is open/)).toBeInTheDocument();
+    expect(screen.getByText(/Recordings are not saved unless you turn that on/)).toBeInTheDocument();
   });
 
   it('shows the overall score and announces the result in a live region', async () => {

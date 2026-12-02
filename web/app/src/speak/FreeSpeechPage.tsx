@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item } from '../api/types';
 import { useRealtime } from '../attempts/realtime';
+import { FocusHeader } from '../components/FocusHeader';
+import { FocusNotFound, isMissing } from '../components/FocusNotFound';
 import { ErrorNotice, PageSkeleton, StatusLine } from '../components/ui';
 import { useT } from '../i18n/useT';
 import { formatClock, RecordButton } from '../recorder/RecordButton';
@@ -32,6 +34,7 @@ export function FreeSpeechPage() {
   const { itemId = '' } = useParams();
   const { t } = useT();
   const realtime = useRealtime();
+  const nav = useNavigate();
   const [item, setItem] = useState<Item | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const take = useStreamingTake(realtime);
@@ -41,21 +44,49 @@ export function FreeSpeechPage() {
     let off = false;
     call(api.GET('/v1/items/{item_id}', { params: { path: { item_id: itemId } } }))
       .then((it) => !off && setItem(it))
-      .catch((e) => !off && setLoadError(toApiError(e).code));
+      .catch((e) => {
+        if (off) return;
+        const err = toApiError(e);
+        setLoadError(isMissing(err) ? 'not_found' : err.code);
+      });
     return () => {
       off = true;
     };
   }, [itemId]);
 
-  if (loadError) return <ErrorNotice code={loadError} />;
-  if (!item) return <PageSkeleton label={t('shell.loading')} />;
-  const info = promptInfo(item);
   const recording = state.kind === 'recording';
   const busy = phase.kind === 'connecting' || phase.kind === 'finishing';
+  // Leaving discards a take in progress; the screen has no app bar, so this is its one exit.
+  const header = (
+    <FocusHeader
+      onLeave={() => {
+        take.cancel();
+        nav('/speak');
+      }}
+      confirm={recording || busy ? t('speak.leave.confirm') : null}
+    />
+  );
+  if (loadError === 'not_found') return <FocusNotFound title={t('speak.notFound.title')} linkLabel={t('speak.backToSpeak')} to="/speak" />;
+  if (loadError)
+    return (
+      <>
+        {header}
+        <ErrorNotice code={loadError} />
+      </>
+    );
+  if (!item)
+    return (
+      <>
+        {header}
+        <PageSkeleton label={t('shell.loading')} />
+      </>
+    );
+  const info = promptInfo(item);
   const begin = () => void take.start({ task: info.task, itemId: item.id, conversationId: null });
 
   return (
     <section aria-labelledby="fs-h">
+      {header}
       <p className="muted" style={{ margin: 0 }}>
         {t(`speak.task.${info.task}`)}
       </p>
@@ -87,7 +118,7 @@ export function FreeSpeechPage() {
           </div>
           {recording || phase.kind === 'finishing' ? <LiveTranscript words={partial} label={t('speak.live.title')} /> : null}
           {phase.kind === 'finishing' ? <StatusLine label={t('speak.finishing')} /> : null}
-          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} canRetry={take.canRetry} onRetry={begin} /> : null}
+          {phase.kind === 'error' ? <StreamError code={phase.code} detail={phase.detail} quota={phase.quota} canRetry={take.canRetry} onRetry={begin} /> : null}
         </>
       )}
     </section>
