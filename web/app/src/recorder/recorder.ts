@@ -1,10 +1,10 @@
 import { config } from '../config';
 import type { ClientErrorCode } from '../api/client';
-import { meterLevel, rms, SPEECH_RMS } from './level';
+import { meterLevel, NO_SPEECH_HINT_MS, rms, SPEECH_RMS } from './level';
 import { pickMimeType } from './mime';
 
 export type StopReason = 'user' | 'max_duration' | 'silence';
-export type RecorderErrorCode = Exclude<ClientErrorCode, 'network'> | 'audio_too_short';
+export type RecorderErrorCode = Exclude<ClientErrorCode, 'network' | 'realtime_unavailable'> | 'audio_too_short';
 
 export interface Recording {
   blob: Blob;
@@ -77,6 +77,11 @@ export function autoStopReason(s: RecorderState): StopReason | null {
   const now = s.startedAt + s.elapsedMs;
   if (s.heardSpeech && s.lastSpeechAt !== null && now - s.lastSpeechAt >= config.autoStopSilenceMs) return 'silence';
   return null;
+}
+
+/** Recording for a few seconds with no speech energy yet: the UI shows a mic hint (never stops). */
+export function noSpeechYet(s: RecorderState, thresholdMs = NO_SPEECH_HINT_MS): boolean {
+  return s.kind === 'recording' && !s.heardSpeech && s.elapsedMs >= thresholdMs;
 }
 
 /** Minimal MediaRecorder surface, so tests can pass a fake. */

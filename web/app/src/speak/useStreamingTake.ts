@@ -14,7 +14,15 @@ export type TakePhase =
   | { kind: 'recording' }
   | { kind: 'finishing' }
   | { kind: 'done'; result: FreeSpeechResult; feedback: FeedbackTip[]; attemptId: string }
-  | { kind: 'error'; code: string; detail: string | null };
+  | { kind: 'error'; code: string; detail: string | null; /** Failed attempts to use the live socket in a row. */ failures?: number };
+
+/** Offline when the browser says so; otherwise the live socket itself is the problem. */
+export function socketFailureCode(): 'network' | 'realtime_unavailable' {
+  return typeof navigator !== 'undefined' && navigator.onLine === false ? 'network' : 'realtime_unavailable';
+}
+
+/** After this many failed attempts to use the live socket in a row, "Try again" is no longer offered. */
+export const MAX_SOCKET_FAILURES = 2;
 
 /** How long to wait for `free_speech.result` after end of speech before asking the REST API. */
 export const RESULT_WAIT_MS = 15_000;
@@ -44,6 +52,7 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
   const [phase, setPhase] = useState<TakePhase>({ kind: 'idle' });
   const [partial, setPartial] = useState<FreeSpeechResult | null>(null);
   const timer = useRef<number | null>(null);
+  const socketFailures = useRef(0);
 
   const clearTimer = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -65,8 +74,10 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
       setPartial(null);
       setPhase({ kind: 'connecting' });
       const rt = realtime();
+      if (socketFailures.current > 0) rt?.reconnect?.();
       if (!rt || !(await rt.whenOpen(4_000))) {
-        setPhase({ kind: 'error', code: 'network', detail: null });
+        socketFailures.current += 1;
+        setPhase({ kind: 'error', code: socketFailureCode(), detail: null, failures: socketFailures.current });
         return;
       }
       let attemptId: string | null = null;
@@ -97,9 +108,11 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
       );
       streamRef.current = s;
       if (!s.start()) {
-        setPhase({ kind: 'error', code: 'network', detail: null });
+        socketFailures.current += 1;
+        setPhase({ kind: 'error', code: socketFailureCode(), detail: null, failures: socketFailures.current });
         return;
       }
+      socketFailures.current = 0;
       setPhase({ kind: 'recording' });
       await recorder.start();
     },
@@ -117,6 +130,13 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
         const s = streamRef.current;
         if (!s) return;
         if (rs.kind === 'recorded' && phaseRef.current === 'recording') {
+          if (!realtime()?.isOpen) {
+            // The socket dropped mid-take: nothing can come back, so say so now instead of waiting.
+            s.cancel();
+            socketFailures.current += 1;
+            setPhase({ kind: 'error', code: socketFailureCode(), detail: null, failures: socketFailures.current });
+            return;
+          }
           phaseRef.current = 'finishing';
           setPhase({ kind: 'finishing' });
           void s.end();
@@ -139,7 +159,7 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
           setPhase({ kind: 'error', code: rs.code, detail: null });
         }
       }),
-    [recorder],
+    [recorder, realtime],
   );
 
   const stop = useCallback(() => recorder.stop('user'), [recorder]);
@@ -152,5 +172,8 @@ export function useStreamingTake(realtime: () => RealtimeSender | null, maxMs = 
     setPhase({ kind: 'idle' });
   }, [recorder]);
 
-  return { state, phase, partial, start, stop, cancel, recorder };
+  /** False once the live socket has failed repeatedly: offer a way out instead of another retry. */
+  const canRetry = !(phase.kind === 'error' && phase.code === 'realtime_unavailable' && (phase.failures ?? 0) >= MAX_SOCKET_FAILURES);
+
+  return { state, phase, partial, canRetry, start, stop, cancel, recorder };
 }

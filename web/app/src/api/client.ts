@@ -30,8 +30,12 @@ export const api = createClient<paths>({
 });
 api.use(csrfMiddleware);
 
-/** Codes produced on the client, in addition to the API's ErrorCode. */
-export type ClientErrorCode = 'network' | 'mic_denied' | 'mic_unavailable' | 'mic_not_supported' | 'recording_failed';
+/**
+ * Codes produced on the client, in addition to the API's ErrorCode. `network` is a failed fetch (or a
+ * browser that reports it is offline); `realtime_unavailable` is the live /v1/ws socket being refused,
+ * blocked or closed while the browser is online.
+ */
+export type ClientErrorCode = 'network' | 'realtime_unavailable' | 'mic_denied' | 'mic_unavailable' | 'mic_not_supported' | 'recording_failed';
 export type AnyErrorCode = ErrorCode | ClientErrorCode;
 
 export class ApiError extends Error {
