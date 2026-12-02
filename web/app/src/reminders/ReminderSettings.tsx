@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { Switch } from '../components/ui';
 import { getLocale } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
+import onboarding from '../onboarding/Onboarding.module.css';
+import styles from './Reminders.module.css';
 import { changeTime, disableReminders, enableReminders, loadPrefs, pushSupported, type EnableResult } from './reminders';
 
 /** Opt-in review reminders: permission, device registration (interface 3) and a local time. */
@@ -24,18 +26,19 @@ export function ReminderSettings() {
 
   if (!pushSupported()) return <p className="muted">{t('reminders.unsupported')}</p>;
   return (
-    <div className="stack" data-testid="reminders">
+    <div className={`stack ${onboarding.switches}`} data-testid="reminders">
       <Switch
         checked={on}
         onChange={(v) => !busy && void (v ? run(() => enableReminders(time, getLocale())) : disableReminders().then(() => (setPrefs(loadPrefs()), setMsg(null))))}
         label={t('reminders.toggle')}
         description={t('reminders.lead')}
       />
-      <div className="row">
+      <div className={`row ${styles.row}`}>
         <label htmlFor={timeId}>{t('reminders.time')}</label>
         <input
           id={timeId}
           type="time"
+          className={styles.time}
           autoComplete="off"
           value={time}
           onChange={(e) => setTime(e.target.value)}

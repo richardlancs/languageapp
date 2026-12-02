@@ -1,0 +1,59 @@
+/* Required consents: clearly labelled checks, not switches (they cannot be turned off). */
+.required {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.requiredRow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+}
+.requiredTag {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+}
+
+/* Optional switches and the Account switches: a light neutral "off" track and a 44 px tap target. */
+.switches :global(.switch) {
+  width: 64px;
+  height: var(--size-tap-min);
+  border: 7px solid transparent;
+  background-clip: padding-box;
+}
+.switches :global(.switch):not([aria-checked='true']) {
+  background-color: var(--color-neutral-300);
+}
+
+/* Native-language list for "Other": a visible, scrollable list, not a collapsed dropdown. */
+.otherList {
+  width: 100%;
+  padding: var(--space-1);
+}
+.otherList option {
+  min-height: var(--size-tap-min);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+}

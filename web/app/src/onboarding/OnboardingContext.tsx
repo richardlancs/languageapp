@@ -2,7 +2,10 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Accent } from '../api/types';
 import type { Goal, OptionalConsent } from './options';
 
-/** Sign-up details collected before POST /v1/auth/register (which needs L1 and consents). */
+/**
+ * Sign-up details collected before POST /v1/auth/register (which needs L1 and consents).
+ * Everything here is kept in sessionStorage so a reload keeps the answers; the password is not.
+ */
 export interface OnboardingDraft {
   email: string;
   displayName: string;
@@ -10,6 +13,10 @@ export interface OnboardingDraft {
   goal: Goal | null;
   accent: Accent;
   optional: Record<OptionalConsent, boolean>;
+  /** The "I am 18 or older" check on the consent step. */
+  adult: boolean;
+  /** Step to return to after the learner re-enters their password (the password is never stored). */
+  resume: string | null;
 }
 
 const KEY = 'cs.onboarding';
@@ -20,6 +27,8 @@ const EMPTY: OnboardingDraft = {
   goal: null,
   accent: 'us',
   optional: { audio_storage: false, model_training: false, analytics: false },
+  adult: false,
+  resume: null,
 };
 
 function load(): OnboardingDraft {

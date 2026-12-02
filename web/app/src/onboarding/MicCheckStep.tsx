@@ -7,6 +7,7 @@ import { useT } from '../i18n/useT';
 import { meterLevel, micQuality, peak, rms, type MicQuality } from '../recorder/level';
 import { micErrorCode, type RecorderErrorCode } from '../recorder/recorder';
 import { Icon, type IconName } from '../components/Icon';
+import { looksLikeSpeech, peakDominance } from './speechCheck';
 
 const HINTS: Record<MicQuality, { icon: IconName; readonly text: string; tone: string }> = {
   waiting: { icon: 'ellipsis', get text() { return t('onboarding.mic.waiting'); }, tone: 'v-unsure' },
@@ -16,6 +17,8 @@ const HINTS: Record<MicQuality, { icon: IconName; readonly text: string; tone: s
   clipping: { icon: 'approx', get text() { return t('onboarding.mic.clipping'); }, tone: 'v-close' },
   good: { icon: 'check', get text() { return t('onboarding.mic.good'); }, tone: 'v-good' },
 };
+
+const NOT_VOICE_HINT = { icon: 'ellipsis' as IconName, get text() { return t('onboarding.mic.sayPhrase'); }, tone: 'v-unsure' };
 
 export const MIC_CHECKED_KEY = 'cs.micChecked';
 
@@ -28,6 +31,7 @@ export function MicCheckStep() {
   const [level, setLevel] = useState(0);
   const [quality, setQuality] = useState<MicQuality>('waiting');
   const [passed, setPassed] = useState(false);
+  const [heardVoice, setHeardVoice] = useState(false);
   const cleanup = useRef<() => void>(() => undefined);
 
   const { setFinishing } = useOnboarding();
@@ -37,6 +41,7 @@ export function MicCheckStep() {
   async function start() {
     cleanup.current();
     setPassed(false);
+    setHeardVoice(false);
     setQuality('waiting');
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase({ kind: 'error', code: 'mic_not_supported' });
@@ -57,19 +62,27 @@ export function MicCheckStep() {
     const buf = new Float32Array(analyser.fftSize);
     const rmsHist: number[] = [];
     const peakHist: number[] = [];
+    const domHist: number[] = [];
+    const spectrum = new Float32Array(analyser.frequencyBinCount);
     const timer = window.setInterval(() => {
       analyser.getFloatTimeDomainData(buf);
       const r = rms(buf);
       rmsHist.push(r);
       peakHist.push(peak(buf));
+      analyser.getFloatFrequencyData(spectrum);
+      domHist.push(peakDominance(spectrum, ctx.sampleRate, analyser.fftSize));
       if (rmsHist.length > 30) {
         rmsHist.shift();
         peakHist.shift();
+        domHist.shift();
       }
       setLevel(meterLevel(r));
       const q = micQuality(rmsHist, peakHist);
       setQuality(q);
-      if (q === 'good') setPassed(true);
+      // Level alone is not enough: a beep is loud and clean but is not a voice.
+      const voice = looksLikeSpeech(rmsHist, domHist);
+      setHeardVoice(voice);
+      if (q === 'good' && voice) setPassed(true);
     }, 100);
     cleanup.current = () => {
       window.clearInterval(timer);
@@ -90,7 +103,8 @@ export function MicCheckStep() {
     nav('/today');
   }
 
-  const hint = HINTS[quality];
+  // Loud enough but not voice-like yet (a beep, a hum, a steady noise): keep asking for the phrase.
+  const hint = quality === 'good' && !passed && !heardVoice ? NOT_VOICE_HINT : HINTS[quality];
   // The English phrase stays in English inside the translated sentence.
   const [leadBefore, leadAfter = ''] = t('onboarding.mic.lead', { phrase: '\u0000' }).split('\u0000');
   const pct = Math.round(level * 100);
@@ -134,21 +148,19 @@ export function MicCheckStep() {
           </div>
         </div>
       ) : null}
+      {/* One primary action at a time: Skip until the check passes, then Start practicing (no disabled button). */}
       <div className="actions">
-        {!passed ? (
+        {passed ? (
+          <button type="button" className="btn primary" onClick={finish}>
+            {t('onboarding.mic.startPracticing')}
+          </button>
+        ) : (
           <button type="button" className="btn" onClick={finish}>
             {t('onboarding.mic.skip')}
           </button>
-        ) : null}
-        <button type="button" className="btn primary" onClick={finish} disabled={!passed} aria-describedby={!passed ? 'mic-continue-hint' : undefined}>
-          {t('onboarding.mic.startPracticing')}
-        </button>
+        )}
       </div>
-      {!passed ? (
-        <p className="muted" id="mic-continue-hint">
-          {t('onboarding.mic.continueHint')}
-        </p>
-      ) : null}
+      {!passed ? <p className="muted">{t('onboarding.mic.continueHint')}</p> : null}
     </section>
   );
 }
