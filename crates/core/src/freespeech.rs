@@ -597,9 +597,11 @@ impl Core {
         validate_free_speech(&result, attempt.id).map_err(CoreError::internal)?;
         let task = result.task;
         let scoring = result.to_scoring_result();
-        let feedback = self
-            .feedback
-            .compose(&scoring, gate.l1.as_deref(), &self.cfg.ui_lang);
+        let feedback = self.feedback.compose(
+            &scoring,
+            gate.l1.as_deref(),
+            gate.ui_lang(&self.cfg.ui_lang),
+        );
         let item_skills = item.map(|i| i.skills.clone()).unwrap_or_default();
         let phones = phone_rows(&scoring, &item_skills);
         lifecycle::check(AttemptStatus::Scoring, AttemptStatus::Scored)?;

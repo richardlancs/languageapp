@@ -752,6 +752,7 @@ impl Core {
                     &job.attempt,
                     &job.item,
                     job.gate.l1.as_deref(),
+                    job.gate.ui_lang(&self.cfg.ui_lang),
                     result,
                     prosody,
                 )
@@ -787,10 +788,12 @@ impl Core {
         attempt: &AttemptRow,
         item: &ItemRow,
         l1: Option<&str>,
+        ui_lang: &str,
         result: ScoringResult,
         prosody: Option<ProsodyDetail>,
     ) -> CoreResult<bool> {
-        let feedback = self.feedback.compose(&result, l1, &self.cfg.ui_lang);
+        // Tips are composed in the learner's UI language (FIX-006).
+        let feedback = self.feedback.compose(&result, l1, ui_lang);
         let phones = phone_rows(&result, &item.skills);
         lifecycle::check(AttemptStatus::Scoring, AttemptStatus::Scored)?;
         let mut tx = self.pool.begin().await?;
