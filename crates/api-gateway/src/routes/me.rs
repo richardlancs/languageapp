@@ -8,12 +8,15 @@ use bytes::Bytes;
 use clearspeak_core::views::MeView;
 
 use crate::app::AppState;
-use crate::auth::Authed;
+use crate::auth::{Authed, AuthedAllowPending};
 use crate::problem::ApiError;
 use crate::routes::{body_error, json_body};
 
 /// `GET /v1/me`.
-pub async fn get_me(State(st): State<AppState>, auth: Authed) -> Result<Json<MeView>, ApiError> {
+pub async fn get_me(
+    State(st): State<AppState>,
+    AuthedAllowPending(auth): AuthedAllowPending,
+) -> Result<Json<MeView>, ApiError> {
     Ok(Json(st.core.me(auth.principal.user_id).await?))
 }
 

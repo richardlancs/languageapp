@@ -49,10 +49,17 @@ pub struct RecordingGate {
 impl Core {
     /// The `Me` view of a user.
     pub async fn me(&self, user_id: Uuid) -> CoreResult<MeView> {
+        // An account in its deletion grace period is still served, flagged with the date, so
+        // the app can show the cancel screen. Handlers other than `GET /v1/me` never reach
+        // it with such an account (they authenticate strictly).
         let user = repo::users::find_by_id(&self.pool, user_id)
             .await?
-            .filter(|u| u.deleted_at.is_none())
             .ok_or_else(|| CoreError::new(ErrorCode::Unauthenticated))?;
+        let deletion_scheduled_for = if user.deleted_at.is_some() {
+            repo::users::pending_deletion_date(&self.pool, user_id).await?
+        } else {
+            None
+        };
         let profile = repo::users::get_profile(&self.pool, user_id)
             .await?
             .ok_or_else(|| CoreError::internal("user without profile"))?;
@@ -97,6 +104,7 @@ impl Core {
             },
             scoring_strictness: profile.scoring_strictness,
             plan_id: self.plan_of(user_id).await?.0,
+            deletion_scheduled_for,
         })
     }
 

@@ -66,6 +66,13 @@ pub struct MeView {
     pub scoring_strictness: String,
     /// Effective plan (Phase 3).
     pub plan_id: clearspeak_domain::PlanId,
+    /// Set only while the account's deletion is scheduled: when it will run.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "time::serde::rfc3339::option"
+    )]
+    pub deletion_scheduled_for: Option<OffsetDateTime>,
 }
 
 /// `NotificationPrefs`.

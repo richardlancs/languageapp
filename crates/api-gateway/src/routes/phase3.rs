@@ -19,7 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::app::AppState;
-use crate::auth::Authed;
+use crate::auth::{Authed, AuthedAllowPending};
 use crate::problem::ApiError;
 use crate::routes::{body_error, json_body, path_uuid};
 
@@ -368,7 +368,10 @@ pub async fn stripe_webhook(
 }
 
 /// `GET /v1/me/dsar`.
-pub async fn dsar_list(State(st): State<AppState>, auth: Authed) -> Result<Json<Value>, ApiError> {
+pub async fn dsar_list(
+    State(st): State<AppState>,
+    AuthedAllowPending(auth): AuthedAllowPending,
+) -> Result<Json<Value>, ApiError> {
     let jobs = st.core.dsar_list(auth.principal.user_id).await?;
     Ok(Json(json!({ "jobs": jobs })))
 }
@@ -405,7 +408,7 @@ pub async fn dsar_get(
 /// `POST /v1/me/dsar/{job_id}/cancel`.
 pub async fn dsar_cancel(
     State(st): State<AppState>,
-    auth: Authed,
+    AuthedAllowPending(auth): AuthedAllowPending,
     id: Result<Path<String>, PathRejection>,
 ) -> Result<Json<clearspeak_core::dsar::DsarJobView>, ApiError> {
     Ok(Json(

@@ -10,6 +10,10 @@
 | `browsers/` | cross-browser/device matrix with what was actually tested | no |
 | `benchmark/`, `annotation/` | benchmark-v0 design and labelling guidelines (P0-QA-1) | no |
 
+Testing the web app's PWA/offline mode (the service worker is off in dev) and running the dev server on a
+port that is not in `CORS_ALLOWED_ORIGINS`: see `web/app/README.md` ("Testing the PWA and offline mode",
+"Dev on a different port"). In short: `VITE_ENABLE_SW=1 pnpm dev`, or `pnpm build && pnpm preview`.
+
 Python deps: `pip install -r qa/requirements.txt`. Everything needs `cargo build --release -p clearspeak-api-gateway -p clearspeak-seed [-p clearspeak-scoring]`.
 
 ## Contract tests (`qa/contract/run.sh`)
