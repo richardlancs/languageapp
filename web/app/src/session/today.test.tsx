@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseSummary, PracticeWord } from '../courses/api';
@@ -84,7 +84,25 @@ describe('Today', () => {
     expect(screen.queryAllByTestId('home-lesson')).toHaveLength(0);
     expect(screen.queryByRole('heading', { name: 'Lessons for you' })).toBeNull();
     expect(screen.getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
-    expect(screen.getByRole('heading', { name: 'How a lesson works' })).toBeInTheDocument();
+    // "Your first steps": nothing done yet, the check is the next step and the only action in the list.
+    const steps = within(screen.getByRole('region', { name: 'Your first steps' }));
+    expect(steps.getByText('0 of 3 done')).toBeInTheDocument();
+    expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByTestId('step-check')).toHaveTextContent('(next step)');
+    expect(steps.getByRole('link', { name: 'Take the check' })).toHaveAttribute('href', '/placement');
+    expect(screen.getByTestId('step-lesson')).toHaveTextContent('(not started)');
+    expect(screen.getByTestId('step-streak')).toHaveTextContent('0 of 3 days so far.');
+    expect(steps.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('heading', { name: 'How a lesson works' })).toBeNull();
+  });
+
+  it('new learner without courses: first steps still point at the check, and at all courses once it is done', () => {
+    const { unmount } = view({ summary: summary(), courses: null, words: null, activity: null });
+    expect(within(screen.getByTestId('first-steps')).getByRole('link', { name: 'Take the check' })).toBeInTheDocument();
+    unmount();
+    view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
+    expect(screen.getByTestId('step-lesson')).toHaveAttribute('aria-current', 'step');
+    expect(within(screen.getByTestId('step-lesson')).getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
   });
 
   it('before placement, Today suggests the same first lesson the Courses page features', () => {
@@ -99,6 +117,34 @@ describe('Today', () => {
     view({ summary: summary({ placement_done: true }), courses: [course({}), forYou()], words: [], activity: null });
     expect(primaries()).toEqual(['Start lesson 1']);
     expect(screen.getByRole('button', { name: "Start today's session (10 min)" })).toBeInTheDocument();
+  });
+
+  it('new learner after placement with a streak: first steps count the check and the streak days', () => {
+    const onStartLesson = vi.fn();
+    render(
+      <MemoryRouter>
+        <TodayView
+          data={{ summary: summary({ placement_done: true, attempts_total: 5, streak: { current_days: 2, best_days: 2, practiced_today: true, timezone: 'UTC' } }), courses: [course({}), forYou()], words: [], activity: null }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={onStartLesson}
+          lessonBusy={null}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('1 of 3 done')).toBeInTheDocument();
+    expect(screen.getByTestId('step-check')).toHaveTextContent('(done)');
+    expect(screen.getByTestId('step-check')).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('link', { name: 'Take the check' })).toBeNull();
+    expect(screen.getByTestId('step-streak')).toHaveTextContent('2 of 3 days so far.');
+    const lesson = within(screen.getByTestId('step-lesson'));
+    lesson.getByRole('button', { name: /^Start R\sand\sL$/ }).click();
+    expect(onStartLesson).toHaveBeenCalledWith('r-and-l-1', expect.objectContaining({ id: 'r-and-l' }));
+  });
+
+  it('returning learners do not get the first-steps checklist', () => {
+    view({ summary: summary({ placement_done: true, attempts_total: 3 }), courses: [course({ lessons_completed: 1, next_lesson_id: 'r-and-l-2' })], words: [], activity: null });
+    expect(screen.queryByTestId('first-steps')).toBeNull();
   });
 
   it('returning learner: continue the course, streak with the week, words to practice, reviews due', () => {

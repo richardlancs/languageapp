@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { ConsentType } from '../api/types';
+import { Icon } from '../components/Icon';
 import { ErrorNotice, Switch } from '../components/ui';
 import { config } from '../config';
 import { CONSENTS, l1Display } from '../onboarding/options';
@@ -15,10 +16,20 @@ import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { useT } from '../i18n/useT';
 import { ThemePicker } from '../theme/ThemePicker';
 
+// Plan, reports and data pages: one navigation list, each row a title, a one-line summary and a chevron.
+const MORE_LINKS = [
+  { to: '/offline', title: 'offline.link', desc: 'account.offlineDesc' },
+  { to: '/account/billing', title: 'account.billingLink', desc: 'account.billingDesc' },
+  { to: '/pricing', title: 'account.pricingLink', desc: 'account.pricingDesc' },
+  { to: '/reports', title: 'account.reportsLink', desc: 'account.reportsDesc' },
+  { to: '/account/privacy', title: 'account.privacyLink', desc: 'account.privacyDesc' },
+] as const;
+
 export function Account() {
   const { me, updateMe, logout } = useAuth();
   const nav = useNavigate();
   const { t } = useT();
+  const uid = useId();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<ConsentType | null>(null);
   const serverStrictness = me && isStrictness(me.scoring_strictness) ? me.scoring_strictness : undefined;
@@ -88,49 +99,58 @@ export function Account() {
       </div>
       <h2>{t('reminders.title')}</h2>
       <ReminderSettings />
-      <h2>{t('account.more')}</h2>
-      <ul className={`stack ${styles.links}`} style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        <li>
-          <Link to="/offline">{t('offline.link')}</Link>
-        </li>
-        <li>
-          <Link to="/account/billing">{t('account.billingLink')}</Link>
-        </li>
-        <li>
-          <Link to="/pricing">{t('account.pricingLink')}</Link>
-        </li>
-        <li>
-          <Link to="/reports">{t('account.reportsLink')}</Link>
-        </li>
-        <li>
-          <Link to="/account/privacy">{t('account.privacyLink')}</Link>
-        </li>
-      </ul>
-      <h2>{t('account.choices')}</h2>
-      <p className="muted">
-        {t('account.choicesHint')}
-      </p>
-      <div className={onboarding.switches}>
-      {CONSENTS.map((c) => (
-        <Switch
-          key={c.type}
-          checked={granted(c.type)}
-          onChange={(v) => saving === null && void toggle(c.type, v)}
-          locked={c.type === 'terms_of_service' || c.type === 'privacy_policy'}
-          label={c.title}
-          description={c.body}
-        />
-      ))}
+      <h2 id="acc-choices-h">{t('account.choices')}</h2>
+      <p className="muted">{t('account.choicesHint')}</p>
+      {/* One settings list: the Switch rows lose their own card here (Account.module.css), so the
+          onboarding flow, which shares Switch and the .switches track styles, is unchanged. */}
+      <div role="group" aria-labelledby="acc-choices-h" className={`card ${styles.settingsList} ${onboarding.switches}`}>
+        {CONSENTS.map((c) => (
+          <Switch
+            key={c.type}
+            checked={granted(c.type)}
+            onChange={(v) => saving === null && void toggle(c.type, v)}
+            locked={c.type === 'terms_of_service' || c.type === 'privacy_policy'}
+            label={c.title}
+            description={c.body}
+          />
+        ))}
       </div>
       {error ? <ErrorNotice code={error} /> : null}
-      <div className="actions">
-        <Link className="btn" to="/onboarding/mic">
-          {t('account.checkMic')}
-        </Link>
-        <Link className="btn" to="/placement">
-          {t('placement.retake')}
-        </Link>
-        <button type="button" className="btn" onClick={signOut}>
+      <h2 id="acc-more-h">{t('account.more')}</h2>
+      <nav aria-labelledby="acc-more-h" className={`card ${styles.navCard}`}>
+        <ul className={styles.navList}>
+          {MORE_LINKS.map((l, i) => (
+            <li key={l.to}>
+              <Link
+                to={l.to}
+                className={styles.navRow}
+                aria-labelledby={`${uid}-t${i}`}
+                aria-describedby={`${uid}-d${i}`}
+              >
+                <span className={styles.navText}>
+                  <span className={styles.navTitle} id={`${uid}-t${i}`}>
+                    {t(l.title)}
+                  </span>
+                  <span className={styles.navDesc} id={`${uid}-d${i}`}>
+                    {t(l.desc)}
+                  </span>
+                </span>
+                <Icon name="chevron" className={styles.chevron} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className={styles.actions}>
+        <div className={styles.utility}>
+          <Link className="btn" to="/onboarding/mic">
+            {t('account.checkMic')}
+          </Link>
+          <Link className="btn" to="/placement">
+            {t('placement.retake')}
+          </Link>
+        </div>
+        <button type="button" className={`btn ${styles.logout}`} onClick={signOut}>
           {t('account.logOut')}
         </button>
       </div>
