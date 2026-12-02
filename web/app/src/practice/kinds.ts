@@ -37,6 +37,18 @@ export function skillLabel(skill: string | null): string | null {
 }
 
 /**
+ * The focus skill in the drill header. A rhythm skill is named after the kind of item it is
+ * trained on ("Rhythm (sentence)"), which the header's kind label already says: drop it there.
+ */
+export function drillFocusLabel(item: Pick<Item, 'type' | 'primary_skill'>): string | null {
+  const label = skillLabel(item.primary_skill);
+  if (!label || !item.primary_skill) return label;
+  const [kind, rest = ''] = item.primary_skill.split(':');
+  if (kind === 'rhythm' && rest === item.type) return label.replace(/\s*[（(][^）)]*[）)]\s*$/, '');
+  return label;
+}
+
+/**
  * Phonetic hint for the prompt in the learner's target accent: per word from `item.words`
  * ("TH IH NG K / S IH NG K" for a minimal pair, words joined by " · " otherwise).
  */

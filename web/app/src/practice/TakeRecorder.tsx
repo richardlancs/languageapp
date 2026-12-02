@@ -127,8 +127,9 @@ export function TakeRecorder({ item, sessionId = null, realtime, onScored, hint,
   return (
     <>
       <RecordButton state={state} busy={busy} onStart={start} onStop={stop} />
-      <Waveform analyser={recorder.analyser} active={state.kind === 'recording'} />
       <p className="muted center">{hint ?? t('practice.take.hint', { max: 30 })}</p>
+      {/* Only while recording: an idle, invisible waveform would leave a gap under the button. */}
+      {state.kind === 'recording' ? <Waveform analyser={recorder.analyser} active /> : null}
       {countsQuota ? <TakesLeft refreshKey={takes} /> : null}
 
       <div aria-live="polite">
