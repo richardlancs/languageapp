@@ -1424,6 +1424,12 @@ export interface components {
             scoring_strictness?: components["schemas"]["Strictness"];
             /** @description Phase 3. Effective plan (details at `GET /v1/billing/entitlements`). */
             plan_id?: components["schemas"]["PlanId"];
+            /**
+             * @description Present only while the account's deletion is scheduled (7-day grace period): when it
+             *     will run. Such an account can sign in, but only `GET /v1/me`, `GET /v1/me/dsar` and
+             *     `POST /v1/me/dsar/{job_id}/cancel` work; every other call is `401 unauthenticated`.
+             */
+            deletion_scheduled_for?: components["schemas"]["Timestamp"];
         };
         MePatch: {
             display_name?: string | null;

@@ -57,6 +57,29 @@ mock clock forward (the e2e test uses it to run out a 10-minute session); scenar
   `/v1/auth/oauth/google/start?return_to=/`. OAuth accounts finish onboarding with `PATCH /v1/me`
   (L1, accent, goals, consents, `age_confirmed`).
 
+## Dev on a different port (CORS and WebSocket origin)
+
+The api-gateway only accepts cookie-authenticated `/v1/ws` upgrades (and CORS requests) from origins
+listed in `CORS_ALLOWED_ORIGINS` (comma separated, no trailing slash). If you run Vite on a port that is
+not listed, every page load shows failed `/v1/ws` requests (403) and the gateway logs
+`WebSocket upgrade rejected: Origin is not in CORS_ALLOWED_ORIGINS` with the rejected origin and the
+allowed list. Fix it by adding the origin and restarting the gateway, for example
+`CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5190`. Use `localhost` consistently (the
+`Secure` session cookie is not accepted on `127.0.0.1`; see `SESSION_COOKIE_SECURE` in `.env.example`).
+
+## Testing the PWA and offline mode
+
+The service worker (`public/sw.js`, registered by `src/offline/registerSw.ts`) is registered only in
+production builds. In dev it is skipped, so "reload while offline" shows Chrome's offline page. Two ways
+to test it:
+
+- Dev server with the worker on: `VITE_ENABLE_SW=1 pnpm dev`, open the app, wait for the first load to
+  finish (the worker caches the files the page already loaded), then use DevTools > Application >
+  Service Workers > Offline, or Network > Offline, and reload.
+- Production build: `pnpm build && pnpm preview` (same registration as a deployed site).
+
+To start clean, unregister the worker and clear site data in DevTools > Application > Storage.
+
 ## Phase 3 (P3-FE-1, P3-FE-2)
 
 - `/speak`: free-speech prompts (`GET /v1/items?type=prompt`; optional `meta.task`, `meta.image_url`,

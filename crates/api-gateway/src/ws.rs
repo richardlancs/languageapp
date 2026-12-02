@@ -281,6 +281,15 @@ pub async fn upgrade(
         .await?
         .ok_or_else(|| ApiError(CoreError::new(ErrorCode::Unauthenticated)))?;
     if source == TokenSource::Cookie && !origin_allowed(&headers, &state.cfg.allowed_origins) {
+        tracing::warn!(
+            origin = headers
+                .get(header::ORIGIN)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or(""),
+            allowed = ?state.cfg.allowed_origins,
+            "WebSocket upgrade rejected: Origin is not in CORS_ALLOWED_ORIGINS \
+             (running the web app on another dev port? add its origin)"
+        );
         return Err(ApiError::new(ErrorCode::Forbidden, "Origin not allowed."));
     }
     let user_id = principal.user_id;

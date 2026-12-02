@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { DsarJob } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -37,6 +38,40 @@ export function JobRow({ job, onCancel }: { job: DsarJob; onCancel?: (id: string
   );
 }
 
+type FormError = { code: string; detail: string | null; hadPassword: boolean };
+
+/**
+ * An error shown next to the button that failed. A wrong or missing password is explained in place
+ * (the generic "Log in" action would loop back here for a signed-in learner); anything else uses the
+ * shared notice.
+ */
+function InlineError({ error, id }: { error: FormError; id?: string }) {
+  const { t } = useT();
+  const { logout } = useAuth();
+  const nav = useNavigate();
+  if (error.code === 'reauth_required') {
+    return (
+      <div className="stack" id={id} role="alert" data-error-code="reauth_required">
+        <p style={{ color: 'var(--color-verdict-miss)', margin: 0 }}>
+          {error.hadPassword ? t('privacy.reauth.wrong') : t('privacy.reauth.needed')}
+        </p>
+        {error.hadPassword ? null : (
+          <div className="row">
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => void logout().then(() => nav('/login', { replace: true }))}
+            >
+              {t('account.logOut')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return <ErrorNotice code={error.code} detail={error.detail} headingLevel={3} />;
+}
+
 /** /account/privacy: export everything, or ask for deletion (7-day grace, cancellable). */
 export function PrivacyPage() {
   const { t } = useT();
@@ -46,6 +81,9 @@ export function PrivacyPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'export' | 'delete' | null>(null);
   const [password, setPassword] = useState('');
+  const [exportPassword, setExportPassword] = useState('');
+  const [exportError, setExportError] = useState<FormError | null>(null);
+  const [deleteError, setDeleteError] = useState<FormError | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<DsarJob | null>(null);
@@ -60,14 +98,23 @@ export function PrivacyPage() {
     };
   }, []);
 
-  async function requestExport() {
+  async function requestExport(e: FormEvent) {
+    e.preventDefault();
     setBusy('export');
-    setError(null);
+    setExportError(null);
+    const hadPassword = exportPassword !== '';
     try {
-      const job = await call(api.POST('/v1/me/dsar', { body: { kind: 'export', password: null }, headers: { 'Idempotency-Key': crypto.randomUUID() } }));
+      const job = await call(
+        api.POST('/v1/me/dsar', {
+          body: { kind: 'export', password: hadPassword ? exportPassword : null },
+          headers: { 'Idempotency-Key': crypto.randomUUID() },
+        }),
+      );
       setJobs((j) => [job, ...(j ?? []).filter((x) => x.id !== job.id)]);
-    } catch (e) {
-      setError(toApiError(e).code);
+      setExportPassword('');
+    } catch (err) {
+      const a = toApiError(err);
+      setExportError({ code: a.code, detail: a.problem?.detail ?? null, hadPassword });
     } finally {
       setBusy(null);
     }
@@ -81,17 +128,17 @@ export function PrivacyPage() {
     }
     setFormError(null);
     setBusy('delete');
-    setError(null);
+    setDeleteError(null);
+    const hadPassword = password !== '';
     try {
       const job = await call(
         api.POST('/v1/me/dsar', { body: { kind: 'delete', password: password || null }, headers: { 'Idempotency-Key': crypto.randomUUID() } }),
       );
       setScheduled(job);
       setPassword('');
-      // The server signs the learner out everywhere.
-      void refresh().catch(() => undefined);
     } catch (err) {
-      setError(toApiError(err).code);
+      const a = toApiError(err);
+      setDeleteError({ code: a.code, detail: a.problem?.detail ?? null, hadPassword });
     } finally {
       setBusy(null);
     }
@@ -114,6 +161,10 @@ export function PrivacyPage() {
         <div className="notice" role="status" data-testid="delete-scheduled">
           <h2 style={{ marginTop: 0 }}>{t('privacy.delete.scheduledTitle')}</h2>
           <p>{t('privacy.delete.scheduledBody', { date: when(scheduled.scheduled_for) })}</p>
+          {/* The server has signed the learner out everywhere; refreshing now would leave this screen. */}
+          <button type="button" className="btn primary" onClick={() => void refresh().catch(() => undefined)}>
+            {t('privacy.delete.scheduledContinue')}
+          </button>
         </div>
       </section>
     );
@@ -128,9 +179,29 @@ export function PrivacyPage() {
 
       <h2>{t('privacy.export.title')}</h2>
       <p>{t('privacy.export.body')}</p>
-      <button type="button" className="btn primary" disabled={busy !== null || openExport} onClick={() => void requestExport()}>
-        {busy === 'export' ? t('privacy.export.requesting') : t('privacy.export.button')}
-      </button>
+      <form className="card stack" onSubmit={(e) => void requestExport(e)}>
+        <label htmlFor={`${id}-ep`}>{t('privacy.export.password')}</label>
+        <input
+          id={`${id}-ep`}
+          type="password"
+          autoComplete="current-password"
+          value={exportPassword}
+          aria-describedby={`${id}-eh`}
+          aria-invalid={exportError?.code === 'reauth_required' ? true : undefined}
+          onChange={(e) => setExportPassword(e.target.value)}
+        />
+        <span id={`${id}-eh`} className="muted">
+          {t('privacy.delete.passwordHint')}
+        </span>
+        <div className="stack">
+          <div className="row">
+            <button type="submit" className="btn primary" disabled={busy !== null || openExport}>
+              {busy === 'export' ? t('privacy.export.requesting') : t('privacy.export.button')}
+            </button>
+          </div>
+          {exportError ? <InlineError error={exportError} /> : null}
+        </div>
+      </form>
 
       <h2>{t('privacy.jobs')}</h2>
       {jobs === null ? (
@@ -165,6 +236,7 @@ export function PrivacyPage() {
         <button type="submit" className="btn" disabled={busy !== null}>
           {busy === 'delete' ? t('privacy.delete.requesting') : t('privacy.delete.button')}
         </button>
+        {deleteError ? <InlineError error={deleteError} /> : null}
       </form>
     </section>
   );
