@@ -58,6 +58,7 @@ fn four_scenarios_with_complete_extras() {
         ScenarioKind::OrderingFood,
         ScenarioKind::PresentationQa,
         ScenarioKind::SmallTalk,
+        ScenarioKind::Healthcare,
     ] {
         assert!(kinds.contains(&format!("{k:?}")), "missing {k:?}");
     }

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import Ajv2020 from "ajv/dist/2020.js";
 
+const HEALTH_OK = new Set(["blood", "sick"]);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
@@ -214,7 +215,8 @@ for (const k of Object.keys(sources)) if (!usedSources.has(k)) err("_sources.yam
       else if (w.variant !== undefined && (le.variants?.[String(w.variant)]?.us !== w.us || le.variants?.[String(w.variant)]?.uk !== w.uk)) {
         if (!(le.us === w.us && le.uk === w.uk)) err(f, `word '${w.word}' variant ${w.variant} differs from lexicon_subset.json variants`);
       } else if (w.variant === undefined && (le.us !== w.us || le.uk !== w.uk)) err(f, `word '${w.word}' phones differ from lexicon_subset.json`);
-      if (block.has(w.word)) err(f, `blocked word '${w.word}'`);
+      // The healthcare track needs a few words the general blocklist keeps out (clinical use only; see p2_items.py HEALTH_OK).
+      if (block.has(w.word) && !(it.meta?.track === "healthcare" && HEALTH_OK.has(w.word))) err(f, `blocked word '${w.word}'`);
       if (w.uk_needs_review !== true) err(f, "UK variants are rule-derived and must keep uk_needs_review=true until a person reviews them");
     }
     // per-kind rules

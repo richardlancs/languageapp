@@ -86,6 +86,10 @@
   object-fit: contain;
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
+  filter: var(--effect-image-dim);
+  /* a hairline keeps a pale picture's edge visible on the dark page */
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
 }
 .center {
   display: grid;

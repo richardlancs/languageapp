@@ -43,7 +43,7 @@
   padding: 6px;
   box-sizing: content-box;
   border-radius: var(--radius-md);
-  background: var(--color-primary-50);
+  background: var(--color-tint);
   color: var(--color-primary-strong);
 }
 .statValue {
@@ -69,7 +69,7 @@
   min-height: 40px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-md);
-  background: var(--color-primary-50);
+  background: var(--color-tint);
 }
 .statFlame :global([data-size='md']) {
   --flame-size: 28px;

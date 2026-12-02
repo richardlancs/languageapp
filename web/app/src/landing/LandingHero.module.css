@@ -28,8 +28,9 @@
   --img-x: 0px;
   --far-blur: 3.5px;
   --near-blur: 3.5px;
-  --shade: var(--color-text);
-  --lit: var(--color-surface);
+  /* Light and shadow in the photograph's world: the same ink and white in both themes. */
+  --shade: var(--color-neutral-900);
+  --lit: var(--color-neutral-50);
   /* The page's content edge (72rem column), for the copy and the notebook. */
   --edge: max(var(--space-4), (100cqw - 72rem) / 2 + var(--space-4));
 
@@ -110,10 +111,13 @@
      (the plant's shadow on the wall then falls right, as the phone's does). */
   scale: -1 1;
 }
+.focus {
+  filter: var(--effect-photo-dim);
+}
 /* The room behind the phone: well out of focus, and only faintly fading at the very top, so the
    wall runs up behind the header. */
 .far {
-  filter: blur(var(--far-blur));
+  filter: blur(var(--far-blur)) var(--effect-photo-dim);
   mask-image: linear-gradient(transparent, var(--color-text) 14%);
 }
 /* The same photo, sharp only on the band of desk the block stands on: the plane of focus.
@@ -166,7 +170,7 @@
   bottom: calc(var(--phone-w) * -0.16);
   width: calc(var(--phone-w) * 1.2);
   /* Closer than the phone, so further out of focus; a soft contact shadow where it meets the desk. */
-  filter: blur(var(--near-blur)) drop-shadow(0 -1px 2px color-mix(in srgb, var(--shade) 20%, transparent))
+  filter: var(--effect-photo-dim) blur(var(--near-blur)) drop-shadow(0 -1px 2px color-mix(in srgb, var(--shade) 20%, transparent))
     drop-shadow(calc(var(--phone-w) * 0.02) calc(var(--phone-w) * 0.03) calc(var(--phone-w) * 0.04) color-mix(in srgb, var(--shade) 24%, transparent));
 }
 @media (min-width: 1024px) {
@@ -302,6 +306,7 @@
   display: block;
   height: var(--block-top);
   clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  filter: var(--effect-object-dim);
   background: url('./hero/stand-top.webp') 0 0 / 100% 100%;
 }
 .blockTop::before {
@@ -328,6 +333,7 @@
   display: block;
   height: var(--block-front);
   border-radius: 0 0 3px 3px;
+  filter: var(--effect-object-dim);
   /* The hole-free left quarter of the real front face; the grain runs lengthwise, so it stretches. */
   background: url('./hero/stand-front.webp') 0 0 / 400% 100%;
 }

@@ -1,5 +1,6 @@
 /* Generated from tokens.json by tools/build-tokens.mjs. Do not edit by hand. */
 :root {
+  color-scheme: light;
   --color-primary-50: #F1F5FF;
   --color-primary-100: #DFE7FE;
   --color-primary-200: #C0D0FE;
@@ -66,6 +67,14 @@
   --color-verdict-miss-bg: #FEEBEA;
   --color-verdict-unsure: #4A5068;
   --color-verdict-unsure-bg: #EEF0F5;
+  --color-tint: #F1F5FF;
+  --color-tint-edge: #DFE7FE;
+  --color-lime-tint: #E9FECB;
+  --color-lime-tint-strong: #D9FCA2;
+  --color-outline: #9298AA;
+  --color-off-track: #B9BDCB;
+  --color-scrim: #12142B;
+  --color-secondary-light: #46B686;
   --font-sans: "Be Vietnam Pro", "Noto Sans", "Noto Sans SC", "Noto Sans TC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", system-ui, sans-serif;
   --font-phonetic: "Noto Sans", "Be Vietnam Pro", "Lucida Grande", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -117,5 +126,89 @@
   --size-record-button: 88px;
   --size-content-max: 640px;
   --size-icon: 1.25em;
+  --effect-photo-dim: brightness(1);
+  --effect-object-dim: brightness(1);
+  --effect-image-dim: brightness(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #0E1022;
+    --color-surface: #181B35;
+    --color-surface-2: #242949;
+    --color-border: #3A4066;
+    --color-text: #ECEEF8;
+    --color-text-muted: #A7ADC7;
+    --color-primary: #93ADFF;
+    --color-primary-strong: #B7C8FF;
+    --color-on-primary: #0E1022;
+    --color-secondary: #46B686;
+    --color-secondary-strong: #7AD1A7;
+    --color-on-secondary: #0E1022;
+    --color-focus: #93ADFF;
+    --color-danger: #FF8F85;
+    --color-success: #46B686;
+    --color-verdict-good: #6FD9A3;
+    --color-verdict-good-bg: #0F3324;
+    --color-verdict-close: #F0C24A;
+    --color-verdict-close-bg: #3A2D08;
+    --color-verdict-miss: #FF938A;
+    --color-verdict-miss-bg: #451A22;
+    --color-verdict-unsure: #B4BAD2;
+    --color-verdict-unsure-bg: #2A2F4D;
+    --color-tint: #1D2350;
+    --color-tint-edge: #34408A;
+    --color-lime-tint: #2E3D12;
+    --color-lime-tint-strong: #3C5114;
+    --color-outline: #7A81A0;
+    --color-off-track: #6A7194;
+    --color-scrim: #000000;
+    --color-secondary-light: #7AD1A7;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 16px rgb(0 0 0 / 0.4);
+    --effect-photo-dim: brightness(0.42) saturate(0.85);
+    --effect-object-dim: brightness(0.62) saturate(0.9);
+    --effect-image-dim: brightness(0.8) contrast(0.95);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #0E1022;
+  --color-surface: #181B35;
+  --color-surface-2: #242949;
+  --color-border: #3A4066;
+  --color-text: #ECEEF8;
+  --color-text-muted: #A7ADC7;
+  --color-primary: #93ADFF;
+  --color-primary-strong: #B7C8FF;
+  --color-on-primary: #0E1022;
+  --color-secondary: #46B686;
+  --color-secondary-strong: #7AD1A7;
+  --color-on-secondary: #0E1022;
+  --color-focus: #93ADFF;
+  --color-danger: #FF8F85;
+  --color-success: #46B686;
+  --color-verdict-good: #6FD9A3;
+  --color-verdict-good-bg: #0F3324;
+  --color-verdict-close: #F0C24A;
+  --color-verdict-close-bg: #3A2D08;
+  --color-verdict-miss: #FF938A;
+  --color-verdict-miss-bg: #451A22;
+  --color-verdict-unsure: #B4BAD2;
+  --color-verdict-unsure-bg: #2A2F4D;
+  --color-tint: #1D2350;
+  --color-tint-edge: #34408A;
+  --color-lime-tint: #2E3D12;
+  --color-lime-tint-strong: #3C5114;
+  --color-outline: #7A81A0;
+  --color-off-track: #6A7194;
+  --color-scrim: #000000;
+  --color-secondary-light: #7AD1A7;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 16px rgb(0 0 0 / 0.4);
+  --effect-photo-dim: brightness(0.42) saturate(0.85);
+  --effect-object-dim: brightness(0.62) saturate(0.9);
+  --effect-image-dim: brightness(0.8) contrast(0.95);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 @media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; } }

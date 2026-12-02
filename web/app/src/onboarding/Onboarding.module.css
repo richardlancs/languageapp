@@ -43,7 +43,7 @@
   background-clip: padding-box;
 }
 .switches :global(.switch):not([aria-checked='true']) {
-  background-color: var(--color-neutral-300);
+  background-color: var(--color-off-track);
 }
 
 /* Native-language list for "Other": a visible, scrollable list, not a collapsed dropdown. */

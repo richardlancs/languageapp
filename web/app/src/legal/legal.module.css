@@ -1,0 +1,33 @@
+.doc {
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+.doc h2 {
+  margin-top: var(--space-6);
+}
+.doc ul {
+  padding-inline-start: var(--space-5);
+}
+.doc li {
+  margin-bottom: var(--space-2);
+}
+.banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-verdict-close);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.fill {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  outline: 1px dashed var(--color-border);
+}
+.english {
+  margin: 0 0 var(--space-3);
+}

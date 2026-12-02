@@ -13,6 +13,7 @@ import { StrictnessPicker } from '../results/StrictnessPicker';
 import { isStrictness, markStrictnessSynced, pendingStrictnessMigration, saveStrictness } from '../results/strictness';
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { useT } from '../i18n/useT';
+import { ThemePicker } from '../theme/ThemePicker';
 
 export function Account() {
   const { me, updateMe, logout } = useAuth();
@@ -76,6 +77,10 @@ export function Account() {
       <h2>{t('locale.label')}</h2>
       <div className="card">
         <LocaleSwitcher />
+      </div>
+      <h2>{t('account.theme.title')}</h2>
+      <div className="card">
+        <ThemePicker />
       </div>
       <h2>{t('strictness.title')}</h2>
       <div className={`card ${styles.strict}`}>
