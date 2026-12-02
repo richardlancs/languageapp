@@ -178,3 +178,10 @@
 .calLegend .day {
   width: 22px;
 }
+
+/* Text links need a 44 px tap target. */
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap-min);
+}

@@ -328,7 +328,11 @@ export function Progress() {
       ) : (
         <p className="muted">
           {summary.placement_done ? t('progress.focus.none') : t('progress.focus.check')}{' '}
-          {!summary.placement_done ? <Link to="/placement">{t('progress.focus.start')}</Link> : null}
+          {!summary.placement_done ? (
+            <Link className={styles.textLink} to="/placement">
+              {t('progress.focus.start')}
+            </Link>
+          ) : null}
         </p>
       )}
 

@@ -46,7 +46,8 @@ export async function signUpAndOnboard(page: Page, { goal = true }: { goal?: boo
   await expect(page.getByRole('heading', { name: 'Your voice, your choice' })).toBeVisible();
   const training = page.getByRole('switch', { name: 'Help improve the scoring' });
   await expect(training).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByRole('switch', { name: 'Process my recordings to score them' })).toHaveAttribute('aria-checked', 'true');
+  // Required consents are labelled checks (not switches): they cannot be turned off.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Process my recordings to score them' })).toContainText('Required');
   await page.getByRole('button', { name: 'Agree and continue' }).click();
   await expect(page.getByText('Please confirm you are 18 or older')).toBeVisible();
   await noHScroll(page);
@@ -66,11 +67,13 @@ export async function signUpAndOnboard(page: Page, { goal = true }: { goal?: boo
   await expect(page.getByRole('heading', { name: "Let's check your microphone" })).toBeVisible();
   await page.getByRole('button', { name: 'Start mic check' }).click();
   await expect(page.getByRole('meter', { name: 'Level' })).toBeVisible();
+  // The fake device plays a beep, which is not speech, so the check does not pass and only Skip shows.
+  // ("Start practicing" appears only once a voice is heard.)
   const start = page.getByRole('button', { name: 'Start practicing' });
-  // The fake device's beep may or may not count as speech; skipping is allowed either way.
-  await start.waitFor();
-  if (await start.isEnabled({ timeout: 4000 }).catch(() => false)) await start.click();
-  else await page.getByRole('button', { name: 'Skip for now' }).click();
+  const skip = page.getByRole('button', { name: 'Skip for now' });
+  await skip.or(start).first().waitFor();
+  if (await start.isVisible()) await start.click();
+  else await skip.click();
   // Phase 2: home is Today (placement on first run).
   await expect(page).toHaveURL(/\/today$/);
   await noHScroll(page);
