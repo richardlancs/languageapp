@@ -1,0 +1,46 @@
+# DRAFT (FIX-020): needs native-speaker AND clinician review before release. The partner is the nurse taking over; the learner
+# hands over one patient. The partner never gives medical advice and only asks about the patient the learner describes.
+id: shift-handover-01
+kind: healthcare
+title: Handing over a patient to a colleague
+description: >-
+  Your shift is ending. Give a short handover about one patient to the nurse
+  who is starting the next shift. Say who the patient is, why they are here,
+  how they have been today and what needs to be done next.
+level: B2
+partner_role: Colleague starting the next shift
+learner_role: Nurse finishing the shift
+goal: Give a clear handover of one patient and answer your colleague's questions.
+opening_line: Hi, I am starting my shift now. Which patient do you want to tell me about first?
+target_words: [patient, bed, admitted, stable, temperature, breathing, comfortable, worried, review, thirty, three, drink, walk, chart]
+target_skills: ["rhythm:sentence", "stress:lexical", "contrast:V-W", "contrast:L-R", "phone:TH"]
+max_learner_turns: 8
+l1_tags: []
+
+# --- clearspeak-conversation extras ---
+persona:
+  name: Alex
+  description: >-
+    A calm, experienced nurse who is just starting the next shift. Alex asks
+    short, clear questions, listens to the whole answer, repeats the key point
+    back to check it, and thanks the learner. Alex never gives medical advice.
+setting: The nurses' station at the change of shift; the handover notes are on the desk.
+goals:
+  - Greet the colleague and ask which patient and which bed.
+  - Ask why the patient was admitted and how they have been today.
+  - Ask about one number, such as the temperature, and whether it was normal.
+  - Ask whether the patient needs anything special tonight, such as help to walk, a drink or a test.
+  - Repeat the key point back, thank the colleague and say you will take over.
+min_learner_turns: 4
+vocabulary:
+  a1: [patient, bed, nurse, help, drink, walk, night, morning, please, thank]
+  a2: [ward, doctor, pain, sleep, food, three, thirty, tonight, test, chart]
+  b1: [admitted, stable, temperature, breathing, comfortable, worried, review, handover, shift, colleague]
+  b2: [pressure, update, priority, emergency, discharge, observation, overnight, concern]
+topic_words: [patient, bed, handover, hand, shift, nurse, colleague, ward, admitted, stable, temperature, blood, pressure, pulse, breathing, pain, comfortable, walk, drink, food, test, scan, doctor, review, night, morning, tonight, chart, notes, worried, help, sleep]
+fallback_lines:
+  - Thanks. Which bed is the patient in, please?
+  - Okay. How has the patient been today?
+  - Got it. Does the patient need any help tonight?
+  - Thank you. Is there anything I should check first?
+closing_line: Thank you, that is very clear. I will check on the patient first. Have a good rest after your shift.

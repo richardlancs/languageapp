@@ -45,6 +45,8 @@ NOT_AFTER_GOING_TO = set("the a an my your his her our their this that school wo
 
 
 BLOCK = set(open(os.path.join(SRC, "blocklist.txt")).read().split())
+# Words the general blocklist keeps out of the bank but the healthcare track needs (clinical use only; reviewed with the track).
+HEALTH_OK = {"blood", "sick"}
 
 
 def cid_word(w):
@@ -64,6 +66,7 @@ class Builder:
         self.c = ctx
         self.cmu = ctx["cmu"]
         self.errors = []
+        self.health_ok = False
 
     # ---------- shared helpers
     def stressed_has(self, phones, X):
@@ -321,7 +324,7 @@ class Builder:
                 self.errors.append(f"word not in CMUdict: {w} ({text})")
                 words.append({"word": w, "us": "AH0", "uk": "AH0", "uk_needs_review": True})
                 continue
-            if w in BLOCK:
+            if w in BLOCK and not (self.health_ok and w in HEALTH_OK):
                 self.errors.append(f"blocked word '{w}': {text}")
             words.append(self.word_entry(w, var))
         n = len(words)
@@ -543,3 +546,42 @@ class Builder:
                 }
                 rows.append(ctx["finish"](item))
         return rows
+
+    # ---------- healthcare and workplace track (FIX-020). Every row is a draft: meta.track/theme + needs_review.
+    def health_meta(self, track_theme):
+        track, theme = [x.strip() for x in track_theme.split("/", 1)]
+        if track not in ("healthcare", "workplace"):
+            self.errors.append(f"bad track {track_theme}")
+        return {"track": track, "theme": theme, "needs_review": ["native_speaker", "clinician"] if track == "healthcare" else ["native_speaker"]}
+
+    def health(self, seen):
+        """Returns (words, phrases, sentences) from bank_src/health_{words.json,phrases.txt,sentences.txt}."""
+        words, phrases, sentences = [], [], []
+        self.health_ok = True
+        for c in json.load(open(os.path.join(SRC, "health_words.json"))):
+            cid = f"w-{cid_word(c['word'])}"
+            if cid in seen:
+                continue  # already in the bank (an existing, untagged item is reused by the courses)
+            seen.add(cid)
+            it = self.word_item(c)
+            it["meta"].update(self.health_meta(c["track"]))
+            words.append(it)
+        for name, kind, prefix, lo, hi, bucket in (("health_phrases.txt", "phrase", "ph", 2, 6, phrases), ("health_sentences.txt", "sentence", "s", 4, 12, sentences)):
+            for line in self.read_lines(name):
+                sk_part, tt, text = [x.strip() for x in line.split("|", 2)]
+                extra = self.health_meta(tt)
+                this_prefix = prefix
+                if kind == "sentence" and sk_part.split("+")[0].startswith("rhythm"):
+                    toks = self.parse_tokens(text)
+                    stressed = [i for i, t in enumerate(toks) if t[0] not in FUNCTION]
+                    if not stressed:
+                        sys.exit(f"no content word: {text}")
+                    extra.update({"sentence_stress": stressed, "nuclear_stress": stressed[-1]})
+                    this_prefix = "r"
+                it, _ = self.text_item(kind, sk_part, text, this_prefix, lo, hi, extra)
+                if it["content_id"] in seen:
+                    sys.exit(f"duplicate content id for: {text}")
+                seen.add(it["content_id"])
+                bucket.append(it)
+        self.health_ok = False
+        return words, phrases, sentences

@@ -329,6 +329,8 @@ pub(crate) fn next_course(
 /// Everything the course endpoints need, loaded once.
 struct Ctx {
     rows: Vec<LessonProgressRow>,
+    /// Onboarding goal slugs from the profile (`healthcare`, `work_meetings`, ...).
+    goals: Vec<String>,
     state: LearnerState,
     bank: std::sync::Arc<ItemBank>,
     audio: std::sync::Arc<std::collections::HashSet<Uuid>>,
@@ -371,16 +373,68 @@ fn has_history(state: &LearnerState) -> bool {
     state.skills.values().any(|m| m.attempts > 0)
 }
 
+/// The authored course to recommend for a learner's goals: the first course written for one of
+/// the goals that is not finished, as long as the learner either has no practice history yet or has
+/// already started that course. `None` when no course matches (or all matching ones are done).
+pub(crate) fn goal_course<'a>(
+    catalog: &'a clearspeak_engine::courses::CourseCatalog,
+    goals: &[String],
+    rows: &[LessonProgressRow],
+    has_history: bool,
+) -> Option<&'a CourseDef> {
+    let map: HashMap<&str, &LessonProgressRow> =
+        rows.iter().map(|r| (r.lesson_id.as_str(), r)).collect();
+    catalog.for_goals(goals).into_iter().find(|c| {
+        let (done, _, _) = tally(&authored_states(c, &map));
+        let started = rows.iter().any(|r| r.course_id == c.id);
+        usize::from(done) < c.lessons.len() && (!has_history || started)
+    })
+}
+
+/// Position of each word or word-pair item of the courses written for `goals` (course order, then lesson
+/// order, then play order). Day-1 practice words come from here.
+pub(crate) fn goal_word_order(
+    catalog: &clearspeak_engine::courses::CourseCatalog,
+    goals: &[String],
+    bank: &ItemBank,
+) -> HashMap<String, usize> {
+    let mut out = HashMap::new();
+    for c in catalog.for_goals(goals) {
+        for l in &c.lessons {
+            for id in &l.items {
+                if bank
+                    .by_content_id(id)
+                    .is_some_and(|it| weakness::is_word_kind(it.kind))
+                {
+                    let n = out.len();
+                    out.entry(id.clone()).or_insert(n);
+                }
+            }
+        }
+    }
+    out
+}
+
 impl Core {
+    /// The goal slugs saved on the learner's profile (empty when none).
+    async fn profile_goals(&self, user_id: Uuid) -> CoreResult<Vec<String>> {
+        Ok(repo::users::get_profile(&self.pool, user_id)
+            .await?
+            .map(|p| p.goals)
+            .unwrap_or_default())
+    }
+
     async fn course_ctx(&self, user_id: Uuid) -> CoreResult<Ctx> {
-        let (rows, state, bank, audio) = tokio::try_join!(
+        let (rows, goals, state, bank, audio) = tokio::try_join!(
             async { Ok::<_, CoreError>(repo::lessons::list(&self.pool, user_id).await?) },
+            self.profile_goals(user_id),
             self.learner_state(user_id),
             self.item_bank(),
             self.items_with_audio(),
         )?;
         Ok(Ctx {
             rows,
+            goals,
             state,
             bank,
             audio,
@@ -515,7 +569,11 @@ impl Core {
         out.push(self.for_you_view(cx));
         // Recommended: For you once there is history; else the authored course with the
         // weakest high-priority skill (content order breaks ties).
-        let rec = if has_history(&cx.state) || catalog.is_empty() {
+        // A learner's goal comes first (healthcare, work): the course written for it.
+        let goal = goal_course(catalog, &cx.goals, &cx.rows, has_history(&cx.state));
+        let rec = if let Some(c) = goal {
+            c.id.clone()
+        } else if has_history(&cx.state) || catalog.is_empty() {
             FOR_YOU.to_owned()
         } else {
             let skills = self.engine.skills();
@@ -633,8 +691,19 @@ impl Core {
                 }
             },
         };
-        let (state, bank) = tokio::try_join!(self.learner_state(user_id), self.item_bank())?;
-        let ranked = self.ranked_words(user_id, &state, &bank).await?;
+        let (state, bank, goals) = tokio::try_join!(
+            self.learner_state(user_id),
+            self.item_bank(),
+            self.profile_goals(user_id)
+        )?;
+        let mut ranked = self.ranked_words(user_id, &state, &bank).await?;
+        // Day 1 (no practice yet): the words of the learner's goal courses come first, in lesson order.
+        if !has_history(&state) && !goals.is_empty() {
+            let order = goal_word_order(&self.cfg.courses, &goals, &bank);
+            if !order.is_empty() {
+                ranked.sort_by_key(|w| order.get(&w.content_id).copied().unwrap_or(usize::MAX));
+            }
+        }
         Ok(PracticeWordList {
             words: ranked
                 .iter()
@@ -951,6 +1020,47 @@ mod tests {
         let (done, next, p) = tally(&s);
         assert_eq!((done, next.as_deref()), (1, Some("r-and-l-2")));
         assert!((p - 1.0 / 6.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn goal_course_is_recommended_on_day_one_and_while_in_progress() {
+        let cat = clearspeak_engine::courses::CourseCatalog::builtin();
+        let health = vec!["healthcare".to_owned()];
+        let work = vec!["work_meetings".to_owned()];
+        let id = |g: &[String], rows: &[LessonProgressRow], hist: bool| {
+            goal_course(&cat, g, rows, hist).map(|c| c.id.clone())
+        };
+        assert_eq!(
+            id(&health, &[], false).as_deref(),
+            Some("healthcare-english")
+        );
+        assert_eq!(id(&work, &[], false).as_deref(), Some("workplace-english"));
+        assert_eq!(id(&["exam".to_owned()], &[], false), None);
+        assert_eq!(id(&[], &[], false), None);
+        // Has practiced elsewhere but never started the course: For you wins.
+        assert_eq!(id(&health, &[], true), None);
+        // Started it: it stays recommended.
+        let started = [row(
+            "healthcare-english",
+            "healthcare-english-1",
+            "in_progress",
+        )];
+        assert_eq!(
+            id(&health, &started, true).as_deref(),
+            Some("healthcare-english")
+        );
+        // Finished every lesson: the learner has history and has not started workplace, so For you takes over
+        // (the course page still offers workplace as the next course).
+        let done: Vec<LessonProgressRow> = (1..=8)
+            .map(|n| {
+                row(
+                    "healthcare-english",
+                    &format!("healthcare-english-{n}"),
+                    "completed",
+                )
+            })
+            .collect();
+        assert_eq!(id(&health, &done, true), None);
     }
 
     #[test]

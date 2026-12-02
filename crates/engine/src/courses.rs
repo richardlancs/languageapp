@@ -59,6 +59,9 @@ pub struct CourseDef {
     pub title_key: String,
     /// i18n key of the description.
     pub description_key: String,
+    /// Onboarding goal slugs (`healthcare`, `work_meetings`, ...) this course is written for. A learner with
+    /// one of these goals gets the course recommended and its words offered first (`Core::all_views`).
+    pub goals: Vec<String>,
     /// Skills the course trains.
     pub skills: Vec<SkillId>,
     /// Lessons in order.
@@ -83,6 +86,8 @@ struct CourseRow {
     id: String,
     title_key: String,
     description_key: String,
+    #[serde(default)]
+    goals: Vec<String>,
     skills: Vec<String>,
     lessons: Vec<LessonRow>,
 }
@@ -143,6 +148,15 @@ impl CourseCatalog {
                 if !course_ids.insert(c.id.clone()) {
                     return Err(invalid(format!("duplicate course {}", c.id)));
                 }
+                if let Some(g) = c.goals.iter().find(|g| {
+                    g.is_empty()
+                        || g.len() > 40
+                        || !g
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                }) {
+                    return Err(invalid(format!("{} has a bad goal slug {g:?}", c.id)));
+                }
                 let n = c.lessons.len();
                 if !(COURSE_LESSONS.0..=COURSE_LESSONS.1).contains(&n) {
                     return Err(invalid(format!("{} has {n} lessons", c.id)));
@@ -180,6 +194,7 @@ impl CourseCatalog {
                     id: c.id,
                     title_key: c.title_key,
                     description_key: c.description_key,
+                    goals: c.goals,
                     skills,
                     lessons,
                 });
@@ -253,6 +268,14 @@ impl CourseCatalog {
         &self.courses
     }
 
+    /// Authored courses written for any of `goals`, in catalog order.
+    pub fn for_goals(&self, goals: &[String]) -> Vec<&CourseDef> {
+        self.courses
+            .iter()
+            .filter(|c| c.goals.iter().any(|g| goals.contains(g)))
+            .collect()
+    }
+
     /// One course.
     pub fn get(&self, id: &str) -> Option<&CourseDef> {
         self.courses.iter().find(|c| c.id == id)
@@ -294,7 +317,7 @@ mod tests {
         let dir = content_dir();
         let cat = CourseCatalog::load(&dir).expect("load courses");
         assert_eq!(cat, CourseCatalog::builtin(), "builtin is the content file");
-        assert_eq!(cat.courses().len(), 5);
+        assert_eq!(cat.courses().len(), 7);
         let skills = crate::skills::SkillTable::load(&dir).expect("skills");
         let mut ids: HashSet<String> = HashSet::new();
         for f in fs::read_dir(dir.join("bank")).unwrap() {
@@ -344,6 +367,30 @@ mod tests {
         assert!(CourseCatalog::parse(&[&course("c", &misnumbered)]).is_err());
         let c = course("c", &five);
         assert!(CourseCatalog::parse(&[&c, &c]).is_err(), "duplicate course");
+    }
+
+    #[test]
+    fn healthcare_courses_are_tied_to_goals() {
+        let cat = CourseCatalog::builtin();
+        let health = vec!["healthcare".to_owned()];
+        let ids: Vec<&str> = cat
+            .for_goals(&health)
+            .into_iter()
+            .map(|c| c.id.as_str())
+            .collect();
+        assert_eq!(ids, ["healthcare-english", "workplace-english"]);
+        let work = vec!["work_meetings".to_owned()];
+        let ids: Vec<&str> = cat
+            .for_goals(&work)
+            .into_iter()
+            .map(|c| c.id.as_str())
+            .collect();
+        assert_eq!(ids, ["workplace-english"]);
+        assert_eq!(cat.for_goals(&["exam".to_owned()]).len(), 0);
+        assert_eq!(cat.for_goals(&[]).len(), 0);
+        let bad = "courses:\n  - id: c\n    title_key: t\n    description_key: d\n    goals: [\"Bad Goal\"]\n    skills: []\n    lessons: []\n";
+        let err = CourseCatalog::parse(&[bad]).unwrap_err().to_string();
+        assert!(err.contains("bad goal slug"), "{err}");
     }
 
     #[test]
