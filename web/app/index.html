@@ -12,18 +12,8 @@
       html[data-theme='dark'] { background: #0E1022; color-scheme: dark; }
       @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #0E1022; } }
     </style>
-    <!-- Apply the saved theme before first paint, so there is no flash. Same logic as src/theme/theme.ts
-         (storage key 'clearspeak.theme'; theme-color values are --color-primary and --color-bg in web/design/tokens.json). -->
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem('clearspeak.theme');
-          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-          var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0E1022' : '#2F3BD6');
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Apply the saved theme before first paint (no flash). See public/theme-init.js. -->
+    <script src="/theme-init.js"></script>
     <meta name="description" content="Say a sentence and see which English sounds you got right, with a tip made for speakers of your language." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Clearspeak: an English pronunciation coach that listens" />

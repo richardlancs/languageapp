@@ -64,9 +64,10 @@ describe('theme choice', () => {
   });
 });
 
-describe('index.html pre-paint script', () => {
+describe('pre-paint script (public/theme-init.js)', () => {
   const html = readFileSync(join(__dirname, '../../index.html'), 'utf8');
-  const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+  const script = readFileSync(join(__dirname, '../../public/theme-init.js'), 'utf8');
+  const tag = '<script src="/theme-init.js"></script>';
 
   it('reads the same storage key and uses the same browser colours as theme.ts', () => {
     expect(script).toContain(`'${THEME_KEY}'`);
@@ -75,7 +76,11 @@ describe('index.html pre-paint script', () => {
   });
 
   it('runs before the stylesheet module and sets data-theme', () => {
-    expect(html.indexOf('<script>')).toBeLessThan(html.indexOf('type="module"'));
+    // A classic (blocking) script in <head>, after the theme-color meta it updates and before the
+    // app module. No inline script: the production CSP is script-src 'self'.
+    expect(html).not.toMatch(/<script>/);
+    expect(html.indexOf(tag)).toBeGreaterThan(html.indexOf('name="theme-color"'));
+    expect(html.indexOf(tag)).toBeLessThan(html.indexOf('type="module"'));
     document.head.innerHTML = '<meta name="theme-color" content="#2F3BD6">';
     localStorage.setItem(THEME_KEY, 'dark');
     new Function(script)();

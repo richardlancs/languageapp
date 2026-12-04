@@ -1,0 +1,214 @@
+# ClearSpeak: the whole app on your own computer, with Docker only.
+#
+#   docker compose up -d          start (the first start downloads about 1.3 GB of models)
+#   open http://localhost:8080
+#   docker compose logs -f models watch the model download
+#   docker compose down           stop (your data is kept)
+#   docker compose down -v        stop and delete all data, including downloaded models
+#
+# Optional AI coach (a local LLM; adds a 2 GB download and is slow without a GPU):
+#   COACH=ollama docker compose --profile coach up -d
+#
+# Everything listens on this computer only (127.0.0.1). Open the app at http://localhost
+# (not this computer's network address): browsers only allow the microphone on localhost
+# or HTTPS. See INSTALL.md.
+
+name: clearspeak-app
+
+services:
+  # One-time download of the speech models into the `models` volume, checked by SHA-256.
+  # Later starts find the files and finish in a second.
+  models:
+    image: curlimages/curl:8.11.1
+    user: "0:0"
+    restart: "no"
+    volumes:
+      - models:/models
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cd /models
+        fetch() {
+          name="$$1"; url="$$2"; sha="$$3"
+          if [ -f "$$name" ] && [ "$$(cat "$$name.sha256" 2>/dev/null)" = "$$sha" ]; then
+            echo "have $$name"; return 0
+          fi
+          echo "downloading $$name from $$url"
+          rm -f "$$name" "$$name.sha256"
+          curl -fL --retry 5 --retry-all-errors --progress-bar -C - -o "$$name.part" "$$url"
+          if ! echo "$$sha  $$name.part" | sha256sum -c -s; then
+            echo "checksum mismatch for $$name; deleting it, run 'docker compose up -d' to retry"
+            rm -f "$$name.part"; exit 1
+          fi
+          mv "$$name.part" "$$name"; echo "$$sha" > "$$name.sha256"; chmod 644 "$$name"
+        }
+        R=https://github.com/richardlancs/languageapp/releases/download/models-v1
+        fetch A.int8.onnx "$$R/A.int8.onnx" a69eb6f062d21f8163c6f5a6228f7d7c45612367b8dc492ac136581a2c7816ae
+        fetch A.int8.onnx.vocab.json "$$R/A.int8.onnx.vocab.json" b854e8735c0c0117aef8b04836389423b8e286cb1339808ef5fcdb968e363353
+        fetch cmudict.dict "$$R/cmudict.dict" 81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22
+        K=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+        fetch kokoro-v1.0.onnx "$$K/kokoro-v1.0.onnx" 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5
+        fetch voices-v1.0.bin "$$K/voices-v1.0.bin" bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+        fetch ggml-large-v3-turbo-q5_0.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin 394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2
+        echo "all models ready"
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clearspeak
+      POSTGRES_PASSWORD: clearspeak
+      POSTGRES_DB: clearspeak
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clearspeak -d clearspeak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Recordings and reference audio (S3-compatible). Only reachable inside this compose network.
+  s3:
+    image: chrislusf/seaweedfs:4.55
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"local","credentials":[{"accessKey":"clearspeak","secretKey":"clearspeak-local"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' > /tmp/s3.json &&
+        exec weed server -dir=/data -volume.max=64 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    volumes:
+      - s3_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9333/cluster/status"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  s3-init:
+    image: amazon/aws-cli:2.17.0
+    restart: "no"
+    depends_on:
+      s3:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do aws --endpoint-url http://s3:8333 s3 ls >/dev/null 2>&1 && break; sleep 2; done
+        for b in clearspeak-audio clearspeak-reference; do
+          aws --endpoint-url http://s3:8333 s3api head-bucket --bucket "$$b" 2>/dev/null \
+            || aws --endpoint-url http://s3:8333 s3 mb "s3://$$b"
+        done
+    environment:
+      AWS_ACCESS_KEY_ID: clearspeak
+      AWS_SECRET_ACCESS_KEY: clearspeak-local
+      AWS_DEFAULT_REGION: us-east-1
+
+  scoring:
+    image: ghcr.io/richardlancs/clearspeak-scoring:${CLEARSPEAK_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      models:
+        condition: service_completed_successfully
+      s3-init:
+        condition: service_completed_successfully
+    environment:
+      SCORING_GRPC_ADDR: 0.0.0.0:50051
+      MODEL_PATH: /models/A.int8.onnx
+      MODEL_VOCAB_PATH: /models/A.int8.onnx.vocab.json
+      MODEL_VERSION: A-int8
+      LEXICON_PATH: /models/cmudict.dict
+      WHISPER_MODEL_PATH: /models/ggml-large-v3-turbo-q5_0.bin
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: us-east-1
+      S3_BUCKET_AUDIO: clearspeak-audio
+      S3_BUCKET_REFERENCE: clearspeak-reference
+      S3_ACCESS_KEY_ID: clearspeak
+      S3_SECRET_ACCESS_KEY: clearspeak-local
+      S3_FORCE_PATH_STYLE: "true"
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - models:/models:ro
+
+  api-gateway:
+    image: ghcr.io/richardlancs/clearspeak-api-gateway:${CLEARSPEAK_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      scoring:
+        condition: service_started
+    environment:
+      API_BIND_ADDR: 0.0.0.0:8080
+      DATABASE_URL: postgres://clearspeak:clearspeak@postgres:5432/clearspeak
+      SCORING_GRPC_ADDR: http://scoring:50051
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: us-east-1
+      S3_BUCKET_AUDIO: clearspeak-audio
+      S3_BUCKET_REFERENCE: clearspeak-reference
+      S3_ACCESS_KEY_ID: clearspeak
+      S3_SECRET_ACCESS_KEY: clearspeak-local
+      S3_FORCE_PATH_STYLE: "true"
+      WEB_BASE_URL: http://localhost:${CLEARSPEAK_PORT:-8080}
+      CORS_ALLOWED_ORIGINS: http://localhost:${CLEARSPEAK_PORT:-8080},http://127.0.0.1:${CLEARSPEAK_PORT:-8080}
+      SESSION_COOKIE_SECURE: "false"
+      LEXICON_PATH: /models/cmudict.dict
+      KOKORO_MODEL: /models/kokoro-v1.0.onnx
+      KOKORO_VOICES: /models/voices-v1.0.bin
+      # Coach and conversation partner: off (scripted) unless COACH=ollama with --profile coach.
+      LLM_PROVIDER: ${COACH:-off}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - models:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  # Loads the exercise bank into the database (safe to repeat; it upserts).
+  seed:
+    image: ghcr.io/richardlancs/clearspeak-api-gateway:${CLEARSPEAK_VERSION:-latest}
+    restart: "no"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    entrypoint: ["/usr/local/bin/clearspeak-seed"]
+    command: ["--database-url", "postgres://clearspeak:clearspeak@postgres:5432/clearspeak", "--bank", "/app/content/bank"]
+
+  web:
+    image: ghcr.io/richardlancs/clearspeak-web:${CLEARSPEAK_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CLEARSPEAK_PORT:-8080}:80"
+
+  # --- optional: local LLM for the coach and conversation partner ---
+  ollama:
+    profiles: [coach]
+    image: ollama/ollama:0.5.4
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+
+  ollama-pull:
+    profiles: [coach]
+    image: ollama/ollama:0.5.4
+    restart: "no"
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "for i in $$(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 2; done; ollama pull ${OLLAMA_MODEL:-qwen2.5:3b}"]
+
+volumes:
+  models:
+  postgres_data:
+  s3_data:
+  ollama:
