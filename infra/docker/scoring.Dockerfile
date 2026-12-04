@@ -13,10 +13,15 @@ COPY . .
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
+# FEATURES=whisper builds real Whisper ASR for free speech (whisper.cpp needs cmake + clang).
+ARG FEATURES=""
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends cmake clang libclang-dev \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json -p clearspeak-scoring
+RUN cargo chef cook --release --recipe-path recipe.json -p clearspeak-scoring ${FEATURES:+--features "$FEATURES"}
 COPY . .
-RUN cargo build --release -p clearspeak-scoring --bin scoring
+RUN cargo build --release -p clearspeak-scoring --bin scoring ${FEATURES:+--features "$FEATURES"}
 # The `ort` crate (download-binaries) fetches ONNX Runtime at build time. Depending on its
 # linkage mode the library is either static (nothing to copy) or a shared object in the ort
 # cache / target dir. Collect any libonnxruntime*.so* so the runtime stage can ship it.
@@ -40,6 +45,9 @@ RUN set -eu; cd /usr/local/lib; \
     done; \
     ldconfig
 COPY --from=builder /app/target/release/scoring /usr/local/bin/scoring
+# Default pronunciation-error classifier (config.rs DEFAULT_MDD_MODEL, relative to WORKDIR).
+# Without it scoring falls back to the baseline, which has no golden verdicts for the self-test.
+COPY ml/mdd/model/mdd-gbdt-v3.json /app/ml/mdd/model/mdd-gbdt-v3.json
 USER clearspeak
 # Only used when ort is built with load-dynamic; ignored when linked statically.
 ENV ORT_DYLIB_PATH=/usr/local/lib/libonnxruntime.so \

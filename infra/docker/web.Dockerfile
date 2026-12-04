@@ -7,6 +7,8 @@ WORKDIR /app/web/app
 COPY web/app/package.json web/app/pnpm-lock.yaml web/app/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/design/ /app/web/design/
+# The legal pages import docs/legal/*.md at build time.
+COPY docs/legal/ /app/docs/legal/
 COPY web/app/ ./
 ARG VITE_API_URL=http://127.0.0.1:8080
 ENV VITE_API_URL=$VITE_API_URL

@@ -13,10 +13,14 @@ ml
 # Small model files compiled into binaries with include_str!.
 !ml/prosody/model
 !ml/intelligibility/model
+# The default pronunciation-error classifier, loaded at runtime by scoring.
+!ml/mdd/model/mdd-gbdt-v3.json
 models
 spikes
 qa
 sections
 docs
+# The web app imports the legal pages at build time.
+!docs/legal
 # The host toolchain file would make rustup try to download components inside the build.
 rust-toolchain.toml

@@ -1,7 +1,7 @@
 /* Clearspeak service worker: app shell offline. Drill packs and queued attempts live in IndexedDB
  * (src/offline), not here. /v1 and /__mock requests are never intercepted. */
-const SHELL = 'cs-shell-v1';
-const PRECACHE = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
+const SHELL = 'cs-shell-v2';
+const PRECACHE = ['/', '/theme-init.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
