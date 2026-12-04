@@ -18,10 +18,19 @@ ARG FEATURES=""
 RUN apt-get update \
  && apt-get install -y --no-install-recommends cmake clang libclang-dev \
  && rm -rf /var/lib/apt/lists/*
+# whisper.cpp defaults to GGML_NATIVE (tuned to the build machine's CPU). Published images are
+# built on cloud runners and run on other CPUs (e.g. Apple chips under Docker Desktop), where
+# that crashes with SIGILL, so build for the architecture's baseline instead. On amd64 keep
+# AVX2/FMA/F16C (every x86-64 PC since about 2013); on arm64 the baseline includes NEON.
+# whisper-rs-sys passes GGML_* environment variables through to cmake.
+ARG TARGETARCH
+ENV GGML_NATIVE=OFF
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json -p clearspeak-scoring ${FEATURES:+--features "$FEATURES"}
+RUN if [ "$TARGETARCH" = "amd64" ]; then export GGML_AVX=ON GGML_AVX2=ON GGML_FMA=ON GGML_F16C=ON; fi; \
+    cargo chef cook --release --recipe-path recipe.json -p clearspeak-scoring ${FEATURES:+--features "$FEATURES"}
 COPY . .
-RUN cargo build --release -p clearspeak-scoring --bin scoring ${FEATURES:+--features "$FEATURES"}
+RUN if [ "$TARGETARCH" = "amd64" ]; then export GGML_AVX=ON GGML_AVX2=ON GGML_FMA=ON GGML_F16C=ON; fi; \
+    cargo build --release -p clearspeak-scoring --bin scoring ${FEATURES:+--features "$FEATURES"}
 # The `ort` crate (download-binaries) fetches ONNX Runtime at build time. Depending on its
 # linkage mode the library is either static (nothing to copy) or a shared object in the ort
 # cache / target dir. Collect any libonnxruntime*.so* so the runtime stage can ship it.
