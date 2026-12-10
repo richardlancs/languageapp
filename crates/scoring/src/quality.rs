@@ -17,11 +17,20 @@
 //! 3. [`apply`]: when severity is above 0, every `Wrong` or `Accented` phone
 //!    whose confidence is below `0.5 + severity * (bar_max - 0.5)` becomes
 //!    `Unjudged` (confidence capped at 0.49, no error); gated insertions are
-//!    dropped. Gated phones do not count in the word or overall score.
-//! 4. When severity is 1 and at least `hard_share` of the target phones were
-//!    gated, the scorer returns the no-speech outcome (overall 0, no words),
-//!    the same no-score path as silent audio, so the learner is asked to
-//!    record again instead of being given a score.
+//!    dropped.
+//! 4. Scores ([`lift`]): a gated phone is missing evidence, never perfect
+//!    evidence. The word and overall scores start from the ungated score (all
+//!    flags counted) and may rise toward the judged-only score (gated phones
+//!    left out) by at most `(judged - ungated) * max(0, 1 - lift_shrink *
+//!    gated share)`, and by at most `lift_cap_per_severity * severity` points.
+//!    Scoring only the judged phones lifted strong-accent speakers in heavy
+//!    noise above their own clean-audio score (dev, 10 dB SNR: +13.5 points on
+//!    average for the bottom quartile); with the bounded lift every accent
+//!    band's mean noisy score stays at or below its clean score.
+//! 5. At severity `withhold_severity` or above (estimated SNR 7 dB or less),
+//!    the scorer withholds the result: the no-speech outcome (overall 0, no
+//!    words), the same no-score path as silent audio, so the learner is asked
+//!    to record again instead of being given a score.
 //!
 //! With the gate on, `audio_quality.snr_db` reports the minimum-statistics
 //! estimate (the default estimate in `clearspeak_speech::audio::quality`, the
@@ -55,15 +64,24 @@ pub struct GateParams {
     pub use_reverb: bool,
     /// Confidence bar at severity 1 (0.5 at severity 0).
     pub bar_max: f32,
-    /// Share of gated target phones that, at severity 1, turns the result into
-    /// the no-speech outcome. Above 1 disables the hard gate.
-    pub hard_share: f32,
+    /// Severity at or above which the result is withheld (the no-speech
+    /// outcome). Above 1 disables withholding.
+    pub withhold_severity: f32,
+    /// How fast the score lift fades with the gated share (no lift at a gated
+    /// share of `1 / lift_shrink` or more).
+    pub lift_shrink: f32,
+    /// Largest lift above the ungated score, in points per unit of severity.
+    pub lift_cap_per_severity: f32,
 }
 
-/// Thresholds tuned on the dev half of the condition variants (grid over
-/// `snr_ok` 10..18, `snr_bad` 3/5, `bar_max` 0.7..1.0; constraint: clean, gain,
-/// SNR 20, phone-band and codec variants unchanged; objective: native false
-/// flags and native clips below 80 at SNR 10 and 5).
+/// Thresholds tuned on the dev half of the condition variants. Verdicts: grid
+/// over `snr_ok` 10..18, `snr_bad` 3/5, `bar_max` 0.7..1.0; constraint: clean,
+/// gain, SNR 20, phone-band and codec variants unchanged; objective: native
+/// false flags and native clips below 80 at SNR 10 and 5. Scores: grid over
+/// `lift_shrink` 2..12 and `lift_cap_per_severity` 3..15; constraint: at SNR 10
+/// and 5 every accent band's mean score at or below its clean-audio score and
+/// no more clips 5+ points above clean than with the gate off (+3 points);
+/// objective: native clips below 80.
 pub const PARAMS: GateParams = GateParams {
     snr_ok: 15.0,
     snr_bad: 5.0,
@@ -72,7 +90,9 @@ pub const PARAMS: GateParams = GateParams {
     min_offsets: 3,
     use_reverb: false,
     bar_max: 0.8,
-    hard_share: 0.6,
+    withhold_severity: 0.8,
+    lift_shrink: 4.0,
+    lift_cap_per_severity: 5.0,
 };
 
 /// Read `SCORING_QUALITY_GATE` (`on`/`1`/`true` turns the gate on; default off).
@@ -246,7 +266,7 @@ pub struct Gated {
     pub n_gated: usize,
     /// Target phones in all.
     pub n_target: usize,
-    /// Severity was 1 and at least `hard_share` of the target phones were gated.
+    /// Severity reached `withhold_severity`: withhold the result.
     pub hard: bool,
 }
 
@@ -290,9 +310,22 @@ pub fn apply(words: &mut [WordScore], severity: f32, p: &GateParams) -> Gated {
         w.phones = keep;
         *flags = new_flags;
     }
-    out.hard =
-        severity >= 1.0 && n_target > 0 && out.n_gated as f32 >= p.hard_share * n_target as f32;
+    out.hard = severity >= p.withhold_severity;
     out
+}
+
+/// The score of a word or utterance with gated phones (see the module docs):
+/// `ungated` (every flag counted) lifted toward `judged` (gated phones left
+/// out) by at most `(judged - ungated) * max(0, 1 - lift_shrink * gated_share)`
+/// and at most `lift_cap_per_severity * severity` points. Never below
+/// `ungated`, never above `max(ungated, judged)`, and equal to `ungated` when the
+/// gated share is `1 / lift_shrink` or more.
+pub fn lift(ungated: u8, judged: u8, gated_share: f32, severity: f32, p: &GateParams) -> u8 {
+    let room = f32::from(judged.saturating_sub(ungated));
+    let keep = (1.0 - p.lift_shrink * gated_share.clamp(0.0, 1.0)).max(0.0);
+    let cap = p.lift_cap_per_severity * severity.clamp(0.0, 1.0);
+    let up = (room * keep).min(cap).max(0.0);
+    (f32::from(ungated) + up).round().min(100.0) as u8
 }
 
 /// The words with gated phones removed (and words left empty dropped), for the
@@ -460,14 +493,41 @@ mod tests {
         assert_eq!(p.error, None);
         assert!(p.confidence < 0.5);
         assert_eq!(words[0].phones[1].level, Some(PhoneLevel::Wrong));
-        assert!(!g.hard, "2 of 4 is under hard_share");
+        assert!(g.hard, "severity 1 withholds");
         let judged = judged(&words, &g.gated);
         assert_eq!(judged.len(), 1, "the all-gated word is dropped");
         assert_eq!(judged[0].phones.len(), 2);
     }
 
     #[test]
-    fn severity_zero_changes_nothing_and_hard_needs_full_severity() {
+    fn lift_never_goes_above_ungated_more_than_allowed() {
+        let p = PARAMS;
+        for u in (0..=100u8).step_by(5) {
+            for j in (0..=100u8).step_by(5) {
+                for gi in 0..=10 {
+                    for si in 0..=10 {
+                        let (g, s) = (gi as f32 / 10.0, si as f32 / 10.0);
+                        let v = lift(u, j, g, s, &p);
+                        assert!(v >= u, "never below ungated: {u} {j} {g} {s} -> {v}");
+                        assert!(v <= u.max(j), "never above max(ungated, judged)");
+                        assert!(
+                            f32::from(v) <= f32::from(u) + p.lift_cap_per_severity * s + 0.5,
+                            "lift capped by severity: {u} {j} {g} {s} -> {v}"
+                        );
+                        if g >= 1.0 / p.lift_shrink || s == 0.0 {
+                            assert_eq!(v, u, "no lift: {u} {j} {g} {s}");
+                        }
+                    }
+                }
+            }
+        }
+        // Example: 70 ungated, 90 judged, 10% gated, severity 0.5 ->
+        // min(20 * 0.6, 2.5) = 2.5 -> 73 (rounded).
+        assert_eq!(lift(70, 90, 0.1, 0.5, &p), 73);
+    }
+
+    #[test]
+    fn severity_zero_changes_nothing_and_withholding_starts_at_its_threshold() {
         let w = vec![word(vec![phone(
             PhoneLevel::Wrong,
             0.55,
@@ -480,7 +540,11 @@ mod tests {
         let mut b = w.clone();
         assert!(apply(&mut b, 1.0, &PARAMS).hard);
         let mut c = w.clone();
-        let g = apply(&mut c, 0.9, &PARAMS);
+        let g = apply(&mut c, PARAMS.withhold_severity, &PARAMS);
+        assert_eq!(g.n_gated, 1);
+        assert!(g.hard, "withheld from withhold_severity up");
+        let mut d = w.clone();
+        let g = apply(&mut d, PARAMS.withhold_severity - 0.01, &PARAMS);
         assert_eq!(g.n_gated, 1);
         assert!(!g.hard);
     }

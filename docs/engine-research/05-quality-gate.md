@@ -51,3 +51,34 @@ one LibriSpeech speaker (whose recordings genuinely read 8-15 dB) lose false fla
 ## Checks (Mac)
 fmt clean; clippy `-D warnings` clean; `cargo test -p clearspeak-scoring --release` 54 passed (8 new);
 real_model 4/4; self_test 7/7 with the gate on (golden clips unaffected).
+
+## v2 (2026-12-10): no score inflation
+
+The v1 gate scored only the judged phones, which lifted strong-accent speakers in heavy noise above
+their own clean score (test half SNR 10: bottom-quartile mean +11.8 vs clean). v2 treats a gated
+phone as **missing evidence, never perfect evidence**:
+- Scores start from the ungated score and may rise toward the judged-only score by at most
+  `(judged − ungated)·max(0, 1 − 4·gated share)` and at most `5·severity` points (`quality::lift`).
+- At severity ≥ 0.8 (estimated SNR ≤ 7 dB) the result is withheld (existing no-speech path: "record
+  again").
+- Tuned on dev (grid over shrink 2-12, cap 3-15; constraint: every band's mean noisy score ≤ clean).
+
+Test half, per clip vs the same clip on clean audio (gate off):
+
+| condition | run | so762 clips > clean+5 | mean noisy − clean, so762 top / mid / bottom | no score so762 / native |
+|---|---|---|---|---|
+| SNR 10 | off | 12% | −3.5 / −7.3 / −6.0 | 0 / 0 |
+| SNR 10 | v1 | 37% | +1.1 / +3.3 / **+11.8** | 0 / 0 |
+| SNR 10 | **v2** | 13% | −3.1 / −6.5 / −5.0 | 0 / 1 |
+| SNR 5 | off | 8% | −9.2 / −18.4 / −13.5 | 5 / 0 |
+| SNR 5 | v1 | 29% | −1.6 / −2.4 / **+8.6** | 6 / 0 |
+| SNR 5 | **v2** | 11% of scored | −3.5 / −13.0 / −11.9 | 249 / 36 |
+
+Phone-level gains stay (SNR 10 native false flags wrong .010 → .002, accented .008 → .000, both
+significant by paired speaker bootstrap). Overall-score gains for native speakers at SNR 10 are gone
+(native < 80: 7 → 7); at SNR 5 about half of clips are asked to re-record. Clean, gain, SNR 20, phone
+band, codec and reverb: identical to gate off. Checks (Mac): fmt, clippy, scoring 57 passed,
+self_test 7/7 with the gate on, real_model 4/4.
+
+Recommendation: the gate is safe to turn on for the "record again" and phone-level protection, but
+its overall-score effect at moderate noise is now neutral by design.

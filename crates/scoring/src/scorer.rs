@@ -466,42 +466,51 @@ impl Scorer {
             strict::add_insertions(&mut w.phones, &e.insertions, table);
         }
         // Recording-quality gate: doubtful flags on a noisy recording become
-        // `Unjudged` and do not count in the scores.
+        // `Unjudged`; scores may rise only boundedly toward the judged-only
+        // score (`quality::lift`); a very noisy recording gets no score.
+        let gp = &quality::PARAMS;
+        let mut pre_gate: Option<Vec<WordScore>> = None;
         let gate = self.quality_gate.then(|| {
             let q = quality::estimate(&input.samples);
             if let Some(snr) = q.snr_db {
                 quality.snr_db = snr.max(0.0);
             }
-            let sev = quality::severity(&q, &quality::PARAMS);
-            quality::apply(&mut out_words, sev, &quality::PARAMS)
+            let sev = quality::severity(&q, gp);
+            pre_gate = (sev > 0.0).then(|| out_words.clone());
+            (sev, quality::apply(&mut out_words, sev, gp))
         });
-        if gate.as_ref().is_some_and(|g| g.hard) {
+        if gate.as_ref().is_some_and(|(_, g)| g.hard) {
             let mut result = empty(quality);
             result.audio_quality.too_short = false;
             return Ok(done(result, timings, aligned.phones));
         }
+        let severity = gate.as_ref().map_or(0.0, |(s, _)| *s);
         let mut gated: Vec<Vec<bool>> = match &gate {
-            Some(g) => g.gated.clone(),
+            Some((_, g)) => g.gated.clone(),
             None => out_words
                 .iter()
                 .map(|w| vec![false; w.phones.len()])
                 .collect(),
         };
-        for (w, g) in out_words.iter_mut().zip(&gated) {
-            let judged: Vec<_> = w
-                .phones
-                .iter()
-                .zip(g)
-                .filter(|(_, g)| !**g)
-                .map(|(p, _)| *p)
-                .collect();
-            // A word whose every flag was gated keeps its ungated score.
-            let scored = if judged.is_empty() {
-                &w.phones
-            } else {
-                &judged
-            };
-            w.score_0_100 = strict::word_score(scored, table);
+        for (i, (w, g)) in out_words.iter_mut().zip(&gated).enumerate() {
+            w.score_0_100 = strict::word_score(&w.phones, table);
+            if let Some(pre) = pre_gate.as_ref().filter(|_| g.iter().any(|x| *x)) {
+                let judged: Vec<_> = w
+                    .phones
+                    .iter()
+                    .zip(g)
+                    .filter(|(_, g)| !**g)
+                    .map(|(p, _)| *p)
+                    .collect();
+                let ungated = strict::word_score(&pre[i].phones, table);
+                let judged = if judged.is_empty() {
+                    ungated
+                } else {
+                    strict::word_score(&judged, table)
+                };
+                let share = g.iter().filter(|x| **x).count() as f32 / g.len().max(1) as f32;
+                w.score_0_100 = quality::lift(ungated, judged, share, severity, gp);
+            }
             w.start_ms = w.phones.iter().map(|p| p.start_ms).min().unwrap_or(0);
             w.end_ms = w.phones.iter().map(|p| p.end_ms).max().unwrap_or(0);
         }
@@ -532,26 +541,29 @@ impl Scorer {
         timings.prosody = t3.elapsed();
         let status = outcome.check.status;
         if status != clearspeak_domain::UtteranceStatus::Matched {
-            gated = gated
-                .into_iter()
-                .zip(&outcome.covered)
-                .filter_map(|(g, c)| c.then_some(g))
-                .collect();
-            out_words = out_words
-                .into_iter()
-                .zip(&outcome.covered)
-                .filter_map(|(w, c)| c.then_some(w))
-                .collect();
-        }
-        let overall_0_100 = if gate.as_ref().is_some_and(|g| g.n_gated > 0) {
-            let judged = quality::judged(&out_words, &gated);
-            if judged.is_empty() {
-                strict::overall(&out_words, status, table)
-            } else {
-                strict::overall(&judged, status, table)
+            fn keep<T>(v: Vec<T>, covered: &[bool]) -> Vec<T> {
+                v.into_iter()
+                    .zip(covered)
+                    .filter_map(|(x, c)| c.then_some(x))
+                    .collect()
             }
-        } else {
-            strict::overall(&out_words, status, table)
+            gated = keep(gated, &outcome.covered);
+            pre_gate = pre_gate.map(|p| keep(p, &outcome.covered));
+            out_words = keep(out_words, &outcome.covered);
+        }
+        let overall_0_100 = match (&gate, &pre_gate) {
+            (Some((_, g)), Some(pre)) if g.n_gated > 0 => {
+                let ungated = strict::overall(pre, status, table);
+                let judged = quality::judged(&out_words, &gated);
+                let judged = if judged.is_empty() {
+                    ungated
+                } else {
+                    strict::overall(&judged, status, table)
+                };
+                let share = g.n_gated as f32 / g.n_target.max(1) as f32;
+                quality::lift(ungated, judged, share, severity, gp)
+            }
+            _ => strict::overall(&out_words, status, table),
         };
         let result = ScoringResult {
             attempt_id: input.attempt_id,
@@ -873,22 +885,61 @@ known N OW1 N
     }
 
     #[test]
-    fn quality_gate_on_noise_keeps_only_confident_flags() {
-        // A steady signal with no pause reads as noise (SNR about 0 dB, severity 1).
+    fn quality_gate_withholds_the_score_on_unusable_audio() {
+        // A steady signal with no pause reads as noise (SNR about 0 dB, severity 1):
+        // no score, the learner is asked to record again.
         let mut script = vec![None, Some("k"), Some("ɛ"), Some("t")];
         script.resize(20, None);
         let inp = input("cat", 0.4);
-        let r = scorer(script).with_quality_gate(true).score(&inp).unwrap();
+        let r = scorer(script.clone())
+            .with_quality_gate(true)
+            .score(&inp)
+            .unwrap();
         r.validate().unwrap();
         assert!(r.audio_quality.snr_db < 1.0, "{}", r.audio_quality.snr_db);
-        for p in all_phones(&r) {
-            match p.level {
-                Some(PhoneLevel::Wrong | PhoneLevel::Accented) => {
-                    assert!(p.confidence >= crate::quality::PARAMS.bar_max, "{p:?}")
-                }
-                Some(PhoneLevel::Unjudged) => assert!(p.confidence < 0.5 && p.error.is_none()),
-                _ => {}
-            }
+        assert!(!r.audio_quality.too_short);
+        assert_eq!(r.overall_0_100, 0);
+        assert!(r.words.is_empty());
+        assert_eq!(
+            r.utterance_check.as_ref().map(|c| c.status),
+            Some(UtteranceStatus::NoSpeech)
+        );
+        // Gate off: the same clip is scored as before.
+        let off = scorer(script).score(&inp).unwrap();
+        assert!(!off.words.is_empty());
+    }
+
+    #[test]
+    fn quality_gate_never_scores_above_the_ungated_score_plus_its_cap() {
+        // Moderate noise (severity strictly between 0 and the withholding
+        // threshold): every word and the overall stay within the bounded lift.
+        let mut script = vec![None, Some("k"), Some("ɛ"), Some("t")];
+        script.resize(20, None);
+        // 0.2 s of signal, 0.2 s at 0.15 x the amplitude: about 13 dB, in the ramp.
+        let mut samples = speech(0.2);
+        samples.extend(speech(0.2).iter().map(|v| v * 0.15));
+        let inp = ScoreInput {
+            samples,
+            ..input("cat", 0.4)
+        };
+        let q = crate::quality::estimate(&inp.samples);
+        let sev = crate::quality::severity(&q, &crate::quality::PARAMS);
+        assert!(
+            sev > 0.0 && sev < crate::quality::PARAMS.withhold_severity,
+            "moderate severity expected, got {sev} ({q:?})"
+        );
+        let off = scorer(script.clone()).score(&inp).unwrap();
+        let on = scorer(script).with_quality_gate(true).score(&inp).unwrap();
+        on.validate().unwrap();
+        let cap = crate::quality::PARAMS.lift_cap_per_severity * sev + 0.5;
+        assert!(f32::from(on.overall_0_100) <= f32::from(off.overall_0_100) + cap);
+        assert!(
+            on.overall_0_100 >= off.overall_0_100,
+            "never below the ungated score"
+        );
+        assert_eq!(on.words.len(), off.words.len());
+        for (a, b) in on.words.iter().zip(&off.words) {
+            assert!(f32::from(a.score_0_100) <= f32::from(b.score_0_100) + cap);
         }
     }
 
