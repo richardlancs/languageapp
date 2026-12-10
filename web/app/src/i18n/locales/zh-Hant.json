@@ -1084,7 +1084,7 @@
   "focus.confirm.title": "現在離開嗎？",
   "focus.leave": "離開",
   "nav.learn": "學習",
-  "nav.search": "搜尋或跳轉…",
+  "nav.search": "搜尋",
   "nav.sidebar": "側邊欄",
   "nav.collapse": "收合側邊欄",
   "nav.expand": "展開側邊欄",
@@ -1126,7 +1126,7 @@
   "home.enterHint": "開始",
   "results.overall": "總分",
   "results.play.compare": "比較示範和你的錄音",
-  "coach.basis": "根據你的發音標記寫的說明。標記才是我們測得的結果。",
+  "coach.basis": "教練說明（AI），根據你的發音標記撰寫。標記才是我們測得的結果。",
   "results.measured": "根據你的錄音測得",
   "landing.index.label": "頁面章節",
   "landing.scene.speak": "開口說",
@@ -1144,5 +1144,10 @@
   "landing.see.sampleLabel": "單字 think 的範例結果：/θ/ 被聽成 /s/，其他三個音清晰",
   "landing.see.example": "範例",
   "account.section.label": "帳戶設定分區",
-  "account.section.profile": "個人資料"
+  "account.section.profile": "個人資料",
+  "palette.failed": "操作未成功。請檢查網路連線後再試一次。",
+  "routeError.title": "此頁面未能載入",
+  "routeError.body": "Clearspeak 可能剛剛更新。請重新載入以取得最新版本。",
+  "routeError.reload": "重新載入",
+  "results.strictnessLink": "回饋太嚴或太鬆？去調整"
 }

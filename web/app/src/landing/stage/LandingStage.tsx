@@ -40,20 +40,21 @@ export function LandingStage({ sceneSelector }: { sceneSelector: string }) {
     const el = canvas.current;
     if (!el) return;
     const saveData = (navigator as Navigator & { connection?: Connection }).connection?.saveData === true;
-    if (saveData || !hasWebGL2()) return;
+    // Reduced motion: the camera follows scroll, which is motion; the still poster and the text tell the same story.
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (saveData || reduced) return;
 
     let tops: number[] = [];
     const measure = () => {
       tops = [...document.querySelectorAll<HTMLElement>(sceneSelector)].map((n) => n.getBoundingClientRect().top + window.scrollY);
     };
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(document.body);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(document.body);
     // The reading line sits 40% down the viewport: a scene starts as its heading reaches it.
     const getStory = () => storyFromScroll(tops, window.scrollY + window.innerHeight * 0.4);
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lite = window.matchMedia('(max-width: 759px)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
+    const lite = window.matchMedia?.('(max-width: 759px)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
 
     let disposed = false;
     let dispose: (() => void) | undefined;
@@ -61,29 +62,36 @@ export function LandingStage({ sceneSelector }: { sceneSelector: string }) {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
     const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
     const handle = idle(() => {
-      void import('./soundSculpture').then(({ createSculpture }) => {
-        if (disposed) return;
-        try {
-          dispose = createSculpture({
-            canvas: el,
-            getStory,
-            reducedMotion: reduced,
-            lite,
-            onReady: () => {
-              setReady(true);
-              // Lets page copy that describes the 3D scene (the "Illustration" caption) show only with it.
-              document.documentElement.dataset.stage = '3d';
-            },
-          }).dispose;
-        } catch {
-          // A context that fails to start leaves the poster in place.
-        }
-      });
+      if (disposed || !hasWebGL2()) return;
+      import('./soundSculpture')
+        .then(({ createSculpture }) => {
+          if (disposed) return;
+          try {
+            dispose = createSculpture({
+              canvas: el,
+              getStory,
+              reducedMotion: false,
+              lite,
+              onReady: () => {
+                setReady(true);
+                // Lets page copy that describes the 3D scene (the "Illustration" caption) show only with it.
+                document.documentElement.dataset.stage = '3d';
+              },
+              onLost: () => {
+                setReady(false);
+                delete document.documentElement.dataset.stage;
+              },
+            }).dispose;
+          } catch {
+            // A context that fails to start leaves the poster in place.
+          }
+        })
+        .catch(() => undefined); // the chunk failed to load: the poster stays
     });
     return () => {
       disposed = true;
       cancelIdle(handle as number);
-      ro.disconnect();
+      ro?.disconnect();
       dispose?.();
       delete document.documentElement.dataset.stage;
     };

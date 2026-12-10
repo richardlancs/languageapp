@@ -1084,7 +1084,7 @@
   "focus.confirm.title": "今すぐ退出しますか？",
   "focus.leave": "退出",
   "nav.learn": "学ぶ",
-  "nav.search": "検索・移動…",
+  "nav.search": "検索",
   "nav.sidebar": "サイドバー",
   "nav.collapse": "サイドバーを閉じる",
   "nav.expand": "サイドバーを開く",
@@ -1126,7 +1126,7 @@
   "home.enterHint": "で開始",
   "results.overall": "総合",
   "results.play.compare": "お手本と自分の録音を比べる",
-  "coach.basis": "音の判定をもとに書いたメモです。判定そのものが測定結果です。",
+  "coach.basis": "コーチのメモ（AI）：音の判定をもとに書かれています。判定そのものが測定結果です。",
   "results.measured": "録音から測定",
   "landing.index.label": "セクション",
   "landing.scene.speak": "話す",
@@ -1144,5 +1144,10 @@
   "landing.see.sampleLabel": "単語 think の結果例：/θ/ が /s/ と聞こえ、ほかの3音は明瞭",
   "landing.see.example": "例",
   "account.section.label": "アカウントの項目",
-  "account.section.profile": "プロフィール"
+  "account.section.profile": "プロフィール",
+  "palette.failed": "うまくいきませんでした。接続を確認して、もう一度お試しください。",
+  "routeError.title": "このページを読み込めませんでした",
+  "routeError.body": "Clearspeak が更新されたばかりかもしれません。再読み込みして最新版にしてください。",
+  "routeError.reload": "再読み込み",
+  "results.strictnessLink": "判定が厳しすぎる・甘すぎる？変更する"
 }

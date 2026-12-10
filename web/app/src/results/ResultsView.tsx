@@ -9,8 +9,8 @@ import styles from './Results.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
-import { CountUp } from './CountUp';
 import { change, type TakeSnapshot } from './previousTake';
+import { Link } from 'react-router';
 import { AdviceContext } from './advice';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
@@ -281,7 +281,8 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             {t('results.overall')}
           </span>
           <span>
-            <CountUp className={styles.scoreNum} from={previous?.score ?? null} to={result.overall_0_100} />
+            {/* A plain number: a counting animation would make a measured score look produced. */}
+            <span className={styles.scoreNum}>{result.overall_0_100}</span>
             <span className={styles.scoreOf}>/100</span>
           </span>
           <span className={styles.scoreBar} aria-hidden="true">
@@ -290,9 +291,6 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
         </div>
       </div>
 
-      <AdviceContext.Provider value={advice}>
-        {coach ?? (adviceTip ? <AdviceCard text={adviceTip} /> : null)}
-      </AdviceContext.Provider>
 
       <div className={styles.actionBar}>
         <div className="actions">
@@ -462,7 +460,17 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             </li>
           ))}
         </ul>
+        <p className="caption">
+          <Link to="/account#feedback">{t('results.strictnessLink')}</Link>
+        </p>
       </details>
+      </div>
+
+      {/* Interpretation after measurement: the coach note comes below the sounds on phones, beside them on wide screens. */}
+      <div className={styles.coachArea}>
+        <AdviceContext.Provider value={advice}>
+          {coach ?? (adviceTip ? <AdviceCard text={adviceTip} /> : null)}
+        </AdviceContext.Provider>
       </div>
       </div>
     </section>

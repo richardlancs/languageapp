@@ -1084,7 +1084,7 @@
   "focus.confirm.title": "अभी बाहर निकलें?",
   "focus.leave": "बाहर निकलें",
   "nav.learn": "सीखें",
-  "nav.search": "खोजें या जाएँ…",
+  "nav.search": "खोजें",
   "nav.sidebar": "साइडबार",
   "nav.collapse": "साइडबार छोटा करें",
   "nav.expand": "साइडबार बड़ा करें",
@@ -1126,7 +1126,7 @@
   "home.enterHint": "शुरू करने के लिए",
   "results.overall": "कुल",
   "results.play.compare": "उदाहरण की तुलना अपनी रिकॉर्डिंग से करें",
-  "coach.basis": "आपकी ध्वनि-जाँच के आधार पर लिखा नोट। जाँच के निशान ही मापे गए परिणाम हैं।",
+  "coach.basis": "कोच का नोट (AI), आपकी ध्वनि-जाँच के आधार पर लिखा गया। जाँच के निशान ही मापे गए परिणाम हैं।",
   "results.measured": "आपकी रिकॉर्डिंग से मापा गया",
   "landing.index.label": "अनुभाग",
   "landing.scene.speak": "बोलें",
@@ -1144,5 +1144,10 @@
   "landing.see.sampleLabel": "शब्द think का उदाहरण नतीजा: /θ/ को /s/ सुना गया, बाकी तीन ध्वनियाँ साफ़",
   "landing.see.example": "उदाहरण",
   "account.section.label": "खाते के अनुभाग",
-  "account.section.profile": "प्रोफ़ाइल"
+  "account.section.profile": "प्रोफ़ाइल",
+  "palette.failed": "यह नहीं हो पाया। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "routeError.title": "यह पेज लोड नहीं हुआ",
+  "routeError.body": "हो सकता है Clearspeak अभी अपडेट हुआ हो। नया संस्करण पाने के लिए पेज फिर से लोड करें।",
+  "routeError.reload": "फिर से लोड करें",
+  "results.strictnessLink": "प्रतिक्रिया बहुत सख़्त या बहुत आसान लगी? बदलें"
 }

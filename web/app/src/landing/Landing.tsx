@@ -158,7 +158,7 @@ function SceneIndex({ active }: { active: number }) {
       <ol>
         {SCENES.map((sc, i) => (
           <li key={sc.id}>
-            <a href={`#${sc.id}`} aria-current={i === active ? 'true' : undefined}>
+            <a href={`#${sc.id}`} aria-current={i === active ? 'location' : undefined}>
               <span className={styles.indexLabel}>{t(sc.label)}</span>
               <span className={styles.indexNum}>{String(i + 1).padStart(2, '0')}</span>
             </a>

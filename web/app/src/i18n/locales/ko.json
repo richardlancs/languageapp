@@ -1084,7 +1084,7 @@
   "focus.confirm.title": "지금 나갈까요?",
   "focus.leave": "나가기",
   "nav.learn": "학습",
-  "nav.search": "검색 또는 이동…",
+  "nav.search": "검색",
   "nav.sidebar": "사이드바",
   "nav.collapse": "사이드바 접기",
   "nav.expand": "사이드바 펼치기",
@@ -1126,7 +1126,7 @@
   "home.enterHint": "시작",
   "results.overall": "종합",
   "results.play.compare": "예시와 내 녹음 비교",
-  "coach.basis": "소리 판정을 바탕으로 쓴 메모입니다. 판정이 실제 측정 결과입니다.",
+  "coach.basis": "코치 메모(AI): 소리 판정을 바탕으로 작성했습니다. 판정이 실제 측정 결과입니다.",
   "results.measured": "내 녹음에서 측정",
   "landing.index.label": "섹션",
   "landing.scene.speak": "말하기",
@@ -1144,5 +1144,10 @@
   "landing.see.sampleLabel": "단어 think의 예시 결과: /θ/가 /s/로 들렸고 나머지 세 소리는 정확",
   "landing.see.example": "예시",
   "account.section.label": "계정 항목",
-  "account.section.profile": "프로필"
+  "account.section.profile": "프로필",
+  "palette.failed": "실행하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "routeError.title": "이 페이지를 불러오지 못했습니다",
+  "routeError.body": "Clearspeak이 방금 업데이트되었을 수 있습니다. 새로고침하여 최신 버전을 받으세요.",
+  "routeError.reload": "새로고침",
+  "results.strictnessLink": "피드백이 너무 엄격하거나 느슨한가요? 변경하기"
 }

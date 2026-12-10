@@ -8,7 +8,7 @@ import { useT } from '../i18n/useT';
 import { KIND_LABEL } from '../practice/kinds';
 import { sessionApi } from '../session/api';
 import { useTheme } from '../theme/theme';
-import { GROUP_ORDER, search, type Entry, type EntryGroup } from './palette';
+import { GROUP_ORDER, search, skillKeywords, type Entry, type EntryGroup } from './palette';
 import s from './CommandPalette.module.css';
 
 const OPEN_EVENT = 'cs:palette';
@@ -51,10 +51,12 @@ function useDynamicEntries(active: boolean): Entry[] {
           label: it.text,
           lang: 'en',
           hint: [KIND_LABEL[it.type], it.level].filter(Boolean).join(' · '),
-          keywords: it.primary_skill ?? undefined,
+          keywords: skillKeywords(it.primary_skill),
           to: speak ? `/speak/free/${it.id}` : `/practice/${it.id}`,
         });
       }
+      // Both failed (offline, say): try again on the next open.
+      if (!courses && !items) loaded.current = false;
       setEntries(out);
     });
   }, [active]);
@@ -75,6 +77,7 @@ export function CommandPalette() {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const listId = useId();
   const dynamic = useDynamicEntries(open);
 
@@ -102,6 +105,7 @@ export function CommandPalette() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (ref.current?.open) close();
+        else if (document.querySelector('dialog[open]')) return; // another dialog (the shortcut sheet) is open
         else show();
       } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target) && !ref.current?.open && !document.querySelector('dialog[open]')) {
         e.preventDefault();
@@ -158,14 +162,20 @@ export function CommandPalette() {
   const current = results[Math.min(active, results.length - 1)];
 
   async function choose(e: Entry | undefined) {
-    if (!e) return;
+    if (!e || busy) return;
+    setFailed(false);
     if (e.to) {
       close();
       nav(e.to);
       return;
     }
-    await e.run?.();
-    close();
+    try {
+      await e.run?.();
+      close();
+    } catch {
+      // Stay open and say so; the learner can try again or pick something else.
+      setFailed(true);
+    }
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -176,8 +186,10 @@ export function CommandPalette() {
       e.preventDefault();
       setActive((a) => (results.length ? (a - 1 + results.length) % results.length : 0));
     } else if (e.key === 'Home') {
+      e.preventDefault();
       setActive(0);
     } else if (e.key === 'End') {
+      e.preventDefault();
       setActive(Math.max(0, results.length - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -209,7 +221,7 @@ export function CommandPalette() {
               ref={input}
               className={s.input}
               role="combobox"
-              aria-expanded="true"
+              aria-expanded={results.length > 0}
               aria-controls={listId}
               aria-autocomplete="list"
               aria-activedescendant={current ? `${listId}-${current.id}` : undefined}
@@ -260,6 +272,11 @@ export function CommandPalette() {
             })}
           </ul>
           {results.length === 0 ? <p className={s.empty}>{t('palette.empty', { q })}</p> : null}
+          {failed ? (
+            <p className={s.empty} role="alert">
+              {t('palette.failed')}
+            </p>
+          ) : null}
           <p className={`${s.foot} kbd-hint`} aria-hidden="true">
             <span>
               <kbd>↑</kbd>

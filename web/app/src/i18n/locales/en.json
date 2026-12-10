@@ -1083,7 +1083,7 @@
   "focus.confirm.title": "Leave now?",
   "focus.leave": "Leave",
   "nav.learn": "Learn",
-  "nav.search": "Search or jump to…",
+  "nav.search": "Search",
   "nav.sidebar": "Sidebar",
   "nav.collapse": "Collapse sidebar",
   "nav.expand": "Expand sidebar",
@@ -1125,7 +1125,7 @@
   "home.enterHint": "to start",
   "results.overall": "Overall",
   "results.play.compare": "Compare the example with your take",
-  "coach.basis": "A note written from your sound marks. The marks are what we measured.",
+  "coach.basis": "Coach note (AI), written from your sound marks. The marks are what we measured.",
   "results.measured": "Measured from your recording",
   "landing.index.label": "Sections",
   "landing.scene.speak": "Speak",
@@ -1143,5 +1143,10 @@
   "landing.see.sampleLabel": "Example result for the word think: /θ/ heard as /s/, the other three sounds clear",
   "landing.see.example": "Example",
   "account.section.label": "Account sections",
-  "account.section.profile": "Profile"
+  "account.section.profile": "Profile",
+  "palette.failed": "That didn't work. Check your connection and try again.",
+  "routeError.title": "This page didn't load",
+  "routeError.body": "Clearspeak may have just been updated. Reload to get the latest version.",
+  "routeError.reload": "Reload",
+  "results.strictnessLink": "Feedback too strict or too easy? Change it"
 }

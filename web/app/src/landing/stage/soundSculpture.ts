@@ -41,6 +41,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface SculptureOptions {
+  /** The GL context was lost (GPU reset, too many contexts): show the poster again. */
+  onLost?: () => void;
   canvas: HTMLCanvasElement;
   /** Story position: section index + progress through it (0..6). */
   getStory: () => number;
@@ -77,7 +79,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Illustrative loudness envelope of "think" (not a real recording): fricative, vowel, nasal, burst. */
 function envelope(u: number): number {
-  if (u < BOUNDS[1]) return 0.22 + 0.06 * Math.sin(u * 180);
+  if (u < BOUNDS[1]) return 0.2 + 0.03 * Math.sin(u * 120); // noisy fricative, kept soft
   if (u < BOUNDS[2]) {
     const k = (u - BOUNDS[1]) / (BOUNDS[2] - BOUNDS[1]);
     return 0.35 + 0.6 * Math.sin(Math.PI * Math.min(1, k * 1.15)) ** 0.6;
@@ -125,7 +127,7 @@ function shadowTexture(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
-export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady }: SculptureOptions): Sculpture {
+export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady, onLost }: SculptureOptions): Sculpture {
   const renderer = new WebGLRenderer({ canvas, antialias: !lite, alpha: false, powerPreference: 'high-performance' });
   let dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 1.75);
   renderer.setPixelRatio(dpr);
@@ -138,7 +140,8 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
   scene.background = STAGE;
   scene.fog = new FogExp2(STAGE.getHex(), 0.055);
   const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  const env = pmrem.fromScene(room, 0.04).texture;
   scene.environment = env;
   scene.environmentIntensity = 0.55;
 
@@ -188,7 +191,7 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
   const blockGeo = new RoundedBoxGeometry(0.78, 1, 0.78, 5, 0.11);
   const shadowTex = shadowTexture();
   const blocks = LABELS.map((label, i) => {
-    const mat = new MeshPhysicalMaterial({ color: CERAMIC.clone(), roughness: 0.26, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.3, sheenColor: new Color('#9FB4C9'), transparent: true, opacity: 0 });
+    const mat = new MeshPhysicalMaterial({ color: CERAMIC.clone(), roughness: 0.26, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.3, sheenColor: new Color('#9FB4C9'), emissive: new Color('#000000') });
     const mesh = new Mesh(blockGeo, mat);
     const labelTex = labelTexture(label);
     const sprite = new Sprite(new SpriteMaterial({ map: labelTex, transparent: true, opacity: 0, depthWrite: false }));
@@ -275,8 +278,8 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
   const SHOTS: [Vector3, Vector3][] = [
     [new Vector3(-0.6, 0.5, 8.6), new Vector3(-2.4, 0.05, 0)],
     [new Vector3(-1.4, 1.0, 8.0), new Vector3(-1.8, 0, 0)],
-    [new Vector3(-3.2, 2.6, 9.6), new Vector3(-2.0, 0.4, 0)],
-    [new Vector3(-0.6, 1.8, 9.8), new Vector3(-2.0, 0.5, 0)],
+    [new Vector3(-3.3, 2.6, 9.6), new Vector3(-2.9, 0.4, 0)],
+    [new Vector3(-2.3, 1.9, 11.4), new Vector3(-2.9, 0.5, 0)],
     [new Vector3(3.2, 1.6, 10.8), new Vector3(2.4, 0.6, 0)],
     [new Vector3(-2.2, 1.0, 10.0), new Vector3(-2.1, 0.75, 0)],
     [new Vector3(-2.2, 1.0, 10.0), new Vector3(-2.1, 0.75, 0)],
@@ -295,6 +298,7 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
   let slowFrames = 0;
   let frames = 0;
   let readyCalled = false;
+  let warm = 0;
 
   function update(dt: number) {
     const target = getStory();
@@ -309,43 +313,46 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
     const ringOn = smooth(0.5, 0.9, s) * (1 - smooth(1.7, 2.0, s));
     const ringX = lerp(-LEN / 2 - 0.4, LEN / 2 + 0.4, smooth(0, 1, ringSweep));
     const split = smooth(1.7, 2.1, s); // gaps open between sounds
-    const ribbonFade = 1 - smooth(1.95, 2.35, s);
-    const rise = smooth(1.95, 2.45, s);
+    // The ribbon is gone before the blocks are big: solids grow from the floor, they never cross-fade.
+    const ribbonFade = 1 - smooth(1.9, 2.2, s);
+    const rise = smooth(2.0, 2.45, s);
     const labels = smooth(2.2, 2.5, s) * (1 - smooth(4.4, 4.7, s));
-    const said = smooth(2.45, 2.7, s);
-    const fixed = smooth(3.15, 3.45, s);
+    const said = smooth(2.25, 2.5, s); // scene 03: /θ/ is heard as /s/
+    const fixed = smooth(3.35, 3.65, s); // late in scene 04, after the tip: clear
     const toMark = smooth(4.35, 5.0, s);
 
-    // Ribbon
-    const posArr = ribbonPos.array as Float32Array;
-    const px = pointer.x * (LEN / 2);
-    for (let i = 0; i <= COLS; i++) {
-      const u = i / COLS;
-      const seg = segmentOf(u);
-      const c = segCenter(seg);
-      let x = (u - 0.5) * LEN;
-      x = lerp(x, c + (x - c) * 0.82, split);
-      const behindRing = ringSweep > 0 ? smooth(ringX - 0.2, ringX - 0.9, x) : 0;
-      const chaos = (1 - behindRing) * (1 - split) * (s < 1 ? 1 : 1 - ringSweep * 0.2);
-      const e = envelope(u);
-      const near = Math.exp(-((x - px) ** 2) / 0.6) * Math.abs(pointer.y) * 0.25;
-      const h = e * 0.95 * (1 + 0.18 * chaos * Math.sin(u * 47 + t * 3.1)) + near;
-      const twist = (0.9 * chaos + 0.25) * Math.sin(u * Math.PI * 2.4 + t * 0.55) + 0.15 * Math.sin(u * 11 + t * 1.7) * chaos;
-      const cy = chaos * 0.32 * Math.sin(u * 9.0 + t * 0.9) + 0.06 * Math.sin(u * 3 + t * 0.4);
-      const cz = chaos * 0.28 * Math.cos(u * 7.0 + t * 0.7);
-      const ct = Math.cos(twist);
-      const st = Math.sin(twist);
-      // top row is index i, bottom row is i + COLS + 1
-      posArr[i * 3] = x;
-      posArr[i * 3 + 1] = cy + h * ct;
-      posArr[i * 3 + 2] = cz + h * st;
-      const j = i + COLS + 1;
-      posArr[j * 3] = x;
-      posArr[j * 3 + 1] = cy - h * ct;
-      posArr[j * 3 + 2] = cz - h * st;
+    // Ribbon (skipped once it has faded out)
+    if (ribbonFade > 0.01) {
+      const posArr = ribbonPos.array as Float32Array;
+      const px = pointer.x * (LEN / 2);
+      for (let i = 0; i <= COLS; i++) {
+        const u = i / COLS;
+        const seg = segmentOf(u);
+        const c = segCenter(seg);
+        let x = (u - 0.5) * LEN;
+        x = lerp(x, c + (x - c) * 0.82, split);
+        const behindRing = ringSweep > 0 ? smooth(ringX - 0.2, ringX - 0.9, x) : 0;
+        const chaos = (1 - behindRing) * (1 - split) * (s < 1 ? 1 : 1 - ringSweep * 0.2);
+        const e = envelope(u);
+        const near = Math.exp(-((x - px) ** 2) / 0.6) * Math.abs(pointer.y) * 0.25;
+        const h = e * 0.95 * (1 + 0.18 * chaos * Math.sin(u * 47 + t * 3.1)) + near;
+        const twist = (0.9 * chaos + 0.25) * Math.sin(u * Math.PI * 2.4 + t * 0.55) + 0.15 * Math.sin(u * 11 + t * 1.7) * chaos;
+        const cy = chaos * 0.32 * Math.sin(u * 9.0 + t * 0.9) + 0.06 * Math.sin(u * 3 + t * 0.4);
+        const cz = chaos * 0.28 * Math.cos(u * 7.0 + t * 0.7);
+        const ct = Math.cos(twist);
+        const st = Math.sin(twist);
+        // top row is index i, bottom row is i + COLS + 1
+        posArr[i * 3] = x;
+        posArr[i * 3 + 1] = cy + h * ct;
+        posArr[i * 3 + 2] = cz + h * st;
+        const j = i + COLS + 1;
+        posArr[j * 3] = x;
+        posArr[j * 3 + 1] = cy - h * ct;
+        posArr[j * 3 + 2] = cz - h * st;
+      }
+      ribbonPos.needsUpdate = true;
+      ribbonGeo.computeVertexNormals();
     }
-    ribbonPos.needsUpdate = true;
-    ribbonGeo.computeVertexNormals();
     ribbonMat.opacity = ribbonFade;
     ribbon.visible = ribbonFade > 0.01;
 
@@ -363,22 +370,26 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
       const h = lerp(hWord, hMark, toMark) * Math.max(0.001, rise);
       const x = lerp(b.center * 0.92, (i - 1.5) * spacing, toMark);
       const floor = -0.95;
-      b.mesh.scale.set(lerp(1, 0.82, toMark), h, lerp(1, 0.82, toMark));
-      b.mesh.position.set(x, floor + h / 2, 0);
+      const w = lerp(1, 0.82, toMark) * (0.35 + 0.65 * rise);
+      b.mesh.scale.set(w, h, w);
+      // The mispronounced sound steps forward while it is being discussed.
+      const lift = i === 0 ? 0.45 * smooth(0, 1, said) * (1 - toMark) : 0;
+      b.mesh.position.set(x, floor + h / 2, lift);
       b.mesh.rotation.y = reducedMotion ? 0 : (1 - toMark) * 0.12 * Math.sin(t * 0.4 + i) + toMark * 0.05 * Math.sin(t * 0.3);
-      b.mat.opacity = rise;
       b.mesh.visible = rise > 0.01;
       // Colour: the first sound is "said /s/" (ochre) then fixed (jade); in the mark, the third bar carries Signal.
       const col = b.mat.color.copy(CERAMIC);
-      if (i === 0) col.lerp(OCHRE, said * (1 - fixed) * 0.85).lerp(JADE, fixed * (1 - toMark) * 0.7);
+      if (i === 0) col.lerp(OCHRE, said * (1 - fixed)).lerp(JADE, fixed * (1 - toMark) * 0.85);
       if (i === 2) col.lerp(SIGNAL, toMark * 0.9);
-      b.sprite.position.set(x, floor + h + 0.32, 0);
+      // A little self-light so the verdict colour reads on the dark stage, not only where the key light hits.
+      b.mat.emissive.copy(col).multiplyScalar(i === 0 ? 0.18 * Math.max(said * (1 - fixed), fixed * (1 - toMark)) : i === 2 ? 0.12 * toMark : 0);
+      b.sprite.position.set(x, floor + h + 0.32, lift);
       (b.sprite.material as SpriteMaterial).opacity = labels;
       b.shadow.position.set(x, floor + 0.002, 0);
       (b.shadow.material as MeshBasicMaterial).opacity = rise * 0.9;
     });
     const b0 = blocks[0];
-    verdict.position.set(b0.mesh.position.x, -1.3, 0.45);
+    verdict.position.set(b0.mesh.position.x, -1.3, 0.45 + b0.mesh.position.z);
     const vm = verdict.material as SpriteMaterial;
     vm.map = fixed > 0.5 ? verdictTex[1] : verdictTex[0];
     vm.opacity = labels * said * (fixed > 0.5 ? smooth(0.5, 1, fixed) : 1 - smooth(0, 0.5, fixed) * 2);
@@ -448,9 +459,15 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
       onReady?.();
     }
     // Adaptive quality: sustained slow frames lower the resolution, then the particle count.
+    // Skip the first second (shader compiles); "slow" means under ~40 fps, so a 30 fps cap still counts
+    // as slow only if it is sustained, and lite (phone) mode starts at a lower resolution anyway.
     frames++;
-    if (dt > 0.026) slowFrames++;
-    if (frames === 90) {
+    if (warm < 60) {
+      warm++;
+      frames = 0;
+    }
+    else if (dt > 0.026) slowFrames++;
+    if (warm >= 60 && frames >= 90) {
       if (slowFrames > 45 && dpr > 1) {
         dpr = 1;
         renderer.setPixelRatio(dpr);
@@ -500,6 +517,13 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
     if (!document.hidden) start();
   }
 
+  // Lost context: stop drawing and hand back to the poster; the page recreates the scene on its next visit.
+  const onContextLost = () => {
+    stop();
+    onLost?.();
+  };
+  canvas.addEventListener('webglcontextlost', onContextLost);
+
   return {
     dispose() {
       stop();
@@ -519,9 +543,13 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
       blocks.forEach((b) => b.labelTex.dispose());
       verdictTex.forEach((t) => t.dispose());
       shadowTex.dispose();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      room.dispose();
       env.dispose();
       pmrem.dispose();
       renderer.dispose();
+      // Free the context now, not at garbage collection (browsers cap live contexts at about 16).
+      renderer.forceContextLoss();
     },
   };
 }

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { Icon } from '../components/Icon';
 import { Mark } from '../components/Mark';
 import { useT } from '../i18n/useT';
@@ -84,7 +85,12 @@ export function AppShell({ nav, focus, bare }: { nav: boolean; focus?: boolean; 
   ) : null;
   const main = (
     <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}${wide ? ' wide' : ''}`} tabIndex={-1}>
-      <Outlet />
+      <RouteErrorBoundary resetKey={pathname}>
+        {/* The shell (rail, bars) stays while a page's code loads. */}
+        <Suspense fallback={<p className="muted" role="status">{t('shell.loading')}</p>}>
+          <Outlet />
+        </Suspense>
+      </RouteErrorBoundary>
     </main>
   );
   const skip = (

@@ -1,4 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
+
+// The results screen links to settings, so it renders inside a router, as in the app.
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_NATIVE, RESULT, STRONG_ACCENT, TIPS, withCheck } from '../test/fixtures';
@@ -90,14 +95,15 @@ describe('ResultsView', () => {
     vi.useRealTimers();
   });
 
-  it('shows one piece of advice (the top tip) above the actions, and the other tips under Details', async () => {
+  it('shows one piece of advice (the top tip) after the measured sounds, and the other tips under Details', async () => {
     setup();
     const advice = screen.getByTestId('advice-text');
     expect(advice).toHaveTextContent('Put the tip of your tongue between your teeth for "th".');
     // The top tip is not repeated anywhere else.
     expect(screen.getAllByText('Put the tip of your tongue between your teeth for "th".')).toHaveLength(1);
-    const actions = screen.getByRole('button', { name: 'Try again' });
-    expect(advice.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Measurement first, interpretation after: the word buttons come before the advice in reading order.
+    const words = screen.getByRole('group', { name: /words/i });
+    expect(words.compareDocumentPosition(advice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const details = document.querySelector('details') as HTMLElement;
     expect(within(details).queryByText('Put the tip of your tongue between your teeth for "th".')).toBeNull();
     const items = within(details).getAllByRole('listitem').filter((li) => li.dataset.severity);

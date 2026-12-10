@@ -180,7 +180,15 @@
   width: 14px;
   height: 14px;
 }
-.app[data-rail='closed'] .railLabel,
+/* Collapsed: the label stays as the accessible name, visually hidden (the tooltip shows it on hover/focus). */
+.app[data-rail='closed'] .railLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .app[data-rail='closed'] .railKbd {
   display: none;
 }

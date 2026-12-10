@@ -15,12 +15,12 @@ async function primariesInView(page: import('@playwright/test').Page): Promise<s
         const r = e.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       })
-      .map((e) => [...e.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()),
+      .map((e) => Array.from(e.childNodes as unknown as ArrayLike<ChildNode>).filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()),
   );
 }
 
 async function primaries(page: import('@playwright/test').Page): Promise<string[]> {
-  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => [...e.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()));
+  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => Array.from(e.childNodes as unknown as ArrayLike<ChildNode>).filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()));
 }
 
 test('every main screen has at most one primary action', async ({ page }) => {

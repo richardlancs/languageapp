@@ -40,6 +40,8 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
       if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
+      // Never while a take is recording: the example would play into the microphone and be scored.
+      if (document.querySelector('[data-state="recording"]')) return;
       e.preventDefault();
       void player.playUrl(ref.url, 1).catch(() => setMsg(t('practice.ref.unavailable')));
     };

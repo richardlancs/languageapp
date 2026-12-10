@@ -264,8 +264,10 @@ function LessonList({
               </Link>
               <CourseMeter course={c} label={t('courses.progressLabel', { course: courseTitle(c) })} />
             </div>
+            {/* One weight per role: only the recommended row keeps a bordered button; the rest are quiet, so
+                the hero stays the one obvious start. */}
             {c.next_lesson_id ? (
-              <button type="button" className="btn" disabled={lessonBusy !== null} onClick={() => onStartLesson(c.next_lesson_id!, c)}>
+              <button type="button" className={c.id === recommendedId ? 'btn small' : 'btn quiet small'} disabled={lessonBusy !== null} onClick={() => onStartLesson(c.next_lesson_id!, c)}>
                 {lessonBusy === c.next_lesson_id
                   ? t('lesson.starting')
                   : t(c.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(c.next_lesson_id) })}
@@ -370,7 +372,8 @@ export function TodayView({
   // Enter starts the one primary action when nothing else has focus (shown as a hint under it).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      // Not when another handler took the key (the command palette's Enter), on auto-repeat or mid-IME.
+      if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const el = document.activeElement;
       if (el && el !== document.body && el.id !== 'main' && el.id !== 'today-h') return;
       if (document.querySelector('dialog[open]')) return;

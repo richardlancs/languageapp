@@ -1084,7 +1084,7 @@
   "focus.confirm.title": "Thoát bây giờ?",
   "focus.leave": "Thoát",
   "nav.learn": "Học",
-  "nav.search": "Tìm hoặc chuyển đến…",
+  "nav.search": "Tìm kiếm",
   "nav.sidebar": "Thanh bên",
   "nav.collapse": "Thu gọn thanh bên",
   "nav.expand": "Mở rộng thanh bên",
@@ -1126,7 +1126,7 @@
   "home.enterHint": "để bắt đầu",
   "results.overall": "Tổng",
   "results.play.compare": "So sánh mẫu với bản của bạn",
-  "coach.basis": "Ghi chú viết dựa trên đánh giá từng âm. Đánh giá từng âm là kết quả đo được.",
+  "coach.basis": "Ghi chú của huấn luyện viên (AI), viết dựa trên đánh giá từng âm. Đánh giá từng âm là kết quả đo được.",
   "results.measured": "Đo từ bản ghi của bạn",
   "landing.index.label": "Các phần",
   "landing.scene.speak": "Nói",
@@ -1144,5 +1144,10 @@
   "landing.see.sampleLabel": "Kết quả ví dụ cho từ think: /θ/ nghe thành /s/, ba âm còn lại rõ",
   "landing.see.example": "Ví dụ",
   "account.section.label": "Các mục tài khoản",
-  "account.section.profile": "Hồ sơ"
+  "account.section.profile": "Hồ sơ",
+  "palette.failed": "Không thực hiện được. Hãy kiểm tra kết nối và thử lại.",
+  "routeError.title": "Không tải được trang này",
+  "routeError.body": "Có thể Clearspeak vừa được cập nhật. Hãy tải lại để dùng phiên bản mới nhất.",
+  "routeError.reload": "Tải lại",
+  "results.strictnessLink": "Phản hồi quá khắt khe hoặc quá dễ? Thay đổi"
 }

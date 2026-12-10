@@ -9,7 +9,10 @@
 }
 .header[data-tone='stage'] {
   position: fixed;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-stage) 85%, transparent), transparent);
+  /* Solid enough that copy scrolling underneath never collides with the brand or the links. */
+  background: color-mix(in srgb, var(--color-stage) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 var(--color-stage-line);
 }
 /* Wide screens: a soft wash of the wall colour behind the right end, so "Log in" never sits on
    the blurred lamp head (4.5:1 or better on any crop of the photo). */

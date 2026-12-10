@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { AppShell } from './shell/AppShell';
 import { isOnboarded, useAuth } from './auth/AuthContext';
 import { LogIn } from './auth/LogIn';
@@ -105,6 +106,7 @@ function NotFound() {
 
 export function App() {
   const { me } = useAuth();
+  const loc = useLocation();
   // Deletion scheduled (7-day grace period): nothing of the app but the cancel screen.
   if (me?.deletion_scheduled_for) {
     return (
@@ -119,6 +121,7 @@ export function App() {
     <LocaleSync />
     <OfflineSync />
     <RouteA11y />
+    <RouteErrorBoundary resetKey={loc.pathname}>
     <Suspense fallback={<Loading />}>
     <Routes>
       <Route index element={<Home />} />
@@ -168,6 +171,7 @@ export function App() {
       </Route>
     </Routes>
     </Suspense>
+    </RouteErrorBoundary>
     </>
   );
 }

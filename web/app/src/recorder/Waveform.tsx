@@ -47,7 +47,9 @@ export function Waveform({ analyser, active }: { analyser: AnalyserNode | null; 
         const h = Math.max(2 * dpr, Math.min(1, Math.sqrt(v) * 2.2) * height);
         ctx.fillStyle = voiced ? ink : quiet;
         ctx.beginPath();
-        ctx.roundRect(x, (height - h) / 2, BAR * dpr, h, (BAR * dpr) / 2);
+        // roundRect is missing before Safari 16 / Firefox 112: square bars there.
+        if (ctx.roundRect) ctx.roundRect(x, (height - h) / 2, BAR * dpr, h, (BAR * dpr) / 2);
+        else ctx.rect(x, (height - h) / 2, BAR * dpr, h);
         ctx.fill();
       }
     };

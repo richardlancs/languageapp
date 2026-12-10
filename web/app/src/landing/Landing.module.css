@@ -50,7 +50,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-stage-line) 80%, transparent);
 }
 .wide {
-  max-width: 48rem;
+  max-width: 60rem;
+}
+.end .copy {
+  background: color-mix(in srgb, var(--color-stage) 92%, transparent);
 }
 .end .copy {
   align-self: flex-end;
@@ -257,7 +260,7 @@
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   text-decoration: none;
-  background: color-mix(in srgb, var(--color-stage) 70%, transparent);
+  text-shadow: 0 0 10px var(--color-stage), 0 0 4px var(--color-stage);
 }
 .indexNum::after {
   content: '';
@@ -275,13 +278,13 @@
 }
 .index a:hover .indexLabel,
 .index a:focus-visible .indexLabel,
-.index a[aria-current='true'] .indexLabel {
+.index a[aria-current='location'] .indexLabel {
   opacity: 1;
 }
-.index a[aria-current='true'] {
+.index a[aria-current='location'] {
   color: var(--color-text);
 }
-.index a[aria-current='true'] .indexNum::after {
+.index a[aria-current='location'] .indexNum::after {
   width: 24px;
   background: var(--color-stage-signal);
 }
@@ -332,7 +335,7 @@
 @media (max-width: 1023px), (orientation: portrait) {
   .scene {
     min-height: 100svh;
-    padding: calc(var(--space-6) * 2) var(--space-4) var(--space-6);
+    padding: calc(var(--space-6) * 2) var(--space-5) var(--space-6);
     justify-content: flex-end;
   }
   .hero {

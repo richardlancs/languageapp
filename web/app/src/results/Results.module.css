@@ -62,7 +62,8 @@
   gap: var(--space-4);
 }
 .primary,
-.inspect {
+.inspect,
+.coachArea {
   min-width: 0;
 }
 @media (min-width: 1040px) {
@@ -71,9 +72,20 @@
     gap: var(--space-7);
     align-items: start;
   }
+  .layout {
+    grid-template-areas:
+      'primary inspect'
+      'coach inspect';
+  }
   .primary {
-    position: sticky;
-    top: var(--space-6);
+    grid-area: primary;
+  }
+  .coachArea {
+    grid-area: coach;
+  }
+  .inspect {
+    grid-area: inspect;
+    grid-row: 1 / span 2;
   }
   .inspect > .words {
     margin-top: 0;
