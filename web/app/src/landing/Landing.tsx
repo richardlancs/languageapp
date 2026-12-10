@@ -183,7 +183,7 @@ export function Landing() {
       <SiteHeader link="login" tone="stage" />
       <LandingStage sceneSelector="[data-scene]" />
       <PageTransition>
-        <div className={`theme-stage ${styles.page}`}>
+        <div className={`theme-stage ${styles.page}`} data-landing="">
           <main id="main" tabIndex={-1} className={styles.main}>
             <section id="speak" data-scene="" className={`${styles.scene} ${styles.hero}`} aria-labelledby="landing-hero-h">
               <div className={styles.copy}>

@@ -262,7 +262,7 @@ export function createSculpture({ canvas, getStory, reducedMotion, lite, onReady
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    narrow = w < 760;
+    narrow = w < 1024 || h > w;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = narrow ? 44 : 34;

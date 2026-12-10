@@ -7,6 +7,7 @@ import { recordTake, setScenario, signUpAndOnboard } from './helpers';
  * The landing page is a long scrolling page: the hero button and the closing button are the same
  * action in two places, never visible together. So on /welcome the rule is "one primary in view".
  */
+// Button labels without their keyboard hint (<kbd>, aria-hidden).
 async function primariesInView(page: import('@playwright/test').Page): Promise<string[]> {
   return page.locator('.btn.primary:visible').evaluateAll((els) =>
     els
@@ -14,12 +15,12 @@ async function primariesInView(page: import('@playwright/test').Page): Promise<s
         const r = e.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       })
-      .map((e) => (e.textContent ?? '').trim()),
+      .map((e) => [...e.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()),
   );
 }
 
 async function primaries(page: import('@playwright/test').Page): Promise<string[]> {
-  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()));
+  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => [...e.childNodes].filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()));
 }
 
 test('every main screen has at most one primary action', async ({ page }) => {

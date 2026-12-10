@@ -30,7 +30,7 @@
 .stage[data-ready='true'] .poster {
   opacity: 0;
 }
-@media (max-width: 759px) {
+@media (max-width: 1023px), (orientation: portrait) {
   .poster {
     inset: 6% 10% auto;
     width: 80%;

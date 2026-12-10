@@ -7,6 +7,12 @@
   /* The stage shows through; the page itself paints nothing. */
   background: transparent;
 }
+/* The document behind the stage is the stage colour too (overscroll, and what contrast checkers see behind text). */
+:global(html:has([data-landing])),
+:global(body:has([data-landing])) {
+  background: var(--color-stage);
+  color-scheme: dark;
+}
 .main:focus {
   outline: none;
 }
@@ -321,8 +327,9 @@
   }
 }
 
-/* Phones: the sculpture holds the top of the screen; each scene's text sits low, over a scrim. */
-@media (max-width: 759px) {
+/* Phones and tablets (and any portrait screen): the sculpture holds the top of the screen; each
+   scene's text sits low, on its panel. */
+@media (max-width: 1023px), (orientation: portrait) {
   .scene {
     min-height: 100svh;
     padding: calc(var(--space-6) * 2) var(--space-4) var(--space-6);
@@ -336,6 +343,10 @@
   }
   .end .copy {
     align-self: stretch;
+  }
+  .copy,
+  .wide {
+    max-width: 40rem;
   }
   .fig {
     left: var(--space-4);
