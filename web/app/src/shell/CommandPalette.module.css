@@ -1,0 +1,119 @@
+.dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(520px, calc(100dvh - 96px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+}
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-scrim) 28%, transparent);
+}
+.dialog[open] {
+  animation: palette-in var(--motion-base) var(--motion-ease);
+}
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-text-muted);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+}
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.group {
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  color: var(--color-text);
+}
+.option :global(.icon) {
+  color: var(--color-text-muted);
+}
+.option[aria-selected='true'] {
+  background: var(--color-surface-2);
+}
+.option[aria-selected='true'] :global(.icon) {
+  color: var(--color-primary);
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  color: var(--color-text-muted);
+}
+.foot {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-hairline);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.foot kbd {
+  margin-right: 2px;
+}
+@media (max-width: 599px) {
+  .dialog {
+    margin-top: var(--space-3);
+    max-height: calc(100dvh - 24px);
+  }
+}

@@ -14,6 +14,9 @@ import '@fontsource/be-vietnam-pro/latin-ext-400.css';
 import '@fontsource/be-vietnam-pro/latin-ext-600.css';
 import '@fontsource/be-vietnam-pro/vietnamese-400.css';
 import '@fontsource/be-vietnam-pro/vietnamese-600.css';
+// JetBrains Mono (SIL OFL 1.1): the technical voice (captions, timecodes, keyboard hints). One weight.
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/vietnamese-400.css';
 import './styles/app.css';
 
 function render() {

@@ -13,7 +13,7 @@ export const THEMES = ['system', 'light', 'dark'] as const;
 export type ThemeChoice = (typeof THEMES)[number];
 
 /** Browser chrome colours: --color-primary in light, --color-bg in dark (web/design/tokens.json). */
-export const THEME_COLOR = { light: '#2F3BD6', dark: '#0E1022' } as const;
+export const THEME_COLOR = { light: '#F4F5F7', dark: '#0D0F12' } as const;
 
 export function isThemeChoice(v: unknown): v is ThemeChoice {
   return v === 'system' || v === 'light' || v === 'dark';

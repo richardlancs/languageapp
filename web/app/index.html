@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- theme-color = --color-primary (light) or --color-bg (dark): set by the script below and src/theme/theme.ts -->
-    <meta name="theme-color" content="#2F3BD6" />
+    <!-- theme-color = --color-bg or --color-bg (dark): set by the script below and src/theme/theme.ts -->
+    <meta name="theme-color" content="#F4F5F7" />
     <meta name="color-scheme" content="light dark" />
     <!-- Page colour until tokens.css loads (--color-bg in each theme), so a dark page never flashes white. -->
     <style>
-      html { background: #F6F7FB; }
-      html[data-theme='dark'] { background: #0E1022; color-scheme: dark; }
-      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #0E1022; } }
+      html { background: #F4F5F7; }
+      html[data-theme='dark'] { background: #0D0F12; color-scheme: dark; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #0D0F12; } }
     </style>
     <!-- Apply the saved theme before first paint (no flash). See public/theme-init.js. -->
     <script src="/theme-init.js"></script>

@@ -65,8 +65,8 @@ function StatTiles({ summary, lessonsDone }: { summary: ProgressSummary; lessons
   const { streak } = summary;
   const fire = useStreakCelebration(streak);
   return (
-    <dl className={hs.stats} aria-label={t('home.stats.label')}>
-      <div className={`card ${hs.stat} ${hs.statStreak}`}>
+    <dl className={`card ${hs.stats}`} aria-label={t('home.stats.label')}>
+      <div className={`${hs.stat} ${hs.statStreak}`}>
         <dt>{t('home.stats.streak')}</dt>
         <dd>
           <span className={hs.statFlame}>
@@ -75,21 +75,21 @@ function StatTiles({ summary, lessonsDone }: { summary: ProgressSummary; lessons
           {streak.best_days > 0 ? <span className={hs.statNote}>{t('home.stats.best', { days: streak.best_days })}</span> : null}
         </dd>
       </div>
-      <div className={`card ${hs.stat}`}>
+      <div className={hs.stat}>
         <dt>{t('home.stats.lessons')}</dt>
         <dd>
           <Icon name="path" className={hs.statIcon} />
           <span className={hs.statValue}>{lessonsDone}</span>
         </dd>
       </div>
-      <div className={`card ${hs.stat}`}>
+      <div className={hs.stat}>
         <dt>{t('home.stats.minutes')}</dt>
         <dd>
           <Icon name="slow" className={hs.statIcon} />
           <span className={hs.statValue}>{summary.minutes_last_7_days}</span>
         </dd>
       </div>
-      <div className={`card ${hs.stat}`}>
+      <div className={hs.stat}>
         <dt>{t('home.stats.recordings')}</dt>
         <dd>
           <Icon name="mic" className={hs.statIcon} />
@@ -253,9 +253,9 @@ function LessonList({
         <h2 id="lessons-h">{t('home.lessons.title')}</h2>
         <Link to="/courses">{t('home.link.courses')}</Link>
       </div>
-      <ul className={hs.lessonList}>
+      <ul className={`card ${hs.lessonList}`}>
         {courses.map((c) => (
-          <li key={c.id} className={`card ${hs.lesson}`} data-testid={c.id === recommendedId ? 'recommended-next' : 'home-lesson'}>
+          <li key={c.id} className={hs.lesson} data-testid={c.id === recommendedId ? 'recommended-next' : 'home-lesson'}>
             <div className={hs.lessonText}>
               {c.id === recommendedId ? <span className="eyebrow">{t('home.back.recommendedNext')}</span> : null}
               <CourseBadge course={c} />
@@ -304,7 +304,7 @@ export function TodayView({
   onStartLesson: (lessonId: string, course: CourseSummary) => void;
   lessonBusy: string | null;
 }) {
-  useT();
+  const { locale } = useT();
   const { summary, courses, words, activity } = data;
   const layout = todayLayout(courses, summary);
   const minutes = Math.round(SESSION_BUDGET_S / 60);
@@ -330,7 +330,7 @@ export function TodayView({
       </button>
     ) : null;
   const sessionCard = (
-    <div className="card hero-card">
+    <div className={`card hero-card ${hs.hero}`}>
       <h2>{t('today.session.title', { minutes })}</h2>
       <p>{t('today.session.body')}</p>
       <div className="actions">
@@ -366,6 +366,24 @@ export function TodayView({
     </section>
   ) : null;
 
+  const todayLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  // Enter starts the one primary action when nothing else has focus (shown as a hint under it).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const el = document.activeElement;
+      if (el && el !== document.body && el.id !== 'main' && el.id !== 'today-h') return;
+      if (document.querySelector('dialog[open]')) return;
+      const primary = document.querySelector<HTMLElement>('[data-today-primary] .btn.primary');
+      if (primary && !(primary as HTMLButtonElement).disabled) {
+        e.preventDefault();
+        primary.click();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   let hero: ReactNode;
   let heroCourse: CourseSummary | null = null;
   let rec: CourseSummary | null = null;
@@ -374,7 +392,7 @@ export function TodayView({
     const first = planCourses(ordered).primary;
     if (!summary.placement_done) {
       hero = (
-        <div className="card hero-card">
+        <div className={`card hero-card ${hs.hero}`}>
           <h2>{t('today.placement.title')}</h2>
           <p>{t('today.placement.body')}</p>
           <div className="actions">
@@ -398,7 +416,7 @@ export function TodayView({
     } else if (first) {
       heroCourse = first;
       hero = (
-        <div className="card hero-card today-course">
+        <div className={`card hero-card today-course ${hs.hero}`}>
           <p className="eyebrow">{t('home.new.firstCourse')}</p>
           <CourseBadge course={first} />
           <h2>{courseTitle(first)}</h2>
@@ -418,7 +436,7 @@ export function TodayView({
     rec = plan.recommended;
     heroCourse = cont;
     hero = cont ? (
-      <div className="card hero-card today-course">
+      <div className={`card hero-card today-course ${hs.hero}`}>
         <p className="eyebrow">{t('home.back.continue')}</p>
         <CourseBadge course={cont} />
         <h2>
@@ -435,6 +453,7 @@ export function TodayView({
         <div className="actions">
           {lessonButton(cont, true, t(cont.lessons_completed > 0 ? 'courses.continueLesson' : 'courses.startLesson', { n: lessonNumber(cont.next_lesson_id ?? '1') }))}
         </div>
+        <p className={hs.heroAlt}>{textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting)}</p>
       </div>
     ) : (
       sessionCard
@@ -448,15 +467,19 @@ export function TodayView({
   return (
     <section aria-labelledby="today-h" data-layout={layout} className={hs.home}>
       <header className={hs.head}>
+        <p className={`caption ${hs.date}`}>{todayLabel}</p>
         <h1 id="today-h">{layout === 'new' ? t('home.new.title') : t('nav.today')}</h1>
         <p className="lead">{layout === 'new' ? t('home.new.lead') : t('home.back.lead')}</p>
       </header>
 
-      {hasData ? <StatTiles summary={summary} lessonsDone={lessonsDone} /> : null}
-
       <div className={hs.grid}>
         <div className={hs.main}>
-          {hero}
+          <div data-today-primary="">
+            {hero}
+            <p className={`${hs.enterHint} kbd-hint`} aria-hidden="true">
+              <kbd>Enter</kbd> {t('home.enterHint')}
+            </p>
+          </div>
           {resume}
           {layout === 'new' ? (
             <p className={hs.allCourses}>
@@ -478,6 +501,7 @@ export function TodayView({
         </div>
 
         <aside className={hs.side} aria-label={t('home.side.label')}>
+          {hasData ? <StatTiles summary={summary} lessonsDone={lessonsDone} /> : null}
           {hasData ? <WeekCard streak={summary.streak} activity={activity} minutes={summary.minutes_last_7_days} intro={layout === 'new' ? t('home.streak.zeroTitle') : undefined} /> : null}
           {due}
           {words && summary.attempts_total > 0 ? <WordsToPractice words={words} limit={4} /> : null}
@@ -491,7 +515,6 @@ export function TodayView({
           ) : null}
           {focus}
           <nav className={hs.more} aria-label={t('home.more.title')}>
-            {layout === 'returning' && heroCourse ? textButton(starting ? t('today.starting') : t('today.start', { minutes }), onStartSession, starting) : null}
             <Link to="/practice">{t('today.link.practice')}</Link>
             <Link to="/progress">{t('today.link.progress')}</Link>
           </nav>

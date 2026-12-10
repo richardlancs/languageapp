@@ -21,7 +21,7 @@ lines.push("@media (prefers-color-scheme: dark) {", '  :root:not([data-theme="li
 lines.push(':root[data-theme="dark"] {', ...dark("  "), "}");
 lines.push(':root[data-theme="light"] {', "  color-scheme: light;", "}");
 lines.push(
-  "@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; } }",
+  "@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; --motion-scene: 0ms; } }",
 );
 fs.writeFileSync(path.join(dir, "tokens.css"), lines.join("\n") + "\n");
 console.log("wrote tokens.css");
