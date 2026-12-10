@@ -286,6 +286,21 @@ impl Scorer {
         Ok(out)
     }
 
+    /// Syllables of `text` (usually one word) from the lexicon: the vowels of
+    /// the first pronunciation of every word it plans to (numbers and
+    /// hyphenated words included). `None` when a word has no pronunciation.
+    pub fn syllables(&self, text: &str) -> Option<u32> {
+        let words = self.plan(text, &[]).ok()?;
+        words
+            .iter()
+            .map(|w| {
+                w.variants
+                    .first()
+                    .map(|p| p.iter().filter(|t| t.stress.is_some()).count() as u32)
+            })
+            .sum()
+    }
+
     /// Score one attempt.
     pub fn score(&self, input: &ScoreInput) -> Result<ScoringResult, ScoreError> {
         self.score_timed(input).map(|(r, _)| r)
@@ -775,6 +790,64 @@ pub(crate) mod tests {
         };
         assert!(s.plan("cat", std::slice::from_ref(&stray)).is_err());
         assert_eq!(s.plan("", &[stray]).unwrap()[0].text, "dog");
+    }
+
+    /// The words of `syllables_from_the_lexicon`, as CMUdict lists them.
+    const SYLLABLE_DICT: &str = "every EH1 V ER0 IY0
+every(2) EH1 V R IY0
+fire F AY1 ER0
+fire(2) F AY1 R
+business B IH1 Z N AH0 S
+business(2) B IH1 Z N IH0 S
+created K R IY0 EY1 T AH0 D
+people P IY1 P AH0 L
+rhythm R IH1 DH AH0 M
+queue K Y UW1
+asked AE1 S K T
+well W EH1 L
+known N OW1 N
+";
+
+    fn expect_syllables(s: &Scorer) {
+        for (w, n) in [
+            ("every", 3),
+            ("fire", 2),
+            ("business", 2),
+            ("created", 3),
+            ("people", 2),
+            ("rhythm", 2),
+            ("queue", 1),
+            ("Asked,", 1),
+            ("well-known", 2),
+        ] {
+            assert_eq!(s.syllables(w), Some(n), "{w}");
+        }
+    }
+
+    #[test]
+    fn syllables_from_the_lexicon() {
+        let s = Scorer::new(
+            Box::new(FakeModel::new(vec![None])),
+            Lexicon::parse_cmudict(SYLLABLE_DICT).unwrap(),
+            Classifier::threshold_baseline(),
+        )
+        .unwrap();
+        expect_syllables(&s);
+        // Unknown words: no lexicon count (fluency falls back to spelling).
+        assert_eq!(s.syllables("zorblat"), None);
+        assert_eq!(s.syllables(""), None);
+        // The real CMUdict, when the environment points at it.
+        if let Ok(p) = std::env::var("LEXICON_PATH") {
+            let full = Scorer::new(
+                Box::new(FakeModel::new(vec![None])),
+                Lexicon::load_cmudict(std::path::Path::new(&p)).unwrap(),
+                Classifier::threshold_baseline(),
+            )
+            .unwrap();
+            expect_syllables(&full);
+            // Numbers go through the planner's number reading: 42 = "forty two".
+            assert_eq!(full.syllables("42"), Some(3), "forty two");
+        }
     }
 
     #[test]

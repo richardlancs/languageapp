@@ -41,6 +41,13 @@ pub trait SegmentScorer: Send + Sync + 'static {
     fn model_version(&self) -> String;
     /// True when the lexicon gives `word` (one normalised word) a pronunciation.
     fn knows_word(&self, word: &str) -> bool;
+    /// Syllables of `word` (an ASR word as recognised) from the lexicon: the
+    /// vowels of its first pronunciation. `None` when the lexicon has none;
+    /// fluency then counts syllables from spelling. Defaults to `None`.
+    fn syllables(&self, word: &str) -> Option<u32> {
+        let _ = word;
+        None
+    }
     /// Score `request.text` against `request.samples`. The result has one word
     /// per word of `text`, times relative to `samples`.
     fn score_segment(&self, request: &SegmentRequest<'_>) -> Result<ScoringResult, SegmentError>;

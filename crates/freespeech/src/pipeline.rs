@@ -631,7 +631,7 @@ impl Pipeline {
             audio_quality: meta.audio_quality,
             duration_ms,
             transcript: text.join(" "),
-            fluency: fluency::compute(&words, fillers),
+            fluency: fluency::compute_with(&words, fillers, |w| self.scorer.syllables(w)),
             words,
             low_confidence_regions: regions,
             prosody: merge_prosody(&prosody),

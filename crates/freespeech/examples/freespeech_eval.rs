@@ -54,6 +54,9 @@ impl SegmentScorer for ReadSpeech {
     fn knows_word(&self, word: &str) -> bool {
         self.0.plan(word, &[]).is_ok_and(|p| p.len() == 1)
     }
+    fn syllables(&self, word: &str) -> Option<u32> {
+        self.0.syllables(word)
+    }
     fn score_segment(&self, r: &SegmentRequest<'_>) -> Result<ScoringResult, SegmentError> {
         let input = ScoreInput {
             attempt_id: r.attempt_id,
