@@ -17,7 +17,7 @@ export interface Entry {
 export const GROUP_ORDER: EntryGroup[] = ['actions', 'pages', 'courses', 'drills', 'speak', 'settings'];
 
 // Strip Latin accents only: Devanagari vowel signs and Japanese dakuten are letters, not decoration.
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/\s+/g, ' ').toLowerCase();
 
 /**
  * Score a query against a text: 0 = no match. Prefix of the text > start of a word > substring >

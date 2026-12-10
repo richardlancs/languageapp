@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { AppShell } from './shell/AppShell';
@@ -107,6 +107,16 @@ function NotFound() {
 export function App() {
   const { me } = useAuth();
   const loc = useLocation();
+  // Signed in: warm the core loop's code at idle, so the first drill opens as fast as it did in one bundle.
+  useEffect(() => {
+    if (!me) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => {
+      void import('./practice/Drill').catch(() => undefined);
+      void import('./results/Results').catch(() => undefined);
+      void import('./session/SessionPage').catch(() => undefined);
+    });
+  }, [me]);
   // Deletion scheduled (7-day grace period): nothing of the app but the cancel screen.
   if (me?.deletion_scheduled_for) {
     return (

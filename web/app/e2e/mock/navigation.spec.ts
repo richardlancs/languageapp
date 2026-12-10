@@ -63,3 +63,31 @@ test('Today: the next step is visible without scrolling on a small phone', async
   const box = (await primary.boundingBox())!;
   expect(box.y + box.height, 'primary action is above the fold').toBeLessThanOrEqual(667);
 });
+
+test('command palette: Enter on Today opens the chosen course, not Today’s own start', async ({ page }) => {
+  await setScenario(page, 'scored');
+  await signUpAndOnboard(page);
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.locator('html')).toHaveAttribute('data-shell', 'app');
+  await page.keyboard.press('Control+k');
+  const box = page.locator('dialog[open] [role="combobox"]');
+  await expect(box).toBeFocused();
+  await box.fill('TH sounds');
+  // Courses arrive with the palette's first open; Enter picks the top option once it is there.
+  await expect(page.getByRole('option', { name: /TH sounds/ }).first()).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/courses\/th-sounds$/);
+});
+
+test('shortcuts: G then P goes to Progress, ? opens the shortcut sheet', async ({ page }) => {
+  await setScenario(page, 'scored');
+  await signUpAndOnboard(page);
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.locator('html')).toHaveAttribute('data-shell', 'app');
+  await page.locator('#main').focus();
+  await page.keyboard.press('g');
+  await page.keyboard.press('p');
+  await expect(page).toHaveURL(/\/progress$/);
+  await page.keyboard.press('Shift+?');
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+});

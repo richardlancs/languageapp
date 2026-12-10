@@ -42,3 +42,10 @@ describe('palette search, review fixes', () => {
     expect(skillKeywords('phone:R@onset')).toContain('ɹ');
   });
 });
+
+describe('palette folding', () => {
+  it('treats a no-break space like a space and ignores Latin accents', () => {
+    expect(score('th sounds', 'TH sounds')).toBeGreaterThan(900);
+    expect(score('tieng', 'Tiếng Việt')).toBeGreaterThan(0);
+  });
+});

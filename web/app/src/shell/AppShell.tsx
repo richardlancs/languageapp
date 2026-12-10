@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { RouteErrorBoundary } from '../components/RouteErrorBoundary';
 import { Icon } from '../components/Icon';
@@ -86,10 +86,10 @@ export function AppShell({ nav, focus, bare }: { nav: boolean; focus?: boolean; 
   const main = (
     <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}${wide ? ' wide' : ''}`} tabIndex={-1}>
       <RouteErrorBoundary resetKey={pathname}>
-        {/* The shell (rail, bars) stays while a page's code loads. */}
-        <Suspense fallback={<p className="muted" role="status">{t('shell.loading')}</p>}>
+        {/* No Suspense here: a fresh boundary holds its fallback for React's 300 ms throttle even when the
+            page's code is already cached (measured: drill open 92 ms without, ~800 ms with). The app-level
+            Suspense covers a real first load, and signed-in sessions prefetch the core-loop pages. */}
           <Outlet />
-        </Suspense>
       </RouteErrorBoundary>
     </main>
   );
