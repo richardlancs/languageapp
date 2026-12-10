@@ -33,7 +33,7 @@ Account      /account (+billing, privacy)   reached from the rail footer / avata
 |---|---|---|
 | First visit → first scored word | Landing → sign up (2 fields) → language → goal/accent → consent → mic check → Today → find a lesson → record: ~9 screens | Unchanged legally required steps (account, language, consent+age, mic). Today then opens with a single "Take the 3-minute check" or "Start lesson 1" Next-up block: one obvious action. |
 | Returning: start recommended practice | 1 click on a link at the bottom of column 2, below 6 competing start buttons | 1 click (or `Enter` on Today) on the only primary button, at the top |
-| Practise a specific sound | Practice → filter → find item → record (no search) | ⌘K → type "th" → Enter, or Today → focus sound → Practise |
+| Practice a specific sound | Practice → filter → find item → record (no search) | ⌘K → type "th" → Enter, or Today → focus sound → Practice |
 | Compare my take with the example | 2 clicks in a wrapped row of 4 buttons | One A/B segmented player; `1`/`2` keys; slow toggle |
 | Find a weekly report | Account → scroll → Reports | Progress → Weekly reports tab (or ⌘K "report") |
 | Change strictness | Account → scroll ~900 px | Account → Feedback section in a sectioned settings page (side index), or from the results panel, or ⌘K |

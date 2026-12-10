@@ -5,7 +5,7 @@ Method: read the repo, ran the web app with its mocks (`pnpm dev:mock`: Prism + 
 
 ## 1. What ClearSpeak is
 
-An AI **pronunciation coach** for adult English learners whose first language is Asian (Mandarin, Cantonese, Japanese, Korean, Vietnamese, Hindi). The learner says a word or sentence, the Rust backend scores each sound (clear / close / different, "you said /s/, target /θ/"), explains it for their first language, streams a coach note and shows stress and pitch. An adaptive engine schedules what to practise next. It is **not** a dictation tool or a public-speaking coach; competitors are ELSA Speak, BoldVoice, Speechling, Praktika, Duolingo speaking (see `02-competitor-research.md`).
+An AI **pronunciation coach** for adult English learners whose first language is Asian (Mandarin, Cantonese, Japanese, Korean, Vietnamese, Hindi). The learner says a word or sentence, the Rust backend scores each sound (clear / close / different, "you said /s/, target /θ/"), explains it for their first language, streams a coach note and shows stress and pitch. An adaptive engine schedules what to practice next. It is **not** a dictation tool or a public-speaking coach; competitors are ELSA Speak, BoldVoice, Speechling, Praktika, Duolingo speaking (see `02-competitor-research.md`).
 
 Primary users (from `docs/00-vision-and-strategy.md`): professionals and students aged 18 to 40 preparing for interviews, presentations, IELTS/TOEFL speaking or work abroad.
 
@@ -31,7 +31,7 @@ Primary users (from `docs/00-vision-and-strategy.md`): professionals and student
 | `/welcome` | Landing: hero with a photographed phone mock-up, "a tip for each sound", how it works, sample word, FAQ | In the SPA, guest only |
 | `/signup`, `/login` | Email/password (+Google/Apple when configured) | Signup collects email/password first; the account is created at the consent step |
 | `/onboarding/language, goal, consent, mic` | L1, goal + accent, consents + age, mic check with level meter and speech detection | Resumable |
-| `/today` | Home: streak, stats, continue course, lessons for you, words to practise, placement prompt, links to today's session / practise anything / progress | Placement prompt on first run |
+| `/today` | Home: streak, stats, continue course, lessons for you, words to practice, placement prompt, links to today's session / practice anything / progress | Placement prompt on first run |
 | `/placement` | 3-minute diagnostic → top 3 focus sounds | |
 | `/session/:id`, `/summary` | 10-minute adaptive session, "why this" chip, skip, end, summary | |
 | `/courses`, `/courses/:id`, lessons | Course list, recommended course, lesson progress, lesson complete | |
@@ -108,7 +108,7 @@ INP was not measured in the lab (it needs real interactions); interaction latenc
 | Task | Steps today (clicks/keys from landing on Today) |
 |---|---|
 | Start the engine's recommended practice | 1 click, but the target is a small link at the bottom of the second column (found last when scanning) |
-| Practise one specific sound you know (e.g. TH) | Practice → filter → item → Record = 3 clicks + record; no search |
+| Practice one specific sound you know (e.g. TH) | Practice → filter → item → Record = 3 clicks + record; no search |
 | Re-listen to your take vs the example | On results: 2 clicks, buttons in a wrapped row |
 | Find last week's report | Account → scroll → Reports link = 2 clicks + scroll |
 | Change feedback strictness | Account → scroll ~900 px |

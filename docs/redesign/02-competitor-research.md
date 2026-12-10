@@ -154,7 +154,7 @@ Prepared for the ClearSpeak redesign. Accessed 2026-12-10.
 
 **Progress and analytics (F21)**
 
-24. **Every analytic must lead to an action.** Per-sound mastery shows the uncertainty band in plain words ("probably 60–75%, needs more samples"), and each sound has a "Practise this" button. Weekly reports lead with one or two sounds to focus on, not ten charts. Pitch contour and stress dots show by default only in lessons that teach prosody, and stay one tap away elsewhere.
+24. **Every analytic must lead to an action.** Per-sound mastery shows the uncertainty band in plain words ("probably 60–75%, needs more samples"), and each sound has a "Practice this" button. Weekly reports lead with one or two sounds to focus on, not ten charts. Pitch contour and stress dots show by default only in lessons that teach prosody, and stay one tap away elsewhere.
 
 ---
 
