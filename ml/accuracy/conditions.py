@@ -1,9 +1,10 @@
 """Recording-condition variants of the accent-ladder TEST half (robustness check).
 
 Takes the so762 and LibriSpeech rows of the frozen manifests whose `half` is
-`test`, degrades each wav under one recording condition, and writes
-`<out>/<cond>/<id>.wav` plus `<out>/<cond>/manifest.jsonl`: the original rows
-with only `wav` (now `data:conditions/<cond>/<id>.wav`) and `sha256` changed,
+`--half` (default `test`; tune on `dev`, report on `test`), degrades each wav
+under one recording condition, and writes `<out>/<cond>/<id>.wav` plus
+`<out>/<cond>/manifest.jsonl`: the original rows with only `wav` (now
+`data:<out name>/<cond>/<id>.wav`) and `sha256` changed,
 so `scoring accuracy-eval --set <out>/<cond>/manifest.jsonl` scores them with
 the same labels. `<out>/clean/manifest.jsonl` holds the same rows untouched,
 as the reference. Everything is deterministic (fixed seeds, per-clip seed from
@@ -33,8 +34,9 @@ Conditions
 
 Usage (Phase 0 venv; nothing is downloaded):
     $CLEARSPEAK_ML_DIR/.venv312/bin/python ml/accuracy/conditions.py \
-        [--manifests qa/accuracy/manifests] [--out ~/clearspeak-data/accuracy/conditions] \
-        [--only gain_m20,reverb]
+        [--half test|dev] [--manifests qa/accuracy/manifests] \
+        [--out ~/clearspeak-data/accuracy/conditions] [--only gain_m20,reverb]
+    The default --out is <data>/conditions for --half test, <data>/conditions-dev for dev.
 """
 import argparse
 import hashlib
@@ -193,13 +195,15 @@ def main():
     ap.add_argument("--data", default=os.environ.get("CLEARSPEAK_ACCURACY_DIR",
                                                      str(Path.home() / "clearspeak-data/accuracy")))
     ap.add_argument("--so762", default=os.environ.get("SO762_DIR", str(ml / "data/speechocean762")))
-    ap.add_argument("--out", default=None, help="default: <data>/conditions")
+    ap.add_argument("--half", default="test", choices=["test", "dev"])
+    ap.add_argument("--out", default=None, help="default: <data>/conditions (test) or <data>/conditions-dev")
     ap.add_argument("--only", default="", help="comma-separated subset of conditions")
     a = ap.parse_args()
     data, so762 = Path(a.data).expanduser(), Path(a.so762).expanduser()
-    out = Path(a.out).expanduser() if a.out else data / "conditions"
+    default_out = data / ("conditions" if a.half == "test" else f"conditions-{a.half}")
+    out = Path(a.out).expanduser() if a.out else default_out
     if out.resolve().parent != data.resolve():
-        raise SystemExit("--out must be a direct child of --data so `data:conditions/...` paths resolve")
+        raise SystemExit("--out must be a direct child of --data so `data:<out name>/...` paths resolve")
     conds = [c for c in a.only.split(",") if c] or CONDITIONS
     unknown = set(conds) - set(CONDITIONS)
     if unknown:
@@ -210,9 +214,9 @@ def main():
         for line in Path(a.manifests, name).read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                if r["half"] == "test":
+                if r["half"] == a.half:
                     rows.append(r)
-    print(f"{len(rows)} test-half rows "
+    print(f"{len(rows)} {a.half}-half rows "
           f"({sum(r['source'] == 'so762' for r in rows)} so762, {sum(r['source'] == 'libri' for r in rows)} libri)")
 
     clean_dir = out / "clean"
@@ -223,7 +227,7 @@ def main():
     record_path = out / "conditions.json"
     record = json.loads(record_path.read_text()) if record_path.exists() else {}
     record.update({
-        "seed": SEED, "rows": len(rows), "source_halves": ["test"],
+        "seed": SEED, "rows": len(rows), "source_halves": [a.half],
         "source_manifests": {n: sha256_file(Path(a.manifests, n)) for n in ("so762.jsonl", "libri.jsonl")},
         "noise": "neg/room_noise/*.wav (synthetic pink noise from build_manifests.py), unit-RMS, concatenated",
         "snr_reference": "active speech RMS: 20 ms frames within 30 dB of the loudest frame",
@@ -249,7 +253,7 @@ def main():
             p = d / f"{r['id']}.wav"
             sf.write(str(p), y, SR, subtype="PCM_16")
             nr = dict(r)
-            nr["wav"] = f"data:conditions/{cond}/{p.name}"
+            nr["wav"] = f"data:{out.name}/{cond}/{p.name}"
             nr["sha256"] = sha256_file(p)
             nr["condition"] = cond
             new_rows.append(nr)

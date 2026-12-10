@@ -41,6 +41,7 @@ use clearspeak_speech::{SpeechError, audio};
 use uuid::Uuid;
 
 use crate::prosody::{self, ProsodyInput, ProsodyModel, ProsodyOutput};
+use crate::quality;
 use crate::strict::{self, LevelVerdict};
 
 /// Something that turns 16 kHz audio into frame log-posteriors. Implemented by
@@ -149,6 +150,8 @@ pub struct Scorer {
     lexicon: Lexicon,
     classifier: Classifier,
     prosody: Option<ProsodyModel>,
+    /// `SCORING_QUALITY_GATE` (see [`crate::quality`]); off by default.
+    quality_gate: bool,
 }
 
 impl std::fmt::Debug for Scorer {
@@ -181,7 +184,19 @@ impl Scorer {
             lexicon,
             classifier,
             prosody: Some(ProsodyModel::builtin()),
+            quality_gate: false,
         })
+    }
+
+    /// Turn the recording-quality gate ([`crate::quality`]) on or off.
+    pub fn with_quality_gate(mut self, on: bool) -> Self {
+        self.quality_gate = on;
+        self
+    }
+
+    /// Whether the recording-quality gate is on.
+    pub fn quality_gate(&self) -> bool {
+        self.quality_gate
     }
 
     /// Replace the prosody model (`None` turns prosody off: no stress, no
@@ -435,8 +450,43 @@ impl Scorer {
         for (w, e) in out_words.iter_mut().zip(&evidence) {
             strict::add_insertions(&mut w.phones, &e.insertions, table);
         }
-        for w in &mut out_words {
-            w.score_0_100 = strict::word_score(&w.phones, table);
+        // Recording-quality gate: doubtful flags on a noisy recording become
+        // `Unjudged` and do not count in the scores.
+        let gate = self.quality_gate.then(|| {
+            let q = quality::estimate(&input.samples);
+            if let Some(snr) = q.snr_db {
+                quality.snr_db = snr.max(0.0);
+            }
+            let sev = quality::severity(&q, &quality::PARAMS);
+            quality::apply(&mut out_words, sev, &quality::PARAMS)
+        });
+        if gate.as_ref().is_some_and(|g| g.hard) {
+            let mut result = empty(quality);
+            result.audio_quality.too_short = false;
+            return Ok(done(result, timings, aligned.phones));
+        }
+        let mut gated: Vec<Vec<bool>> = match &gate {
+            Some(g) => g.gated.clone(),
+            None => out_words
+                .iter()
+                .map(|w| vec![false; w.phones.len()])
+                .collect(),
+        };
+        for (w, g) in out_words.iter_mut().zip(&gated) {
+            let judged: Vec<_> = w
+                .phones
+                .iter()
+                .zip(g)
+                .filter(|(_, g)| !**g)
+                .map(|(p, _)| *p)
+                .collect();
+            // A word whose every flag was gated keeps its ungated score.
+            let scored = if judged.is_empty() {
+                &w.phones
+            } else {
+                &judged
+            };
+            w.score_0_100 = strict::word_score(scored, table);
             w.start_ms = w.phones.iter().map(|p| p.start_ms).min().unwrap_or(0);
             w.end_ms = w.phones.iter().map(|p| p.end_ms).max().unwrap_or(0);
         }
@@ -467,13 +517,27 @@ impl Scorer {
         timings.prosody = t3.elapsed();
         let status = outcome.check.status;
         if status != clearspeak_domain::UtteranceStatus::Matched {
+            gated = gated
+                .into_iter()
+                .zip(&outcome.covered)
+                .filter_map(|(g, c)| c.then_some(g))
+                .collect();
             out_words = out_words
                 .into_iter()
                 .zip(&outcome.covered)
                 .filter_map(|(w, c)| c.then_some(w))
                 .collect();
         }
-        let overall_0_100 = strict::overall(&out_words, status, table);
+        let overall_0_100 = if gate.as_ref().is_some_and(|g| g.n_gated > 0) {
+            let judged = quality::judged(&out_words, &gated);
+            if judged.is_empty() {
+                strict::overall(&out_words, status, table)
+            } else {
+                strict::overall(&judged, status, table)
+            }
+        } else {
+            strict::overall(&out_words, status, table)
+        };
         let result = ScoringResult {
             attempt_id: input.attempt_id,
             model_version: self.model_version(),
@@ -711,6 +775,48 @@ pub(crate) mod tests {
         };
         assert!(s.plan("cat", std::slice::from_ref(&stray)).is_err());
         assert_eq!(s.plan("", &[stray]).unwrap()[0].text, "dog");
+    }
+
+    #[test]
+    fn quality_gate_is_off_by_default_and_inert_on_clean_audio() {
+        let mut script = vec![None, Some("k"), Some("ɛ"), Some("t")];
+        script.resize(20, None);
+        // 0.1 s of signal, then 0.3 s of near silence: a high SNR.
+        let mut samples = speech(0.1);
+        samples.extend(vec![1e-4; 4_800]);
+        let inp = ScoreInput {
+            samples,
+            ..input("cat", 0.4)
+        };
+        let off = scorer(script.clone());
+        assert!(!off.quality_gate());
+        let a = off.score(&inp).unwrap();
+        let b = scorer(script).with_quality_gate(true).score(&inp).unwrap();
+        b.validate().unwrap();
+        assert_eq!(a.words, b.words);
+        assert_eq!(a.overall_0_100, b.overall_0_100);
+        assert_eq!(a.utterance_check, b.utterance_check);
+        assert!(b.audio_quality.snr_db > 40.0, "{}", b.audio_quality.snr_db);
+    }
+
+    #[test]
+    fn quality_gate_on_noise_keeps_only_confident_flags() {
+        // A steady signal with no pause reads as noise (SNR about 0 dB, severity 1).
+        let mut script = vec![None, Some("k"), Some("ɛ"), Some("t")];
+        script.resize(20, None);
+        let inp = input("cat", 0.4);
+        let r = scorer(script).with_quality_gate(true).score(&inp).unwrap();
+        r.validate().unwrap();
+        assert!(r.audio_quality.snr_db < 1.0, "{}", r.audio_quality.snr_db);
+        for p in all_phones(&r) {
+            match p.level {
+                Some(PhoneLevel::Wrong | PhoneLevel::Accented) => {
+                    assert!(p.confidence >= crate::quality::PARAMS.bar_max, "{p:?}")
+                }
+                Some(PhoneLevel::Unjudged) => assert!(p.confidence < 0.5 && p.error.is_none()),
+                _ => {}
+            }
+        }
     }
 
     #[test]

@@ -20,6 +20,7 @@ pub mod freespeech;
 pub mod mdd_eval;
 pub mod prosody;
 pub mod prosody_eval;
+pub mod quality;
 pub mod scorer;
 pub mod service;
 pub mod so762;

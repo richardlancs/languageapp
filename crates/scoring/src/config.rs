@@ -13,6 +13,7 @@
 //! | `SCORING_REFERENCE_DIR` | unset | Without S3: local root for `reference_audio_key` lookups (same key check) |
 //! | `INFERENCE_THREADS` | `4` | ONNX Runtime intra-op threads |
 //! | `SCORING_SELF_TEST` | on | Start-up self-test: score the five golden clips and refuse to start unless the verdicts equal the committed ones for this model file and classifier (`tests/golden/expected.json`). `off` skips it (tests with fakes, experiments); `record` prints the entry for the configured pair instead of checking |
+//! | `SCORING_QUALITY_GATE` | off | `on`: the recording-quality gate ([`crate::quality`]): on a noisy recording (estimated SNR under 15 dB), doubtful wrong/accented phones become `unjudged` and do not lower the scores; an unusable one gets the no-speech outcome. Reverberation is measured but not acted on |
 //! | `PROSODY_MODEL_PATH` | the committed `ml/prosody/model/prosody-v1.json` (embedded) | Prosody model file; `off` turns prosody off (no stress, `ProsodyScore` or `ProsodyDetail`) |
 
 use std::collections::BTreeMap;
@@ -158,7 +159,15 @@ impl Config {
             ProsodyChoice::File(p) => Some(ProsodyModel::load(p)?),
         };
         tracing::info!(prosody = ?prosody.as_ref().map(|m| m.version.as_str()), "prosody model");
-        let scorer = Scorer::new(Box::new(model), lexicon, classifier)?.with_prosody(prosody);
+        let gate = crate::quality::enabled_from_env();
+        if gate {
+            tracing::info!(
+                "SCORING_QUALITY_GATE=on: doubtful phones on noisy recordings become unjudged"
+            );
+        }
+        let scorer = Scorer::new(Box::new(model), lexicon, classifier)?
+            .with_prosody(prosody)
+            .with_quality_gate(gate);
         let file = self
             .model
             .path
