@@ -57,3 +57,19 @@ Side findings for the tournament:
 - No test guards production INT8 against fp32. A tolerance-based INT8-vs-fp32 check (GOP and flags)
   is added to the work list. Whether INT8 costs accuracy is measured in the tournament (fp32 vs INT8
   as separate entrants).
+
+### INT8 vs fp32 (measured 2026-12-10, Rust, v3 classifier, strictness clear)
+
+| so762 test clips | Phones | Mean / max abs dGOP | Phone level changed | Utterance check or phone set changed |
+|---|---|---|---|---|
+| 50 | 899 | 0.098 / 3.67 | 1.56% | 0 |
+| 200 | 2,942 | 0.138 / 7.45 | 2.41% | 3 |
+| 500 | 8,596 | 0.139 / 7.45 | 2.58% | 4 |
+
+Changes go both ways (at N=500: accented->native 48, native->accented 51, wrong->native 28,
+native->wrong 18). About 2.5% of single-phone verdicts depend on quantization; the production
+scorecard already includes this, since it was measured on INT8. A full fp32 scorecard needs a
+classifier trained on fp32 features (the source check correctly refuses fp32 with the v3 classifier).
+Guard test `int8_vs_fp32_tolerance` added (limits about 1.5x the N=200 values). The source check now
+reads the v3 `model` key, treats a declared sha256 as authoritative, and names the training file.
+Verified on the Mac: self_test 7/7, real_model 4/4, clippy and fmt clean.

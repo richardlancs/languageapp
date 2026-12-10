@@ -295,3 +295,107 @@ fn real_model_prosody() {
         assert!(per4[per4.len() / 2] < 30.0, "prosody p50 over budget");
     }
 }
+
+/// 4. int8 guard: the service serves `A.int8.onnx` (dynamic int8 quantization of
+///    `A.onnx`) with the v3 classifier trained on its features. Score the first
+///    `INT8_GUARD_N` (default 200, about 85 s in release) so762 test clips with
+///    both files in Rust, the same classifier and strictness, and require the
+///    per-phone GOP drift, the share of phones whose level changes and the number
+///    of clips whose utterance check flips to stay under limits set from measured
+///    values (2026-12-10, ae97896) with headroom. A failure means a new
+///    quantization, model file or ONNX Runtime build moved the scorer: re-measure
+///    the accuracy scorecard before shipping it.
+#[test]
+fn int8_vs_fp32_tolerance() {
+    let Ok(ml) = std::env::var("CLEARSPEAK_ML_DIR") else {
+        eprintln!("CLEARSPEAK_ML_DIR not set; skipping the int8 guard test");
+        return;
+    };
+    // Measured on so762 test, v3 classifier, default strictness (clear):
+    //   N=50:  mean |dGOP| 0.098, level changed 1.56%, utterance/phone-set changes 0
+    //   N=200: mean |dGOP| 0.138, level changed 2.41%, utterance/phone-set changes 3
+    //   N=500: mean |dGOP| 0.139, level changed 2.58%, utterance/phone-set changes 4
+    // Limits are ~1.5x the N=200 values (the default N).
+    const MAX_MEAN_ABS_DGOP: f32 = 0.20;
+    const MAX_LEVEL_CHANGED_SHARE: f64 = 0.04;
+    const MAX_UTTERANCE_CHECK_CHANGED: usize = 6;
+    let ml = PathBuf::from(ml);
+    let n: usize = std::env::var("INT8_GUARD_N")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(200);
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let clf_path = repo.join("ml/mdd/model/mdd-gbdt-v3.json");
+    let scorer = |file: &str| {
+        let mut cfg = ModelConfig::new(ml.join("models").join(file));
+        cfg.intra_threads = 4;
+        let model = AcousticModel::load(&cfg).expect("load model");
+        let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
+            .expect("load lexicon");
+        let clf = Classifier::load(&clf_path).expect("classifier");
+        Scorer::new(Box::new(model), lexicon, clf).expect("scorer")
+    };
+    let (fp32, int8) = (scorer("A.onnx"), scorer("A.int8.onnx"));
+    let utts = so762::load(&ml.join("data/speechocean762"), "test", n).expect("load so762");
+    let (mut dgop, mut changed, mut phones, mut utt_changed) = (Vec::new(), 0usize, 0usize, 0usize);
+    let mut transitions: BTreeMap<String, usize> = BTreeMap::new();
+    for u in &utts {
+        let samples = audio::decode_wav(&std::fs::read(&u.wav).unwrap()).unwrap();
+        let input = ScoreInput {
+            samples,
+            expected: u.words.clone(),
+            ..Default::default()
+        };
+        let (a, b) = (fp32.score(&input).unwrap(), int8.score(&input).unwrap());
+        let pa: Vec<_> = a.words.iter().flat_map(|w| &w.phones).collect();
+        let pb: Vec<_> = b.words.iter().flat_map(|w| &w.phones).collect();
+        let status =
+            |r: &clearspeak_domain::ScoringResult| r.utterance_check.as_ref().map(|c| c.status);
+        if pa.len() != pb.len() || status(&a) != status(&b) {
+            // The utterance check (on target / partial / off target) flipped or the
+            // scored phone set differs, so the phones do not line up. Counted, not compared.
+            eprintln!(
+                "{}: utterance check {:?} -> {:?}, phones {} -> {}",
+                u.id,
+                status(&a),
+                status(&b),
+                pa.len(),
+                pb.len()
+            );
+            utt_changed += 1;
+            continue;
+        }
+        for (x, y) in pa.iter().zip(&pb) {
+            phones += 1;
+            dgop.push((x.gop - y.gop).abs());
+            if x.level != y.level {
+                changed += 1;
+                *transitions
+                    .entry(format!("{:?}->{:?}", x.level, y.level))
+                    .or_default() += 1;
+            }
+        }
+    }
+    let mean = dgop.iter().sum::<f32>() / dgop.len().max(1) as f32;
+    let max = dgop.iter().copied().fold(0.0, f32::max);
+    let share = changed as f64 / phones.max(1) as f64;
+    eprintln!(
+        "int8 vs fp32: {} clips, {phones} phones, mean |dGOP| {mean:.4}, max {max:.4}, \
+         level changed {changed} ({:.2}%), utterance check changed {utt_changed}, \
+         fp32->int8 {transitions:?}",
+        utts.len(),
+        100.0 * share
+    );
+    assert!(
+        utt_changed <= MAX_UTTERANCE_CHECK_CHANGED,
+        "utterance check changed on {utt_changed} clips > {MAX_UTTERANCE_CHECK_CHANGED}"
+    );
+    assert!(
+        mean < MAX_MEAN_ABS_DGOP,
+        "mean |dGOP| {mean} >= {MAX_MEAN_ABS_DGOP}"
+    );
+    assert!(
+        share < MAX_LEVEL_CHANGED_SHARE,
+        "level changed on {share:.4} of phones >= {MAX_LEVEL_CHANGED_SHARE}"
+    );
+}
