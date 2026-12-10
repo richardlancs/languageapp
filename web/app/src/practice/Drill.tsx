@@ -33,13 +33,33 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
     }
   };
 
+  // L plays the example (not while typing or with a dialog open).
+  useEffect(() => {
+    if (!ref) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      void player.playUrl(ref.url, 1).catch(() => setMsg(t('practice.ref.unavailable')));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [ref, player, t]);
+
+  // No example recording: say so once, instead of showing two buttons that do nothing.
+  if (!ref) return <p className="muted center" style={{ margin: 0 }}>{t('practice.ref.none')}</p>;
+
   return (
     <div className="stack" style={{ justifyItems: 'center' }}>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <button type="button" className="btn" onClick={() => play(1)} disabled={!ref}>
+        <button type="button" className="btn" onClick={() => play(1)} aria-keyshortcuts="L">
           <Icon name="play" /> {t('practice.ref.listen')}
+          <kbd className="kbd-hint" aria-hidden="true">
+            L
+          </kbd>
         </button>
-        <button type="button" className="btn" onClick={() => play(0.75)} disabled={!ref}>
+        <button type="button" className="btn" onClick={() => play(0.75)}>
           <Icon name="slow" /> {t('practice.ref.slow')}
         </button>
         {accents.length > 1 ? (
@@ -54,7 +74,6 @@ export function ReferencePlayer({ item, accent, onAccent }: { item: Item; accent
           </div>
         ) : null}
       </div>
-      {!ref ? <p className="muted">{t('practice.ref.none')}</p> : null}
       {msg ? (
         <p className="muted" role="status">
           {msg}
@@ -96,7 +115,7 @@ export function Prompt({
   }, [focusOnMount, item.id]);
   return (
     <>
-      <h1 id={headingId} ref={h1} tabIndex={focusOnMount ? -1 : undefined} lang="en" className="center prompt" style={{ fontSize: 'var(--font-size-prompt)', margin: '16px 0 8px', overflowWrap: 'anywhere' }}>
+      <h1 id={headingId} ref={h1} tabIndex={focusOnMount ? -1 : undefined} lang="en" className="center prompt drill-prompt" style={{ overflowWrap: 'anywhere' }}>
         {item.text}
       </h1>
       {item.type === 'minimal_pair' ? (
@@ -115,7 +134,7 @@ export function Prompt({
         </p>
       ) : null}
       {recorder}
-      <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
+      <div className="row" style={{ justifyContent: 'center', marginTop: 'var(--space-5)' }}>
         <ReferencePlayer item={item} accent={accent} onAccent={onAccent} />
         <button type="button" className="btn" aria-pressed={showSounds} onClick={() => setShowSounds((v) => !v)}>
           {t('practice.prompt.showSounds')}
@@ -170,7 +189,7 @@ export function Drill() {
   return (
     <section aria-labelledby="drill-prompt">
       <FocusHeader onLeave={() => nav('/practice')}>
-        <span className="muted">
+        <span className="caption">
           {KIND_LABEL[item.type]}
           {focus ? ` · ${t('practice.focus', { skill: focus })}` : ''}
         </span>

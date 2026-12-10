@@ -148,7 +148,8 @@ test('locale switch renders every locale without overflow', async ({ page }) => 
   await signUpAndOnboard(page);
   for (const tag of ['zh-Hans', 'zh-Hant', 'ja', 'ko', 'vi', 'hi', 'en']) {
     const c = catalog(tag);
-    await page.locator('header').getByTestId('locale-switcher').selectOption(tag);
+    // Phones: in the top bar. Desktop: in the open rail's footer.
+    await page.getByTestId('locale-switcher').filter({ visible: true }).selectOption(tag);
     await expect(page.locator('html')).toHaveAttribute('lang', tag);
     const nav = page.getByRole('navigation', { name: c['nav.label'] });
     await expect(nav.getByRole('link', { name: c['nav.speak'] })).toBeVisible();

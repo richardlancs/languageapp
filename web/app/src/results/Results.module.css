@@ -5,33 +5,117 @@
 .results h1:focus-visible {
   outline: none;
 }
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.head h1 {
+  font-size: var(--font-size-2xl);
+  letter-spacing: -0.03em;
+}
 .score {
   flex: none;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  border: 6px solid var(--color-primary);
+  gap: var(--space-1);
+  min-width: 112px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.scoreLabel {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
 }
 .scoreNum {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 .scoreOf {
-  font-size: var(--font-size-xs);
+  margin-left: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
+.scoreBar {
+  display: block;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+.scoreBar > i {
+  display: block;
+  height: 100%;
+  background: var(--color-text);
+}
+
+/* Desktop: what happened and what to do (left), the sounds to inspect (right). DOM order is unchanged. */
+.layout {
+  display: grid;
+  gap: var(--space-4);
+}
+.primary,
+.inspect {
+  min-width: 0;
+}
+@media (min-width: 1040px) {
+  .layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-7);
+    align-items: start;
+  }
+  .primary {
+    position: sticky;
+    top: var(--space-6);
+  }
+  .inspect > .words {
+    margin-top: 0;
+  }
+}
+
+/* A / B comparison */
+.ab {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2);
+}
+.abSide {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.abTag {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
 .words {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  justify-content: center;
-  font-size: var(--font-size-lg);
-  margin-top: var(--space-4);
+  justify-content: flex-start;
+  font-size: var(--font-size-xl);
+  letter-spacing: -0.01em;
+  margin-top: var(--space-5);
 }
 .word {
   min-height: var(--size-tap-min);
@@ -84,10 +168,12 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 60px;
-  min-height: var(--size-tap-min);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 64px;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border-radius: var(--radius-md);
   border: 2px solid transparent;
   font: inherit;
   font-weight: var(--font-weight-bold);
@@ -170,7 +256,7 @@
 }
 .sym:not([data-codes]) {
   font-family: var(--font-sans);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   line-height: 1.1;
 }
 

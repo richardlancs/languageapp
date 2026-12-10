@@ -13,7 +13,7 @@ describe('Prompt', () => {
     const record = screen.getByRole('button', { name: 'Record' });
     expect(text.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Record comes before Listen / Show sounds.
-    expect(record.compareDocumentPosition(screen.getByRole('button', { name: /Listen/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(record.compareDocumentPosition(screen.getByRole('button', { name: 'Show sounds' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it('has no pair instruction for other kinds', () => {
     render(<Prompt item={item('sentence', 'There was a lot of traffic.')} accent="us" onAccent={() => undefined} headingId="h" />);

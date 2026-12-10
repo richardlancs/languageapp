@@ -342,10 +342,10 @@ kbd {
   color: inherit;
   opacity: 0.6;
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 599px) {
   .btn kbd,
   .kbd-hint {
-    display: none;
+    display: none !important;
   }
 }
 
@@ -662,7 +662,8 @@ kbd {
   outline: none;
 }
 .prompt:focus-visible {
-  outline: 3px solid var(--color-focus);
+  /* The prompt heading takes focus from code (a new item), not as a control: no ring. */
+  outline: none;
 }
 .session-head {
   display: flex;
@@ -1190,4 +1191,13 @@ kbd {
   margin: var(--space-4) auto 0;
   padding: var(--space-2) var(--space-3);
   width: fit-content;
+}
+
+/* The sentence to say: the largest type in the app. */
+.drill-prompt {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }

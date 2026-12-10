@@ -67,7 +67,8 @@ export function AppShell({ nav, focus, bare }: { nav: boolean; focus?: boolean; 
   const [sheet, setSheet] = useState(false);
   const help = useCallback(() => setSheet(true), []);
   useGlobalShortcuts({ enabled: nav, onHelp: help });
-  const wide = nav && pathname !== '/account' && !pathname.startsWith('/account/');
+  // Results get the wide frame for their two-column layout; settings stay at reading width.
+  const wide = (nav && pathname !== '/account' && !pathname.startsWith('/account/')) || /\/result\//.test(pathname);
 
   useEffect(() => {
     document.documentElement.dataset.shell = nav ? 'app' : bare ? 'bare' : 'plain';
@@ -122,6 +123,7 @@ export function AppShell({ nav, focus, bare }: { nav: boolean; focus?: boolean; 
           {t('shell.brand')}
         </Link>
         <div className={s.topEnd}>
+          <LanguagePill />
           <SearchButton compact />
           <NavLink to="/account" className={s.iconBtn} aria-label={t('nav.account')}>
             <Icon name="user" />

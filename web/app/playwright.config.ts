@@ -16,6 +16,10 @@ const fakeMedia = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-medi
  * VITE_API_URL (default http://localhost:8080), which must already be running with scoring.
  * Chromium is the installed Google Chrome (channel "chrome"); Firefox and WebKit use Playwright's builds.
  */
+// PW_CHROMIUM_PATH: run the Chrome projects on a Chromium binary instead of installed Google Chrome
+// (CI containers and cloud dev boxes that ship Chromium only).
+const chromium = (args: string[]) =>
+  process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH, args } } : { channel: 'chrome' as const, launchOptions: { args } };
 const mockUse = (port: number) => ({ baseURL: `http://localhost:${port}` });
 const phone = { width: 360, height: 780 };
 // Firefox creates ~/Library/Application Support/Firefox before it reads -profile. Where macOS privacy
@@ -60,11 +64,11 @@ export default defineConfig({
         },
       ]
     : [
-        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], launchOptions: { args: fakeMedia } } },
+        { name: 'chrome', testDir: './e2e/mock', use: { ...devices['Desktop Chrome'], ...mockUse(MOCK_PORT), ...chromium(fakeMedia), permissions: ['microphone'] } },
         {
           name: 'chrome-mobile',
           testDir: './e2e/mock',
-          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), channel: 'chrome', permissions: ['microphone'], viewport: { width: 360, height: 780 }, launchOptions: { args: fakeMedia } },
+          use: { ...devices['Pixel 7'], ...mockUse(MOCK_PORT), ...chromium(fakeMedia), permissions: ['microphone'], viewport: { width: 360, height: 780 } },
         },
         ...engines,
       ],
