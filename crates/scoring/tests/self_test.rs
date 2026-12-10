@@ -114,23 +114,46 @@ fn classifier_feature_source_must_match_the_served_model() {
         SourceCheck::Match
     );
 
-    let other_file = classifier_with(
+    // v3 files use the `model` key.
+    let v3_key = classifier_with(
         &dir,
-        Some(serde_json::json!({"model_file": "A.onnx", "sha256": sha})),
+        Some(serde_json::json!({"model": "A.int8.onnx", "sha256": sha})),
     );
+    assert_eq!(
+        check_classifier_source(&v3_key, &model).unwrap(),
+        SourceCheck::Match
+    );
+
+    // A declared hash is authoritative: the same bytes under another name
+    // (deployments mount the model as `model.onnx`) are accepted.
+    let renamed = classifier_with(
+        &dir,
+        Some(serde_json::json!({"model": "A.onnx", "sha256": sha})),
+    );
+    assert_eq!(
+        check_classifier_source(&renamed, &model).unwrap(),
+        SourceCheck::Match
+    );
+
+    // Without a hash, the name must match.
+    let other_file = classifier_with(&dir, Some(serde_json::json!({"model": "A.onnx"})));
     let e = check_classifier_source(&other_file, &model)
         .unwrap_err()
         .to_string();
     assert!(e.contains("A.onnx") && e.contains("A.int8.onnx"), "{e}");
 
+    // A different hash fails, and the message names the declared training file.
     let other_hash = classifier_with(
         &dir,
-        Some(serde_json::json!({"model_file": "A.int8.onnx", "sha256": sha256_hex(b"other")})),
+        Some(serde_json::json!({"model": "A.onnx", "sha256": sha256_hex(b"other")})),
     );
     let e = check_classifier_source(&other_hash, &model)
         .unwrap_err()
         .to_string();
-    assert!(e.contains("sha256"), "{e}");
+    assert!(
+        e.contains("sha256") && e.contains("features from A.onnx"),
+        "{e}"
+    );
 
     let none = classifier_with(&dir, None);
     assert_eq!(

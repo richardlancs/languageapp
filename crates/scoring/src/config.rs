@@ -198,10 +198,12 @@ pub enum SourceCheck {
 
 /// Check the classifier file's `feature_source` against the served model.
 ///
-/// v3 classifiers declare `"feature_source": {"model_file": "A.int8.onnx", "sha256": "<hex>"}`
-/// (optionally `"data_sha256"` for the external weights file `<model>.data`). The served model's
-/// file name and SHA-256 must both equal the declaration, otherwise this returns an error and the
-/// service must not start. The hash is computed once per process and cached by path, size and mtime.
+/// v3 classifiers declare `"feature_source": {"model": "A.int8.onnx", "sha256": "<hex>"}`
+/// (`model_file` is accepted as the key too; optionally `"data_sha256"` for the external weights
+/// file `<model>.data`). When a SHA-256 is declared it is authoritative: the served file must hash
+/// to it, whatever the file is called (deployments mount the model under other names, such as
+/// `model.onnx`). The file name is compared only when no hash is declared. On a mismatch this
+/// returns an error and the service must not start. The hash is computed once per process and cached by path, size and mtime.
 pub fn check_classifier_source(classifier: &Path, model: &Path) -> Result<SourceCheck> {
     let Ok(text) = std::fs::read_to_string(classifier) else {
         return Ok(SourceCheck::Unreadable);
@@ -217,14 +219,16 @@ pub fn check_classifier_source(classifier: &Path, model: &Path) -> Result<Source
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let field = |k: &str| src.get(k).and_then(|v| v.as_str());
-    let want_name = field("model_file").or_else(|| src.as_str());
+    let want_name = field("model_file")
+        .or_else(|| field("model"))
+        .or_else(|| src.as_str());
     let want_sha = field("sha256");
     anyhow::ensure!(
         want_name.is_some() || want_sha.is_some(),
         "{}: feature_source must name `model_file` and `sha256`",
         classifier.display()
     );
-    if let Some(name) = want_name {
+    if let (Some(name), None) = (want_name, want_sha) {
         anyhow::ensure!(
             name == served_name,
             "classifier {} was trained on features from model file {name}, but the service is configured with {served_name}; \
@@ -236,9 +240,11 @@ pub fn check_classifier_source(classifier: &Path, model: &Path) -> Result<Source
         let got = sha256_file(model).with_context(|| format!("hash {}", model.display()))?;
         anyhow::ensure!(
             got.eq_ignore_ascii_case(want),
-            "classifier {} was trained on {served_name} with sha256 {want}, but the served file has sha256 {got}; \
-             the model file changed after the classifier was trained",
-            classifier.display()
+            "classifier {} was trained on features from {} (sha256 {want}), but the served file {} has sha256 {got}; \
+             serve the matching model or a classifier trained on this one (MODEL_PATH / MDD_MODEL_PATH)",
+            classifier.display(),
+            want_name.unwrap_or("an undeclared model file"),
+            model.display()
         );
     }
     if let Some(want) = field("data_sha256") {
