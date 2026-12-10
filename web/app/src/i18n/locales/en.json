@@ -1141,5 +1141,7 @@
   "landing.see.title": "Every sound gets its own verdict",
   "landing.see.body": "Clear, almost or different. You see which sound to work on, and what Clearspeak heard instead.",
   "landing.see.sampleLabel": "Example result for the word think: /θ/ heard as /s/, the other three sounds clear",
-  "landing.see.example": "Example"
+  "landing.see.example": "Example",
+  "account.section.label": "Account sections",
+  "account.section.profile": "Profile"
 }

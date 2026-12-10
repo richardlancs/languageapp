@@ -1142,5 +1142,7 @@
   "landing.see.title": "每个音都有自己的判定",
   "landing.see.body": "清晰、接近或不同。你能看到该练哪个音，以及 Clearspeak 实际听到了什么。",
   "landing.see.sampleLabel": "单词 think 的示例结果：/θ/ 被听成 /s/，其他三个音清晰",
-  "landing.see.example": "示例"
+  "landing.see.example": "示例",
+  "account.section.label": "账户设置分区",
+  "account.section.profile": "个人资料"
 }

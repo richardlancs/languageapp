@@ -1142,5 +1142,7 @@
   "landing.see.title": "소리마다 따로 판정합니다",
   "landing.see.body": "정확, 거의, 다름. 어떤 소리를 연습해야 하는지, 대신 무엇으로 들렸는지 알 수 있습니다.",
   "landing.see.sampleLabel": "단어 think의 예시 결과: /θ/가 /s/로 들렸고 나머지 세 소리는 정확",
-  "landing.see.example": "예시"
+  "landing.see.example": "예시",
+  "account.section.label": "계정 항목",
+  "account.section.profile": "프로필"
 }

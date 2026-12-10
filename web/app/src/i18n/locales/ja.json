@@ -1142,5 +1142,7 @@
   "landing.see.title": "音ごとに判定が出ます",
   "landing.see.body": "「明瞭」「おしい」「違う」の3段階。どの音を直せばよいか、代わりに何と聞こえたかがわかります。",
   "landing.see.sampleLabel": "単語 think の結果例：/θ/ が /s/ と聞こえ、ほかの3音は明瞭",
-  "landing.see.example": "例"
+  "landing.see.example": "例",
+  "account.section.label": "アカウントの項目",
+  "account.section.profile": "プロフィール"
 }

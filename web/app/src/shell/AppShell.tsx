@@ -67,8 +67,8 @@ export function AppShell({ nav, focus, bare }: { nav: boolean; focus?: boolean; 
   const [sheet, setSheet] = useState(false);
   const help = useCallback(() => setSheet(true), []);
   useGlobalShortcuts({ enabled: nav, onHelp: help });
-  // Results get the wide frame for their two-column layout; settings stay at reading width.
-  const wide = (nav && pathname !== '/account' && !pathname.startsWith('/account/')) || /\/result\//.test(pathname);
+  // Nav pages and results get the wide frame (Account uses it for its section index); billing and privacy stay at reading width.
+  const wide = (nav && !pathname.startsWith('/account/')) || /\/result\//.test(pathname);
 
   useEffect(() => {
     document.documentElement.dataset.shell = nav ? 'app' : bare ? 'bare' : 'plain';

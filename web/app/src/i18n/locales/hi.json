@@ -1142,5 +1142,7 @@
   "landing.see.title": "हर ध्वनि का अपना नतीजा",
   "landing.see.body": "साफ़, लगभग या अलग। आप देखते हैं कि किस ध्वनि पर काम करना है, और Clearspeak ने उसकी जगह क्या सुना।",
   "landing.see.sampleLabel": "शब्द think का उदाहरण नतीजा: /θ/ को /s/ सुना गया, बाकी तीन ध्वनियाँ साफ़",
-  "landing.see.example": "उदाहरण"
+  "landing.see.example": "उदाहरण",
+  "account.section.label": "खाते के अनुभाग",
+  "account.section.profile": "प्रोफ़ाइल"
 }
