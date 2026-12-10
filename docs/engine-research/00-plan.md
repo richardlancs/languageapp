@@ -25,6 +25,11 @@ Goal: the most accurate, defensible pronunciation engine we can verify. Baseline
 6. **Held-out evaluation and paired bootstrap** on the frozen test half.
 7. **Integrate** behind config flags, versioned results, schema changes coordinated with the UI thread.
 
+## Budget decision (2026-12-10)
+Richard chose **free and local models only**. Paid providers (Scribe, AssemblyAI, Deepgram, OpenAI,
+Google, Azure, Speechmatics, paid LLM comparisons) appear only as literature figures, marked
+unverified. No paid API call is made in this rebuild without a new decision.
+
 ## Acceptance gates (fixed before results)
 - Real-L2 non-native phone recall +0.05 or more at equal or better precision, paired bootstrap 95% CI
   excluding 0, on the held-out half.
