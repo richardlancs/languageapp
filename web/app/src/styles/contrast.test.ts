@@ -114,7 +114,7 @@ describe('palette contrast', () => {
 
   it('no stylesheet or component hard-codes a colour or reaches for a palette step (dark mode needs semantic tokens)', () => {
     // The phone mock-up on the landing page is a physical device and the hero a photograph: both keep the same ink and white in either theme.
-    const deviceFiles = ['landing/PhoneDashboard.module.css', 'landing/LandingHero.module.css'];
+    const deviceFiles: string[] = [];
     const offenders = files(SRC, /\.(css|tsx)$/)
       .filter((f) => !/\.test\./.test(f) && !deviceFiles.includes(relative(SRC, f)))
       .flatMap((file) =>

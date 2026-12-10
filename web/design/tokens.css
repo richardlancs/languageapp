@@ -239,6 +239,49 @@
   --effect-image-dim: brightness(0.8) contrast(0.95);
   color-scheme: dark;
 }
+.theme-stage {
+  --color-bg: #0D0F12;
+  --color-surface: #15181D;
+  --color-surface-2: #1D2128;
+  --color-border: #2D323B;
+  --color-text: #E9ECF0;
+  --color-text-muted: #A0A7B2;
+  --color-primary: #6CB4FF;
+  --color-primary-strong: #9CCBFF;
+  --color-on-primary: #0D0F12;
+  --color-secondary: #46B686;
+  --color-secondary-strong: #7AD1A7;
+  --color-on-secondary: #0E1022;
+  --color-focus: #6CB4FF;
+  --color-danger: #FF8F85;
+  --color-success: #46B686;
+  --color-verdict-good: #6FD9A3;
+  --color-verdict-good-bg: #0F3324;
+  --color-verdict-close: #F0C24A;
+  --color-verdict-close-bg: #3A2D08;
+  --color-verdict-miss: #FF938A;
+  --color-verdict-miss-bg: #451A22;
+  --color-verdict-unsure: #B4BAD2;
+  --color-verdict-unsure-bg: #242931;
+  --color-tint: #132539;
+  --color-tint-edge: #24476E;
+  --color-lime-tint: #26330F;
+  --color-lime-tint-strong: #344714;
+  --color-outline: #737B87;
+  --color-off-track: #4A515C;
+  --color-scrim: #000000;
+  --color-secondary-light: #7AD1A7;
+  --color-action: #E9ECF0;
+  --color-action-strong: #FFFFFF;
+  --color-on-action: #0D0F12;
+  --color-hairline: #23272E;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --effect-photo-dim: brightness(0.42) saturate(0.85);
+  --effect-object-dim: brightness(0.62) saturate(0.9);
+  --effect-image-dim: brightness(0.8) contrast(0.95);
+  color-scheme: dark;
+}
 :root[data-theme="light"] {
   color-scheme: light;
 }

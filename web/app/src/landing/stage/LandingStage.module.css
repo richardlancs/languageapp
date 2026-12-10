@@ -1,0 +1,39 @@
+/* Fixed backdrop of the landing page: the poster, then the WebGL canvas over it once its first frame is drawn. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 68% 48%, var(--color-stage-raised), transparent 70%),
+    var(--color-stage);
+  pointer-events: none;
+}
+.poster {
+  position: absolute;
+  inset: 12% 4% 12% 46%;
+  width: 50%;
+  height: 76%;
+  transition: opacity var(--motion-scene) var(--motion-ease);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--motion-scene) var(--motion-ease);
+}
+.stage[data-ready='true'] .canvas {
+  opacity: 1;
+}
+.stage[data-ready='true'] .poster {
+  opacity: 0;
+}
+@media (max-width: 759px) {
+  .poster {
+    inset: 6% 10% auto;
+    width: 80%;
+    height: 44%;
+  }
+}

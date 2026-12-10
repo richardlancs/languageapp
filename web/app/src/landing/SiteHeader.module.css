@@ -7,10 +7,14 @@
   z-index: 3;
   background: transparent;
 }
+.header[data-tone='stage'] {
+  position: fixed;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-stage) 85%, transparent), transparent);
+}
 /* Wide screens: a soft wash of the wall colour behind the right end, so "Log in" never sits on
    the blurred lamp head (4.5:1 or better on any crop of the photo). */
 @media (min-width: 1024px) {
-  .header::before {
+  .header[data-tone='page']::before {
     content: '';
     position: absolute;
     inset: 0 0 auto auto;
@@ -28,7 +32,7 @@
 }
 .inner {
   position: relative;
-  max-width: 72rem;
+  max-width: var(--size-page-max);
   height: var(--header-h);
   margin: 0 auto;
   padding: 0 var(--space-4);
@@ -43,8 +47,10 @@
   display: inline-flex;
   align-items: center;
   font-weight: var(--font-weight-bold);
+  gap: var(--space-2);
   font-size: var(--font-size-lg);
-  color: var(--color-primary);
+  letter-spacing: -0.01em;
+  color: var(--color-text);
   text-decoration: none;
 }
 .end {
