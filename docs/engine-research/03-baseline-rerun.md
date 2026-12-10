@@ -42,3 +42,18 @@ Postgres (environmental). **2 are real engine findings** in `crates/scoring/test
 Present: model A (fp32 + int8), Whisper large-v3-turbo, Kokoro, speechocean762, LibriSpeech
 test-clean, CMUdict, accent-ladder audio (185 MB), Python 3.12 venv with torch, transformers, onnx,
 onnxruntime, lightgbm. Absent: model B, ZIPA, POWSM, L2-ARCTIC, any newer ASR.
+
+### Resolution of the 2 parity failures
+Not an engine bug and not Python package drift. The test read the service variable `MODEL_PATH`,
+which `.env` points at `A.int8.onnx`, while both Python references run fp32. With fp32 on both sides
+all 3 real-model tests pass (mean |dGOP| 0.0000, 0 flags differ). Per-frame log-posteriors on 3 so762
+clips: Rust fp32 vs Python ORT fp32 max 2.1e-4; Rust int8 vs fp32 mean 0.33-0.44 nats, enough to move
+CTC boundaries. Fix: the parity tests read `PARITY_MODEL_PATH` instead (committed).
+
+Side findings for the tournament:
+- INT8 output depends on the ONNX Runtime build (Rust ort-sys 2.0.0-rc.13 vs Python onnxruntime
+  1.32.0 differ by 0.07-0.17 nats on the same INT8 file; fp32 agrees to 1e-4). Any training features
+  must come from the Rust INT8 path the product ships, or the classifier sees a different input.
+- No test guards production INT8 against fp32. A tolerance-based INT8-vs-fp32 check (GOP and flags)
+  is added to the work list. Whether INT8 costs accuracy is measured in the tournament (fp32 vs INT8
+  as separate entrants).

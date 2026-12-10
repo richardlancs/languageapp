@@ -5,7 +5,12 @@
 //! ```text
 //! CLEARSPEAK_ML_DIR=/path/to/ml cargo test -p clearspeak-scoring --release --test real_model -- --nocapture
 //! ```
-//! Optional: `MODEL_PATH` (default `$CLEARSPEAK_ML_DIR/models/A.onnx`),
+//! Optional: `PARITY_MODEL_PATH` for the two parity tests (default
+//! `$CLEARSPEAK_ML_DIR/models/A.onnx`). It is not `MODEL_PATH`, because the
+//! service `.env` points `MODEL_PATH` at the INT8 model while both Python
+//! references run fp32; mixing them fails parity for a reason that is not an
+//! engine bug (INT8 moves log-posteriors by about 0.4 nats and shifts CTC
+//! boundaries). `MODEL_PATH` (same default) still drives the prosody test.
 //! `LEXICON_PATH`, `CLEARSPEAK_PYTHON` (default `$CLEARSPEAK_ML_DIR/.venv312/bin/python`),
 //! `PARITY_N` (default 20).
 //!
@@ -44,7 +49,7 @@ fn real_model_gop_parity_and_grpc() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(20);
-    let mut cfg = ModelConfig::new(env_or("MODEL_PATH", ml.join("models/A.onnx")));
+    let mut cfg = ModelConfig::new(env_or("PARITY_MODEL_PATH", ml.join("models/A.onnx")));
     cfg.intra_threads = 4;
     let model = AcousticModel::load(&cfg).expect("load model");
     let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
@@ -186,7 +191,7 @@ fn real_model_mdd_feature_parity() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(50);
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut cfg = ModelConfig::new(env_or("MODEL_PATH", ml.join("models/A.onnx")));
+    let mut cfg = ModelConfig::new(env_or("PARITY_MODEL_PATH", ml.join("models/A.onnx")));
     cfg.intra_threads = 4;
     let model = AcousticModel::load(&cfg).expect("load model");
     let lexicon = Lexicon::load_cmudict(&env_or("LEXICON_PATH", ml.join("data/cmudict.dict")))
