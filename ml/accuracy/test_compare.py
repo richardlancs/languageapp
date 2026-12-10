@@ -136,6 +136,31 @@ def test_label_mismatch_and_off_target():
     assert r["a"] == 1.0 and r["b"] == 0.0
 
 
+def test_scored_only_leaves_withheld_clips_out_of_score_metrics():
+    man, a = make_set(seed=11)
+    b = json.loads(json.dumps(a))
+    # B withholds the second native clip of every native speaker (scored 95 by A).
+    withheld = {d["id"] for d in b if d["source"] == "libri" and d["id"].endswith("-1")}
+    for d in b:
+        if d["id"] in withheld:
+            d["result"] = {"words": [], "overall_0_100": 0, "utterance_check": {"status": "no_speech"}}
+    full = compare.compare(a, b, man, resamples=200, seed=3)
+    so = compare.compare(a, b, man, resamples=200, seed=3, scored_only=True)
+    # Default (scorecard): withheld clips count as 0, so B has more native clips below 80.
+    assert metric(full, "native clips < 80")["b"] > metric(full, "native clips < 80")["a"]
+    # Scored-only: the same clips on both sides, and B scores them as A does.
+    r = metric(so, "native clips < 80")
+    assert r["a"] == r["b"] and r["diff"] == 0 and not r["significant"]
+    assert so["meta"]["scored_on_both_sides"] == len(a) - len(withheld)
+    # The no-score share is reported either way.
+    ns = metric(full, "no score (retry outcome)")
+    n_read = len(a)
+    assert ns["a"] == 0 and math.isclose(ns["b"], len(withheld) / n_read)
+    assert metric(so, "no score (retry outcome)")["b"] == ns["b"]
+    # Phone metrics do not depend on the flag.
+    assert metric(full, "so762 wrong recall") == metric(so, "so762 wrong recall")
+
+
 def test_weighted_median_matches_numpy():
     rng = np.random.default_rng(0)
     v = rng.integers(0, 100, size=15).astype(float)

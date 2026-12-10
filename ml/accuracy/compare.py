@@ -18,6 +18,11 @@ Metric definitions follow `crates/scoring/src/accuracy_eval.rs`:
   * Off-target caught: clips whose `expect` is not `matched`, share with an utterance check other
     than `matched`.
   * Median overall per accent band (`rung`: native, mild, moderate, strong), read clips.
+  * No score: share of read clips whose utterance check is not `matched` (partial, off target,
+    no speech, or a result the quality gate withheld): the learner sees a retry prompt, not a
+    score. The scorecard counts these as overall 0 in "native clips < 80" and the band medians.
+    `--scored-only` instead computes those score metrics on the clips scored (`matched`) on both
+    sides, so a run that withholds more scores is not read as scoring lower.
 
 Bootstrap: clusters are speakers (the manifest `speaker` field: `so762-<spk>`, `libri-<spk>`,
 `voice-<name>` for synthetic clips, so a TTS voice is one cluster); each resample draws clusters
@@ -29,7 +34,7 @@ next to the cluster CI, not instead of it.
 Usage (Phase 0 venv; numpy + scipy):
     python ml/accuracy/compare.py --a A.dump.jsonl --b B.dump.jsonl \
         --manifest qa/accuracy/manifests [--names off,on] [--resamples 2000] [--seed 5762] \
-        [--md out.md] [--json out.json]
+        [--scored-only] [--md out.md] [--json out.json]
 `--manifest` takes files or directories of *.jsonl, comma-separated.
 """
 import argparse
@@ -47,8 +52,10 @@ BANDS = ("native", "mild", "moderate", "strong")
 COUNTS = [
     "nn_tp", "nn_fp", "nn_fn", "w_tp", "w_fp", "w_fn",
     "pnn_tp", "pnn_fp", "pnn_fn", "pw_tp", "pw_fp", "pw_fn",
-    "nat_ph", "nat_w", "nat_a", "nat_clip", "nat_lt80", "neg", "caught",
+    "nat_ph", "nat_w", "nat_a", "nat_clip", "nat_lt80", "neg", "caught", "read", "noscore",
 ]
+# Columns of the score metrics that --scored-only restricts to clips scored on both sides.
+SCORE_COLS = ("nat_clip", "nat_lt80")
 IDX = {k: i for i, k in enumerate(COUNTS)}
 
 
@@ -108,6 +115,9 @@ def clip_stats(row, label_row):
                 c[IDX["nat_a"]] += pr == "accented"
     ov = res["overall_0_100"]
     read = rung != "negative"
+    if read:
+        c[IDX["read"]] += 1
+        c[IDX["noscore"]] += status(res) != "matched"
     if read and native_src:
         c[IDX["nat_clip"]] += 1
         c[IDX["nat_lt80"]] += ov < 80
@@ -137,6 +147,7 @@ def metrics_from_counts(S):
     out["native false flag, accented"] = ratio(g("nat_a"), g("nat_ph"))
     out["native clips < 80"] = ratio(g("nat_lt80"), g("nat_clip"))
     out["off-target caught"] = ratio(g("caught"), g("neg"))
+    out["no score (retry outcome)"] = ratio(g("noscore"), g("read"))
     return out
 
 
@@ -167,7 +178,7 @@ def mcnemar(pairs):
     return {"phones": len(pairs), "a_right_b_wrong": b, "a_wrong_b_right": c, "p_value": min(1.0, p)}
 
 
-def compare(dump_a, dump_b, manifest_rows, resamples=2000, seed=5762):
+def compare(dump_a, dump_b, manifest_rows, resamples=2000, seed=5762, scored_only=False):
     labels = {r["id"]: r for r in manifest_rows}
     A = {r["id"]: r for r in dump_a}
     B = {r["id"]: r for r in dump_b}
@@ -179,6 +190,9 @@ def compare(dump_a, dump_b, manifest_rows, resamples=2000, seed=5762):
     nC = len(clusters)
     side = {}
     pairs_nn, pairs_w = [], []
+    # Clips scored (utterance check `matched`) on both sides, for --scored-only.
+    both = np.array([status(A[i]["result"]) == "matched" and status(B[i]["result"]) == "matched"
+                     for i in ids], dtype=bool)
     for name, D in (("a", A), ("b", B)):
         counts, ov, band, ph = [], [], [], {}
         for i in ids:
@@ -187,7 +201,13 @@ def compare(dump_a, dump_b, manifest_rows, resamples=2000, seed=5762):
             ov.append(np.nan if o is None else float(o))
             band.append(r)
             ph[i] = phones
-        side[name] = (np.array(counts), np.array(ov), np.array(band, dtype=object), ph)
+        counts = np.array(counts).reshape(len(ids), len(COUNTS))
+        ov = np.array(ov)
+        if scored_only:
+            for k in SCORE_COLS:
+                counts[~both, IDX[k]] = 0
+            ov = np.where(both, ov, np.nan)
+        side[name] = (counts, ov, np.array(band, dtype=object), ph)
     for i in ids:
         pa, pb = side["a"][3][i], side["b"][3][i]
         if pa and len(pa) == len(pb):
@@ -233,6 +253,7 @@ def compare(dump_a, dump_b, manifest_rows, resamples=2000, seed=5762):
     n = lambda k, s: int(side[s][0][:, IDX[k]].sum())
     meta = {
         "clips": len(ids), "clusters": nC, "resamples": resamples, "seed": seed, **only,
+        "scored_only": bool(scored_only), "scored_on_both_sides": int(both.sum()),
         "labelled_so762_phones": {"a": n("nn_tp", "a") + n("nn_fp", "a") + n("nn_fn", "a")},
         "native_phones": {"a": n("nat_ph", "a"), "b": n("nat_ph", "b")},
         "native_clips": n("nat_clip", "a"), "negatives": n("neg", "a"),
@@ -260,10 +281,13 @@ def fmt_diff(x):
 def to_markdown(out, names=("A", "B")):
     a, b = names
     m = out["meta"]
+    scope = (f" Score metrics (native clips < 80, medians) on the {m['scored_on_both_sides']} clips "
+             f"scored on both sides (--scored-only)." if m.get("scored_only") else
+             " Score metrics count a no-score result as 0, as the scorecard does.")
     lines = [
         f"**{a} vs {b}**: {m['clips']} paired clips, {m['clusters']} speaker clusters, "
         f"{m['resamples']} cluster-bootstrap resamples (seed {m['seed']}). "
-        f"* = 95% CI of {b} − {a} excludes 0.",
+        f"* = 95% CI of {b} − {a} excludes 0.{scope}",
         "",
         f"| metric | {a} | {b} | {b} − {a} | 95% CI | |",
         "|---|---|---|---|---|---|",
@@ -291,10 +315,13 @@ def main(argv=None):
     ap.add_argument("--names", default="A,B")
     ap.add_argument("--resamples", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=5762)
+    ap.add_argument("--scored-only", action="store_true",
+                    help="score metrics on clips scored on both sides only (see the module docs)")
     ap.add_argument("--md")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    out = compare(load_jsonl(a.a), load_jsonl(a.b), load_jsonl(a.manifest), a.resamples, a.seed)
+    out = compare(load_jsonl(a.a), load_jsonl(a.b), load_jsonl(a.manifest), a.resamples, a.seed,
+                  scored_only=a.scored_only)
     names = tuple(a.names.split(",", 1))
     md = to_markdown(out, names)
     out["names"] = list(names)
