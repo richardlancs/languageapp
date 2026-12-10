@@ -1149,5 +1149,7 @@
   "routeError.title": "이 페이지를 불러오지 못했습니다",
   "routeError.body": "Clearspeak이 방금 업데이트되었을 수 있습니다. 새로고침하여 최신 버전을 받으세요.",
   "routeError.reload": "새로고침",
-  "results.strictnessLink": "피드백이 너무 엄격하거나 느슨한가요? 변경하기"
+  "results.strictnessLink": "피드백이 너무 엄격하거나 느슨한가요? 변경하기",
+  "results.quality.noisy": "녹음한 곳이 시끄러워 일부 소리는 판정하지 못했을 수 있습니다. 조용한 곳에서 녹음하면 더 자세한 피드백을 받을 수 있습니다.",
+  "results.quality.clipped": "녹음의 일부가 너무 컸습니다. 마이크를 조금 더 멀리 두고 다시 시도하세요."
 }

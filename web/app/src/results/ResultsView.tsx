@@ -11,6 +11,9 @@ import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
 import { change, type TakeSnapshot } from './previousTake';
 import { Link } from 'react-router';
+
+/** Below this signal-to-noise ratio (dB) background noise can hide sound detail (engine guidance). */
+const NOISY_SNR_DB = 15;
 import { AdviceContext } from './advice';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
@@ -274,6 +277,16 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             {summary.headline}
           </h1>
           <p className="lead">{summary.lead}</p>
+          {/* Recording quality, from the engine's own measurement: why some sounds may be unjudged. */}
+          {result.audio_quality.clipped ? (
+            <p className="notice info" data-testid="quality-clipped">
+              {t('results.quality.clipped')}
+            </p>
+          ) : result.audio_quality.snr_db < NOISY_SNR_DB ? (
+            <p className="notice info" data-testid="quality-noisy">
+              {t('results.quality.noisy')}
+            </p>
+          ) : null}
         </div>
         {/* The overall score is real, but secondary: the sounds below say what to do. */}
         <div className={styles.score} role="img" aria-label={t('results.scoreAria', { score: result.overall_0_100 })}>

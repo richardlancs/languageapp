@@ -1149,5 +1149,7 @@
   "routeError.title": "Không tải được trang này",
   "routeError.body": "Có thể Clearspeak vừa được cập nhật. Hãy tải lại để dùng phiên bản mới nhất.",
   "routeError.reload": "Tải lại",
-  "results.strictnessLink": "Phản hồi quá khắt khe hoặc quá dễ? Thay đổi"
+  "results.strictnessLink": "Phản hồi quá khắt khe hoặc quá dễ? Thay đổi",
+  "results.quality.noisy": "Nơi bạn ghi âm khá ồn nên có thể một số âm không được đánh giá. Ở nơi yên tĩnh hơn, phản hồi sẽ chi tiết hơn.",
+  "results.quality.clipped": "Bản ghi có chỗ quá to. Hãy để micro xa hơn một chút và thử lại."
 }

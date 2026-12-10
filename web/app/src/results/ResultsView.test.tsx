@@ -200,3 +200,23 @@ describe('ResultsView', () => {
     });
   });
 });
+
+describe('ResultsView recording quality', () => {
+  const player = { playBlob: vi.fn(), playUrl: vi.fn(), stop: vi.fn(), close: vi.fn() };
+  const view = (aq: { snr_db: number; clipped: boolean }) =>
+    render(<ResultsView result={{ ...RESULT, audio_quality: { ...RESULT.audio_quality, ...aq } }} feedback={[]} recording={null} item={null} accent="us" onTryAgain={vi.fn()} onNext={vi.fn()} player={player} />);
+  it('says a noisy recording may leave sounds unjudged (SNR under 15 dB)', () => {
+    view({ snr_db: 9, clipped: false });
+    expect(screen.getByTestId('quality-noisy')).toBeInTheDocument();
+  });
+  it('asks to move the microphone back when the take clipped', () => {
+    view({ snr_db: 9, clipped: true });
+    expect(screen.getByTestId('quality-clipped')).toBeInTheDocument();
+    expect(screen.queryByTestId('quality-noisy')).toBeNull();
+  });
+  it('says nothing for a clean recording', () => {
+    view({ snr_db: 25, clipped: false });
+    expect(screen.queryByTestId('quality-noisy')).toBeNull();
+    expect(screen.queryByTestId('quality-clipped')).toBeNull();
+  });
+});

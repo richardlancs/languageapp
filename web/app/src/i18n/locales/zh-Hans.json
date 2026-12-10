@@ -1149,5 +1149,7 @@
   "routeError.title": "此页面未能加载",
   "routeError.body": "Clearspeak 可能刚刚更新。请重新加载以获取最新版本。",
   "routeError.reload": "重新加载",
-  "results.strictnessLink": "反馈太严或太松？去调整"
+  "results.strictnessLink": "反馈太严或太松？去调整",
+  "results.quality.noisy": "你录音的地方比较吵，部分音可能无法判定。换个安静的地方，反馈会更详细。",
+  "results.quality.clipped": "你的录音有些地方声音太大。请把麦克风拿远一点再试一次。"
 }

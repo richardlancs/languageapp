@@ -1149,5 +1149,7 @@
   "routeError.title": "此頁面未能載入",
   "routeError.body": "Clearspeak 可能剛剛更新。請重新載入以取得最新版本。",
   "routeError.reload": "重新載入",
-  "results.strictnessLink": "回饋太嚴或太鬆？去調整"
+  "results.strictnessLink": "回饋太嚴或太鬆？去調整",
+  "results.quality.noisy": "你錄音的地方比較吵，部分音可能無法判定。換個安靜的地方，回饋會更詳細。",
+  "results.quality.clipped": "你的錄音有些地方聲音太大。請把麥克風拿遠一點再試一次。"
 }

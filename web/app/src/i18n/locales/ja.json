@@ -1149,5 +1149,7 @@
   "routeError.title": "このページを読み込めませんでした",
   "routeError.body": "Clearspeak が更新されたばかりかもしれません。再読み込みして最新版にしてください。",
   "routeError.reload": "再読み込み",
-  "results.strictnessLink": "判定が厳しすぎる・甘すぎる？変更する"
+  "results.strictnessLink": "判定が厳しすぎる・甘すぎる？変更する",
+  "results.quality.noisy": "録音した場所が騒がしかったため、判定できない音があるかもしれません。静かな場所だと、より詳しいフィードバックが得られます。",
+  "results.quality.clipped": "録音の一部で音が大きすぎました。マイクを少し離して、もう一度お試しください。"
 }
