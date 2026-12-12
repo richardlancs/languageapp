@@ -378,3 +378,73 @@ pub async fn counts_for_user(ex: impl PgExecutor<'_>, user_id: Uuid) -> StoreRes
     .fetch_one(ex)
     .await?)
 }
+
+/// Recording quality of the learner's last `n` scored takes, newest first:
+/// `(estimated SNR in dB, unjudged phones, all phones)`. Read from the stored
+/// result, so it reflects the engine's own estimate and the quality gate's
+/// `unjudged` phones (dashboard plan P1-7).
+pub async fn recent_quality(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    n: i64,
+) -> StoreResult<Vec<(Option<f64>, i32, i32)>> {
+    Ok(sqlx::query_as(
+        "SELECT (r.result -> 'audio_quality' ->> 'snr_db')::float8,
+                jsonb_array_length(jsonb_path_query_array(r.result, '$.words[*].phones[*] ? (@.level == \"unjudged\")')),
+                jsonb_array_length(jsonb_path_query_array(r.result, '$.words[*].phones[*]'))
+         FROM attempts a JOIN attempt_results r ON r.attempt_id = a.id
+         WHERE a.user_id = $1 AND a.status = 'scored'
+         ORDER BY a.scored_at DESC
+         LIMIT $2",
+    )
+    .bind(user_id)
+    .bind(n)
+    .fetch_all(ex)
+    .await?)
+}
+
+/// One of the learner's recent read-aloud takes (`GET /v1/me/recent-attempts`).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct RecentAttemptRow {
+    /// Attempt.
+    pub attempt_id: Uuid,
+    /// Item read.
+    pub item_id: Uuid,
+    /// Item text.
+    pub text: String,
+    /// When it was scored.
+    pub scored_at: OffsetDateTime,
+    /// Overall score.
+    pub overall_score: i16,
+    /// Phones judged wrong.
+    pub wrong: i32,
+    /// Phones judged accented.
+    pub accented: i32,
+    /// Phones judged at all (not `unjudged`).
+    pub judged: i32,
+}
+
+/// The learner's last `n` scored read-aloud takes (not open prompts), newest first,
+/// with phone verdict counts from the stored result. One query.
+pub async fn recent_read_aloud(
+    ex: impl PgExecutor<'_>,
+    user_id: Uuid,
+    n: i64,
+) -> StoreResult<Vec<RecentAttemptRow>> {
+    Ok(sqlx::query_as(
+        "SELECT a.id AS attempt_id, a.item_id, i.text, a.scored_at, r.overall_score,
+                jsonb_array_length(jsonb_path_query_array(r.result, '$.words[*].phones[*] ? (@.level == \"wrong\")')) AS wrong,
+                jsonb_array_length(jsonb_path_query_array(r.result, '$.words[*].phones[*] ? (@.level == \"accented\")')) AS accented,
+                jsonb_array_length(jsonb_path_query_array(r.result, '$.words[*].phones[*] ? (@.level != \"unjudged\")')) AS judged
+         FROM attempts a
+         JOIN attempt_results r ON r.attempt_id = a.id
+         JOIN items i ON i.id = a.item_id
+         WHERE a.user_id = $1 AND a.status = 'scored' AND i.kind NOT IN ('prompt', 'perception')
+         ORDER BY a.scored_at DESC
+         LIMIT $2",
+    )
+    .bind(user_id)
+    .bind(n)
+    .fetch_all(ex)
+    .await?)
+}

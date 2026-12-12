@@ -45,6 +45,7 @@ pub mod reminders;
 pub mod reports;
 pub mod security;
 pub mod sessions;
+pub mod ui_events;
 pub mod validate;
 pub mod views;
 

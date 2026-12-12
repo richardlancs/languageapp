@@ -547,6 +547,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/recent-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The learner's latest read-aloud takes
+         * @description Scored read-aloud takes (not open prompts or perception items), newest first, with
+         *     how many sounds the engine judged and how many were close or different. For "recent
+         *     takes" on Today; each links to `/practice/{item_id}/result/{attempt_id}`.
+         */
+        get: operations["listRecentAttempts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a product event
+         * @description One event from a fixed list (how Today is used). Stored only when the learner has an
+         *     active `analytics` consent; the answer is 204 either way. A repeated `id` is stored once.
+         */
+        post: operations["recordUiEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/placement": {
         parameters: {
             query?: never;
@@ -1865,6 +1908,41 @@ export interface components {
             placement_done: boolean;
             /** @description The learner's `active` session, to resume it. */
             active_session_id: components["schemas"]["Uuid"] | null;
+            recent_recordings?: components["schemas"]["RecentRecordings"];
+        };
+        /**
+         * @description Recording quality of the last takes (at most 5). A take is noisy when its estimated
+         *     SNR is under 15 dB or at least 20% of its phones were withheld as `unjudged`. Added in
+         *     1.5.0-draft.3; older servers omit it.
+         */
+        RecentRecordings: {
+            checked: number;
+            noisy: number;
+        };
+        RecentAttempt: {
+            attempt_id: components["schemas"]["Uuid"];
+            item_id: components["schemas"]["Uuid"];
+            text: string;
+            scored_at: components["schemas"]["Timestamp"];
+            overall_0_100: components["schemas"]["Score0To100"];
+            /** @description Sounds with a verdict (not withheld as unsure). */
+            sounds_judged: number;
+            /** @description Of those */
+            sounds_close: number;
+            /** @description Of those */
+            sounds_different: number;
+        };
+        RecentAttemptList: {
+            attempts: components["schemas"]["RecentAttempt"][];
+        };
+        UiEvent: {
+            /** @description Client-made; a retry with the same ID is stored once. */
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            name: "today_view" | "today_primary_start" | "today_review_start" | "focus_tile_practice" | "goal_set" | "goal_met_seen" | "recent_take_open" | "noisy_hint_seen";
+            props?: {
+                [key: string]: string | number | boolean;
+            };
         };
         SkillProgress: {
             skill_id: components["schemas"]["SkillId"];
@@ -3390,6 +3468,59 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listRecentAttempts: {
+        parameters: {
+            query?: {
+                /** @description Number of takes. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The takes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentAttemptList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    recordUiEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UiEvent"];
+            };
+        };
+        responses: {
+            /** @description Accepted (stored only with analytics consent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

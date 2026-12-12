@@ -176,6 +176,11 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/v1/progress/activity", get(routes::progress::activity))
         .route(
+            "/v1/me/recent-attempts",
+            get(routes::progress::recent_attempts),
+        )
+        .route("/v1/events", post(routes::progress::ui_event))
+        .route(
             "/v1/attempts/{attempt_id}/free-speech",
             get(routes::phase3::free_speech),
         )
