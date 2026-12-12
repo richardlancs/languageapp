@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseSummary, PracticeWord } from '../courses/api';
-import type { ProgressSummary } from '../api/types';
+import type { ProgressSummary, RecentAttempt, SkillProgress } from '../api/types';
 import { planCourses } from '../courses/api';
 import { todayLayout, TodayView, weekDays, type TodayData } from './Today';
 
@@ -108,7 +108,10 @@ describe('Today', () => {
     expect(screen.getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
     // "Your first steps": nothing done yet, the check is the next step. The hero card is its one action, so the list has none.
     const steps = within(screen.getByRole('region', { name: 'Your first steps' }));
-    expect(steps.getByText('0 of 3 done')).toBeInTheDocument();
+    // The account is real setup already done, so the list starts with progress; the mic check was skipped.
+    expect(steps.getByText('1 of 5 done')).toBeInTheDocument();
+    expect(screen.getByTestId('step-account')).toHaveTextContent('(done)');
+    expect(screen.getByTestId('step-mic')).toHaveTextContent('(not started)');
     expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByTestId('step-check')).toHaveTextContent('(next step)');
     expect(steps.queryAllByRole('link')).toHaveLength(0);
@@ -123,6 +126,12 @@ describe('Today', () => {
     const { unmount } = view({ summary: summary(), courses: null, words: null, activity: null });
     expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     unmount();
+    // After the check, a skipped mic check comes next, with its link.
+    const second = view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
+    expect(screen.getByTestId('step-mic')).toHaveAttribute('aria-current', 'step');
+    expect(within(screen.getByTestId('step-mic')).getByRole('link', { name: 'Check now' })).toHaveAttribute('href', '/onboarding/mic');
+    second.unmount();
+    localStorage.setItem('cs.micChecked', '1');
     view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
     expect(screen.getByTestId('step-lesson')).toHaveAttribute('aria-current', 'step');
     expect(within(screen.getByTestId('step-lesson')).getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
@@ -143,6 +152,7 @@ describe('Today', () => {
   });
 
   it('new learner after placement: first steps count the check and today\'s practice', () => {
+    localStorage.setItem('cs.micChecked', '1');
     const onStartLesson = vi.fn();
     render(
       <MemoryRouter>
@@ -155,7 +165,7 @@ describe('Today', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText('1 of 3 done')).toBeInTheDocument();
+    expect(screen.getByText('3 of 5 done')).toBeInTheDocument();
     expect(screen.getByTestId('step-check')).toHaveTextContent('(done)');
     expect(screen.getByTestId('step-check')).not.toHaveAttribute('aria-current');
     expect(screen.queryByRole('link', { name: 'Take the check' })).toBeNull();
@@ -170,48 +180,166 @@ describe('Today', () => {
     expect(screen.queryByTestId('first-steps')).toBeNull();
   });
 
-  it('returning learner: continue the course, streak with the week, words to practice, reviews due', () => {
+  const returningCourses = () => [
+    course({ recommended: false, lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3', status: 'in_progress', last_activity_at: '2026-11-29T10:00:00Z' }),
+    forYou({ recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2', status: 'in_progress', last_activity_at: '2026-11-28T08:00:00Z' }),
+  ];
+  const skill = (over: Partial<SkillProgress>): SkillProgress => ({
+    skill_id: 'phone:R',
+    display_name: 'R',
+    p_mastery: 0.6,
+    uncertainty: 0.1,
+    trend: 'improving',
+    attempts: 10,
+    last_practiced_at: '2026-11-28T10:00:00Z',
+    stability_days: 3,
+    due_at: null,
+    ...over,
+  });
+
+  it('returning learner after the check: the coach session leads, the course in progress is the first row, week and words beside', () => {
     const today = '2026-11-29';
     view({
-      summary: summary({ placement_done: true, attempts_total: 12, due_reviews: 2, minutes_last_7_days: 21, streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } }),
-      courses: [
-        course({ recommended: false, lessons_completed: 2, progress_0_1: 0.33, next_lesson_id: 'r-and-l-3', status: 'in_progress', last_activity_at: '2026-11-29T10:00:00Z' }),
-        forYou({ recommended: true, lessons_completed: 1, progress_0_1: 0.2, next_lesson_id: 'for-you-2', status: 'in_progress', last_activity_at: '2026-11-28T08:00:00Z' }),
-      ],
+      summary: summary({ placement_done: true, attempts_total: 12, attempts_last_7_days: 9, minutes_last_7_days: 21, streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } }),
+      courses: returningCourses(),
       words: [{ word: 'right', item_id: 'w1', content_id: 'c', kind: 'word', weakness_0_1: 0.7, reason: 'recent_misses', reasons: [], last_practiced_at: null, weak_phones: ['R'], attempts: 3 }],
       activity: { days: [{ date: today, attempts: 4, minutes: 3 }], streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } },
     });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Today');
-    expect(screen.getByText('Continue your course')).toBeInTheDocument();
-    expect(primaries()).toEqual(['Continue with lesson 3']);
-    expect(screen.getByRole('heading', { name: /^R\sand\sL$/ })).toBeInTheDocument();
-    expect(screen.getByTestId('recommended-next')).toHaveTextContent('Recommended next');
+    expect(primaries()).toEqual(["Start today's session (10 min)"]);
+    expect(screen.getByTestId('today-session')).toHaveTextContent('Recommended for today');
+    // The course in progress is one tap away, first in the list, with the only bordered row button.
+    const rows = screen.getAllByRole('listitem').filter((li) => li.dataset.testid && /course|recommended|home-lesson/.test(li.dataset.testid));
+    expect(rows[0]).toHaveAttribute('data-testid', 'continue-course');
+    expect(rows[0]).toHaveTextContent('Continue your course');
+    expect(within(rows[0]).getByRole('button', { name: 'Continue with lesson 3' })).toHaveClass('btn', 'small');
+    expect(within(rows[0]).getByRole('button', { name: 'Continue with lesson 3' })).not.toHaveClass('quiet');
     expect(screen.getByTestId('recommended-next')).toHaveTextContent('Your words');
-    expect(screen.getByTestId('recommended-next')).toHaveTextContent('Continue with lesson 2');
-    const stats = screen.getByLabelText('Your stats');
-    expect(stats).toHaveTextContent('Lessons done3');
-    expect(stats).toHaveTextContent('Best: 9 days');
+    expect(within(screen.getByTestId('recommended-next')).getByRole('button')).toHaveClass('quiet');
+    // No effort tiles; the streak shows once, inside the week card.
+    expect(screen.queryByLabelText('Your stats')).toBeNull();
+    expect(screen.getAllByText(/2-day streak/)).toHaveLength(1);
+    const week = within(screen.getByTestId('week-card'));
+    expect(week.getByRole('heading', { name: 'This week' })).toBeInTheDocument();
+    expect(week.getByText(/You practiced on 1 of the last 7 days · 21 min · 9 recordings/)).toBeInTheDocument();
     // The strip names days in words, never as ISO dates, for the eye and for screen readers.
     expect(screen.getByText(/Sunday 29 November \(today\)/)).toBeInTheDocument();
     expect(screen.getByText(/Monday 23 November: no practice/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(stats).toHaveTextContent('Minutes this week21');
-    expect(screen.getByText(/2-day streak/)).toBeInTheDocument();
-    expect(screen.getByText(/You practiced on 1 of the last 7 days · 21 min/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Words to practice' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /right/ })).toHaveAttribute('href', '/practice/w1');
-    expect(screen.getByText('2 sounds are due for a quick review.')).toBeInTheDocument();
   });
 
-  it('says "Best: 1 day" in the singular', () => {
+  it('returning learner before the check: the course still leads (the coach has no focus sounds yet)', () => {
+    view({ summary: summary({ attempts_total: 42 }), courses: returningCourses(), words: [], activity: null });
+    expect(primaries()).toEqual(['Continue with lesson 3']);
+    expect(screen.queryByTestId('continue-course')).toBeNull();
+    expect(screen.queryByTestId('focus-sounds')).toBeNull();
+  });
+
+  it('due reviews get their own button that starts a review', () => {
+    const onStartReview = vi.fn();
+    render(
+      <MemoryRouter>
+        <TodayView
+          data={{ summary: summary({ placement_done: true, attempts_total: 12, due_reviews: 2 }), courses: returningCourses(), words: [], activity: null }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+          onStartReview={onStartReview}
+        />
+      </MemoryRouter>,
+    );
+    const due = within(screen.getByTestId('due-review'));
+    expect(due.getByText('2 sounds are due for a quick review.')).toBeInTheDocument();
+    due.getByRole('button', { name: 'Review 2 sounds (about 2 min)' }).click();
+    expect(onStartReview).toHaveBeenCalledOnce();
+    // Not a primary: the hero stays the one obvious start.
+    expect(primaries()).toHaveLength(1);
+  });
+
+  it('focus sounds are tiles with a status in words, a trend and a practice for that sound, never a percentage', () => {
+    const onPracticeSound = vi.fn();
+    render(
+      <MemoryRouter>
+        <TodayView
+          data={{
+            summary: summary({ placement_done: true, attempts_total: 30, focus_skills: ['phone:R', 'phone:TH'] }),
+            courses: returningCourses(),
+            words: [],
+            activity: null,
+            skills: [skill({}), skill({ skill_id: 'phone:L', trend: 'stable' })],
+          }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+          onPracticeSound={onPracticeSound}
+        />
+      </MemoryRouter>,
+    );
+    const tiles = within(screen.getByTestId('focus-sounds'));
+    expect(tiles.getByRole('heading', { name: 'Your focus sounds' })).toBeInTheDocument();
+    const r = within(screen.getByTestId('sound-phone:R'));
+    expect(r.getByText('getting there')).toBeInTheDocument();
+    expect(r.getByText(/improving/)).toBeInTheDocument();
+    // A focus sound with no takes yet still gets its tile.
+    expect(within(screen.getByTestId('sound-phone:TH')).getByText('not enough data yet')).toBeInTheDocument();
+    expect(screen.getByTestId('focus-sounds').textContent).not.toMatch(/%/);
+    r.getByRole('button', { name: /^Practice / }).click();
+    expect(onPracticeSound).toHaveBeenCalledWith('phone:R');
+    expect(tiles.getByRole('link', { name: 'All sounds' })).toHaveAttribute('href', '/progress');
+  });
+
+  it('the outcome line counts sounds improving and strong, and says "keep going" until there is enough evidence', () => {
+    const base = { courses: returningCourses(), words: [], activity: null };
+    const { unmount } = view({ ...base, summary: summary({ placement_done: true, attempts_total: 4 }), skills: [skill({ attempts: 4 })] });
+    expect(screen.getByTestId('sound-outcome')).toHaveTextContent('Keep going.');
+    unmount();
     view({
-      summary: summary({ attempts_total: 3, streak: { current_days: 1, best_days: 1, practiced_today: true, timezone: 'UTC' } }),
-      courses: [course({})],
-      words: [],
-      activity: null,
+      ...base,
+      summary: summary({ placement_done: true, attempts_total: 40 }),
+      skills: [skill({}), skill({ skill_id: 'phone:L', p_mastery: 0.9, trend: 'stable' }), skill({ skill_id: 'phone:TH', p_mastery: 0.3, trend: 'declining' })],
     });
-    expect(screen.getByLabelText('Your stats')).toHaveTextContent('Best: 1 day');
-    expect(screen.getByLabelText('Your stats')).not.toHaveTextContent('1 days');
+    const o = screen.getByTestId('sound-outcome');
+    expect(o).toHaveTextContent('How your sounds are changing');
+    expect(o).toHaveTextContent('1 sound improving');
+    expect(o).toHaveTextContent('1 sound strong');
+    expect(o).toHaveTextContent('1 sound needs a refresh');
+    expect(o.textContent).not.toMatch(/average|\d+%/i);
+  });
+
+  it('this week shows the goal, offers one when none is set, and offers nothing when it could not load', async () => {
+    const base = { summary: summary({ placement_done: true, attempts_total: 12, streak: { current_days: 2, best_days: 9, practiced_today: true, timezone: 'UTC' } }), courses: returningCourses(), words: [], activity: null };
+    const { unmount } = view({ ...base, goal: { kind: 'active_days', skill_id: null, target: 4, progress: 3, met: false } });
+    const goal = within(screen.getByTestId('week-goal'));
+    expect(goal.getByText('Practice on 4 days this week')).toBeInTheDocument();
+    expect(goal.getByText('3 of 4')).toBeInTheDocument();
+    expect(goal.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75');
+    unmount();
+
+    const onSetGoal = vi.fn().mockResolvedValue({ kind: 'active_days', skill_id: null, target: 4, progress: 1, met: false });
+    const second = render(
+      <MemoryRouter>
+        <TodayView data={{ ...base, goal: null }} onStartSession={() => undefined} starting={false} onStartLesson={() => undefined} lessonBusy={null} onSetGoal={onSetGoal} />
+      </MemoryRouter>,
+    );
+    within(screen.getByTestId('week-goal-suggest')).getByRole('button', { name: 'Practice 4 days a week' }).click();
+    expect(onSetGoal).toHaveBeenCalledOnce();
+    expect(await screen.findByText('1 of 4')).toBeInTheDocument();
+    second.unmount();
+
+    view({ ...base });
+    expect(screen.queryByTestId('week-goal')).toBeNull();
+    expect(screen.queryByTestId('week-goal-suggest')).toBeNull();
+  });
+
+  it('after a break, the week card offers a fresh start instead of "no streak"', () => {
+    view({ summary: summary({ placement_done: true, attempts_total: 12, streak: { current_days: 0, best_days: 5, practiced_today: false, timezone: 'UTC' } }), courses: returningCourses(), words: [], activity: null });
+    // 2026-11-29 is a Sunday; on a Monday it says "New week, fresh start".
+    expect(within(screen.getByTestId('week-card')).getByText('Fresh start. Practice today to begin a new streak.')).toBeInTheDocument();
+    expect(screen.queryByText(/No streak yet/)).toBeNull();
   });
 
   it('counts practiced days in the last week', () => {
@@ -219,5 +347,88 @@ describe('Today', () => {
     const days = weekDays({ days: [{ date: '2026-11-29', attempts: 2, minutes: 1 }, { date: '2026-11-20', attempts: 2, minutes: 1 }] }, now, 'UTC');
     expect(days).toHaveLength(7);
     expect(days.filter((d) => d.practiced).map((d) => d.date)).toEqual(['2026-11-29']);
+  });
+});
+
+describe('Today with the streak hidden', () => {
+  it('keeps the week and the goal but drops the streak line', async () => {
+    const { writeShowStreak } = await import('../streak/streakPref');
+    writeShowStreak(false);
+    render(
+      <MemoryRouter>
+        <TodayView
+          data={{
+            summary: summary({ placement_done: true, attempts_total: 12, streak: { current_days: 4, best_days: 9, practiced_today: true, timezone: 'UTC' } }),
+            courses: [course({ lessons_completed: 1, next_lesson_id: 'r-and-l-2' })],
+            words: [],
+            activity: null,
+            goal: { kind: 'active_days', skill_id: null, target: 4, progress: 2, met: false },
+          }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('week-goal')).toBeInTheDocument();
+    expect(screen.queryByText(/4-day streak/)).toBeNull();
+  });
+});
+
+describe('Today: recordings and recent takes', () => {
+  const returning = (over: Partial<ProgressSummary> = {}) => summary({ placement_done: true, attempts_total: 20, ...over });
+  const lessons = () => [course({ lessons_completed: 1, next_lesson_id: 'r-and-l-2' })];
+
+  it('says when several recent recordings were too noisy, and reports it once', () => {
+    const onEvent = vi.fn();
+    const { unmount } = render(
+      <MemoryRouter>
+        <TodayView
+          data={{ summary: returning({ recent_recordings: { checked: 5, noisy: 3 } }), courses: lessons(), words: [], activity: null }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+          onEvent={onEvent}
+        />
+      </MemoryRouter>,
+    );
+    const hint = screen.getByTestId('noisy-hint');
+    expect(hint).toHaveTextContent("3 of your last 5 recordings were noisy, so some sounds weren't judged.");
+    expect(within(hint).getByRole('link', { name: 'Check your microphone' })).toHaveAttribute('href', '/onboarding/mic');
+    expect(onEvent).toHaveBeenCalledWith('noisy_hint_seen', { noisy: 3, checked: 5 });
+    unmount();
+    // One noisy take, or an older server without the field: no hint.
+    view({ summary: returning({ recent_recordings: { checked: 5, noisy: 1 } }), courses: lessons(), words: [], activity: null });
+    expect(screen.queryByTestId('noisy-hint')).toBeNull();
+  });
+
+  it('lists recent takes with the verdict in words and a link back to each result', () => {
+    const take = (over: Partial<RecentAttempt>): RecentAttempt => ({
+      attempt_id: 'a1',
+      item_id: 'i1',
+      text: 'think',
+      scored_at: '2026-11-29T10:00:00Z',
+      overall_0_100: 80,
+      sounds_judged: 4,
+      sounds_close: 0,
+      sounds_different: 0,
+      ...over,
+    });
+    view({
+      summary: returning(),
+      courses: lessons(),
+      words: [],
+      activity: null,
+      recent: [take({}), take({ attempt_id: 'a2', text: 'right', sounds_close: 1, sounds_different: 1 }), take({ attempt_id: 'a3', text: 'sing', sounds_judged: 0 })],
+    });
+    const recent = within(screen.getByTestId('recent-takes'));
+    expect(recent.getByRole('heading', { name: 'Your recent takes' })).toBeInTheDocument();
+    expect(recent.getByRole('link', { name: 'think' })).toHaveAttribute('href', '/practice/i1/result/a1');
+    expect(recent.getByText('All sounds clear')).toBeInTheDocument();
+    expect(recent.getByText('2 sounds to work on')).toBeInTheDocument();
+    // Withheld sounds are never shown as clear.
+    expect(recent.getByText('Too noisy to judge')).toBeInTheDocument();
   });
 });

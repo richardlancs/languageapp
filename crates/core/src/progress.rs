@@ -68,6 +68,72 @@ pub struct ProgressSummary {
     pub placement_done: bool,
     /// Active session to resume.
     pub active_session_id: Option<Uuid>,
+    /// Recording quality of the most recent takes (dashboard plan P1-7).
+    pub recent_recordings: RecentRecordings,
+}
+
+/// How many of the learner's latest takes were too noisy to judge well. Today
+/// shows a hint when several were, so learners don't read engine errors in a noisy
+/// room as their own decline (`engine-research/04-recording-conditions.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct RecentRecordings {
+    /// Takes looked at (at most [`RECENT_TAKES`]).
+    pub checked: u32,
+    /// Of those, takes with a low SNR estimate or many unjudged phones.
+    pub noisy: u32,
+}
+
+/// Takes looked at for [`RecentRecordings`].
+pub const RECENT_TAKES: i64 = 5;
+/// Below this estimated SNR (dB) the quality gate starts to withhold verdicts
+/// (`engine-research/05-quality-gate.md`: severity ramps from 15 dB to 5 dB).
+pub const NOISY_SNR_DB: f64 = 15.0;
+/// A take with at least this share of unjudged phones counts as noisy.
+pub const NOISY_UNJUDGED_SHARE: f64 = 0.2;
+
+/// Count noisy takes from `(snr_db, unjudged phones, all phones)` rows.
+pub fn recent_recordings(rows: &[(Option<f64>, i32, i32)]) -> RecentRecordings {
+    let noisy = rows
+        .iter()
+        .filter(|(snr, unjudged, all)| {
+            let low_snr = snr.is_some_and(|s| s.is_finite() && s < NOISY_SNR_DB);
+            let gated = *all > 0 && f64::from(*unjudged) / f64::from(*all) >= NOISY_UNJUDGED_SHARE;
+            low_snr || gated
+        })
+        .count();
+    RecentRecordings {
+        checked: u32::try_from(rows.len()).unwrap_or(u32::MAX),
+        noisy: u32::try_from(noisy).unwrap_or(u32::MAX),
+    }
+}
+
+/// One recent read-aloud take (`GET /v1/me/recent-attempts`, dashboard plan P2-10).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RecentAttempt {
+    /// Attempt.
+    pub attempt_id: Uuid,
+    /// Item read (the result page is `/practice/{item_id}/result/{attempt_id}`).
+    pub item_id: Uuid,
+    /// What was read.
+    pub text: String,
+    /// When it was scored.
+    #[serde(with = "time::serde::rfc3339")]
+    pub scored_at: OffsetDateTime,
+    /// Overall score.
+    pub overall_0_100: u8,
+    /// Sounds the engine judged (not withheld as unsure).
+    pub sounds_judged: u32,
+    /// Of those, sounds judged close (accented).
+    pub sounds_close: u32,
+    /// Of those, sounds judged different (wrong).
+    pub sounds_different: u32,
+}
+
+/// `RecentAttemptList`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RecentAttemptList {
+    /// Newest first.
+    pub attempts: Vec<RecentAttempt>,
 }
 
 /// `SkillProgress`.
@@ -333,7 +399,7 @@ impl Core {
     ) -> CoreResult<ProgressSummary> {
         let tz = self.time_zone(tz).await?;
         // Independent reads run concurrently: latency is the slowest, not the sum.
-        let (numbers, streak, days7, state, active_session_id) = tokio::try_join!(
+        let (numbers, streak, days7, state, active_session_id, quality) = tokio::try_join!(
             async {
                 repo::activity::week_numbers(&self.pool, user_id, &tz)
                     .await
@@ -348,6 +414,11 @@ impl Core {
             self.learner_state(user_id),
             async {
                 repo::sessions::active_id(&self.pool, user_id)
+                    .await
+                    .map_err(CoreError::from)
+            },
+            async {
+                repo::attempts::recent_quality(&self.pool, user_id, RECENT_TAKES)
                     .await
                     .map_err(CoreError::from)
             },
@@ -370,6 +441,42 @@ impl Core {
             due_reviews: u32::try_from(due).unwrap_or(u32::MAX),
             placement_done: state.placement_done,
             active_session_id,
+            recent_recordings: recent_recordings(&quality),
+        })
+    }
+
+    /// `GET /v1/me/recent-attempts?limit=` (1-10, default 3).
+    pub async fn recent_attempts(
+        &self,
+        user_id: Uuid,
+        limit: Option<&str>,
+    ) -> CoreResult<RecentAttemptList> {
+        let n = match limit {
+            None => 3,
+            Some(v) => v
+                .parse::<i64>()
+                .ok()
+                .filter(|n| (1..=10).contains(n))
+                .ok_or_else(|| {
+                    CoreError::with_detail(ErrorCode::BadRequest, "limit must be 1 to 10.")
+                })?,
+        };
+        let rows = repo::attempts::recent_read_aloud(&self.pool, user_id, n).await?;
+        let count = |v: i32| u32::try_from(v.max(0)).unwrap_or(0);
+        Ok(RecentAttemptList {
+            attempts: rows
+                .into_iter()
+                .map(|r| RecentAttempt {
+                    attempt_id: r.attempt_id,
+                    item_id: r.item_id,
+                    text: r.text,
+                    scored_at: r.scored_at,
+                    overall_0_100: u8::try_from(r.overall_score.clamp(0, 100)).unwrap_or(0),
+                    sounds_judged: count(r.judged),
+                    sounds_close: count(r.accented),
+                    sounds_different: count(r.wrong),
+                })
+                .collect(),
         })
     }
 
@@ -506,6 +613,32 @@ impl Core {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn recent_recordings_counts_low_snr_or_mostly_unjudged_takes() {
+        let r = super::recent_recordings(&[
+            (Some(32.0), 0, 10), // clean
+            (Some(11.0), 0, 10), // low SNR
+            (Some(30.0), 3, 10), // 30% unjudged (quality gate)
+            (Some(30.0), 1, 10), // 10% unjudged: fine
+            (None, 0, 0),        // no estimate, no phones
+        ]);
+        assert_eq!(
+            r,
+            super::RecentRecordings {
+                checked: 5,
+                noisy: 2
+            }
+        );
+        assert_eq!(
+            super::recent_recordings(&[]),
+            super::RecentRecordings {
+                checked: 0,
+                noisy: 0
+            }
+        );
+    }
+
     use super::*;
 
     fn date(y: i32, m: u8, d: u8) -> Date {

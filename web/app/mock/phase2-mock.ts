@@ -340,7 +340,12 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   /** Practice minutes per earlier day, so the streak and calendar have something to show. */
   let pastDays: { date: string; attempts: number; minutes: number }[] = [];
 
-  function reset() {
+  /** "new": a learner who just signed up (no history); "returning": 42 earlier recordings and a 9-day best. */
+  let profile: 'new' | 'returning' = 'returning';
+  const history = () => (profile === 'returning' ? { total: 42, week: 34, best: 9 } : { total: 0, week: 0, best: 0 });
+
+  function reset(next: 'new' | 'returning' = 'returning') {
+    profile = next;
     offsetMs = 0;
     attempts = new Map();
     sessions = new Map();
@@ -348,11 +353,14 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     skills = new Map();
     counter = 0;
     const t = now();
-    pastDays = [
-      { date: day(t - 9 * DAY_MS), attempts: 8, minutes: 6 },
-      { date: day(t - 2 * DAY_MS), attempts: 14, minutes: 9 },
-      { date: day(t - DAY_MS), attempts: 20, minutes: 12 },
-    ];
+    pastDays =
+      profile === 'returning'
+        ? [
+            { date: day(t - 9 * DAY_MS), attempts: 8, minutes: 6 },
+            { date: day(t - 2 * DAY_MS), attempts: 14, minutes: 9 },
+            { date: day(t - DAY_MS), attempts: 20, minutes: 12 },
+          ]
+        : [];
   }
   reset();
 
@@ -588,7 +596,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     const practicedToday = days.has(day(t));
     let current = 0;
     for (let i = practicedToday ? 0 : 1; days.has(day(t - i * DAY_MS)); i++) current++;
-    return { current_days: current, best_days: Math.max(9, current), practiced_today: practicedToday, timezone: 'UTC' };
+    return { current_days: current, best_days: Math.max(history().best, current), practiced_today: practicedToday, timezone: 'UTC' };
   }
 
   function summary(): S['ProgressSummary'] {
@@ -598,8 +606,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     const active = [...sessions.values()].find((s) => s.status === 'active');
     const list = [...skills.values()];
     return {
-      attempts_total: scored.length + 42,
-      attempts_last_7_days: scored.length + 34,
+      attempts_total: scored.length + history().total,
+      attempts_last_7_days: scored.length + history().week,
       average_overall_0_100: scored.length ? Math.round(scored.reduce((a, x) => a + x.result.overall_0_100, 0) / scored.length) : 71,
       streak_days: st.current_days,
       focus_skills: placement?.result?.focus_skills ?? [],
@@ -609,6 +617,40 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       due_reviews: list.filter((s) => s.p < 0.5).length,
       placement_done: !!placement?.result,
       active_session_id: active?.id ?? null,
+      recent_recordings: recentRecordings(scored),
+    };
+  }
+
+  const newest = (list: MockAttempt[]) => [...list].sort((a, b) => b.scoredAt - a.scoredAt);
+  const phonesOf = (a: MockAttempt) => a.result.words.flatMap((w) => w.phones);
+
+  /** Same rule as the server: SNR under 15 dB or at least 20% unjudged phones, over the last 5 takes. */
+  function recentRecordings(scored: MockAttempt[]): S['RecentRecordings'] {
+    const last = newest(scored).slice(0, 5);
+    const noisy = last.filter((a) => {
+      const phones = phonesOf(a);
+      const unjudged = phones.filter((p) => p.level === 'unjudged').length;
+      return a.result.audio_quality.snr_db < 15 || (phones.length > 0 && unjudged / phones.length >= 0.2);
+    }).length;
+    return { checked: last.length, noisy };
+  }
+
+  function recentAttempts(limit: number): S['RecentAttemptList'] {
+    const reads = newest([...attempts.values()].filter((a) => !a.failed)).filter((a) => findItem(a.itemId)?.type !== 'prompt');
+    return {
+      attempts: reads.slice(0, limit).map((a) => {
+        const phones = phonesOf(a);
+        return {
+          attempt_id: a.id,
+          item_id: a.itemId,
+          text: findItem(a.itemId)?.text ?? '',
+          scored_at: iso(a.scoredAt),
+          overall_0_100: a.result.overall_0_100,
+          sounds_judged: phones.filter((p) => p.level !== 'unjudged').length,
+          sounds_close: phones.filter((p) => p.level === 'accented').length,
+          sounds_different: phones.filter((p) => p.level === 'wrong').length,
+        };
+      }),
     };
   }
 
@@ -652,6 +694,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
 
     const phase2 =
       /^\/v1\/(sessions|placement|progress)(\/|$)/.test(path) ||
+      path === '/v1/me/recent-attempts' ||
       /^\/v1\/attempts\/[^/]+\/(prosody|coach)$/.test(path) ||
       (path === '/v1/attempts' && m === 'POST' && String(req.headers['content-type'] ?? '').startsWith('multipart/form-data')) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && attempts.has(path.split('/')[3])) ||
@@ -784,6 +827,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
 
     if (path === '/v1/progress/summary') send(res, 200, summary());
     else if (path === '/v1/progress/skills') send(res, 200, skillList());
+    else if (path === '/v1/me/recent-attempts') send(res, 200, recentAttempts(Math.min(10, Math.max(1, Number(url.searchParams.get('limit') ?? 3) || 3))));
     else if (path === '/v1/progress/activity') send(res, 200, { days: activityDays(), streak: streak() });
     else if ((match = /^\/v1\/progress\/skills\/([^/]+)\/history$/.exec(path))) {
       const id = decodeURIComponent(match[1]);

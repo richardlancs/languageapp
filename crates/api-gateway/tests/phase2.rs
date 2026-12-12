@@ -406,6 +406,36 @@ async fn pipeline_updates_mastery_once_despite_redelivery_and_replays_identicall
     assert_eq!(summary.body["streak"]["repair_needed_today"], false);
     // Lowest mastery first: contrast:TH-S has one 0.62 observation.
     assert_eq!(summary.body["focus_skills"][0], "contrast:TH-S");
+    // Dashboard plan P1-7: the last takes' recording quality.
+    assert_eq!(summary.body["recent_recordings"]["checked"], 3);
+    assert!(summary.body["recent_recordings"]["noisy"].as_u64().unwrap() <= 3);
+
+    // Dashboard plan P2-10: recent read-aloud takes, newest first, with verdict counts.
+    let recent = t.get("/v1/me/recent-attempts", &s).await;
+    assert_eq!(recent.status, StatusCode::OK, "{:#}", recent.body);
+    contract().assert_schema("RecentAttemptList", &recent.body);
+    let takes = recent.body["attempts"].as_array().unwrap();
+    assert_eq!(takes.len(), 3);
+    let times: Vec<&str> = takes
+        .iter()
+        .map(|x| x["scored_at"].as_str().unwrap())
+        .collect();
+    assert!(
+        times.windows(2).all(|w| w[0] >= w[1]),
+        "newest first: {times:?}"
+    );
+    for x in takes {
+        let judged = x["sounds_judged"].as_u64().unwrap();
+        assert!(
+            x["sounds_close"].as_u64().unwrap() + x["sounds_different"].as_u64().unwrap() <= judged
+        );
+    }
+    let one = t.get("/v1/me/recent-attempts?limit=1", &s).await;
+    assert_eq!(one.body["attempts"].as_array().unwrap().len(), 1);
+    assert_eq!(one.body["attempts"][0], takes[0]);
+    t.get("/v1/me/recent-attempts?limit=0", &s)
+        .await
+        .assert_problem(400, "bad_request");
     let act = t.get("/v1/progress/activity?days=30", &s).await;
     contract().assert_schema("Activity", &act.body);
     assert_eq!(act.body["days"][0]["attempts"], 3);

@@ -10,6 +10,7 @@ import onboarding from '../onboarding/Onboarding.module.css';
 import styles from './Account.module.css';
 import { useAuth } from './AuthContext';
 import { ReminderSettings } from '../reminders/ReminderSettings';
+import { StreakSetting } from '../streak/StreakSetting';
 import { StrictnessPicker } from '../results/StrictnessPicker';
 import { isStrictness, markStrictnessSynced, pendingStrictnessMigration, saveStrictness } from '../results/strictness';
 import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
@@ -152,6 +153,7 @@ export function Account() {
           <section id="reminders" aria-labelledby="acc-reminders-h" className={styles.group}>
             {h2('reminders', 'reminders.title')}
             <ReminderSettings />
+            <StreakSetting />
           </section>
           <section id="choices" aria-labelledby="acc-choices-h" className={styles.group}>
             {h2('choices', 'account.choices')}

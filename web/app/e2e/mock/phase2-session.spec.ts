@@ -123,16 +123,17 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   await expect(page.locator('.stat-tiles')).toContainText('Recordings3');
   await expect(page.locator('.stat-tiles')).toContainText('Time10 min');
   await expect(page.getByRole('list', { name: 'Mastery changes' }).getByRole('listitem')).toHaveCount(3);
-  await expect(page.locator('.stat-tiles')).toContainText(/Streak.*3 days/);
+  await expect(page.locator('.stat-tiles')).toContainText(/Streak.*1 day/);
   await noHScroll(page);
   await page.getByRole('link', { name: 'See your progress' }).click();
 
   // Dashboard: streak, focus skills with mastery and uncertainty, trend.
   await expect(page).toHaveURL(/\/progress$/);
   await expect(page.getByRole('heading', { name: 'Your progress' })).toBeVisible();
-  await expect(page.getByText('days in a row')).toBeVisible();
-  const cal = page.getByRole('list', { name: 'Practice in the last 28 days' }).getByRole('listitem');
-  await expect(cal).toHaveCount(28);
+  await expect(page.getByText('day in a row')).toBeVisible();
+  // A new learner (all history inside this week) gets a 7-day calendar, not a mostly empty 28-day one.
+  const cal = page.getByRole('list', { name: 'Practice in the last 7 days' }).getByRole('listitem');
+  await expect(cal).toHaveCount(7);
   await expect(cal.last()).toContainText('(today):');
   await expect(cal.last()).toContainText('recordings');
   const focusRows = page.getByRole('list', { name: 'Focus sounds' }).getByRole('listitem');
@@ -147,5 +148,5 @@ test('placement -> 10-minute session -> summary -> dashboard', async ({ page }) 
   // Keyboard: the nav reaches Today, which now offers the session (placement done).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: "Start today's session (10 min)" })).toBeVisible();
-  await expect(page.getByText(/3-day streak\. You've practiced today\./)).toBeVisible();
+  await expect(page.getByText(/1-day streak\. You've practiced today\./)).toBeVisible();
 });

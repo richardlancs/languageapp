@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Clearspeak API
-  version: 1.5.0-draft.2
+  version: 1.5.0-draft.3
   summary: Public HTTP API for the Clearspeak web and mobile clients.
   description: |
     Source of truth for the Clearspeak v1 API (owner: backend lead; frontend and
@@ -866,6 +866,51 @@ paths:
                 default: { $ref: '#/components/examples/PracticeWordList' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/recent-attempts:
+    get:
+      tags: [progress]
+      operationId: listRecentAttempts
+      summary: The learner's latest read-aloud takes
+      description: |
+        Scored read-aloud takes (not open prompts or perception items), newest first, with
+        how many sounds the engine judged and how many were close or different. For "recent
+        takes" on Today; each links to `/practice/{item_id}/result/{attempt_id}`.
+      parameters:
+        - name: limit
+          in: query
+          description: Number of takes.
+          schema: { type: integer, minimum: 1, maximum: 10, default: 3 }
+      responses:
+        '200':
+          description: The takes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecentAttemptList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/events:
+    post:
+      tags: [progress]
+      operationId: recordUiEvent
+      summary: Record a product event
+      description: |
+        One event from a fixed list (how Today is used). Stored only when the learner has an
+        active `analytics` consent; the answer is 204 either way. A repeated `id` is stored once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UiEvent' }
+      responses:
+        '204': { description: Accepted (stored only with analytics consent). }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /v1/placement:
@@ -3062,6 +3107,52 @@ components:
         active_session_id:
           description: The learner's `active` session, to resume it.
           oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        recent_recordings:
+          $ref: '#/components/schemas/RecentRecordings'
+    RecentRecordings:
+      type: object
+      description: |
+        Recording quality of the last takes (at most 5). A take is noisy when its estimated
+        SNR is under 15 dB or at least 20% of its phones were withheld as `unjudged`. Added in
+        1.5.0-draft.3; older servers omit it.
+      required: [checked, noisy]
+      properties:
+        checked: { type: integer, minimum: 0, maximum: 5 }
+        noisy: { type: integer, minimum: 0, maximum: 5 }
+    RecentAttempt:
+      type: object
+      required: [attempt_id, item_id, text, scored_at, overall_0_100, sounds_judged, sounds_close, sounds_different]
+      properties:
+        attempt_id: { $ref: '#/components/schemas/Uuid' }
+        item_id: { $ref: '#/components/schemas/Uuid' }
+        text: { type: string }
+        scored_at: { $ref: '#/components/schemas/Timestamp' }
+        overall_0_100: { $ref: '#/components/schemas/Score0To100' }
+        sounds_judged: { type: integer, minimum: 0, description: Sounds with a verdict (not withheld as unsure). }
+        sounds_close: { type: integer, minimum: 0, description: 'Of those, judged close (accented).' }
+        sounds_different: { type: integer, minimum: 0, description: 'Of those, judged different (wrong).' }
+    RecentAttemptList:
+      type: object
+      required: [attempts]
+      properties:
+        attempts:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/RecentAttempt' }
+    UiEvent:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid', description: Client-made; a retry with the same ID is stored once. }
+        name:
+          type: string
+          enum: [today_view, today_primary_start, today_review_start, focus_tile_practice, goal_set, goal_met_seen, recent_take_open, noisy_hint_seen]
+        props:
+          type: object
+          maxProperties: 8
+          additionalProperties:
+            oneOf: [{ type: string, maxLength: 64 }, { type: number }, { type: boolean }]
     SkillProgress:
       type: object
       required: [skill_id, display_name, p_mastery, uncertainty, trend, attempts, last_practiced_at, stability_days, due_at]

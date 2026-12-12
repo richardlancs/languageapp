@@ -80,3 +80,31 @@ pub async fn activity(
             .await?,
     ))
 }
+
+/// `GET /v1/me/recent-attempts?limit=`.
+pub async fn recent_attempts(
+    State(st): State<AppState>,
+    auth: Authed,
+    q: Params,
+) -> Result<Json<clearspeak_core::progress::RecentAttemptList>, ApiError> {
+    let q = params(q)?;
+    Ok(Json(
+        st.core
+            .recent_attempts(auth.principal.user_id, q.get("limit").map(String::as_str))
+            .await?,
+    ))
+}
+
+/// `POST /v1/events`: one product event; 204 whether or not it was stored.
+pub async fn ui_event(
+    State(st): State<AppState>,
+    auth: Authed,
+    headers: axum::http::HeaderMap,
+    b: Result<bytes::Bytes, axum::extract::rejection::BytesRejection>,
+) -> Result<axum::http::StatusCode, ApiError> {
+    let body = b.map_err(crate::routes::body_error)?;
+    let e: clearspeak_core::ui_events::UiEvent =
+        crate::routes::json_body(&headers, &body, &["application/json"])?;
+    st.core.record_ui_event(auth.principal.user_id, e).await?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}
