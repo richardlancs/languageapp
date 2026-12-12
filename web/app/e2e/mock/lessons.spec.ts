@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { noHScroll, setScenario, signUpAndOnboard, speak } from './helpers';
+import { noHScroll, openLearn, setScenario, signUpAndOnboard, speak } from './helpers';
 
 /**
  * 1.4 courses (mock/courses-mock.ts): start a lesson from Courses -> lesson bar per step ->
@@ -11,7 +11,7 @@ test('start lesson -> steps -> lesson complete -> next lesson', async ({ page })
   await signUpAndOnboard(page);
 
   // Courses: recommended first, the personal course is named Your words.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
+  await openLearn(page, 'Courses');
   await expect(page.getByRole('heading', { name: 'Courses', level: 1 })).toBeVisible();
   const featured = page.locator('article').first();
   await expect(featured).toContainText('Recommended');
@@ -114,7 +114,7 @@ test('returning learner: continue the course worked on last; Your words is recom
 
   // Courses agrees with Today: R and L first, Your words as Recommended next, TH sounds (nothing
   // finished yet) under More courses, not In progress.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
+  await openLearn(page, 'Courses');
   const featured = page.locator('article').first();
   await expect(featured.getByRole('heading', { level: 2 })).toHaveText('R and L');
   await expect(featured.getByRole('button', { name: 'Continue with lesson 3' })).toHaveClass(/primary/);

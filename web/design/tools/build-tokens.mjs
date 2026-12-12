@@ -19,9 +19,11 @@ lines.push("}");
 const dark = (pad) => [...Object.entries(t).filter(([g]) => isDark(g)).flatMap(([g, e]) => decl(g.slice(0, -5), e, pad)), `${pad}color-scheme: dark;`];
 lines.push("@media (prefers-color-scheme: dark) {", '  :root:not([data-theme="light"]) {', ...dark("    "), "  }", "}");
 lines.push(':root[data-theme="dark"] {', ...dark("  "), "}");
+// The landing page's stage is always dark, whatever the learner's theme: same dark tokens, scoped.
+lines.push('.theme-stage {', ...dark("  "), "}");
 lines.push(':root[data-theme="light"] {', "  color-scheme: light;", "}");
 lines.push(
-  "@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; } }",
+  "@media (prefers-reduced-motion: reduce) { :root { --motion-press: 0ms; --motion-fast: 0ms; --motion-base: 0ms; --motion-enter: 0ms; --motion-celebrate: 0ms; --motion-stagger: 0ms; --motion-press-scale: 1; --motion-meter: 0ms; --motion-loop: 0ms; --motion-stage: 0ms; --motion-scene: 0ms; } }",
 );
 fs.writeFileSync(path.join(dir, "tokens.css"), lines.join("\n") + "\n");
 console.log("wrote tokens.css");

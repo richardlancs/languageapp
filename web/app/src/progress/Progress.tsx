@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type PointerEvent } from 'react';
+import { SectionTabs, PROGRESS_TABS } from '../components/SectionTabs';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
 import type { Activity, ProgressSummary, SkillHistory, SkillProgress } from '../api/types';
@@ -308,6 +309,7 @@ export function Progress() {
 
   return (
     <section aria-labelledby="prog-h">
+      <SectionTabs label="progress.tabs.label" tabs={PROGRESS_TABS} />
       <h1 id="prog-h">{t('progress.title')}</h1>
       <dl className="stat-tiles">
         <div className="card">

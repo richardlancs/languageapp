@@ -148,7 +148,8 @@ test('locale switch renders every locale without overflow', async ({ page }) => 
   await signUpAndOnboard(page);
   for (const tag of ['zh-Hans', 'zh-Hant', 'ja', 'ko', 'vi', 'hi', 'en']) {
     const c = catalog(tag);
-    await page.locator('header').getByTestId('locale-switcher').selectOption(tag);
+    // Phones: in the top bar. Desktop: in the open rail's footer (Account has its own switch too).
+    await page.getByTestId('locale-switcher').filter({ visible: true }).first().selectOption(tag);
     await expect(page.locator('html')).toHaveAttribute('lang', tag);
     const nav = page.getByRole('navigation', { name: c['nav.label'] });
     await expect(nav.getByRole('link', { name: c['nav.speak'] })).toBeVisible();
@@ -177,12 +178,12 @@ test('locale switch renders every locale without overflow', async ({ page }) => 
     await route.fulfill({ response: res, json: saved ? { ...me, ui_locale: saved } : me });
   });
   const patched = page.waitForResponse((r) => r.url().endsWith('/v1/me') && r.request().method() === 'PATCH');
-  await page.locator('header').getByTestId('locale-switcher').selectOption('ja');
+  await page.getByTestId('locale-switcher').filter({ visible: true }).first().selectOption('ja');
   await patched;
   const meLoaded = page.waitForResponse((r) => r.url().endsWith('/v1/me') && r.request().method() === 'GET');
   await page.reload();
   await meLoaded;
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.getByRole('heading', { level: 1, name: catalog('ja')['account.title'] })).toBeVisible();
-  await page.locator('header').getByTestId('locale-switcher').selectOption('en');
+  await page.getByTestId('locale-switcher').filter({ visible: true }).first().selectOption('en');
 });

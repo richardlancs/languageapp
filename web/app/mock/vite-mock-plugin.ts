@@ -186,9 +186,8 @@ export function createMock(prismUrl: string) {
       .catch(() => problem(res, 500, 'internal', 'Mock error', null));
   }
 
-  const plugin: Plugin = {
-    name: 'clearspeak-mock',
-    configureServer(server) {
+  // Shared by `vite` and `vite preview` (preview lets perf runs measure the production build on mocks).
+  const attach = (server: { middlewares: { use: (fn: typeof middleware) => void }; httpServer: import('node:http').Server | import('node:http2').Http2SecureServer | null }) => {
       server.middlewares.use(middleware);
       server.httpServer?.on('upgrade', (req, socket, head) => {
         if (!(req.url ?? '').startsWith('/v1/ws')) return;
@@ -199,7 +198,11 @@ export function createMock(prismUrl: string) {
         }
         wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
       });
-    },
+  };
+  const plugin: Plugin = {
+    name: 'clearspeak-mock',
+    configureServer: attach,
+    configurePreviewServer: attach,
   };
 
   return { plugin, proxy };

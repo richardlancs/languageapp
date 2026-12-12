@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { SectionTabs, PROGRESS_TABS } from '../components/SectionTabs';
 import { api, call, toApiError } from '../api/client';
 import type { GoalKind, WeeklyGoal, WeeklyReport } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
@@ -166,6 +167,7 @@ export function ReportsPage() {
 
   return (
     <section aria-labelledby="rep-h">
+      <SectionTabs label="progress.tabs.label" tabs={PROGRESS_TABS} />
       <h1 id="rep-h">{tt('report.title')}</h1>
       <p className="lead">{tt('report.lead')}</p>
       <h2>{tt('goal.title')}</h2>

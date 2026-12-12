@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SectionTabs, LEARN_TABS } from '../components/SectionTabs';
 import { Link } from 'react-router';
 import { toApiError } from '../api/client';
 import { Icon } from '../components/Icon';
@@ -105,6 +106,7 @@ export function CoursesPage() {
   const rest = plan?.more ?? [];
   return (
     <section aria-labelledby="courses-h">
+      <SectionTabs label="learn.tabs.label" tabs={LEARN_TABS} />
       <h1 id="courses-h">{t('courses.title')}</h1>
       <p className="lead">{t('courses.lead')}</p>
       {!courses ? <PageSkeleton label={t('shell.loading')} /> : null}

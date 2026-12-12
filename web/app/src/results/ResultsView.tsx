@@ -9,8 +9,11 @@ import styles from './Results.module.css';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
-import { CountUp } from './CountUp';
 import { change, type TakeSnapshot } from './previousTake';
+import { Link } from 'react-router';
+
+/** Below this signal-to-noise ratio (dB) background noise can hide sound detail (engine guidance). */
+const NOISY_SNR_DB = 15;
 import { AdviceContext } from './advice';
 
 /** A translated sentence with one inline element: returns the text before and after it. */
@@ -118,6 +121,26 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
     return () => clearTimeout(timer);
   }, [result, summary.lead, retry, item?.type]);
 
+  // Keys: R try again, Enter next (when nothing is focused), 1 example, 2 your take.
+  const keys = useRef({ onTryAgain, onNext, playRef: (r: number) => void r, playYours: () => undefined as void });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('input, textarea, select, [contenteditable]')) return;
+      const onControl = !!el?.closest('button, a, summary');
+      const k = e.key.toLowerCase();
+      if (k === 'r') keys.current.onTryAgain();
+      else if (k === 'enter' && !onControl) keys.current.onNext();
+      else if (k === '1') keys.current.playRef(1);
+      else if (k === '2') keys.current.playYours();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   const word: WordScore | undefined = result.words[wordIdx];
   const [showCodes, setShowCodes] = useState(false);
   const letters = useMemo(() => (word ? alignGraphemes(word.text, word.phones.map((p) => p.expected)) : null), [word]);
@@ -161,6 +184,10 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
 
   const segment = phone ?? word;
   const range = segment ? { startMs: segment.start_ms, endMs: segment.end_ms } : undefined;
+
+  useEffect(() => {
+    keys.current = { onTryAgain, onNext, playRef: (r) => void playRef(r), playYours: () => void playYours(range) };
+  });
 
   function selectWord(i: number) {
     setWordIdx(i);
@@ -242,34 +269,61 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
       <div className="visually-hidden" aria-live="polite" role="status">
         {announce}
       </div>
-      <div className="row spread" style={{ alignItems: 'flex-start' }}>
+      <div className={styles.layout}>
+      <div className={styles.primary}>
+      <div className={styles.head}>
         <div style={{ flex: '1 1 220px' }}>
           <h1 id="res-h" ref={headingRef} tabIndex={-1}>
             {summary.headline}
           </h1>
           <p className="lead">{summary.lead}</p>
+          {/* Recording quality, from the engine's own measurement: why some sounds may be unjudged. */}
+          {result.audio_quality.clipped ? (
+            <p className="notice info" data-testid="quality-clipped">
+              {t('results.quality.clipped')}
+            </p>
+          ) : result.audio_quality.snr_db < NOISY_SNR_DB ? (
+            <p className="notice info" data-testid="quality-noisy">
+              {t('results.quality.noisy')}
+            </p>
+          ) : null}
         </div>
+        {/* The overall score is real, but secondary: the sounds below say what to do. */}
         <div className={styles.score} role="img" aria-label={t('results.scoreAria', { score: result.overall_0_100 })}>
-          <CountUp className={styles.scoreNum} from={previous?.score ?? null} to={result.overall_0_100} />
-          <span className={styles.scoreOf}>/ 100</span>
+          <span className={styles.scoreLabel} aria-hidden="true">
+            {t('results.overall')}
+          </span>
+          <span>
+            {/* A plain number: a counting animation would make a measured score look produced. */}
+            <span className={styles.scoreNum}>{result.overall_0_100}</span>
+            <span className={styles.scoreOf}>/100</span>
+          </span>
+          <span className={styles.scoreBar} aria-hidden="true">
+            <i style={{ width: `${result.overall_0_100}%` }} />
+          </span>
         </div>
       </div>
 
-      <AdviceContext.Provider value={advice}>
-        {coach ?? (adviceTip ? <AdviceCard text={adviceTip} /> : null)}
-      </AdviceContext.Provider>
 
       <div className={styles.actionBar}>
         <div className="actions">
-          <button type="button" className="btn" onClick={onTryAgain}>
+          <button type="button" className="btn" onClick={onTryAgain} aria-keyshortcuts="R">
             {t('common.tryAgain')}
+            <kbd className="kbd-hint" aria-hidden="true">
+              R
+            </kbd>
           </button>
-          <button type="button" className="btn primary" onClick={onNext}>
+          <button type="button" className="btn primary" onClick={onNext} aria-keyshortcuts="Enter">
             {nextLabel ?? t('common.next')}
+            <kbd className="kbd-hint" aria-hidden="true">
+              Enter
+            </kbd>
           </button>
         </div>
       </div>
+      </div>
 
+      <div className={styles.inspect}>
       <div className={styles.words} lang="en" role="group" aria-label={t('results.wordsAria')}>
         {result.words.map((w, i) => {
           const v = wordVerdict(w);
@@ -296,6 +350,9 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
 
       {word ? (
         <div className="card" id="word-panel" style={{ marginTop: 16 }}>
+          <p className="caption" style={{ margin: '0 0 var(--space-1)' }}>
+            {t('results.measured')}
+          </p>
           <h2 className="muted" style={{ margin: '0 0 8px', fontSize: 'var(--font-size-sm)' }}>
             {around('results.soundsInWord')[0]}
             <span lang="en">{word.text}</span>
@@ -344,19 +401,30 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             <p style={{ margin: '16px 0 8px' }}>
               {phone ? correctionText(phone, phoneVerdict(phone)) : t('results.compareWord', { word: word.text })}
             </p>
-            <div className="row">
-              <button type="button" className="btn small" onClick={() => playRef(1)}>
-                <Icon name="play" /> {t('results.play.example')}
-              </button>
-              <button type="button" className="btn small" onClick={() => playYours(range)} disabled={!recording}>
-                <Icon name="play" /> {t('results.play.yourTake')}
-              </button>
-              <button type="button" className="btn small" onClick={() => playRef(0.75)}>
-                <Icon name="slow" /> {t('results.play.exampleSlow')}
-              </button>
-              <button type="button" className="btn small" onClick={() => playYours(range, 0.75)} disabled={!recording}>
-                <Icon name="slow" /> {t('results.play.yoursSlow')}
-              </button>
+            {/* A / B: the example and your take side by side, each with a slow version. Keys 1 and 2. */}
+            <div className={styles.ab} role="group" aria-label={t('results.play.compare')}>
+              <div className={styles.abSide}>
+                <span className={styles.abTag} aria-hidden="true">
+                  A
+                </span>
+                <button type="button" className="btn small" onClick={() => playRef(1)} aria-keyshortcuts="1">
+                  <Icon name="play" /> {t('results.play.example')}
+                </button>
+                <button type="button" className="btn small quiet" onClick={() => playRef(0.75)}>
+                  <Icon name="slow" /> {t('results.play.exampleSlow')}
+                </button>
+              </div>
+              <div className={styles.abSide}>
+                <span className={styles.abTag} aria-hidden="true">
+                  B
+                </span>
+                <button type="button" className="btn small" onClick={() => playYours(range)} disabled={!recording} aria-keyshortcuts="2">
+                  <Icon name="play" /> {t('results.play.yourTake')}
+                </button>
+                <button type="button" className="btn small quiet" onClick={() => playYours(range, 0.75)} disabled={!recording}>
+                  <Icon name="slow" /> {t('results.play.yoursSlow')}
+                </button>
+              </div>
             </div>
             {!recording ? (
               <p className="muted">{t('results.play.keptNote')}</p>
@@ -405,7 +473,19 @@ export function ResultsView({ result, feedback, recording, item, accent, onTryAg
             </li>
           ))}
         </ul>
+        <p className="caption">
+          <Link to="/account#feedback">{t('results.strictnessLink')}</Link>
+        </p>
       </details>
+      </div>
+
+      {/* Interpretation after measurement: the coach note comes below the sounds on phones, beside them on wide screens. */}
+      <div className={styles.coachArea}>
+        <AdviceContext.Provider value={advice}>
+          {coach ?? (adviceTip ? <AdviceCard text={adviceTip} /> : null)}
+        </AdviceContext.Provider>
+      </div>
+      </div>
     </section>
   );
 }

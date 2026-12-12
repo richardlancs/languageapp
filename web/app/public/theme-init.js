@@ -6,6 +6,6 @@
     var t = localStorage.getItem('clearspeak.theme');
     if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0E1022' : '#2F3BD6');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0D0F12' : '#F4F5F7');
   } catch (e) {}
 })();

@@ -1,14 +1,11 @@
-import type { ReactNode } from 'react';
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
-import { Account } from './auth/Account';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
+import { AppShell } from './shell/AppShell';
 import { isOnboarded, useAuth } from './auth/AuthContext';
 import { LogIn } from './auth/LogIn';
 import { SignUp } from './auth/SignUp';
-import { Legal } from './components/Legal';
 import { GuestLayout } from './landing/GuestLayout';
-import { LanguagePill } from './landing/LanguagePill';
-import appHeader from './components/AppHeader.module.css';
-import { Landing } from './landing/Landing';
 import { RouteA11y } from './components/RouteA11y';
 import { PageSkeleton } from './components/ui';
 import { ConsentStep } from './onboarding/ConsentStep';
@@ -16,94 +13,34 @@ import { GoalStep } from './onboarding/GoalStep';
 import { LanguageStep } from './onboarding/LanguageStep';
 import { MicCheckStep } from './onboarding/MicCheckStep';
 import { useOnboarding } from './onboarding/OnboardingContext';
-import { Drill } from './practice/Drill';
-import { PracticeList } from './practice/PracticeList';
-import { Progress } from './progress/Progress';
-import { Results } from './results/Results';
-import { Placement } from './session/Placement';
-import { SessionPage } from './session/SessionPage';
-import { SessionSummaryPage } from './session/SessionSummaryPage';
-import { Today } from './session/Today';
-import { CourseDetailPage } from './courses/CourseDetailPage';
-import { CoursesPage } from './courses/CoursesPage';
-import { BillingPage, PricingPage } from './billing/Billing';
 import { LocaleSync } from './i18n/LocaleSwitcher';
 import { useT } from './i18n/useT';
-import { Icon, type IconName } from './components/Icon';
 import { DeletionPending } from './privacy/DeletionPending';
-import { PrivacyPage } from './privacy/PrivacyPage';
-import { ReportsPage } from './reports/ReportsPage';
-import { ConversationPage } from './speak/ConversationPage';
-import { FreeSpeechPage } from './speak/FreeSpeechPage';
-import { SpeakHub } from './speak/SpeakHub';
-import { OfflineDrill, OfflineHome } from './offline/OfflinePractice';
 import { OfflineSync } from './offline/OfflineSync';
-import { useOnline } from './offline/useOnline';
 
-const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
-  { to: '/today', label: 'nav.today', icon: 'home' },
-  { to: '/courses', label: 'nav.courses', icon: 'path' },
-  { to: '/practice', label: 'nav.practice', icon: 'target', end: true },
-  { to: '/speak', label: 'nav.speak', icon: 'coach', end: true },
-  { to: '/progress', label: 'nav.progress', icon: 'trend-up' },
-];
-
-/**
- * `focus`: a screen to concentrate on (no language switch, no nav). `bare`: also no app bar, because
- * the screen has its own FocusHeader with the one way out (drill, lesson, free speech, conversation).
- */
-function Shell({ nav, focus, bare }: { nav: boolean; focus?: boolean; bare?: boolean }) {
-  const { t } = useT();
-  const online = useOnline();
-  // Today is a dashboard: it gets the full width beside the nav.
-  const wide = useLocation().pathname === '/today';
-  return (
-    <div className={`shell${nav ? '' : ' no-nav'}`}>
-      <a className="skip-link" href="#main">
-        {t('shell.skip')}
-      </a>
-      {bare ? null : (
-      <header className={`topbar ${appHeader.bar}${nav ? ` ${appHeader.withNav}` : ''}`}>
-        <div className={appHeader.inner}>
-          <a className="brand" href="/">
-            {t('shell.brand')}
-          </a>
-          <div className="topbar-end">
-            {/* Lessons and drills are focus screens: no language switch to tap by mistake. */}
-            {focus ? null : <LanguagePill />}
-            {nav ? (
-              <NavLink to="/account" className="account-link" aria-label={t('nav.account')}>
-                <Icon name="user" />
-                <span className="account-label" aria-hidden="true">
-                  {t('nav.account')}
-                </span>
-              </NavLink>
-            ) : null}
-          </div>
-        </div>
-      </header>
-      )}
-      {!online ? (
-        <p className="offline-banner" role="status">
-          {t('offline.banner')} <a href="/offline">{t('offline.link')}</a>
-        </p>
-      ) : null}
-      {nav ? (
-        <nav className="nav" aria-label={t('nav.label')}>
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>
-              <Icon name={n.icon} />
-              <span>{t(n.label)}</span>
-            </NavLink>
-          ))}
-        </nav>
-      ) : null}
-      <main id="main" className={`shell-main${focus ? ' focus-mode' : ''}${wide ? ' wide' : ''}`} tabIndex={-1}>
-        <Outlet />
-      </main>
-    </div>
-  );
-}
+/** Route-level code splitting: each screen is its own chunk, so the landing and the app load only what they show. */
+const Account = lazy(() => import('./auth/Account').then((m) => ({ default: m.Account })));
+const Legal = lazy(() => import('./components/Legal').then((m) => ({ default: m.Legal })));
+const Landing = lazy(() => import('./landing/Landing').then((m) => ({ default: m.Landing })));
+const Drill = lazy(() => import('./practice/Drill').then((m) => ({ default: m.Drill })));
+const PracticeList = lazy(() => import('./practice/PracticeList').then((m) => ({ default: m.PracticeList })));
+const Progress = lazy(() => import('./progress/Progress').then((m) => ({ default: m.Progress })));
+const Results = lazy(() => import('./results/Results').then((m) => ({ default: m.Results })));
+const Placement = lazy(() => import('./session/Placement').then((m) => ({ default: m.Placement })));
+const SessionPage = lazy(() => import('./session/SessionPage').then((m) => ({ default: m.SessionPage })));
+const SessionSummaryPage = lazy(() => import('./session/SessionSummaryPage').then((m) => ({ default: m.SessionSummaryPage })));
+const Today = lazy(() => import('./session/Today').then((m) => ({ default: m.Today })));
+const CourseDetailPage = lazy(() => import('./courses/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage })));
+const CoursesPage = lazy(() => import('./courses/CoursesPage').then((m) => ({ default: m.CoursesPage })));
+const PrivacyPage = lazy(() => import('./privacy/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const ReportsPage = lazy(() => import('./reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const ConversationPage = lazy(() => import('./speak/ConversationPage').then((m) => ({ default: m.ConversationPage })));
+const FreeSpeechPage = lazy(() => import('./speak/FreeSpeechPage').then((m) => ({ default: m.FreeSpeechPage })));
+const SpeakHub = lazy(() => import('./speak/SpeakHub').then((m) => ({ default: m.SpeakHub })));
+const BillingPage = lazy(() => import('./billing/Billing').then((m) => ({ default: m.BillingPage })));
+const PricingPage = lazy(() => import('./billing/Billing').then((m) => ({ default: m.PricingPage })));
+const OfflineDrill = lazy(() => import('./offline/OfflinePractice').then((m) => ({ default: m.OfflineDrill })));
+const OfflineHome = lazy(() => import('./offline/OfflinePractice').then((m) => ({ default: m.OfflineHome })));
 
 function Loading() {
   const { t } = useT();
@@ -169,6 +106,17 @@ function NotFound() {
 
 export function App() {
   const { me } = useAuth();
+  const loc = useLocation();
+  // Signed in: warm the core loop's code at idle, so the first drill opens as fast as it did in one bundle.
+  useEffect(() => {
+    if (!me) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => {
+      void import('./practice/Drill').catch(() => undefined);
+      void import('./results/Results').catch(() => undefined);
+      void import('./session/SessionPage').catch(() => undefined);
+    });
+  }, [me]);
   // Deletion scheduled (7-day grace period): nothing of the app but the cancel screen.
   if (me?.deletion_scheduled_for) {
     return (
@@ -183,6 +131,8 @@ export function App() {
     <LocaleSync />
     <OfflineSync />
     <RouteA11y />
+    <RouteErrorBoundary resetKey={loc.pathname}>
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route index element={<Home />} />
       <Route path="welcome" element={<GuestOnly><Landing /></GuestOnly>} />
@@ -193,7 +143,7 @@ export function App() {
       <Route element={<GuestLayout link="signup" />}>
         <Route path="login" element={<GuestOnly><LogIn /></GuestOnly>} />
       </Route>
-      <Route element={<Shell nav={false} />}>
+      <Route element={<AppShell nav={false} />}>
         <Route path="onboarding/language" element={<OnboardingGate><LanguageStep /></OnboardingGate>} />
         <Route path="onboarding/goal" element={<OnboardingGate><GoalStep /></OnboardingGate>} />
         <Route path="onboarding/consent" element={<OnboardingGate><ConsentStep /></OnboardingGate>} />
@@ -202,7 +152,7 @@ export function App() {
         <Route path="pricing" element={<PricingPage />} />
         <Route path="offline" element={<OfflineHome />} />
       </Route>
-      <Route element={<Shell nav={false} focus />}>
+      <Route element={<AppShell nav={false} focus />}>
         <Route path="offline/:itemId" element={<OfflineDrill />} />
         {/* Placement keeps the app bar until it adopts components/FocusHeader (then move it to the bare group). */}
         <Route path="placement" element={<RequireReady><Placement /></RequireReady>} />
@@ -210,13 +160,13 @@ export function App() {
         <Route path="session/:sessionId/summary" element={<RequireReady><SessionSummaryPage /></RequireReady>} />
       </Route>
       {/* These have their own FocusHeader (close button, Escape): no app bar, so one exit only. */}
-      <Route element={<Shell nav={false} focus bare />}>
+      <Route element={<AppShell nav={false} focus bare />}>
         <Route path="practice/:itemId" element={<RequireReady><Drill /></RequireReady>} />
         <Route path="session/:sessionId" element={<RequireReady><SessionPage /></RequireReady>} />
         <Route path="speak/free/:itemId" element={<RequireReady><FreeSpeechPage /></RequireReady>} />
         <Route path="speak/conversation/:conversationId" element={<RequireReady><ConversationPage /></RequireReady>} />
       </Route>
-      <Route element={<Shell nav />}>
+      <Route element={<AppShell nav />}>
         <Route path="today" element={<RequireReady><Today /></RequireReady>} />
         <Route path="courses" element={<RequireReady><CoursesPage /></RequireReady>} />
         <Route path="courses/:courseId" element={<RequireReady><CourseDetailPage /></RequireReady>} />
@@ -230,6 +180,8 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </Suspense>
+    </RouteErrorBoundary>
     </>
   );
 }

@@ -7,6 +7,7 @@ import { recordTake, setScenario, signUpAndOnboard } from './helpers';
  * The landing page is a long scrolling page: the hero button and the closing button are the same
  * action in two places, never visible together. So on /welcome the rule is "one primary in view".
  */
+// Button labels without their keyboard hint (<kbd>, aria-hidden).
 async function primariesInView(page: import('@playwright/test').Page): Promise<string[]> {
   return page.locator('.btn.primary:visible').evaluateAll((els) =>
     els
@@ -14,12 +15,12 @@ async function primariesInView(page: import('@playwright/test').Page): Promise<s
         const r = e.getBoundingClientRect();
         return r.bottom > 0 && r.top < window.innerHeight;
       })
-      .map((e) => (e.textContent ?? '').trim()),
+      .map((e) => Array.from(e.childNodes as unknown as ArrayLike<ChildNode>).filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()),
   );
 }
 
 async function primaries(page: import('@playwright/test').Page): Promise<string[]> {
-  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()));
+  return page.locator('.btn.primary:visible').evaluateAll((els) => els.map((e) => Array.from(e.childNodes as unknown as ArrayLike<ChildNode>).filter((n) => n.nodeName !== 'KBD').map((n) => n.textContent ?? '').join('').trim()));
 }
 
 test('every main screen has at most one primary action', async ({ page }) => {
@@ -61,4 +62,32 @@ test('Today: the next step is visible without scrolling on a small phone', async
   await expect(primary).toBeVisible();
   const box = (await primary.boundingBox())!;
   expect(box.y + box.height, 'primary action is above the fold').toBeLessThanOrEqual(667);
+});
+
+test('command palette: Enter on Today opens the chosen course, not Today’s own start', async ({ page }) => {
+  await setScenario(page, 'scored');
+  await signUpAndOnboard(page);
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.locator('html')).toHaveAttribute('data-shell', 'app');
+  await page.keyboard.press('Control+k');
+  const box = page.locator('dialog[open] [role="combobox"]');
+  await expect(box).toBeFocused();
+  await box.fill('TH sounds');
+  // Courses arrive with the palette's first open; Enter picks the top option once it is there.
+  await expect(page.getByRole('option', { name: /TH sounds/ }).first()).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/courses\/th-sounds$/);
+});
+
+test('shortcuts: G then P goes to Progress, ? opens the shortcut sheet', async ({ page }) => {
+  await setScenario(page, 'scored');
+  await signUpAndOnboard(page);
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.locator('html')).toHaveAttribute('data-shell', 'app');
+  await page.locator('#main').focus();
+  await page.keyboard.press('g');
+  await page.keyboard.press('p');
+  await expect(page).toHaveURL(/\/progress$/);
+  await page.keyboard.press('Shift+?');
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
 });

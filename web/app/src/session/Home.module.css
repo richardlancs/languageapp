@@ -10,71 +10,120 @@
   margin-bottom: 0;
 }
 
-/* ---------- Stats ---------- */
+/* ---------- Stats: a compact ledger in the side column, not four headline tiles ---------- */
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-5) 0;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 .stat {
   display: grid;
-  align-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: inset -1px -1px 0 var(--color-hairline);
 }
 .stat dt {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 .stat dd {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-2);
   margin: 0;
-  min-height: 44px;
+  min-height: 32px;
 }
 .statIcon {
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  box-sizing: content-box;
-  border-radius: var(--radius-md);
-  background: var(--color-tint);
-  color: var(--color-primary-strong);
+  display: none;
 }
 .statValue {
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .statNote {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
-@container (min-width: 640px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* The streak flame sits in the same chip as the other tiles' icons, so the four tiles line up. */
 .statFlame {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-tint);
 }
 .statFlame :global([data-size='md']) {
-  --flame-size: 28px;
-  font-size: var(--font-size-2xl);
+  --flame-size: 22px;
+  font-size: var(--font-size-xl);
   line-height: 1;
+}
+
+/* ---------- Header and the one primary action ---------- */
+.date {
+  margin: 0 0 var(--space-2);
+  text-transform: none;
+}
+.hero {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+/* The mark's four bars, faint, in the corner of the primary card: the brand's one decoration here. */
+.hero::after {
+  content: '';
+  position: absolute;
+  right: var(--space-6);
+  top: var(--space-6);
+  width: 44px;
+  height: 44px;
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) 0 55% / 7px 40% no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) 12px 50% / 7px 70% no-repeat,
+    linear-gradient(var(--color-primary), var(--color-primary)) 24px 50% / 7px 100% no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) 36px 50% / 7px 55% no-repeat;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.hero :global(.actions) {
+  margin-top: var(--space-5);
+}
+.hero :global(.actions) > :global(.btn.primary) {
+  flex: 0 1 auto;
+  min-width: 220px;
+  min-height: 48px;
+  font-size: var(--font-size-md);
+}
+.hero h2 {
+  padding-right: 56px;
+}
+.enterHint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+@media (max-width: 599px) {
+  .hero {
+    padding: var(--space-5) var(--space-4);
+  }
+  .hero::after {
+    right: var(--space-4);
+    top: var(--space-5);
+    transform: scale(0.8);
+    transform-origin: top right;
+  }
+  .hero :global(.actions) > :global(.btn.primary) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 
 /* ---------- Two columns ---------- */
@@ -134,43 +183,48 @@
 .lessonList {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-5);
   display: grid;
-  gap: var(--space-3);
+  overflow: hidden;
 }
 .lesson {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-hairline);
+}
+.lesson:first-child {
+  border-top: 0;
 }
 .lessonText {
   flex: 1;
-  display: grid;
-  gap: var(--space-1);
   min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.lessonText :global(.eyebrow) {
+  margin: 0;
 }
 .lessonTitle {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
   color: var(--color-text);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
+  width: fit-content;
 }
 .lessonTitle:hover {
   text-decoration: underline;
 }
 .lesson :global(.btn) {
   flex: none;
+  min-height: 36px;
 }
-@media (max-width: 479px) {
-  .lesson {
-    flex-direction: column;
-    align-items: stretch;
+@media (pointer: coarse) {
+  .lesson :global(.btn) {
+    min-height: var(--size-tap-min);
   }
 }
 
-/* ---------- Your first steps (new learners): a short checklist with progress ---------- */
 .steps {
   padding: var(--space-5);
 }
@@ -320,4 +374,16 @@
   .statNote {
     font-size: var(--font-size-xs);
   }
+}
+
+.heroAlt {
+  margin: var(--space-3) 0 0;
+}
+.heroAlt :global(.link-btn) {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.heroAlt :global(.link-btn):hover {
+  color: var(--color-text);
 }

@@ -35,7 +35,16 @@ export function CourseMeter({ course, label }: { course: Pick<CourseSummary, 'le
         aria-valuenow={pct}
         aria-valuetext={text}
       >
-        <i style={{ transform: `scaleX(${course.progress_0_1})` }} />
+        {course.lesson_count > 0 && course.lesson_count <= 12 ? (
+          // One bar per lesson (the mark's motif, carrying real progress).
+          <span className={styles.segments} aria-hidden="true">
+            {Array.from({ length: course.lesson_count }, (_, i) => (
+              <b key={i} data-done={i < course.lessons_completed || undefined} />
+            ))}
+          </span>
+        ) : (
+          <i style={{ transform: `scaleX(${course.progress_0_1})` }} />
+        )}
       </div>
       <span className={styles.meterText}>{text}</span>
     </div>

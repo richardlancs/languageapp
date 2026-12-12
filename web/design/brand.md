@@ -1,5 +1,7 @@
 # Clearspeak brand guide (P5-UX-11)
 
+> **Superseded in part by the 2026 redesign** (`docs/redesign/05-design-system.md`): colour (graphite action + Signal blue instead of Ultramarine), shape (8 px control radius instead of pills; hairlines instead of card shadows), type (JetBrains Mono added for captions, keys and counts; small mono caps captions allowed), and the landing's dark stage. Rules 1 (one primary), 4 (icons), contrast, verdict meaning and the lime record light still apply.
+
 The short rules every screen is built and reviewed against. The plan behind them is `docs/04-ui-ux-overhaul.md`; values live in `tokens.json`.
 
 ## Direction: "Clear signal"

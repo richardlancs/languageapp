@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SectionTabs, LEARN_TABS } from '../components/SectionTabs';
 import { Link, useSearchParams } from 'react-router';
 import { api, call, toApiError } from '../api/client';
 import type { Item, ItemKind } from '../api/types';
@@ -56,6 +57,7 @@ export function PracticeList() {
 
   return (
     <section aria-labelledby="pl-h">
+      <SectionTabs label="learn.tabs.label" tabs={LEARN_TABS} />
       <h1 id="pl-h">{t('practice.list.title')}</h1>
       <p className="lead">{t('practice.list.lead')}</p>
       <div className="row" role="group" aria-label={t('practice.list.filter')} style={{ marginBottom: 16 }}>

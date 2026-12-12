@@ -91,8 +91,14 @@ export async function speak(page: Page) {
   if (await stop.isVisible()) await stop.click();
 }
 
+/** Learn is one destination in the main nav; Courses and Practice are tabs inside it. */
+export async function openLearn(page: Page, tab: 'Courses' | 'Practice') {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Learn' }).click();
+  await page.getByRole('navigation', { name: 'Learn' }).getByRole('link', { name: tab, exact: true }).click();
+}
+
 export async function recordTake(page: Page) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Practice' }).click();
+  await openLearn(page, 'Practice');
   await page.getByRole('link', { name: /think \/ sink/ }).first().click();
   await expect(page.getByRole('heading', { name: 'think / sink' })).toBeVisible();
   // The IPA spelling sits behind "Show sounds".

@@ -140,3 +140,66 @@
   position: absolute;
   inset: 0;
 }
+
+/* Sections: a local index beside the settings on wide screens; one column below. */
+.layout {
+  display: block;
+}
+.index {
+  display: none;
+}
+.group {
+  scroll-margin-top: var(--space-6);
+}
+.group + .group {
+  margin-top: var(--space-6);
+}
+.group > h2 {
+  margin-top: 0;
+}
+.group > h2:focus {
+  outline: none;
+}
+.profile {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+}
+.profile dd {
+  margin: 0;
+}
+@media (min-width: 1100px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, var(--size-reading-max));
+    gap: var(--space-7, 48px);
+    align-items: start;
+  }
+  .index {
+    display: block;
+    position: sticky;
+    top: var(--space-6);
+  }
+  .index ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .index a {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--color-text-muted);
+    text-decoration: none;
+    font-size: var(--font-size-sm);
+  }
+  .index a:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+}

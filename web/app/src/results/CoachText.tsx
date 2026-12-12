@@ -132,6 +132,8 @@ export function CoachText({ attemptId, realtime, fetch = fetchCoach, pollDelayMs
       <h2 id={`coach-h-${attemptId}`} style={{ margin: '0 0 8px', fontSize: 'var(--font-size-md)' }}>
         <Icon name="coach" /> {t('coach.title')}
       </h2>
+      {/* Measured vs interpreted: the sound marks are the measurement; this note interprets them. */}
+      {state.kind === 'streaming' || state.kind === 'done' ? <p className="caption" style={{ margin: '0 0 var(--space-2)' }}>{t('coach.basis')}</p> : null}
       {shown ? (
         <p style={{ margin: 0 }} data-testid="coach-text">
           {shown}

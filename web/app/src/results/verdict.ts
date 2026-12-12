@@ -120,7 +120,8 @@ function headlineFor(x: { judged: number; total: number; toWorkOn: number; ratio
     if (x.score < GOOD_SCORE) return t('results.headline.smooth');
     return x.mostlyJudged ? t('results.headline.all') : t('results.headline.partial', { count: x.unsure });
   }
-  return x.ratio >= 0.5 && x.score >= OK_SCORE ? t('results.headline.most') : t('results.headline.some');
+  // "Most" means more than half: 2 of 4 clear is not "most".
+  return x.ratio > 0.5 && x.score >= OK_SCORE ? t('results.headline.most') : t('results.headline.some');
 }
 
 /** Lead with what went well (design principle 3). */

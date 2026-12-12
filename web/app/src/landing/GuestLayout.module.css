@@ -1,25 +1,23 @@
-/* Sign up and log in, in the landing page's family: the same wall colour and the same room
-   photo (mirrored, as on the landing page), far out of focus and veiled, with the form on a card.
-   Tokens only. */
+/* Sign up and log in, in the landing page's family: the dark stage, the mark standing faintly
+   behind, and the form on a card in the learner's own theme. Tokens only. */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: clip;
-  background: var(--color-surface-2);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 70%, var(--color-stage-raised), transparent 70%),
+    var(--color-stage);
 }
-.room {
+.ghost {
   position: absolute;
   left: 50%;
-  bottom: 0;
-  width: max(110%, 1100px);
-  height: auto;
-  max-width: none;
+  bottom: -8%;
   translate: -50% 0;
-  scale: -1 1;
-  filter: blur(18px) var(--effect-photo-dim);
-  opacity: 0.55;
-  mask-image: linear-gradient(transparent, var(--color-text) 45%);
+  width: min(80vw, 560px);
+  height: auto;
+  color: var(--color-stage-line);
+  --mark-accent: color-mix(in srgb, var(--color-stage-signal) 35%, var(--color-stage-line));
 }
 .main {
   --header-h: calc(var(--size-tap-min) + var(--space-3) * 2);
