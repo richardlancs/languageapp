@@ -21,8 +21,8 @@ been run yet. Plan and evidence:
 - 8 adult learners, at least 3 L1 groups (for example 3 Mandarin or Cantonese, 3 Japanese or
   Korean, 2 Vietnamese or Hindi). Mixed levels, A2 to B2.
 - At least 4 who have used a language or pronunciation app with streaks for a month or more.
-- Screener: L1, level (self-rated), app history, device they practise on (phone or desktop),
-  whether they practise in a quiet room.
+- Screener: L1, level (self-rated), app history, device they practice on (phone or desktop),
+  whether they practice in a quiet room.
 - Exclude anyone who works on language-learning products.
 - Incentive per local norms. Sessions in English with an interpreter available, or in the
   learner's language with a bilingual moderator.
@@ -39,13 +39,13 @@ been run yet. Plan and evidence:
 
 ## Session script (40 min)
 
-1. **Warm-up, 5 min.** How do you practise pronunciation now? What tells you that you are getting
+1. **Warm-up, 5 min.** How do you practice pronunciation now? What tells you that you are getting
    better?
 2. **First look, 5 min (returning account).** Show Today for 10 seconds, then hide it. "What do you
    remember? What would you do first?" Then show it again and ask them to think aloud.
 3. **Tasks, 15 min.** Ask without naming UI labels:
    1. "Start the practice the app thinks you should do today." (Q1. Time to first tap, and what they tapped.)
-   2. "Which sound do you most need to work on? Practise just that one." (Q2)
+   2. "Which sound do you most need to work on? Practice just that one." (Q2)
    3. "Is your pronunciation getting better? How do you know?" (Q3)
    4. "How is your week going?" Then: "Would you rather see days in a row or a weekly goal?" (Q4)
    5. Point to the noisy-recording note: "What is this telling you? How does it make you feel?" (Q5)

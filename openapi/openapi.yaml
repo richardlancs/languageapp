@@ -3129,8 +3129,8 @@ components:
         scored_at: { $ref: '#/components/schemas/Timestamp' }
         overall_0_100: { $ref: '#/components/schemas/Score0To100' }
         sounds_judged: { type: integer, minimum: 0, description: Sounds with a verdict (not withheld as unsure). }
-        sounds_close: { type: integer, minimum: 0, description: Of those, judged close (accented). }
-        sounds_different: { type: integer, minimum: 0, description: Of those, judged different (wrong). }
+        sounds_close: { type: integer, minimum: 0, description: 'Of those, judged close (accented).' }
+        sounds_different: { type: integer, minimum: 0, description: 'Of those, judged different (wrong).' }
     RecentAttemptList:
       type: object
       required: [attempts]

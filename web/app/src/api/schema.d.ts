@@ -1927,9 +1927,9 @@ export interface components {
             overall_0_100: components["schemas"]["Score0To100"];
             /** @description Sounds with a verdict (not withheld as unsure). */
             sounds_judged: number;
-            /** @description Of those */
+            /** @description Of those, judged close (accented). */
             sounds_close: number;
-            /** @description Of those */
+            /** @description Of those, judged different (wrong). */
             sounds_different: number;
         };
         RecentAttemptList: {
