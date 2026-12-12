@@ -10,7 +10,7 @@
 | Lexicon syllable counts | on branch | so762 articulation-rate error 0.214 → 0.115 syllables/s | 06 |
 | Paired speaker-bootstrap + McNemar tooling | on branch | every claim above carries a 95% CI | 07 |
 | Acoustic-model tournament | done | B + ZIPA-small fusion: non-native recall +0.056\*, wrong recall +0.068\*, AUC +0.013\*, equal precision, fewer native false flags, twice the wrong-call precision at SNR 5 (Python) | 08, 09 |
-| Fusion served in Rust (`SCORING_ACOUSTIC=fusion-b-zipa`) | steps 1–4 done, scorecard pending | parity at 1e-4 on every stage so far | 10 |
+| Fusion served in Rust (`SCORING_ACOUSTIC=fusion-b-zipa`) | built and tested, off by default | Rust = Python on 8,528 / 8,528 phones; test half pooled wrong recall 0.881 → 0.920\*, so762 wrong recall 0.689 → 0.791\*; p95 271 ms; off-target catch 0.973 → 0.955 still to fix | 10 |
 
 \* = paired bootstrap 95% CI excludes 0, frozen test half.
 
@@ -69,7 +69,7 @@ called (budget decision 2026-12-10).
    in `00-plan.md` and latency before turning the flag on.
 
 ## Still open
-- Fusion scorecard, conditions, latency (Mac, in progress).
+- Fusion: off-target catch regression (0.955 vs 0.973) before the flag is turned on; rerun the 108 database tests with Postgres up.
 - L2-ARCTIC evaluation (Richard's form).
 - Free-speech ASR tournament and filler detection.
 - Reverb robustness.
