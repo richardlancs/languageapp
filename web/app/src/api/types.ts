@@ -80,3 +80,6 @@ export type EntitlementState = S['EntitlementState'];
 export type BillingInterval = S['BillingInterval'];
 export type DsarJob = S['DsarJob'];
 export type Recast = S['Recast'];
+export type RecentAttempt = S['RecentAttempt'];
+export type RecentRecordings = S['RecentRecordings'];
+export type UiEventName = S['UiEvent']['name'];

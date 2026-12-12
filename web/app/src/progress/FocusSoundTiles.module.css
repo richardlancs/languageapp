@@ -14,6 +14,11 @@
   min-height: var(--size-tap-min);
   font-weight: var(--font-weight-medium);
 }
+.why {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
 .tiles {
   list-style: none;
   margin: 0;

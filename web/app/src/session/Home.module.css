@@ -407,3 +407,34 @@
 .heroAlt :global(.link-btn):hover {
   color: var(--color-text);
 }
+
+/* ---------- Your recent takes (P2-10) ---------- */
+.recent {
+  padding: var(--space-4) var(--space-5);
+}
+.recentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.recentList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-tap-min);
+  border-top: 1px solid var(--color-hairline);
+}
+.recentList li:first-child {
+  border-top: 0;
+}
+.recentList a {
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+.recentVerdict {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

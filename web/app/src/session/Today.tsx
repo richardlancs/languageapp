@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toApiError } from '../api/client';
-import type { Activity, ProgressSummary, SkillProgress, Streak, WeeklyGoal } from '../api/types';
+import type { Activity, ProgressSummary, RecentAttempt, SkillProgress, Streak, UiEventName, WeeklyGoal } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
 import { skillName } from '../i18n/skillName';
 import { progressApi, REVIEW_BUDGET_S, SESSION_BUDGET_S, SOUND_BUDGET_S, sessionApi, timezone } from './api';
@@ -25,6 +25,8 @@ import { goalsApi, goalText, SUGGESTED_GOAL } from '../reports/goals';
 import { ProgressBar } from './parts';
 import { micChecked } from '../onboarding/micChecked';
 import { useShowStreak } from '../streak/streakPref';
+import { track, type EventProps } from '../analytics/track';
+import { useAuth } from '../auth/AuthContext';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
@@ -387,6 +389,38 @@ function LessonList({
   );
 }
 
+/**
+ * "Your recent takes" (P2-10): the last read-aloud takes, each a link back to its result, with the
+ * engine's verdict in words. Withheld sounds (noise) say so instead of counting as clear.
+ */
+function RecentTakes({ takes, onOpen }: { takes: RecentAttempt[]; onOpen?: () => void }) {
+  if (takes.length === 0) return null;
+  return (
+    <section className={`card ${hs.recent}`} aria-labelledby="recent-h" data-testid="recent-takes">
+      <h2 id="recent-h" className={hs.sideTitle}>
+        {t('home.recent.title')}
+      </h2>
+      <ul className={hs.recentList}>
+        {takes.map((a) => {
+          const work = a.sounds_close + a.sounds_different;
+          const verdict =
+            a.sounds_judged === 0 ? t('home.recent.unjudged') : work === 0 ? t('home.recent.clear') : t('home.recent.work', { count: work });
+          return (
+            <li key={a.attempt_id}>
+              <Link to={`/practice/${a.item_id}/result/${a.attempt_id}`} onClick={onOpen}>
+                {a.text}
+              </Link>
+              <span className={hs.recentVerdict} data-verdict={a.sounds_judged === 0 ? 'unjudged' : work === 0 ? 'clear' : 'work'}>
+                {verdict}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export interface TodayData {
   summary: ProgressSummary;
   /** null: the courses could not be loaded. */
@@ -397,7 +431,15 @@ export interface TodayData {
   skills?: SkillProgress[] | null;
   /** This week's goal: null when none is set, absent when it could not be loaded. */
   goal?: WeeklyGoal | null;
+  /** The latest read-aloud takes; null or absent: not loaded. */
+  recent?: RecentAttempt[] | null;
 }
+
+/** A product event (sent only with analytics consent). */
+export type OnEvent = (name: UiEventName, props?: EventProps) => void;
+
+/** Of the last takes, this many noisy ones show the recording hint (dashboard plan P1-7). */
+export const NOISY_HINT_MIN = 2;
 
 /** What is starting besides the main session: a review, or a practice on one sound (its skill ID). */
 export type StartingOther = 'review' | string | null;
@@ -417,6 +459,7 @@ export function TodayView({
   onPracticeSound,
   startingOther = null,
   onSetGoal,
+  onEvent,
 }: {
   data: TodayData;
   onStartSession: () => void;
@@ -430,9 +473,10 @@ export function TodayView({
   startingOther?: StartingOther;
   /** Set the suggested weekly goal; absent: no suggestion is offered. */
   onSetGoal?: () => Promise<WeeklyGoal>;
+  onEvent?: OnEvent;
 }) {
   const { locale } = useT();
-  const { summary, courses, words, activity, skills = null, goal } = data;
+  const { summary, courses, words, activity, skills = null, goal, recent = null } = data;
   const [now] = useState(() => Date.now());
   const anyBusy = starting || startingOther !== null || lessonBusy !== null;
   const layout = todayLayout(courses, summary);
@@ -491,6 +535,23 @@ export function TodayView({
         ) : null}
       </div>
     ) : null;
+  // Noisy recordings (P1-7): several of the last takes were too noisy to judge well, so say so before
+  // the learner reads engine errors in a noisy room as their own decline.
+  const noisy = summary.recent_recordings && summary.recent_recordings.noisy >= NOISY_HINT_MIN ? summary.recent_recordings : null;
+  const noisyHint = noisy ? (
+    <p className="notice info" data-testid="noisy-hint">
+      <Icon name="mic" />
+      <span>
+        {t('home.noisy.body', { noisy: noisy.noisy, checked: noisy.checked })} <Link to="/onboarding/mic">{t('home.noisy.link')}</Link>
+      </span>
+    </p>
+  ) : null;
+  useEffect(() => {
+    if (noisy) onEvent?.('noisy_hint_seen', { noisy: noisy.noisy, checked: noisy.checked });
+    // Once per visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Focus sounds (P0-2): tiles with status, trend and a practice on just that sound.
   const tiles = summary.placement_done ? (
     <FocusSoundTiles
@@ -626,6 +687,7 @@ export function TodayView({
           </div>
           {resume}
           {review}
+          {noisyHint}
           {tiles}
           {layout === 'new' ? (
             <p className={hs.allCourses}>
@@ -658,6 +720,7 @@ export function TodayView({
             />
           ) : null}
           {words && summary.attempts_total > 0 ? <WordsToPractice words={words} limit={3} /> : null}
+          {recent ? <RecentTakes takes={recent} onOpen={() => onEvent?.('recent_take_open')} /> : null}
           {layout === 'returning' && !summary.placement_done ? (
             <p className="notice info today-placement">
               <Icon name="compass" />
@@ -686,6 +749,8 @@ export function TodayView({
 export function Today() {
   useT();
   const nav = useNavigate();
+  const { me } = useAuth();
+  const onEvent: OnEvent = (name, props) => track(me, name, props);
   const [data, setData] = useState<TodayData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -701,15 +766,37 @@ export function Today() {
       (g) => g ?? null,
       () => undefined,
     );
-    Promise.all([progressApi.summary(), soft(coursesApi.list()), soft(coursesApi.practiceWords(3)), soft(progressApi.activity(7)), soft(progressApi.skills()), goal])
-      .then(([summary, courses, words, activity, skills, goal]) => !cancelled && setData({ summary, courses, words, activity, skills: skills?.skills ?? null, goal }))
+    Promise.all([
+      progressApi.summary(),
+      soft(coursesApi.list()),
+      soft(coursesApi.practiceWords(3)),
+      soft(progressApi.activity(7)),
+      soft(progressApi.skills()),
+      goal,
+      soft(progressApi.recent(3)),
+    ])
+      .then(([summary, courses, words, activity, skills, goal, recent]) => {
+        if (cancelled) return;
+        setData({ summary, courses, words, activity, skills: skills?.skills ?? null, goal, recent: recent?.attempts ?? null });
+        track(me, 'today_view', {
+          layout: todayLayout(courses, summary),
+          placement: summary.placement_done,
+          tiles: Math.min(3, summary.focus_skills.length),
+          due: summary.due_reviews,
+          goal: goal ? goal.kind : goal === null ? 'none' : 'unknown',
+        });
+        if (goal?.met) track(me, 'goal_met_seen', { kind: goal.kind });
+      })
       .catch((e) => !cancelled && setLoadError(toApiError(e).code));
     return () => {
       cancelled = true;
     };
+    // Once per visit; `me` does not change while Today is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function start() {
+    track(me, 'today_primary_start');
     setStarting(true);
     setStartError(null);
     try {
@@ -724,6 +811,8 @@ export function Today() {
   /** A review of the due sounds, or a short practice on one focus sound. */
   async function startOther(what: 'review' | { skill: string }) {
     const key = what === 'review' ? 'review' : what.skill;
+    if (what === 'review') track(me, 'today_review_start');
+    else track(me, 'focus_tile_practice', { skill: what.skill });
     setStartingOther(key);
     setStartError(null);
     try {
@@ -767,7 +856,12 @@ export function Today() {
         onStartReview={() => void startOther('review')}
         onPracticeSound={(skill) => void startOther({ skill })}
         startingOther={startingOther}
-        onSetGoal={() => goalsApi.set(SUGGESTED_GOAL.kind, SUGGESTED_GOAL.target)}
+        onSetGoal={async () => {
+          const g = await goalsApi.set(SUGGESTED_GOAL.kind, SUGGESTED_GOAL.target);
+          track(me, 'goal_set', { kind: g.kind, target: g.target, from: 'today' });
+          return g;
+        }}
+        onEvent={onEvent}
       />
       {startError ? <ErrorNotice code={startError} onRetry={() => void start()} /> : null}
       {lesson.error ? <ErrorNotice code={lesson.error} onRetry={lesson.clearError} /> : null}

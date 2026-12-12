@@ -1169,5 +1169,12 @@
   "home.steps.mic.go": "今すぐ確認",
   "account.streak.toggle": "連続記録を表示する",
   "account.streak.body": "「今日」と「進捗」で連続日数を表示します。負担に感じたらオフにしてください。練習した日は引き続き表示されます。",
-  "progress.days.title": "練習した日"
+  "progress.days.title": "練習した日",
+  "home.recent.title": "最近の録音",
+  "home.recent.clear": "すべての音がクリア",
+  "home.recent.work": "{count, plural, other {練習したい音: #個}}",
+  "home.recent.unjudged": "雑音が多く判定できません",
+  "home.noisy.body": "最近の録音{checked}回のうち{noisy}回は雑音が多く、一部の音は判定できませんでした。静かな場所やヘッドセットのマイクを使うと良くなります。",
+  "home.noisy.link": "マイクを確認",
+  "home.sounds.why": "通じやすさへの影響の大きさ、母語による変化の起こりやすさ、これまでの上達度をもとに選んでいます。"
 }

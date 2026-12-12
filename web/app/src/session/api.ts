@@ -49,6 +49,8 @@ export const placementApi = {
 export const progressApi = {
   summary: () => call(api.GET('/v1/progress/summary', { params: { query: { tz: timezone() } } })),
   skills: () => call(api.GET('/v1/progress/skills')),
+  /** The latest read-aloud takes, newest first (dashboard plan P2-10). */
+  recent: (limit = 3) => call(api.GET('/v1/me/recent-attempts', { params: { query: { limit } } })),
   activity: (days = 28) => call(api.GET('/v1/progress/activity', { params: { query: { days, tz: timezone() } } })),
   history: (skillId: string, days = 30) =>
     call(api.GET('/v1/progress/skills/{skill_id}/history', { params: { path: { skill_id: skillId }, query: { days, tz: timezone() } } })),

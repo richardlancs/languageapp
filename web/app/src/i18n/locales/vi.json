@@ -1169,5 +1169,12 @@
   "home.steps.mic.go": "Kiểm tra ngay",
   "account.streak.toggle": "Hiện chuỗi ngày của tôi",
   "account.streak.body": "Đếm số ngày liên tiếp trên Hôm nay và Tiến độ. Hãy tắt nếu nó tạo áp lực; các ngày bạn đã luyện vẫn hiển thị.",
-  "progress.days.title": "Ngày đã luyện"
+  "progress.days.title": "Ngày đã luyện",
+  "home.recent.title": "Bản ghi gần đây",
+  "home.recent.clear": "Tất cả các âm đều rõ",
+  "home.recent.work": "{count, plural, other {# âm cần luyện}}",
+  "home.recent.unjudged": "Quá ồn để đánh giá",
+  "home.noisy.body": "{noisy} trong {checked} bản ghi gần nhất bị ồn nên một số âm chưa được đánh giá. Hãy thử chỗ yên tĩnh hơn hoặc micrô tai nghe.",
+  "home.noisy.link": "Kiểm tra micrô",
+  "home.sounds.why": "Được chọn theo mức độ ảnh hưởng của từng âm đến việc người nghe hiểu bạn, mức độ tiếng mẹ đẻ thường làm thay đổi âm đó, và tiến bộ của bạn đến nay."
 }

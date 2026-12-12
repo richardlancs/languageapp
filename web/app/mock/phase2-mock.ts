@@ -617,6 +617,40 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
       due_reviews: list.filter((s) => s.p < 0.5).length,
       placement_done: !!placement?.result,
       active_session_id: active?.id ?? null,
+      recent_recordings: recentRecordings(scored),
+    };
+  }
+
+  const newest = (list: MockAttempt[]) => [...list].sort((a, b) => b.scoredAt - a.scoredAt);
+  const phonesOf = (a: MockAttempt) => a.result.words.flatMap((w) => w.phones);
+
+  /** Same rule as the server: SNR under 15 dB or at least 20% unjudged phones, over the last 5 takes. */
+  function recentRecordings(scored: MockAttempt[]): S['RecentRecordings'] {
+    const last = newest(scored).slice(0, 5);
+    const noisy = last.filter((a) => {
+      const phones = phonesOf(a);
+      const unjudged = phones.filter((p) => p.level === 'unjudged').length;
+      return a.result.audio_quality.snr_db < 15 || (phones.length > 0 && unjudged / phones.length >= 0.2);
+    }).length;
+    return { checked: last.length, noisy };
+  }
+
+  function recentAttempts(limit: number): S['RecentAttemptList'] {
+    const reads = newest([...attempts.values()].filter((a) => !a.failed)).filter((a) => findItem(a.itemId)?.type !== 'prompt');
+    return {
+      attempts: reads.slice(0, limit).map((a) => {
+        const phones = phonesOf(a);
+        return {
+          attempt_id: a.id,
+          item_id: a.itemId,
+          text: findItem(a.itemId)?.text ?? '',
+          scored_at: iso(a.scoredAt),
+          overall_0_100: a.result.overall_0_100,
+          sounds_judged: phones.filter((p) => p.level !== 'unjudged').length,
+          sounds_close: phones.filter((p) => p.level === 'accented').length,
+          sounds_different: phones.filter((p) => p.level === 'wrong').length,
+        };
+      }),
     };
   }
 
@@ -660,6 +694,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
 
     const phase2 =
       /^\/v1\/(sessions|placement|progress)(\/|$)/.test(path) ||
+      path === '/v1/me/recent-attempts' ||
       /^\/v1\/attempts\/[^/]+\/(prosody|coach)$/.test(path) ||
       (path === '/v1/attempts' && m === 'POST' && String(req.headers['content-type'] ?? '').startsWith('multipart/form-data')) ||
       (/^\/v1\/attempts\/[^/]+$/.test(path) && m === 'GET' && attempts.has(path.split('/')[3])) ||
@@ -792,6 +827,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
 
     if (path === '/v1/progress/summary') send(res, 200, summary());
     else if (path === '/v1/progress/skills') send(res, 200, skillList());
+    else if (path === '/v1/me/recent-attempts') send(res, 200, recentAttempts(Math.min(10, Math.max(1, Number(url.searchParams.get('limit') ?? 3) || 3))));
     else if (path === '/v1/progress/activity') send(res, 200, { days: activityDays(), streak: streak() });
     else if ((match = /^\/v1\/progress\/skills\/([^/]+)\/history$/.exec(path))) {
       const id = decodeURIComponent(match[1]);

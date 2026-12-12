@@ -1169,5 +1169,12 @@
   "home.steps.mic.go": "지금 확인",
   "account.streak.toggle": "연속 기록 보기",
   "account.streak.body": "오늘과 진도 화면에 연속 일수를 보여 줘요. 부담스럽다면 끄세요. 연습한 날은 계속 표시돼요.",
-  "progress.days.title": "연습한 날"
+  "progress.days.title": "연습한 날",
+  "home.recent.title": "최근 녹음",
+  "home.recent.clear": "모든 소리가 깨끗해요",
+  "home.recent.work": "{count, plural, other {연습할 소리 #개}}",
+  "home.recent.unjudged": "잡음이 많아 판단할 수 없어요",
+  "home.noisy.body": "최근 녹음 {checked}개 중 {noisy}개에 잡음이 많아 일부 소리는 판단하지 못했어요. 조용한 곳이나 헤드셋 마이크를 쓰면 도움이 돼요.",
+  "home.noisy.link": "마이크 확인",
+  "home.sounds.why": "알아듣기 쉬움에 미치는 영향, 모국어 때문에 달라지기 쉬운 정도, 지금까지의 실력을 바탕으로 골랐어요."
 }

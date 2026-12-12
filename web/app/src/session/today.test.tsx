@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CourseSummary, PracticeWord } from '../courses/api';
-import type { ProgressSummary, SkillProgress } from '../api/types';
+import type { ProgressSummary, RecentAttempt, SkillProgress } from '../api/types';
 import { planCourses } from '../courses/api';
 import { todayLayout, TodayView, weekDays, type TodayData } from './Today';
 
@@ -373,5 +373,62 @@ describe('Today with the streak hidden', () => {
     );
     expect(screen.getByTestId('week-goal')).toBeInTheDocument();
     expect(screen.queryByText(/4-day streak/)).toBeNull();
+  });
+});
+
+describe('Today: recordings and recent takes', () => {
+  const returning = (over: Partial<ProgressSummary> = {}) => summary({ placement_done: true, attempts_total: 20, ...over });
+  const lessons = () => [course({ lessons_completed: 1, next_lesson_id: 'r-and-l-2' })];
+
+  it('says when several recent recordings were too noisy, and reports it once', () => {
+    const onEvent = vi.fn();
+    const { unmount } = render(
+      <MemoryRouter>
+        <TodayView
+          data={{ summary: returning({ recent_recordings: { checked: 5, noisy: 3 } }), courses: lessons(), words: [], activity: null }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+          onEvent={onEvent}
+        />
+      </MemoryRouter>,
+    );
+    const hint = screen.getByTestId('noisy-hint');
+    expect(hint).toHaveTextContent("3 of your last 5 recordings were noisy, so some sounds weren't judged.");
+    expect(within(hint).getByRole('link', { name: 'Check your microphone' })).toHaveAttribute('href', '/onboarding/mic');
+    expect(onEvent).toHaveBeenCalledWith('noisy_hint_seen', { noisy: 3, checked: 5 });
+    unmount();
+    // One noisy take, or an older server without the field: no hint.
+    view({ summary: returning({ recent_recordings: { checked: 5, noisy: 1 } }), courses: lessons(), words: [], activity: null });
+    expect(screen.queryByTestId('noisy-hint')).toBeNull();
+  });
+
+  it('lists recent takes with the verdict in words and a link back to each result', () => {
+    const take = (over: Partial<RecentAttempt>): RecentAttempt => ({
+      attempt_id: 'a1',
+      item_id: 'i1',
+      text: 'think',
+      scored_at: '2026-11-29T10:00:00Z',
+      overall_0_100: 80,
+      sounds_judged: 4,
+      sounds_close: 0,
+      sounds_different: 0,
+      ...over,
+    });
+    view({
+      summary: returning(),
+      courses: lessons(),
+      words: [],
+      activity: null,
+      recent: [take({}), take({ attempt_id: 'a2', text: 'right', sounds_close: 1, sounds_different: 1 }), take({ attempt_id: 'a3', text: 'sing', sounds_judged: 0 })],
+    });
+    const recent = within(screen.getByTestId('recent-takes'));
+    expect(recent.getByRole('heading', { name: 'Your recent takes' })).toBeInTheDocument();
+    expect(recent.getByRole('link', { name: 'think' })).toHaveAttribute('href', '/practice/i1/result/a1');
+    expect(recent.getByText('All sounds clear')).toBeInTheDocument();
+    expect(recent.getByText('2 sounds to work on')).toBeInTheDocument();
+    // Withheld sounds are never shown as clear.
+    expect(recent.getByText('Too noisy to judge')).toBeInTheDocument();
   });
 });

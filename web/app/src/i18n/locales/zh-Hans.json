@@ -1169,5 +1169,12 @@
   "home.steps.mic.go": "立即检查",
   "account.streak.toggle": "显示我的连续记录",
   "account.streak.body": "在“今天”和“进度”中显示连续天数。如果觉得有压力可以关闭，练习过的日子仍会显示。",
-  "progress.days.title": "练习日"
+  "progress.days.title": "练习日",
+  "home.recent.title": "最近的录音",
+  "home.recent.clear": "所有发音都清楚",
+  "home.recent.work": "{count, plural, other {# 个音需要练习}}",
+  "home.recent.unjudged": "噪音太大，无法判断",
+  "home.noisy.body": "最近 {checked} 次录音中有 {noisy} 次噪音较大，部分发音未能判断。换个安静的地方或使用耳机麦克风会有帮助。",
+  "home.noisy.link": "检查麦克风",
+  "home.sounds.why": "根据每个音对别人听懂你的影响、你的母语改变它的频率，以及你目前的进展来选择。"
 }

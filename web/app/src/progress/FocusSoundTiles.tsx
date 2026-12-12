@@ -56,6 +56,9 @@ export function FocusSoundTiles({
         <h2 id="sounds-h">{t('today.focus.title')}</h2>
         <Link to="/progress">{t('home.sounds.all')}</Link>
       </div>
+      {/* The engine ranks focus sounds by functional load (how much a sound matters for being understood),
+          how likely the learner's first language makes the error, and current mastery (P2-11). */}
+      <p className={styles.why}>{t('home.sounds.why')}</p>
       <ul className={styles.tiles}>
         {rows.map((s) => {
           const status = masteryStatus(s, now);

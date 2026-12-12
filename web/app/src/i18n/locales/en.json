@@ -1168,5 +1168,12 @@
   "home.steps.mic.go": "Check now",
   "account.streak.toggle": "Show my streak",
   "account.streak.body": "Count days in a row on Today and Progress. Turn it off if it adds pressure; your practice days still show.",
-  "progress.days.title": "Practice days"
+  "progress.days.title": "Practice days",
+  "home.recent.title": "Your recent takes",
+  "home.recent.clear": "All sounds clear",
+  "home.recent.work": "{count, plural, one {# sound to work on} other {# sounds to work on}}",
+  "home.recent.unjudged": "Too noisy to judge",
+  "home.noisy.body": "{noisy} of your last {checked} recordings were noisy, so some sounds weren't judged. A quieter spot or a headset mic will help.",
+  "home.noisy.link": "Check your microphone",
+  "home.sounds.why": "Picked for how much each sound matters for being understood, how often your first language changes it, and how you're doing so far."
 }
