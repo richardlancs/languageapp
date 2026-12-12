@@ -108,7 +108,10 @@ describe('Today', () => {
     expect(screen.getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
     // "Your first steps": nothing done yet, the check is the next step. The hero card is its one action, so the list has none.
     const steps = within(screen.getByRole('region', { name: 'Your first steps' }));
-    expect(steps.getByText('0 of 3 done')).toBeInTheDocument();
+    // The account is real setup already done, so the list starts with progress; the mic check was skipped.
+    expect(steps.getByText('1 of 5 done')).toBeInTheDocument();
+    expect(screen.getByTestId('step-account')).toHaveTextContent('(done)');
+    expect(screen.getByTestId('step-mic')).toHaveTextContent('(not started)');
     expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByTestId('step-check')).toHaveTextContent('(next step)');
     expect(steps.queryAllByRole('link')).toHaveLength(0);
@@ -123,6 +126,12 @@ describe('Today', () => {
     const { unmount } = view({ summary: summary(), courses: null, words: null, activity: null });
     expect(screen.getByTestId('step-check')).toHaveAttribute('aria-current', 'step');
     unmount();
+    // After the check, a skipped mic check comes next, with its link.
+    const second = view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
+    expect(screen.getByTestId('step-mic')).toHaveAttribute('aria-current', 'step');
+    expect(within(screen.getByTestId('step-mic')).getByRole('link', { name: 'Check now' })).toHaveAttribute('href', '/onboarding/mic');
+    second.unmount();
+    localStorage.setItem('cs.micChecked', '1');
     view({ summary: summary({ placement_done: true }), courses: null, words: null, activity: null });
     expect(screen.getByTestId('step-lesson')).toHaveAttribute('aria-current', 'step');
     expect(within(screen.getByTestId('step-lesson')).getByRole('link', { name: 'All courses' })).toHaveAttribute('href', '/courses');
@@ -143,6 +152,7 @@ describe('Today', () => {
   });
 
   it('new learner after placement: first steps count the check and today\'s practice', () => {
+    localStorage.setItem('cs.micChecked', '1');
     const onStartLesson = vi.fn();
     render(
       <MemoryRouter>
@@ -155,7 +165,7 @@ describe('Today', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText('1 of 3 done')).toBeInTheDocument();
+    expect(screen.getByText('3 of 5 done')).toBeInTheDocument();
     expect(screen.getByTestId('step-check')).toHaveTextContent('(done)');
     expect(screen.getByTestId('step-check')).not.toHaveAttribute('aria-current');
     expect(screen.queryByRole('link', { name: 'Take the check' })).toBeNull();
@@ -337,5 +347,31 @@ describe('Today', () => {
     const days = weekDays({ days: [{ date: '2026-11-29', attempts: 2, minutes: 1 }, { date: '2026-11-20', attempts: 2, minutes: 1 }] }, now, 'UTC');
     expect(days).toHaveLength(7);
     expect(days.filter((d) => d.practiced).map((d) => d.date)).toEqual(['2026-11-29']);
+  });
+});
+
+describe('Today with the streak hidden', () => {
+  it('keeps the week and the goal but drops the streak line', async () => {
+    const { writeShowStreak } = await import('../streak/streakPref');
+    writeShowStreak(false);
+    render(
+      <MemoryRouter>
+        <TodayView
+          data={{
+            summary: summary({ placement_done: true, attempts_total: 12, streak: { current_days: 4, best_days: 9, practiced_today: true, timezone: 'UTC' } }),
+            courses: [course({ lessons_completed: 1, next_lesson_id: 'r-and-l-2' })],
+            words: [],
+            activity: null,
+            goal: { kind: 'active_days', skill_id: null, target: 4, progress: 2, met: false },
+          }}
+          onStartSession={() => undefined}
+          starting={false}
+          onStartLesson={() => undefined}
+          lessonBusy={null}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('week-goal')).toBeInTheDocument();
+    expect(screen.queryByText(/4-day streak/)).toBeNull();
   });
 });

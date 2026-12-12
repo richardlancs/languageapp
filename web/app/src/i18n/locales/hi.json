@@ -1161,5 +1161,13 @@
   "home.week.freshStart": "नई शुरुआत। नई स्ट्रीक शुरू करने के लिए आज अभ्यास करें।",
   "home.goal.none": "इस हफ़्ते के लिए एक लक्ष्य तय करें।",
   "home.goal.suggest": "हफ़्ते में {days} दिन अभ्यास करें",
-  "home.goal.met": "लक्ष्य पूरा हुआ"
+  "home.goal.met": "लक्ष्य पूरा हुआ",
+  "home.steps.account.title": "अपना खाता बनाएँ",
+  "home.steps.account.body": "हो गया। आपका अभ्यास यहाँ सेव होता है।",
+  "home.steps.mic.title": "अपना माइक्रोफ़ोन जाँचें",
+  "home.steps.mic.body": "20 सेकंड की जाँच, ताकि हम आपको साफ़ सुन सकें।",
+  "home.steps.mic.go": "अभी जाँचें",
+  "account.streak.toggle": "मेरी स्ट्रीक दिखाएँ",
+  "account.streak.body": "आज और प्रगति पर लगातार दिन गिनें। अगर इससे दबाव लगे तो बंद करें; आपके अभ्यास के दिन फिर भी दिखेंगे।",
+  "progress.days.title": "अभ्यास के दिन"
 }

@@ -131,10 +131,11 @@ export function createMock(prismUrl: string) {
         const ok = status >= 200 && status < 300;
         const path = (req.url ?? '').split('?')[0];
         if (ok && req.method === 'POST' && PRE_SESSION.has(path)) {
-          phase2.reset();
+          const profile = path === '/v1/auth/login' ? 'returning' : 'new';
+          phase2.reset(profile);
           phase3.reset();
           phase4.reset();
-          courses.reset(path === '/v1/auth/login' ? 'returning' : 'new');
+          courses.reset(profile);
           const csrf = randomBytes(16).toString('hex');
           proxyRes.headers['set-cookie'] = [
             'cs_session=mock-session; Path=/; HttpOnly; SameSite=Lax',

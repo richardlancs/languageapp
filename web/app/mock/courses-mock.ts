@@ -276,7 +276,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 }
 const round2 = (x: number) => Math.round(x * 1000) / 1000;
 
-export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBinding) => S['Session']; registerItems: (items: Item[]) => void }) {
+export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBinding) => S['Session']; registerItems: (items: Item[]) => void; reset: (profile: 'new' | 'returning') => void }) {
   phase2.registerItems(Object.values(COURSE_ITEMS).flat());
   let profile: LearnerProfile = 'new';
   let progress = new Map<string, Progress>();
@@ -491,7 +491,9 @@ export function createCoursesMock(phase2: { startLessonSession: (b: MockLessonBi
     }
     if (path === '/__mock/learner' && m === 'POST') {
       const body = await readJson(req);
-      reset(body.profile === 'returning' ? 'returning' : 'new');
+      const profile = body.profile === 'returning' ? 'returning' : 'new';
+      reset(profile);
+      phase2.reset(profile);
       res.statusCode = 204;
       res.end();
       return true;

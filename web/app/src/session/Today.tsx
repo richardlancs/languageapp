@@ -23,6 +23,8 @@ import { FocusSoundTiles } from '../progress/FocusSoundTiles';
 import { soundOutcome } from '../progress/soundOutcome';
 import { goalsApi, goalText, SUGGESTED_GOAL } from '../reports/goals';
 import { ProgressBar } from './parts';
+import { micChecked } from '../onboarding/micChecked';
+import { useShowStreak } from '../streak/streakPref';
 
 export function streakText(s: Streak): string {
   if (s.current_days === 0) return t('today.streak.none');
@@ -147,6 +149,7 @@ function WeekCard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const zero = streak.current_days === 0;
+  const showStreak = useShowStreak();
   async function suggest() {
     if (!onSetGoal) return;
     setSaving(true);
@@ -183,13 +186,17 @@ function WeekCard({
         </div>
       ) : null}
       {activity ? <WeekStrip activity={activity} minutes={minutes} takes={takes} /> : null}
-      <StreakLine streak={streak} intro={intro} />
-      {zero && streak.best_days === 0 ? <p className="muted streak-note">{t('home.streak.zero')}</p> : null}
-      {streakNotes(streak).map((n) => (
-        <p key={n} className="muted streak-note">
-          {n}
-        </p>
-      ))}
+      {showStreak ? (
+        <>
+          <StreakLine streak={streak} intro={intro} />
+          {zero && streak.best_days === 0 ? <p className="muted streak-note">{t('home.streak.zero')}</p> : null}
+          {streakNotes(streak).map((n) => (
+            <p key={n} className="muted streak-note">
+              {n}
+            </p>
+          ))}
+        </>
+      ) : null}
       {current ? (
         <p className={hs.goalLink}>
           <Link to="/reports">{t('goal.change')}</Link>
@@ -232,8 +239,9 @@ function WeekStrip({ activity, minutes, takes }: { activity: Activity; minutes: 
 const STREAK_GOAL = 3;
 
 /**
- * "Your first steps" (new learners): the check, the first lesson and a short streak, with how far
- * along they are. Only the next step gets an action, so the hero stays the one primary.
+ * "Your first steps" (new learners): the account and microphone (real setup already done, credited so
+ * the list starts with progress, P1-6), the check, the first lesson and a short streak. Only the next
+ * step gets an action, so the hero stays the one primary.
  */
 function FirstSteps({
   placementDone,
@@ -257,7 +265,9 @@ function FirstSteps({
   ) : (
     <Link to="/courses">{t('home.link.courses')}</Link>
   );
+  const [mic] = useState(micChecked);
   const steps: { id: string; icon: IconName; title: string; body: string; done: boolean; action: ReactNode }[] = [
+    { id: 'account', icon: 'check', title: t('home.steps.account.title'), body: t('home.steps.account.body'), done: true, action: null },
     {
       id: 'check',
       icon: 'compass',
@@ -266,6 +276,14 @@ function FirstSteps({
       done: placementDone,
       // The hero card above is the check's one call to action; the list only shows where it stands.
       action: null,
+    },
+    {
+      id: 'mic',
+      icon: 'mic',
+      title: t('home.steps.mic.title'),
+      body: t('home.steps.mic.body'),
+      done: mic,
+      action: <Link to="/onboarding/mic">{t('home.steps.mic.go')}</Link>,
     },
     { id: 'lesson', icon: 'path', title: t('home.steps.lesson.title'), body: t('home.steps.lesson.body'), done: lessonsDone > 0, action: lessonAction },
     {

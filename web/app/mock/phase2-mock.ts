@@ -340,7 +340,12 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
   /** Practice minutes per earlier day, so the streak and calendar have something to show. */
   let pastDays: { date: string; attempts: number; minutes: number }[] = [];
 
-  function reset() {
+  /** "new": a learner who just signed up (no history); "returning": 42 earlier recordings and a 9-day best. */
+  let profile: 'new' | 'returning' = 'returning';
+  const history = () => (profile === 'returning' ? { total: 42, week: 34, best: 9 } : { total: 0, week: 0, best: 0 });
+
+  function reset(next: 'new' | 'returning' = 'returning') {
+    profile = next;
     offsetMs = 0;
     attempts = new Map();
     sessions = new Map();
@@ -348,11 +353,14 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     skills = new Map();
     counter = 0;
     const t = now();
-    pastDays = [
-      { date: day(t - 9 * DAY_MS), attempts: 8, minutes: 6 },
-      { date: day(t - 2 * DAY_MS), attempts: 14, minutes: 9 },
-      { date: day(t - DAY_MS), attempts: 20, minutes: 12 },
-    ];
+    pastDays =
+      profile === 'returning'
+        ? [
+            { date: day(t - 9 * DAY_MS), attempts: 8, minutes: 6 },
+            { date: day(t - 2 * DAY_MS), attempts: 14, minutes: 9 },
+            { date: day(t - DAY_MS), attempts: 20, minutes: 12 },
+          ]
+        : [];
   }
   reset();
 
@@ -588,7 +596,7 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     const practicedToday = days.has(day(t));
     let current = 0;
     for (let i = practicedToday ? 0 : 1; days.has(day(t - i * DAY_MS)); i++) current++;
-    return { current_days: current, best_days: Math.max(9, current), practiced_today: practicedToday, timezone: 'UTC' };
+    return { current_days: current, best_days: Math.max(history().best, current), practiced_today: practicedToday, timezone: 'UTC' };
   }
 
   function summary(): S['ProgressSummary'] {
@@ -598,8 +606,8 @@ export function createPhase2Mock({ broadcast, examples }: { broadcast: (frame: W
     const active = [...sessions.values()].find((s) => s.status === 'active');
     const list = [...skills.values()];
     return {
-      attempts_total: scored.length + 42,
-      attempts_last_7_days: scored.length + 34,
+      attempts_total: scored.length + history().total,
+      attempts_last_7_days: scored.length + history().week,
       average_overall_0_100: scored.length ? Math.round(scored.reduce((a, x) => a + x.result.overall_0_100, 0) / scored.length) : 71,
       streak_days: st.current_days,
       focus_skills: placement?.result?.focus_skills ?? [],

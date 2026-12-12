@@ -1161,5 +1161,13 @@
   "home.week.freshStart": "重新开始。今天练习，开始新的连续记录。",
   "home.goal.none": "为本周设定一个目标。",
   "home.goal.suggest": "每周练习 {days} 天",
-  "home.goal.met": "目标已达成"
+  "home.goal.met": "目标已达成",
+  "home.steps.account.title": "创建账户",
+  "home.steps.account.body": "已完成。你的练习会保存在这里。",
+  "home.steps.mic.title": "检查麦克风",
+  "home.steps.mic.body": "用 20 秒检查一下，确保我们听得清楚。",
+  "home.steps.mic.go": "立即检查",
+  "account.streak.toggle": "显示我的连续记录",
+  "account.streak.body": "在“今天”和“进度”中显示连续天数。如果觉得有压力可以关闭，练习过的日子仍会显示。",
+  "progress.days.title": "练习日"
 }

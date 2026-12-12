@@ -1161,5 +1161,13 @@
   "home.week.freshStart": "新しいスタート。今日練習して、新しい連続記録を始めましょう。",
   "home.goal.none": "今週の目標を決めましょう。",
   "home.goal.suggest": "週{days}日練習する",
-  "home.goal.met": "目標達成"
+  "home.goal.met": "目標達成",
+  "home.steps.account.title": "アカウントを作成",
+  "home.steps.account.body": "完了。練習はここに保存されます。",
+  "home.steps.mic.title": "マイクを確認",
+  "home.steps.mic.body": "はっきり聞き取れるよう、20秒で確認します。",
+  "home.steps.mic.go": "今すぐ確認",
+  "account.streak.toggle": "連続記録を表示する",
+  "account.streak.body": "「今日」と「進捗」で連続日数を表示します。負担に感じたらオフにしてください。練習した日は引き続き表示されます。",
+  "progress.days.title": "練習した日"
 }

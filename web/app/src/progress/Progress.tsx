@@ -14,6 +14,7 @@ import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
 import { streakNotes } from './streakNotes';
 import { StreakFlame } from '../streak/StreakFlame';
+import { useShowStreak } from '../streak/streakPref';
 
 export { MasteryBar };
 
@@ -171,7 +172,7 @@ export function SkillRow({
  * The last 28 days (7 for a new learner, whose history is all inside the last week, so the grid is
  * not mostly empty); practiced days carry a check mark as well as a fill.
  */
-export function StreakCalendar({ activity, now, tz }: { activity: Activity; now: Date; tz: string }) {
+export function StreakCalendar({ activity, now, tz, showStreak = true }: { activity: Activity; now: Date; tz: string; showStreak?: boolean }) {
   const byDay = new Map(activity.days.map((d) => [d.date, d]));
   const week = lastDays(7, now, tz);
   const isNew = activity.streak.best_days < 7 && activity.days.every((d) => week.includes(d.date));
@@ -181,19 +182,23 @@ export function StreakCalendar({ activity, now, tz }: { activity: Activity; now:
   const s = activity.streak;
   return (
     <div>
-      <p className={styles.streakBig}>
-        <StreakFlame days={s.current_days} size="md" showNumber={false} />{' '}
-        <strong>{s.current_days}</strong> {t('progress.streak.inARow', { count: s.current_days })}
-        <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
-      </p>
-      <p className="muted" style={{ marginTop: 0 }}>
-        {s.practiced_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
-      </p>
-      {streakNotes(s).map((n) => (
-        <p key={n} className="muted" style={{ marginTop: 0 }}>
-          {n}
-        </p>
-      ))}
+      {showStreak ? (
+        <>
+          <p className={styles.streakBig}>
+            <StreakFlame days={s.current_days} size="md" showNumber={false} />{' '}
+            <strong>{s.current_days}</strong> {t('progress.streak.inARow', { count: s.current_days })}
+            <span className="muted"> · {t('progress.streak.best', { best: s.best_days })}</span>
+          </p>
+          <p className="muted" style={{ marginTop: 0 }}>
+            {s.practiced_today ? t('progress.streak.today') : s.current_days > 0 ? t('progress.streak.keep') : t('progress.streak.start')}
+          </p>
+          {streakNotes(s).map((n) => (
+            <p key={n} className="muted" style={{ marginTop: 0 }}>
+              {n}
+            </p>
+          ))}
+        </>
+      ) : null}
       <ol className={styles.calendar} aria-label={t('progress.calendar.label', { days: span })}>
         {days.map((d) => {
           const a = byDay.get(d);
@@ -235,6 +240,7 @@ const NO_DATA = (skill_id: string): SkillProgress => ({
 export function Progress() {
   useT();
   const nav = useNavigate();
+  const showStreak = useShowStreak();
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
   const [skills, setSkills] = useState<SkillProgress[] | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
@@ -311,8 +317,8 @@ export function Progress() {
         ) : null}
       </dl>
 
-      <h2>{t('summary.streak')}</h2>
-      <StreakCalendar activity={activity} now={new Date(now)} tz={tz} />
+      <h2>{showStreak ? t('summary.streak') : t('progress.days.title')}</h2>
+      <StreakCalendar activity={activity} now={new Date(now)} tz={tz} showStreak={showStreak} />
 
       <h2>{t('today.focus.label')}</h2>
       {focus.length ? (

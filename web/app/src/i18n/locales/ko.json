@@ -1161,5 +1161,13 @@
   "home.week.freshStart": "새로운 시작이에요. 오늘 연습해서 새 연속 기록을 시작하세요.",
   "home.goal.none": "이번 주 목표를 정해 보세요.",
   "home.goal.suggest": "일주일에 {days}일 연습하기",
-  "home.goal.met": "목표 달성"
+  "home.goal.met": "목표 달성",
+  "home.steps.account.title": "계정 만들기",
+  "home.steps.account.body": "완료. 연습 기록은 여기에 저장돼요.",
+  "home.steps.mic.title": "마이크 확인",
+  "home.steps.mic.body": "잘 들리는지 20초 동안 확인해요.",
+  "home.steps.mic.go": "지금 확인",
+  "account.streak.toggle": "연속 기록 보기",
+  "account.streak.body": "오늘과 진도 화면에 연속 일수를 보여 줘요. 부담스럽다면 끄세요. 연습한 날은 계속 표시돼요.",
+  "progress.days.title": "연습한 날"
 }

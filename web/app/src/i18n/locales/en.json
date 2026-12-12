@@ -1160,5 +1160,13 @@
   "home.week.freshStart": "Fresh start. Practice today to begin a new streak.",
   "home.goal.none": "Set a goal for this week.",
   "home.goal.suggest": "Practice {days} days a week",
-  "home.goal.met": "Goal met"
+  "home.goal.met": "Goal met",
+  "home.steps.account.title": "Create your account",
+  "home.steps.account.body": "Done. Your practice is saved here.",
+  "home.steps.mic.title": "Check your microphone",
+  "home.steps.mic.body": "A 20-second check so we hear you clearly.",
+  "home.steps.mic.go": "Check now",
+  "account.streak.toggle": "Show my streak",
+  "account.streak.body": "Count days in a row on Today and Progress. Turn it off if it adds pressure; your practice days still show.",
+  "progress.days.title": "Practice days"
 }

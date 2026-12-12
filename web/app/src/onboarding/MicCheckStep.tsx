@@ -20,7 +20,8 @@ const HINTS: Record<MicQuality, { icon: IconName; readonly text: string; tone: s
 
 const NOT_VOICE_HINT = { icon: 'ellipsis' as IconName, get text() { return t('onboarding.mic.sayPhrase'); }, tone: 'v-unsure' };
 
-export const MIC_CHECKED_KEY = 'cs.micChecked';
+import { MIC_CHECKED_KEY } from './micChecked';
+export { MIC_CHECKED_KEY };
 
 type Phase = { kind: 'idle' } | { kind: 'requesting' } | { kind: 'live' } | { kind: 'error'; code: RecorderErrorCode };
 

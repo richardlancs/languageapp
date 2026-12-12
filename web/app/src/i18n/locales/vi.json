@@ -1161,5 +1161,13 @@
   "home.week.freshStart": "Khởi đầu mới. Hãy luyện hôm nay để bắt đầu chuỗi ngày mới.",
   "home.goal.none": "Đặt mục tiêu cho tuần này.",
   "home.goal.suggest": "Luyện {days} ngày mỗi tuần",
-  "home.goal.met": "Đã đạt mục tiêu"
+  "home.goal.met": "Đã đạt mục tiêu",
+  "home.steps.account.title": "Tạo tài khoản",
+  "home.steps.account.body": "Xong. Bài luyện của bạn được lưu ở đây.",
+  "home.steps.mic.title": "Kiểm tra micrô",
+  "home.steps.mic.body": "Kiểm tra 20 giây để chúng tôi nghe rõ bạn.",
+  "home.steps.mic.go": "Kiểm tra ngay",
+  "account.streak.toggle": "Hiện chuỗi ngày của tôi",
+  "account.streak.body": "Đếm số ngày liên tiếp trên Hôm nay và Tiến độ. Hãy tắt nếu nó tạo áp lực; các ngày bạn đã luyện vẫn hiển thị.",
+  "progress.days.title": "Ngày đã luyện"
 }
