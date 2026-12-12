@@ -1,5 +1,6 @@
-/* Today, the home page: stats across the top, then the lessons (main) beside the week and words
-   to practice (side). One column on phones; two from 960 px of content. Tokens only. */
+/* Today, the home page: the next action, focus sounds and lessons (left) beside how sounds are
+   changing, the week and words to practice (right). One column on phones, in reading order; two from
+   900 px of content. Tokens only. */
 .home {
   container-type: inline-size;
 }
@@ -10,57 +11,94 @@
   margin-bottom: 0;
 }
 
-/* ---------- Stats: a compact ledger in the side column, not four headline tiles ---------- */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
+/* ---------- How your sounds are changing (the outcome line, P0-4) ---------- */
+.outcome {
+  padding: var(--space-4) var(--space-5);
+}
+.outcomeLine {
+  margin: 0;
+}
+.outcomeList {
+  list-style: none;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-}
-.stat {
   display: grid;
   gap: var(--space-1);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  box-shadow: inset -1px -1px 0 var(--color-hairline);
-}
-.stat dt {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-}
-.stat dd {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-  min-height: 32px;
-}
-.statIcon {
-  display: none;
-}
-.statValue {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
-.statNote {
+.outcomeList li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.outcomeNote {
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
+
+/* ---------- This week: goal, days, streak (P0-3) ---------- */
+.goal {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.goal :global(.btn) {
+  justify-self: start;
+}
+.goalText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+.goalCount {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.goalLink {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+}
+.streakLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+/* The streak is one quiet line under the goal and the days, not a headline. */
+:global(.today-streak) .streakLine {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+/* ---------- Due reviews (P0-1) ---------- */
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+}
+.reviewText {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
 .statFlame {
   display: inline-flex;
   align-items: center;
 }
-.statFlame :global([data-size='md']) {
-  --flame-size: 22px;
-  font-size: var(--font-size-xl);
-  line-height: 1;
+.statFlame :global([data-size='sm']) {
+  --flame-size: 18px;
 }
 
 /* ---------- Header and the one primary action ---------- */
@@ -148,10 +186,29 @@
 .side h2 {
   margin-top: 0;
 }
+.lessonsArea {
+  min-width: 0;
+}
+/* Wide: main and lessons in the left column, the side column spanning both rows. The second row takes
+   the spare height so a tall side column never opens a gap between the hero and the lessons. */
 @container (min-width: 900px) {
   .grid {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'main side'
+      'lessons side';
     gap: var(--space-6);
+  }
+  .main {
+    grid-area: main;
+  }
+  .side {
+    grid-area: side;
+  }
+  .lessonsArea {
+    grid-area: lessons;
+    align-self: start;
   }
 }
 .sideTitle {
@@ -337,43 +394,6 @@
   min-height: var(--size-tap-min);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-}
-/* Phones: compact tiles, so the next lesson is still in the first screen. */
-@media (max-width: 479px) {
-  .stats {
-    gap: var(--space-2);
-    margin: var(--space-4) 0;
-  }
-  .stat {
-    align-content: start;
-    gap: var(--space-1);
-    padding: var(--space-3);
-  }
-  .stat dt {
-    font-size: var(--font-size-xs);
-  }
-  .stat dd {
-    min-height: 0;
-    gap: var(--space-1) var(--space-2);
-  }
-  .statIcon {
-    display: none;
-  }
-  .statValue {
-    font-size: var(--font-size-xl);
-  }
-  .statFlame {
-    min-height: 0;
-    padding: 0;
-    background: none;
-  }
-  .statStreak :global([data-size='md']) {
-    --flame-size: 28px;
-    font-size: var(--font-size-xl);
-  }
-  .statNote {
-    font-size: var(--font-size-xs);
-  }
 }
 
 .heroAlt {

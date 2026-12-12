@@ -6,31 +6,16 @@ import type { Activity, ProgressSummary, SkillHistory, SkillProgress } from '../
 import { ErrorNotice, PageSkeleton, StatusLine } from '../components/ui';
 import { skillName } from '../i18n/skillName';
 import { progressApi, sessionApi, timezone } from '../session/api';
-import { dayLabel, lastDays, masteryBand, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
+import { dayLabel, lastDays, masteryStatus, masteryText, pct, STATUS_LABEL, TREND } from './mastery';
 import styles from './Progress.module.css';
+import { MasteryBar } from './MasteryBar';
 import { t } from '../i18n/i18n';
 import { useT } from '../i18n/useT';
 import { Icon } from '../components/Icon';
 import { streakNotes } from './streakNotes';
 import { StreakFlame } from '../streak/StreakFlame';
 
-/** Mastery bar: the estimate (solid) inside its likely range (light band); the text says the same. */
-export function MasteryBar({ skill }: { skill: SkillProgress }) {
-  const band = masteryBand(skill);
-  return (
-    <div className={styles.bar} aria-hidden="true">
-      {band ? (
-        <>
-          <span className={styles.band} style={{ left: `${pct(band[0])}%`, width: `${pct(band[1]) - pct(band[0])}%` }} />
-          <span className={styles.fill} style={{ width: `${pct(skill.p_mastery ?? 0)}%` }} />
-          <span className={styles.mark} style={{ left: `${pct(skill.p_mastery ?? 0)}%` }} />
-        </>
-      ) : (
-        <span className={styles.empty} />
-      )}
-    </div>
-  );
-}
+export { MasteryBar };
 
 const CW = 320;
 const CH = 120;
@@ -316,11 +301,8 @@ export function Progress() {
           <dt>{t('progress.week')}</dt>
           <dd>{t('summary.duration.m', { m: summary.minutes_last_7_days })}</dd>
         </div>
-        <div className="card">
-          <dt>{t('progress.average')}</dt>
-          <dd>{summary.average_overall_0_100 ?? '–'}</dd>
-          <dd className={styles.avgNote}>{t('progress.averageNote')}</dd>
-        </div>
+        {/* No average score: it mixes items of different difficulty, and one take is weak evidence.
+            Per-sound mastery with its likely range (below) is the measure of progress. */}
         {summary.due_reviews > 0 ? (
           <div className="card">
             <dt>{t('progress.due')}</dt>

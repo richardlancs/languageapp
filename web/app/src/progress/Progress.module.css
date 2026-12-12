@@ -158,13 +158,7 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-.avgNote.avgNote {
-  margin: var(--space-1) 0 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular, 400);
-  color: var(--color-text-muted);
-}
-.showAll {
+.avgNote.showAll {
   margin-top: var(--space-3);
 }
 .calLegend {

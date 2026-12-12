@@ -3,17 +3,16 @@ import { SectionTabs, PROGRESS_TABS } from '../components/SectionTabs';
 import { api, call, toApiError } from '../api/client';
 import type { GoalKind, WeeklyGoal, WeeklyReport } from '../api/types';
 import { ErrorNotice, PageSkeleton } from '../components/ui';
-import { formatDate, formatNumber, t } from '../i18n/i18n';
+import { formatDate, formatNumber } from '../i18n/i18n';
 import { skillName } from '../i18n/skillName';
 import { useT } from '../i18n/useT';
 import { ProgressBar } from '../session/parts';
 import styles from '../speak/Speak.module.css';
+import { goalText } from './goals';
 
 export const GOAL_KINDS: GoalKind[] = ['practice_minutes', 'active_days', 'intelligibility'];
 
-export function goalText(g: Pick<WeeklyGoal, 'kind' | 'target' | 'skill_id'>): string {
-  return t(`goal.kind.${g.kind}.text`, { target: g.target, skill: g.skill_id ? skillName(g.skill_id) : '' });
-}
+export { goalText };
 
 export function GoalCard({ goal }: { goal: WeeklyGoal }) {
   const { t: tt } = useT();

@@ -12,6 +12,10 @@ export function timezone(): string {
 
 /** The guided session length (P2-FE-1). */
 export const SESSION_BUDGET_S = 600;
+/** A quick review of the sounds that are due. */
+export const REVIEW_BUDGET_S = 120;
+/** A short practice on one focus sound, started from its tile on Today. */
+export const SOUND_BUDGET_S = 180;
 
 export const sessionApi = {
   start: (time_budget_s = SESSION_BUDGET_S) =>
@@ -19,6 +23,14 @@ export const sessionApi = {
       api.POST('/v1/sessions', {
         params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
         body: { kind: 'practice', time_budget_s, focus_skills: [] },
+      }),
+    ),
+  /** A session of a given kind: `review` for due reviews, or practice narrowed to up to 3 sounds. */
+  startWith: ({ kind = 'practice', time_budget_s = SESSION_BUDGET_S, focus_skills = [] }: { kind?: 'practice' | 'review'; time_budget_s?: number; focus_skills?: string[] }) =>
+    call(
+      api.POST('/v1/sessions', {
+        params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
+        body: { kind, time_budget_s, focus_skills: focus_skills.slice(0, 3) },
       }),
     ),
   get: (id: string) => call(api.GET('/v1/sessions/{session_id}', { params: { path: { session_id: id } } })),
